@@ -27,6 +27,10 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -93,6 +97,8 @@ private class LayerState(var layer: WeatherEffectLayer, val field: ParticleField
     var glow: Brush? = null
     var glowWidth = 0f
     var starGlows: Array<Brush?>? = null
+    var rays: Brush? = null
+    var raysWidth = 0f
     var starGlowDensity = 0f
 
     fun current(): WeatherEffectLayer = when (layer) {
@@ -284,10 +290,11 @@ fun WeatherEffects(
         }
         clipPath(coverPath, ClipOp.Difference) {
             states.forEach { state ->
-                if (state.falling || state.layer is WeatherEffectLayer.Lightning) return@forEach
+                if (state.falling) return@forEach
                 val layer = state.current()
                 val fade = strength * state.level
                 when (layer) {
+                    is WeatherEffectLayer.Lightning -> drawLightningBolt(t, layer.intensity, fade)
                     is WeatherEffectLayer.Clouds -> drawClouds(state, t, layer.intensity, fade, fog = false)
                     is WeatherEffectLayer.Fog -> drawClouds(state, t, layer.intensity, fade, fog = true)
                     is WeatherEffectLayer.SunGlow -> drawSunGlow(state, t, layer.intensity, fade)
@@ -335,10 +342,11 @@ class WeatherEffectsRenderer {
         advance(states, dt)
         with(scope) {
             states.forEach { state ->
-                if (state.falling || state.layer is WeatherEffectLayer.Lightning) return@forEach
+                if (state.falling) return@forEach
                 val layer = state.current()
                 val fade = strength * state.level
                 when (layer) {
+                    is WeatherEffectLayer.Lightning -> drawLightningBolt(t, layer.intensity, fade)
                     is WeatherEffectLayer.Clouds -> drawClouds(state, t, layer.intensity, fade, fog = false)
                     is WeatherEffectLayer.Fog -> drawClouds(state, t, layer.intensity, fade, fog = true)
                     is WeatherEffectLayer.SunGlow -> drawSunGlow(state, t, layer.intensity, fade)
@@ -885,7 +893,11 @@ private fun DrawScope.drawClouds(state: LayerState, t: Float, intensity: Float, 
         val cy = if (fog) (0.15f + 0.8f * field.phase[i]) * h else (0.02f + 0.35f * field.phase[i]) * h
         val radius = (if (fog) 0.55f else 0.35f + 0.25f * field.size[i]) * w
         translate(cx, cy) {
-            drawCircle(brushes[i], radius, Offset.Zero, alpha = alpha)
+            if (fog) {
+                scale(FOG_STRETCH_X, FOG_STRETCH_Y, Offset.Zero) { drawCircle(brushes[i], radius, Offset.Zero, alpha = alpha) }
+            } else {
+                drawCircle(brushes[i], radius, Offset.Zero, alpha = alpha)
+            }
         }
     }
 }
@@ -899,6 +911,29 @@ private fun DrawScope.drawSunGlow(state: LayerState, t: Float, intensity: Float,
     val pulse = 0.85f + 0.15f * sin(t * 0.6f)
     translate(size.width * 0.85f, 0f) {
         drawCircle(state.glow!!, radius, Offset.Zero, alpha = 0.22f * intensity * pulse * strength)
+        drawSunRays(state, t, intensity * strength)
+    }
+}
+
+private fun DrawScope.drawSunRays(state: LayerState, t: Float, fade: Float) {
+    val length = size.width * 1.2f
+    if (state.rays == null || state.raysWidth != size.width) {
+        state.rays = Brush.radialGradient(listOf(SUN_COLOR, SUN_COLOR.copy(alpha = 0.4f), Color.Transparent), center = Offset.Zero, radius = length)
+        state.raysWidth = size.width
+    }
+    val path = state.dropPath
+    for (i in 0 until SUN_RAYS) {
+        val base = 95f + i * (80f / (SUN_RAYS - 1))
+        val angle = Math.toRadians((base + 4f * sin(t * 0.07f + i * 1.3f)).toDouble())
+        val spread = Math.toRadians((1.6f + 1.4f * hash(i * 61 + 5)).toDouble())
+        val alpha = 0.07f * fade * (0.55f + 0.45f * sin(t * 0.35f + i * 1.9f))
+        if (alpha <= 0.002f) continue
+        path.rewind()
+        path.moveTo(0f, 0f)
+        path.lineTo((cos(angle - spread) * length).toFloat(), (sin(angle - spread) * length).toFloat())
+        path.lineTo((cos(angle + spread) * length).toFloat(), (sin(angle + spread) * length).toFloat())
+        path.close()
+        drawPath(path, state.rays!!, alpha = alpha)
     }
 }
 
@@ -912,6 +947,7 @@ private fun DrawScope.drawStars(state: LayerState, t: Float, intensity: Float, s
         state.starGlowDensity = density
     }
     val glows = state.starGlows!!
+    drawMilkyWay(state, fade)
     for (i in 0 until field.count) {
         val s = field.size[i]
         val magnitude = s * s * s
@@ -937,6 +973,23 @@ private fun DrawScope.drawStars(state: LayerState, t: Float, intensity: Float, s
         drawCircle(color.copy(alpha = alpha), radius, center)
     }
     drawShootingStar(t, fade, w, h)
+}
+
+private fun DrawScope.drawMilkyWay(state: LayerState, fade: Float) {
+    val radius = size.width * 0.9f
+    if (state.glow == null || state.glowWidth != size.width) {
+        state.glow = Brush.radialGradient(listOf(COOL_STAR, COOL_STAR.copy(alpha = 0.35f), Color.Transparent), center = Offset.Zero, radius = radius)
+        state.glowWidth = size.width
+    }
+    val center = Offset(size.width * 0.5f, size.height * 0.18f)
+    val alpha = MILKY_WAY_ALPHA * fade * horizonFade(center.y)
+    if (alpha <= 0.002f) return
+    translate(center.x, center.y) {
+        rotate(-28f, Offset.Zero) {
+            scale(1.4f, 0.16f, Offset.Zero) { drawCircle(state.glow!!, radius, Offset.Zero, alpha = alpha) }
+            scale(0.9f, 0.07f, Offset.Zero) { drawCircle(state.glow!!, radius, Offset.Zero, alpha = alpha * 0.8f) }
+        }
+    }
 }
 
 private fun DrawScope.horizonFade(y: Float): Float =
@@ -982,6 +1035,48 @@ private fun DrawScope.drawLightning(t: Float, intensity: Float, strength: Float)
     drawRect(Color.White.copy(alpha = 0.28f * flash * intensity * strength))
 }
 
+private fun DrawScope.drawLightningBolt(t: Float, intensity: Float, strength: Float) {
+    val cycle = floor(t / LIGHTNING_CYCLE_S).toInt()
+    if (hash(cycle * 53 + 13) > BOLT_CHANCE) return
+    val local = t - lightningStrike(cycle)
+    if (local !in 0f..0.45f) return
+    val first = (1f - abs(local - 0.05f) / 0.07f).coerceAtLeast(0f)
+    val second = (1f - abs(local - 0.25f) / 0.1f).coerceAtLeast(0f) * 0.6f
+    val alpha = (maxOf(first, second) * intensity * strength).coerceAtMost(1f)
+    if (alpha <= 0.01f) return
+    val jitter = 14.dp.toPx()
+    val startX = (0.15f + 0.7f * hash(cycle * 41 + 2)) * size.width
+    val bottom = (0.35f + 0.3f * hash(cycle * 43 + 5)) * size.height
+    val stepY = bottom / BOLT_STEPS
+    val path = Path()
+    var x = startX
+    var y = 0f
+    path.moveTo(x, y)
+    for (step in 1..BOLT_STEPS) {
+        x += (hash(cycle * 97 + step * 7) - 0.5f) * 2f * jitter
+        y += stepY * (0.7f + 0.6f * hash(cycle * 89 + step * 11))
+        path.lineTo(x, y)
+        if (step in 3..BOLT_STEPS - 3 && hash(cycle * 71 + step * 3) < 0.35f) {
+            val side = if (hash(cycle * 67 + step) < 0.5f) -1f else 1f
+            var bx = x
+            var by = y
+            for (k in 1..4) {
+                bx += side * jitter * (0.5f + hash(cycle * 59 + step * 13 + k))
+                by += stepY * (0.5f + 0.5f * hash(cycle * 47 + step * 17 + k))
+                path.lineTo(bx, by)
+            }
+            path.moveTo(x, y)
+        }
+    }
+    drawCircle(
+        Brush.radialGradient(listOf(BOLT_GLOW.copy(alpha = 0.35f * alpha), Color.Transparent), center = Offset(startX, 0f), radius = size.width * 0.6f),
+        size.width * 0.6f,
+        Offset(startX, 0f),
+    )
+    drawPath(path, BOLT_GLOW.copy(alpha = 0.25f * alpha), style = Stroke(width = 7.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+    drawPath(path, Color.White.copy(alpha = 0.9f * alpha), style = Stroke(width = 1.6.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+}
+
 private fun wrap(value: Float, max: Float): Float = ((value % max) + max) % max
 
 private fun hash(n: Int): Float {
@@ -1012,3 +1107,10 @@ private const val HORIZON_FADE_END = 0.46f
 private const val METEOR_S = 0.9f
 private const val METEOR_CHANCE = 0.4f
 private val CLEAR_FADE = 32.dp
+private const val FOG_STRETCH_X = 2.2f
+private const val FOG_STRETCH_Y = 0.5f
+private const val SUN_RAYS = 7
+private const val MILKY_WAY_ALPHA = 0.09f
+private const val BOLT_CHANCE = 0.65f
+private const val BOLT_STEPS = 12
+private val BOLT_GLOW = Color(0xFFB9C8FF)

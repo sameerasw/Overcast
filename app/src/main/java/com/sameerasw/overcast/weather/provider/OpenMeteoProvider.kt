@@ -19,7 +19,8 @@ object OpenMeteoModels {
 
     val all = listOf(
         Model(null, "Auto (best match)"),
-        Model("ecmwf_ifs025", "ECMWF IFS"),
+        Model("ecmwf_ifs", "ECMWF IFS HRES 0.1°"),
+        Model("ecmwf_ifs025", "ECMWF IFS 0.25°"),
         Model("gfs_seamless", "NOAA GFS / HRRR"),
         Model("icon_seamless", "DWD ICON"),
         Model("meteofrance_seamless", "Météo-France"),

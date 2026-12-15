@@ -34,6 +34,7 @@ import androidx.window.layout.WindowInfoTracker
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.offset
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.runtime.rememberUpdatedState
@@ -384,7 +385,7 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
             )
         }
         val density = LocalDensity.current
-        val collapse = remember { mutableFloatStateOf(0f) }
+        val collapse = rememberSaveable { mutableFloatStateOf(0f) }
         val scrollTick = remember { mutableIntStateOf(0) }
         val ambient = remember { mutableFloatStateOf(0f) }
         val immersive by remember { derivedStateOf { ambient.floatValue > 0.5f } }
@@ -458,6 +459,9 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                 }
                 val scrollState = rememberScrollState()
                 val wide = LocalConfiguration.current.screenWidthDp >= TWO_PANE_MIN_WIDTH_DP
+                LaunchedEffect(wide) {
+                    if (wide) collapse.floatValue = 0f else if (scrollState.value > 0) collapse.floatValue = 1f
+                }
                 val fold by rememberVerticalFold()
                 val rootWidth = rootWidthPx.intValue
                 val foldSplit = fold?.takeIf { rootWidth > 0 && it.left > 0 && it.right < rootWidth }
@@ -766,7 +770,11 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                                     .graphicsLayer {
                                         if (wide && ambient.floatValue == 0f) translationY = -scrollState.value.toFloat()
                                     }
-                                    .onSizeChanged { if (ambient.floatValue == 0f) topPx = it.height.toFloat() }
+                                    .layout { measurable, constraints ->
+                                        val placeable = measurable.measure(constraints)
+                                        if (ambient.floatValue == 0f) topPx = placeable.height.toFloat()
+                                        layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+                                    }
                                     .statusBarsPadding(),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                             ) {

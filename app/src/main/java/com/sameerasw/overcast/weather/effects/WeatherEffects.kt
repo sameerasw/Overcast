@@ -92,6 +92,8 @@ private class LayerState(var layer: WeatherEffectLayer, val field: ParticleField
     var brushWidth = 0f
     var glow: Brush? = null
     var glowWidth = 0f
+    var starGlows: Array<Brush?>? = null
+    var starGlowDensity = 0f
 
     fun current(): WeatherEffectLayer = when (layer) {
         is WeatherEffectLayer.Rain -> WeatherEffectLayer.Rain(intensity, slant)
@@ -272,9 +274,13 @@ fun WeatherEffects(
         val settledSurfaces = if (snowState.settled) all else emptyList()
         val cards = if (cover !== surfaces) currentCover() else if (needsSurfaces) all else currentSurfaces()
         coverPath.rewind()
+        val w = size.width
+        val h = size.height
         cards.forEach { surface ->
-            val r = min(surface.cornerRadius, min(surface.rect.width, surface.rect.height) / 2f)
-            coverPath.addRoundRect(RoundRect(surface.rect, CornerRadius(r, r)))
+            val rect = surface.rect
+            if (rect.right <= 0f || rect.left >= w || rect.bottom <= 0f || rect.top >= h) return@forEach
+            val r = min(surface.cornerRadius, min(rect.width, rect.height) / 2f)
+            coverPath.addRoundRect(RoundRect(rect, CornerRadius(r, r)))
         }
         clipPath(coverPath, ClipOp.Difference) {
             states.forEach { state ->
@@ -285,13 +291,11 @@ fun WeatherEffects(
                     is WeatherEffectLayer.Clouds -> drawClouds(state, t, layer.intensity, fade, fog = false)
                     is WeatherEffectLayer.Fog -> drawClouds(state, t, layer.intensity, fade, fog = true)
                     is WeatherEffectLayer.SunGlow -> drawSunGlow(state, t, layer.intensity, fade)
-                    is WeatherEffectLayer.Stars -> drawStars(state.field, t, layer.intensity, fade)
+                    is WeatherEffectLayer.Stars -> drawStars(state, t, layer.intensity, fade)
                     else -> Unit
                 }
             }
-        }
-        if (needsSurfaces) {
-            clipPath(coverPath, ClipOp.Difference) {
+            if (needsSurfaces) {
                 states.forEach { state ->
                     val layer = state.current()
                     val fade = strength * state.level
@@ -338,7 +342,7 @@ class WeatherEffectsRenderer {
                     is WeatherEffectLayer.Clouds -> drawClouds(state, t, layer.intensity, fade, fog = false)
                     is WeatherEffectLayer.Fog -> drawClouds(state, t, layer.intensity, fade, fog = true)
                     is WeatherEffectLayer.SunGlow -> drawSunGlow(state, t, layer.intensity, fade)
-                    is WeatherEffectLayer.Stars -> drawStars(state.field, t, layer.intensity, fade)
+                    is WeatherEffectLayer.Stars -> drawStars(state, t, layer.intensity, fade)
                     else -> Unit
                 }
             }
@@ -419,7 +423,7 @@ internal fun DrawScope.drawWeatherEffectsStill(spec: WeatherEffectSpec, strength
             is WeatherEffectLayer.Clouds -> behindCards(cover) { drawClouds(state, STILL_TIME_S, layer.intensity, strength, fog = false) }
             is WeatherEffectLayer.Fog -> behindCards(cover) { drawClouds(state, STILL_TIME_S, layer.intensity, strength, fog = true) }
             is WeatherEffectLayer.SunGlow -> behindCards(cover) { drawSunGlow(state, STILL_TIME_S, layer.intensity, strength) }
-            is WeatherEffectLayer.Stars -> behindCards(cover) { drawStars(state.field, STILL_TIME_S, layer.intensity, strength) }
+            is WeatherEffectLayer.Stars -> behindCards(cover) { drawStars(state, STILL_TIME_S, layer.intensity, strength) }
             // A full-strength flash would wash the whole widget out, so the frozen frame is the flash at a gentle strength.
             is WeatherEffectLayer.Lightning -> drawLightning(lightningStrike(0) + 0.05f, layer.intensity, strength * 0.35f)
         }
@@ -898,10 +902,16 @@ private fun DrawScope.drawSunGlow(state: LayerState, t: Float, intensity: Float,
     }
 }
 
-private fun DrawScope.drawStars(field: ParticleField, t: Float, intensity: Float, strength: Float) {
+private fun DrawScope.drawStars(state: LayerState, t: Float, intensity: Float, strength: Float) {
+    val field = state.field
     val fade = intensity * strength
     val w = size.width
     val h = size.height * 0.6f
+    if (state.starGlows == null || state.starGlowDensity != density) {
+        state.starGlows = arrayOfNulls(field.capacity)
+        state.starGlowDensity = density
+    }
+    val glows = state.starGlows!!
     for (i in 0 until field.count) {
         val s = field.size[i]
         val magnitude = s * s * s
@@ -919,11 +929,10 @@ private fun DrawScope.drawStars(field: ParticleField, t: Float, intensity: Float
         if (alpha <= 0.01f) continue
         if (magnitude > 0.6f) {
             val glow = radius * 3f
-            drawCircle(
-                Brush.radialGradient(listOf(color.copy(alpha = alpha * 0.18f), Color.Transparent), center = center, radius = glow),
-                glow,
-                center,
-            )
+            val brush = glows[i] ?: Brush.radialGradient(listOf(color, Color.Transparent), center = Offset.Zero, radius = glow).also { glows[i] = it }
+            translate(center.x, center.y) {
+                drawCircle(brush, glow, Offset.Zero, alpha = alpha * 0.18f)
+            }
         }
         drawCircle(color.copy(alpha = alpha), radius, center)
     }

@@ -73,6 +73,9 @@ class OvercastWallpaperService : WallpaperService() {
         private val power = getSystemService(PowerManager::class.java)
         private var lockCheckedAt = 0L
         private var smooth = settings.isWallpaperSmoothEnabled()
+        private var skyKey: List<Any>? = null
+        private var fadeTop = Float.NaN
+        private var fadeBottom = Float.NaN
 
         private val frame = object : Runnable {
             override fun run() {
@@ -222,12 +225,12 @@ class OvercastWallpaperService : WallpaperService() {
             val palette = presentation.palette
             val intro = zoom * (1f - systemZoom * OVERLAY_DEPTH)
 
-            skyPaint.shader = LinearGradient(
-                0f, 0f, 0f, height,
-                intArrayOf(palette.glow.toArgb(), palette.glowSecondary.toArgb(), palette.base.toArgb(), palette.base.toArgb()),
-                floatArrayOf(0f, 0.4f, 0.8f, 1f),
-                Shader.TileMode.CLAMP,
-            )
+            val colors = intArrayOf(palette.glow.toArgb(), palette.glowSecondary.toArgb(), palette.base.toArgb(), palette.base.toArgb())
+            val key = listOf(height, colors[0], colors[1], colors[2])
+            if (key != skyKey) {
+                skyPaint.shader = LinearGradient(0f, 0f, 0f, height, colors, floatArrayOf(0f, 0.4f, 0.8f, 1f), Shader.TileMode.CLAMP)
+                skyKey = key
+            }
             canvas.drawRect(0f, 0f, width, height, skyPaint)
 
             val composeCanvas = ComposeCanvas(canvas)
@@ -264,12 +267,16 @@ class OvercastWallpaperService : WallpaperService() {
             scenePaint.alpha = (SCENE_ALPHA * 255).toInt()
             val layer = canvas.saveLayer(-bleed, top, width + bleed, bottom, scenePaint)
             drawable.draw(canvas)
-            fadePaint.shader = LinearGradient(
-                0f, top, 0f, bottom,
-                intArrayOf(android.graphics.Color.BLACK, android.graphics.Color.BLACK, android.graphics.Color.TRANSPARENT),
-                floatArrayOf(0f, 0.45f, 1f),
-                Shader.TileMode.CLAMP,
-            )
+            if (top != fadeTop || bottom != fadeBottom) {
+                fadePaint.shader = LinearGradient(
+                    0f, top, 0f, bottom,
+                    intArrayOf(android.graphics.Color.BLACK, android.graphics.Color.BLACK, android.graphics.Color.TRANSPARENT),
+                    floatArrayOf(0f, 0.45f, 1f),
+                    Shader.TileMode.CLAMP,
+                )
+                fadeTop = top
+                fadeBottom = bottom
+            }
             canvas.drawRect(-bleed, top, width + bleed, bottom, fadePaint)
             canvas.restoreToCount(layer)
         }

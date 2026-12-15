@@ -4,6 +4,7 @@ import android.graphics.RenderEffect
 import android.graphics.RuntimeShader
 import android.os.Build
 import com.sameerasw.overcast.utils.CompatibilityMode
+import com.sameerasw.overcast.weather.effects.EffectQuality
 import androidx.annotation.RequiresApi
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -29,8 +30,12 @@ private object HeatHazeApi33 {
         val time = remember { mutableFloatStateOf(0f) }
         LaunchedEffect(Unit) {
             val start = withFrameNanos { it }
+            var last = start
             while (true) {
-                time.floatValue = withFrameNanos { (it - start) / 1_000_000_000f }
+                val frame = withFrameNanos { it }
+                if (frame - last < EffectQuality.MIN_FRAME_NS) continue
+                last = frame
+                time.floatValue = (frame - start) / 1_000_000_000f
             }
         }
         return modifier.graphicsLayer {

@@ -312,7 +312,7 @@ fun WeatherEffects(
                             val ratio = (0.12f + 0.2f * layer.intensity) / (0.12f + 0.2f * target.intensity)
                             drawRain(state, target.copy(slant = layer.slant), t + state.timeOffset, fade * ratio, settledSurfaces)
                         }
-                        is WeatherEffectLayer.Snow -> drawSnow(state.field, t, layer.intensity, fade, settledSurfaces, snowState)
+                        is WeatherEffectLayer.Snow -> drawSnow(state, t, layer.intensity, fade, settledSurfaces, snowState)
                         is WeatherEffectLayer.Hail -> drawHail(state, layer.intensity, t, fade)
                         else -> Unit
                     }
@@ -363,7 +363,7 @@ class WeatherEffectsRenderer {
                         val ratio = (0.12f + 0.2f * layer.intensity) / (0.12f + 0.2f * target.intensity)
                         drawRain(state, target.copy(slant = layer.slant), t + state.timeOffset, fade * ratio, emptyList())
                     }
-                    is WeatherEffectLayer.Snow -> drawSnow(state.field, t, layer.intensity, fade, emptyList(), snowState)
+                    is WeatherEffectLayer.Snow -> drawSnow(state, t, layer.intensity, fade, emptyList(), snowState)
                     is WeatherEffectLayer.Hail -> drawHail(state, layer.intensity, t, fade)
                     else -> Unit
                 }
@@ -426,7 +426,7 @@ internal fun DrawScope.drawWeatherEffectsStill(spec: WeatherEffectSpec, strength
         val state = LayerState(layer, ParticleField.create(count, seed = index * 7919 + 17))
         when (layer) {
             is WeatherEffectLayer.Rain -> behindCards(cover) { drawRain(state, layer, STILL_TIME_S, strength, emptyList()) }
-            is WeatherEffectLayer.Snow -> behindCards(cover) { drawSnow(state.field, STILL_TIME_S, layer.intensity, strength, emptyList(), snowState) }
+            is WeatherEffectLayer.Snow -> behindCards(cover) { drawSnow(state, STILL_TIME_S, layer.intensity, strength, emptyList(), snowState) }
             is WeatherEffectLayer.Hail -> behindCards(cover) { drawHail(state, layer.intensity, STILL_TIME_S, strength) }
             is WeatherEffectLayer.Clouds -> behindCards(cover) { drawClouds(state, STILL_TIME_S, layer.intensity, strength, fog = false) }
             is WeatherEffectLayer.Fog -> behindCards(cover) { drawClouds(state, STILL_TIME_S, layer.intensity, strength, fog = true) }
@@ -586,6 +586,8 @@ private fun DrawScope.drawRain(
     val w = size.width
     val h = size.height
     val dropPath = state.dropPath
+    drawGroundHaze(state, RAIN_HAZE_ALPHA * layer.intensity * strength)
+    drawFarRain(field, layer.intensity, layer.slant, t, strength)
     for (i in 0 until field.count) {
         val length = rainLength(field, i, layer.intensity, this)
         val fall = rainFall(field, i, layer.intensity, h, this)
@@ -843,14 +845,16 @@ private fun DrawScope.drawPile(surface: RainSurface, pile: FloatArray, alpha: Fl
 }
 
 private fun DrawScope.drawSnow(
-    field: ParticleField,
+    layer: LayerState,
     t: Float,
     intensity: Float,
     strength: Float,
     surfaces: List<RainSurface>,
     state: SnowState,
 ) {
+    val field = layer.field
     val density = this.density
+    drawGroundHaze(layer, SNOW_HAZE_ALPHA * intensity * strength)
     for (i in 0 until field.count) {
         val flake = flakeAt(field, i, t, size.width, size.height, density)
         if (surfaces.isNotEmpty()) {
@@ -871,6 +875,61 @@ private fun DrawScope.drawSnow(
         val cy = chunk.y0 + 0.5f * FALL_GRAVITY_DP * density * dt * dt
         drawCircle(Color.White.copy(alpha = 0.9f * life * strength.coerceAtMost(1f)), chunk.r, Offset(cx, cy))
     }
+    drawSnowBokeh(layer, t, intensity, strength)
+}
+
+// A few big out-of-focus flakes drifting close to the lens.
+private fun DrawScope.drawSnowBokeh(state: LayerState, t: Float, intensity: Float, strength: Float) {
+    val base = BOKEH_RADIUS_DP.dp.toPx()
+    if (state.glow == null || state.glowWidth != base) {
+        state.glow = Brush.radialGradient(listOf(Color.White, Color.White.copy(alpha = 0.55f), Color.Transparent), center = Offset.Zero, radius = base)
+        state.glowWidth = base
+    }
+    val brush = state.glow!!
+    val w = size.width
+    val h = size.height
+    val count = ((2 + 6 * intensity) * EffectQuality.particleScale).toInt()
+    for (i in 0 until count) {
+        val k = 0.6f + 0.8f * hash(i * 131 + 7)
+        val span = h + base * k * 2f
+        val raw = hash(i * 151 + 3) + t * (0.1f + 0.08f * hash(i * 173 + 9))
+        val y = (raw % 1f) * span - base * k
+        val sway = sin(t * (0.4f + 0.3f * hash(i * 191 + 1)) + i * 2.1f) * 24.dp.toPx()
+        val x = wrap(hash(i * 211 + 5) * w + sway, w)
+        val alpha = BOKEH_ALPHA * (0.6f + 0.4f * hash(i * 223 + 2)) * strength
+        translate(x, y) {
+            scale(k, k, Offset.Zero) { drawCircle(brush, base, Offset.Zero, alpha = alpha.coerceAtMost(1f)) }
+        }
+    }
+}
+
+private fun DrawScope.drawGroundHaze(state: LayerState, alpha: Float) {
+    if (alpha <= 0.002f) return
+    val h = size.height
+    if (state.rays == null || state.raysWidth != h) {
+        state.rays = Brush.verticalGradient(0f to Color.Transparent, 1f to Color.White, startY = h * HAZE_START, endY = h)
+        state.raysWidth = h
+    }
+    drawRect(state.rays!!, topLeft = Offset(0f, h * HAZE_START), alpha = alpha.coerceAtMost(1f))
+}
+
+// Fine, slow streaks far behind the main drops, so heavier rain has some depth.
+private fun DrawScope.drawFarRain(field: ParticleField, intensity: Float, slant: Float, t: Float, strength: Float) {
+    val w = size.width
+    val h = size.height
+    val count = (field.count * FAR_RAIN_SHARE).toInt()
+    if (count == 0) return
+    val length = (5.dp.toPx() + 6.dp.toPx() * intensity)
+    val stroke = 0.8.dp.toPx()
+    val color = Color.White.copy(alpha = ((0.05f + 0.09f * intensity) * strength).coerceAtMost(1f))
+    for (i in 0 until count) {
+        val rate = RAIN_SPEED * 0.75f * (1f + 0.6f * hash(i * 307 + 1))
+        val raw = hash(i * 311 + 4) + t * rate
+        val cycle = floor(raw).toInt()
+        val y = (raw % 1f) * (h + length) - length
+        val x = wrap(hash(i * 313 + cycle * 17) * w + slant * 0.6f * y, w)
+        drawLine(color, Offset(x, y), Offset(x + slant * 0.6f * length, y + length), stroke)
+    }
 }
 
 private fun DrawScope.drawClouds(state: LayerState, t: Float, intensity: Float, strength: Float, fog: Boolean) {
@@ -887,6 +946,7 @@ private fun DrawScope.drawClouds(state: LayerState, t: Float, intensity: Float, 
         state.brushWidth = w
     }
     val brushes = state.brushes!!
+    if (fog) drawGroundHaze(state, FOG_HAZE_ALPHA * intensity * strength)
     for (i in 0 until field.count) {
         val drift = (field.x[i] + t * (0.008f + 0.012f * field.speed[i])) % 1f
         val cx = (drift * 1.6f - 0.3f) * w
@@ -1108,6 +1168,13 @@ private const val METEOR_S = 0.9f
 private const val METEOR_CHANCE = 0.4f
 private val CLEAR_FADE = 32.dp
 private const val FOG_STRETCH_X = 2.2f
+private const val HAZE_START = 0.6f
+private const val RAIN_HAZE_ALPHA = 0.07f
+private const val SNOW_HAZE_ALPHA = 0.06f
+private const val FOG_HAZE_ALPHA = 0.12f
+private const val FAR_RAIN_SHARE = 0.6f
+private const val BOKEH_RADIUS_DP = 9f
+private const val BOKEH_ALPHA = 0.16f
 private const val FOG_STRETCH_Y = 0.5f
 private const val SUN_RAYS = 7
 private const val MILKY_WAY_ALPHA = 0.09f

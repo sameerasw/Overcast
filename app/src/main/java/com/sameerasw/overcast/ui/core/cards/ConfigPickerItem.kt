@@ -10,6 +10,10 @@
 package com.sameerasw.overcast.ui.core.cards
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -56,6 +60,8 @@ fun ConfigPickerItem(
 
     var isMenuExpanded by remember { mutableStateOf(false) }
 
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+    val valueMaxWidth = maxWidth * VALUE_MAX_WIDTH_FRACTION
     ListItem(
         onClick = {
             if (isEnabled) {
@@ -67,7 +73,7 @@ fun ConfigPickerItem(
             }
         },
         enabled = isEnabled,
-        modifier = modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
         leadingContent =
             if (iconRes != null && iconRes != 0) {
@@ -110,12 +116,16 @@ fun ConfigPickerItem(
                     },
                     enabled = isEnabled,
                     shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.widthIn(max = valueMaxWidth),
                     color = MaterialTheme.colorScheme.primaryContainer,
                     contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                 ) {
                     Text(
                         text = selectedValue,
                         style = MaterialTheme.typography.labelLarge,
+                        textAlign = TextAlign.Center,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
                     )
                 }
@@ -144,4 +154,7 @@ fun ConfigPickerItem(
             )
         },
     )
+    }
 }
+
+private const val VALUE_MAX_WIDTH_FRACTION = 0.45f

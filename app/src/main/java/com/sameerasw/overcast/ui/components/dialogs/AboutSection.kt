@@ -92,7 +92,7 @@ fun AboutSection(
         try {
             context.packageManager.getPackageInfo(context.packageName, 0).versionName
         } catch (_: Exception) {
-            "Unknown"
+            context.getString(R.string.app_version_unknown)
         }
 
     Surface(
@@ -157,7 +157,7 @@ fun AboutSection(
             ) {
                 Image(
                     painter = painterResource(id = R.drawable.avatar),
-                    contentDescription = "Developer Avatar",
+                    contentDescription = stringResource(R.string.developer_avatar_description),
                     contentScale = ContentScale.Crop,
                     modifier =
                         Modifier
@@ -216,7 +216,7 @@ fun AboutSection(
                             val mailUri = "mailto:mail@sameerasw.com".toUri()
                             val emailIntent =
                                 Intent(Intent.ACTION_SENDTO, mailUri).apply {
-                                    putExtra(Intent.EXTRA_SUBJECT, "Hello from Overcast")
+                                    putExtra(Intent.EXTRA_SUBJECT, context.getString(R.string.contact_email_subject))
                                 }
                             try {
                                 context.startActivity(

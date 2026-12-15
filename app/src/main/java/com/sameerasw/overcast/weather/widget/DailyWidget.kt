@@ -42,10 +42,10 @@ class DailyWidget : GlanceAppWidget() {
         val style = WeatherIconStyle.fromId(SettingsRepository(context).getWeatherIconStyle())
         val sample = listOf(
             ForecastItem(context.getString(R.string.weather_detail_today), style.icon(WeatherIconSlot.PARTLY_CLOUDY_DAY), "23°", "15°"),
-            ForecastItem("Thu", style.icon(WeatherIconSlot.CLEAR_DAY), "24°", "16°"),
-            ForecastItem("Fri", style.icon(WeatherIconSlot.CLOUDY), "21°", "14°"),
-            ForecastItem("Sat", style.icon(WeatherIconSlot.RAIN), "18°", "12°"),
-            ForecastItem("Sun", style.icon(WeatherIconSlot.PARTLY_CLOUDY_DAY), "20°", "13°"),
+            ForecastItem(widgetPreviewDay(context, java.util.Calendar.THURSDAY), style.icon(WeatherIconSlot.CLEAR_DAY), "24°", "16°"),
+            ForecastItem(widgetPreviewDay(context, java.util.Calendar.FRIDAY), style.icon(WeatherIconSlot.CLOUDY), "21°", "14°"),
+            ForecastItem(widgetPreviewDay(context, java.util.Calendar.SATURDAY), style.icon(WeatherIconSlot.RAIN), "18°", "12°"),
+            ForecastItem(widgetPreviewDay(context, java.util.Calendar.SUNDAY), style.icon(WeatherIconSlot.PARTLY_CLOUDY_DAY), "20°", "13°"),
         )
         provideContent {
             GlanceTheme {

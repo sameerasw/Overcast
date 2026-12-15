@@ -4,6 +4,7 @@
     android:description="@string/widget_weather_description"
     android:initialLayout="@layout/glance_default_loading_layout"
     android:previewImage="@drawable/widget_preview"
+    android:previewLayout="@layout/weather_widget_preview"
     android:minWidth="110dp"
     android:minHeight="110dp"
     android:minResizeWidth="80dp"

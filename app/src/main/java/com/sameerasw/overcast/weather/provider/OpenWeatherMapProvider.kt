@@ -20,7 +20,11 @@ class OpenWeatherMapProvider : WeatherProvider {
     override suspend fun fetch(location: WeatherLocation, apiKey: String?): WeatherSnapshot {
         val key = apiKey?.trim().orEmpty()
         if (key.isEmpty()) throw WeatherProviderException(WeatherProviderException.Reason.INVALID_KEY)
-        val common = "lat=${location.latitude}&lon=${location.longitude}&units=metric&appid=${ProviderHttp.encode(key)}"
+        val language = when (val code = ProviderHttp.language()) {
+            "ru", "uk" -> "&lang=$code"
+            else -> ""
+        }
+        val common = "lat=${location.latitude}&lon=${location.longitude}&units=metric&appid=${ProviderHttp.encode(key)}$language"
         val current = JSONObject(ProviderHttp.get("$BASE_URL/data/2.5/weather?$common"))
         val forecast = JSONObject(ProviderHttp.get("$BASE_URL/data/2.5/forecast?$common&cnt=10"))
         return try {
@@ -42,9 +46,10 @@ class OpenWeatherMapProvider : WeatherProvider {
         return (0 until array.length()).map { i ->
             val o = array.getJSONObject(i)
             CityResult(
-                name = o.optString("name"),
+                name = o.optJSONObject("local_names")?.optString(ProviderHttp.language())?.takeIf { it.isNotBlank() } ?: o.optString("name"),
                 region = o.optString("state"),
-                country = o.optString("country"),
+                country = Locale.Builder().setRegion(o.optString("country")).build().getDisplayCountry(Locale.getDefault()),
+                countryCode = o.optString("country"),
                 latitude = o.optDouble("lat"),
                 longitude = o.optDouble("lon"),
             )

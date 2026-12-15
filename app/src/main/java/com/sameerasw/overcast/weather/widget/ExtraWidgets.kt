@@ -170,7 +170,7 @@ private fun aqiArgb(category: AqiCategory): Int = when (category) {
 
 private fun aqiLabelRes(category: AqiCategory): Int = when (category) {
     AqiCategory.GOOD -> R.string.aqi_good
-    AqiCategory.MODERATE -> R.string.aqi_moderate
+    AqiCategory.MODERATE -> R.string.aqi_category_moderate
     AqiCategory.SENSITIVE -> R.string.aqi_sensitive
     AqiCategory.UNHEALTHY -> R.string.aqi_unhealthy
     AqiCategory.VERY_UNHEALTHY -> R.string.aqi_very_unhealthy

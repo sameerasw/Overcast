@@ -1,5 +1,6 @@
 <resources>
-    <string name="app_name">Overcast</string>
+    <string name="condition_light_snow">Light snow</string>
+    <string name="app_name" translatable="false">Overcast</string>
     <string name="action_refresh">Refresh</string>
     <string name="action_save">Save</string>
     <string name="action_search">Search</string>
@@ -85,14 +86,14 @@
     <string name="weather_icon_style_title">Icon style</string>
     <string name="weather_icon_style_rounded">Rounded</string>
     <string name="weather_icon_style_filled">Filled</string>
-    <string name="weather_icon_style_meteocons">Meteocons</string>
-    <string name="weather_icon_style_weather_icons">Weather Icons</string>
-    <string name="weather_icon_style_fluent_3d">Fluent 3D</string>
-    <string name="weather_icon_style_noto_3d">Noto 3D</string>
-    <string name="weather_icon_style_phosphor">Phosphor</string>
-    <string name="weather_icon_style_tabler">Tabler</string>
+    <string name="weather_icon_style_meteocons" translatable="false">Meteocons</string>
+    <string name="weather_icon_style_weather_icons" translatable="false">Weather Icons</string>
+    <string name="weather_icon_style_fluent_3d" translatable="false">Fluent 3D</string>
+    <string name="weather_icon_style_noto_3d" translatable="false">Noto 3D</string>
+    <string name="weather_icon_style_phosphor" translatable="false">Phosphor</string>
+    <string name="weather_icon_style_tabler" translatable="false">Tabler</string>
     <string name="widget_weather_description">Temperature and conditions, with no background</string>
-    <string name="widget_weather_label">Overcast</string>
+    <string name="widget_weather_label" translatable="false">Overcast</string>
     <string name="widget_hourly_label">Overcast hourly</string>
     <string name="widget_hourly_description">Hourly forecast that shows more hours as you widen it</string>
     <string name="widget_hourly_now">Now</string>
@@ -121,19 +122,19 @@
     <string name="weather_refresh">Refresh</string>
     <string name="weather_open_settings">Settings</string>
     <string name="settings_activity_label">Settings</string>
-    <string name="app_developer_name">Sameera Wijerathna</string>
+    <string name="app_developer_name" translatable="false">Sameera Wijerathna</string>
     <string name="developed_by_format">Developed by %1$s\nwith ❤\uFE0F from \uD83C\uDDF1\uD83C\uDDF0</string>
     <string name="action_website">Website</string>
     <string name="action_contact">Contact</string>
-    <string name="action_telegram">Telegram</string>
+    <string name="action_telegram" translatable="false">Telegram</string>
     <string name="label_other_apps">Other Apps</string>
-    <string name="app_airsync">AirSync</string>
-    <string name="app_zenzero">ZenZero</string>
-    <string name="app_canvas">Canvas</string>
-    <string name="app_tasks">Tasks</string>
-    <string name="app_github_username">sameerasw</string>
-    <string name="app_repo_name">/ Overcast</string>
-    <string name="app_essentials">Essentials</string>
+    <string name="app_airsync" translatable="false">AirSync</string>
+    <string name="app_zenzero" translatable="false">ZenZero</string>
+    <string name="app_canvas" translatable="false">Canvas</string>
+    <string name="app_tasks" translatable="false">Tasks</string>
+    <string name="app_github_username" translatable="false">sameerasw</string>
+    <string name="app_repo_name" translatable="false">/ Overcast</string>
+    <string name="app_essentials" translatable="false">Essentials</string>
     <string name="action_licenses_and_credits">Licenses</string>
     <string name="send_email_chooser_title">Send email</string>
     <string name="error_no_email_app">No email app available</string>
@@ -221,7 +222,7 @@
     <string name="dev_reset_welcome_title">Reset welcome</string>
     <string name="dev_reset_welcome_done">Welcome will show again on next launch</string>
     <!-- Required by the Yandex Weather terms (point 2.4); keep the wording. -->
-    <string name="weather_attribution_yandex">The data is provided by the Yandex Weather service.</string>
+    <string name="weather_attribution_yandex" translatable="false">The data is provided by the Yandex Weather service.</string>
     <string name="aqi_title">Air quality</string>
     <string name="aqi_provider_title">Air quality provider</string>
     <string name="radar_provider_title">Rain radar provider</string>
@@ -379,4 +380,126 @@
     <string name="dev_notification_sent">Notification sent</string>
     <string name="dev_notification_blocked">Notifications are blocked for Overcast</string>
     <string name="dev_notification_no_weather">No weather loaded yet</string>
+    <!-- Localized display units, directions and sky-event names. -->
+    <string name="weather_unit_kph">km/h</string>
+    <string name="weather_unit_mph">mph</string>
+    <string name="weather_unit_mps">m/s</string>
+    <string name="weather_unit_knots">kn</string>
+    <string name="weather_unit_hpa">hPa</string>
+    <string name="weather_unit_kpa">kPa</string>
+    <string name="weather_unit_inhg">inHg</string>
+    <string name="weather_unit_mmhg">mmHg</string>
+    <string name="weather_unit_km">km</string>
+    <string name="weather_unit_mi">mi</string>
+    <string name="weather_unit_mm">mm</string>
+    <string name="weather_unit_in">in</string>
+    <string name="weather_unit_cm">cm</string>
+    <string name="weather_unit_m">m</string>
+    <string name="weather_unit_s">s</string>
+    <string name="weather_unit_h">h</string>
+    <string name="weather_unit_flow">m³/s</string>
+    <string name="weather_unit_concentration">µg/m³</string>
+    <string name="compass_n">N</string>
+    <string name="compass_ne">NE</string>
+    <string name="compass_e">E</string>
+    <string name="compass_se">SE</string>
+    <string name="compass_s">S</string>
+    <string name="compass_sw">SW</string>
+    <string name="compass_w">W</string>
+    <string name="compass_nw">NW</string>
+    <string name="condition_overcast">Overcast</string>
+    <string name="pollen_concentration_none">None</string>
+    <string name="pollen_concentration_low">Low</string>
+    <string name="pollen_concentration_moderate">Moderate</string>
+    <string name="pollen_concentration_high">High</string>
+    <string name="pollen_concentration_very_high">Very high</string>
+    <string name="confidence_low">Low</string>
+    <string name="confidence_medium">Moderate</string>
+    <string name="confidence_high">High</string>
+    <string name="aqi_category_moderate">Moderate</string>
+    <string name="sky_shower_quadrantids">Quadrantids</string>
+    <string name="sky_shower_lyrids">Lyrids</string>
+    <string name="sky_shower_eta_aquariids">Eta Aquariids</string>
+    <string name="sky_shower_delta_aquariids">Delta Aquariids</string>
+    <string name="sky_shower_perseids">Perseids</string>
+    <string name="sky_shower_draconids">Draconids</string>
+    <string name="sky_shower_orionids">Orionids</string>
+    <string name="sky_shower_leonids">Leonids</string>
+    <string name="sky_shower_geminids">Geminids</string>
+    <string name="sky_shower_ursids">Ursids</string>
+    <string name="sky_eclipse_region_greenland">Greenland, Iceland, Spain</string>
+    <string name="sky_eclipse_region_america">South America, West Africa</string>
+    <string name="sky_eclipse_region_africa">Spain, North Africa, Middle East</string>
+    <string name="sky_eclipse_region_ecuador">Ecuador, Peru, Brazil, Spain, Portugal</string>
+    <string name="sky_eclipse_region_australia">Australia, New Zealand</string>
+    <!-- Settings, simulation labels and built-in credits. -->
+    <string name="weather_model_auto">Auto (best match)</string>
+    <string name="developer_avatar_description">Developer Avatar</string>
+    <string name="app_version_unknown">Unknown</string>
+    <string name="contact_email_subject">Hello from Overcast</string>
+    <string name="license_open_source">Open Source</string>
+    <string name="license_description_openmeteo">Free weather forecast API used as the default data source.</string>
+    <string name="license_description_meteocons">Weather icon set by Bas Milius, available as an icon style.</string>
+    <string name="license_description_weather_icons">Weather icon set by Erik Flowers, available as an icon style.</string>
+    <string name="license_description_fluent">3D weather emoji by Microsoft, available as an icon style. Some icons are composed from several emoji.</string>
+    <string name="license_description_noto">3D weather emoji by Google, available as an icon style. Some icons are composed from several emoji.</string>
+    <string name="license_description_phosphor">Duotone weather icons by Phosphor, available as an icon style. Some icons are composed from several glyphs.</string>
+    <string name="license_description_tabler">Outline weather icons by Paweł Kuna, available as an icon style. Some icons are composed from several glyphs.</string>
+    <string name="simulation_weather_off">Off</string>
+    <string name="simulation_weather_sunny">Sunny</string>
+    <string name="simulation_weather_clear_night">Clear night</string>
+    <string name="simulation_weather_partly_cloudy">Partly cloudy</string>
+    <string name="simulation_weather_partly_cloudy_night">Partly cloudy night</string>
+    <string name="simulation_weather_cloudy">Cloudy</string>
+    <string name="simulation_weather_overcast">Overcast</string>
+    <string name="simulation_weather_light_fog">Light fog</string>
+    <string name="simulation_weather_fog">Dense fog</string>
+    <string name="simulation_weather_drizzle">Drizzle</string>
+    <string name="simulation_weather_rain">Rain</string>
+    <string name="simulation_weather_heavy_rain">Heavy rain</string>
+    <string name="simulation_weather_windy_rain">Windy rain</string>
+    <string name="simulation_weather_sleet">Sleet</string>
+    <string name="simulation_weather_light_snow">Light snow</string>
+    <string name="simulation_weather_snow">Snow</string>
+    <string name="simulation_weather_blizzard">Blizzard</string>
+    <string name="simulation_weather_hail">Hail</string>
+    <string name="simulation_weather_thunderstorm">Thunderstorm</string>
+    <string name="simulation_weather_dry_lightning">Dry lightning</string>
+    <string name="simulation_weather_everything">Everything</string>
+    <string name="simulation_alert_minor">Minor</string>
+    <string name="simulation_alert_moderate">Moderate</string>
+    <string name="simulation_alert_severe">Severe</string>
+    <string name="simulation_alert_extreme">Extreme</string>
+    <string name="simulation_alert_unknown">Unknown</string>
+    <string name="simulation_alert_all">All severities</string>
+    <string name="simulation_alert_event">%1$s weather alert</string>
+    <string name="simulation_alert_headline">%1$s weather alert in effect for your area</string>
+    <string name="simulation_alert_description">Simulated %1$s alert for testing how alerts are shown.</string>
+    <string name="simulation_scene_city">City</string>
+    <string name="simulation_scene_coastal_city">Coastal city</string>
+    <string name="simulation_scene_coast">Coast</string>
+    <string name="simulation_scene_mountains">Mountains</string>
+    <string name="simulation_scene_hills">Hills</string>
+    <string name="simulation_scene_forest">Forest</string>
+    <string name="simulation_scene_fields">Fields</string>
+    <string name="simulation_scene_desert">Desert</string>
+    <string name="widget_preview_temperature" translatable="false">21°</string>
+    <!-- Additional built-in weather descriptions and localized diagnostics. -->
+    <string name="condition_clear_sky">Clear sky</string>
+    <string name="condition_mainly_clear">Mainly clear</string>
+    <string name="condition_mostly_clear">Mostly clear</string>
+    <string name="condition_mostly_cloudy">Mostly cloudy</string>
+    <string name="condition_light_fog">Light fog</string>
+    <string name="condition_light_rain">Light rain</string>
+    <string name="condition_heavy_snow">Heavy snow</string>
+    <string name="condition_snow_grains">Snow grains</string>
+    <string name="condition_rain_showers">Rain showers</string>
+    <string name="condition_violent_rain_showers">Violent rain showers</string>
+    <string name="condition_snow_showers">Snow showers</string>
+    <string name="condition_thunderstorm_hail">Thunderstorm with hail</string>
+    <string name="condition_freezing_drizzle">Freezing drizzle</string>
+    <string name="condition_freezing_rain">Freezing rain</string>
+    <string name="condition_ice_pellets">Ice pellets</string>
+    <string name="condition_flurries">Flurries</string>
+    <string name="weather_error_nws_region">NWS only covers the United States</string>
 </resources>

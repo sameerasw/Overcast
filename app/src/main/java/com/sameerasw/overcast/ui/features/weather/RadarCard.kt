@@ -46,6 +46,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -414,9 +415,16 @@ private fun ModeCarousel(
     onSelect: (MapLayer) -> Unit,
 ) {
     val state = rememberCarouselState { layers.size }
+    val textMeasurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val labelStyle = MaterialTheme.typography.labelLarge
+    val labels = layers.map { stringResource(it.labelRes) }
+    val widestLabel = labels.maxOfOrNull { textMeasurer.measure(it, labelStyle, softWrap = false, maxLines = 1).size.width } ?: 0
+    // Include the icon, spacing and padding so longer localized labels fit.
+    val itemWidth = maxOf(128.dp, with(density) { widestLabel.toDp() } + 64.dp)
     HorizontalMultiBrowseCarousel(
         state = state,
-        preferredItemWidth = 128.dp,
+        preferredItemWidth = itemWidth,
         itemSpacing = 6.dp,
         minSmallItemWidth = 44.dp,
         maxSmallItemWidth = 56.dp,
@@ -442,7 +450,7 @@ private fun ModeCarousel(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Icon(painterResource(option.iconRes), contentDescription = null, modifier = Modifier.size(20.dp))
-                Text(stringResource(option.labelRes), style = MaterialTheme.typography.labelLarge, maxLines = 1, softWrap = false)
+                Text(labels[index], style = labelStyle, maxLines = 1, softWrap = false)
             }
         }
     }
@@ -719,7 +727,7 @@ private fun frameLabel(context: Context, frame: MapFrame, layer: MapLayer, grid:
     val reading = when (layer) {
         MapLayer.TEMPERATURE -> WeatherFormat.temperature(value.toDouble(), units.temperature)
         MapLayer.CLOUDS -> "${value.roundToInt()}%"
-        MapLayer.RAIN -> WeatherFormat.precipitation(value.toDouble(), units.precipitation)
+        MapLayer.RAIN -> WeatherFormat.precipitation(value.toDouble(), units.precipitation, context)
         MapLayer.WIND, MapLayer.SATELLITE -> return time
     }
     return "$time · $reading"
@@ -840,6 +848,7 @@ private fun rememberCompassHeading(active: Boolean): State<Float> {
 
 @Composable
 private fun WindStats(snapshot: WeatherSnapshot, units: WeatherUnits, direction: Double?, expanded: Boolean) {
+    val context = LocalContext.current
     Row(
         Modifier
             .fillMaxWidth()
@@ -847,9 +856,9 @@ private fun WindStats(snapshot: WeatherSnapshot, units: WeatherUnits, direction:
             .then(if (expanded) Modifier.navigationBarsPadding() else Modifier)
             .padding(start = 20.dp, end = 20.dp, top = 28.dp, bottom = 16.dp),
     ) {
-        WindStat(stringResource(R.string.weather_detail_direction), direction?.let { compass(it) } ?: "–", Modifier.weight(1f))
-        WindStat(stringResource(R.string.weather_detail_wind), WeatherFormat.wind(snapshot.windKph, units.wind), Modifier.weight(1f))
-        WindStat(stringResource(R.string.weather_detail_gusts), snapshot.extras?.windGustKph?.let { WeatherFormat.wind(it, units.wind) } ?: "–", Modifier.weight(1f))
+        WindStat(stringResource(R.string.weather_detail_direction), direction?.let { compass(it,    context) } ?: "–", Modifier.weight(1f))
+        WindStat(stringResource(R.string.weather_detail_wind), WeatherFormat.wind(snapshot.windKph, units.wind, context), Modifier.weight(1f))
+        WindStat(stringResource(R.string.weather_detail_gusts), snapshot.extras?.windGustKph?.let { WeatherFormat.wind(it, units.wind, context) } ?: "–", Modifier.weight(1f))
     }
 }
 

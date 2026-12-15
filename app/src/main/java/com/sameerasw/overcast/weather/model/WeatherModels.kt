@@ -47,6 +47,7 @@ data class CityResult(
     val country: String,
     val latitude: Double,
     val longitude: Double,
+    val countryCode: String = "",
 ) {
     val label: String get() = listOf(name, region, country).filter { it.isNotBlank() }.distinct().joinToString(", ")
 }
@@ -146,6 +147,8 @@ data class WeatherSnapshot(
     val providerId: String,
     val extras: WeatherExtras? = null,
     val daily: List<DailyForecast>? = null,
+    // Language of provider wording, persisted with the forecast for offline display.
+    val conditionTextLanguage: String? = null,
 ) {
     fun activeAlerts(now: Long = System.currentTimeMillis()): List<WeatherAlert> = alerts.filter { it.isActive(now) }
 

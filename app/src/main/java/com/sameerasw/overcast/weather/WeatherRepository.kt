@@ -124,7 +124,8 @@ object WeatherRepository {
                 return@withLock false
             }
             try {
-                val snapshot = provider.fetch(location, config.apiKey)
+                val language = context.resources.configuration.locales[0].language
+                val snapshot = provider.fetch(location, config.apiKey).copy(conditionTextLanguage = language)
                 cache = cache.copy(snapshot = snapshot, lastFetchKey = fetchKey, lastFetchLocation = location)
                 persist(app)
                 ForecastChangeTracker.record(current, snapshot)

@@ -81,6 +81,8 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
+import com.sameerasw.overcast.weather.conditionLabel
+import com.sameerasw.overcast.weather.localizedConditionText
 import com.sameerasw.overcast.R
 import com.sameerasw.overcast.ui.core.containers.RoundedCardContainer
 import com.sameerasw.overcast.ui.core.sheets.OvercastBottomSheet
@@ -478,9 +480,9 @@ private fun ShareCardContent(moment: ShareMoment, units: WeatherUnits, scene: Sc
                 color = palette.onBase,
                 style = TextStyle(fontFamily = temperatureFont(100, 250), fontSize = 150.sp, lineHeight = 150.sp),
             )
-            Text(snapshot.conditionText, color = palette.onBase, style = MaterialTheme.typography.headlineSmall)
+            Text(localizedConditionText(LocalContext.current, snapshot), color = palette.onBase, style = MaterialTheme.typography.headlineSmall)
             Text(
-                "H ${temp(snapshot.todayHighC(moment.timeMillis))}  ·  L ${temp(snapshot.todayLowC(moment.timeMillis))}",
+                stringResource(R.string.weather_high_low, temp(snapshot.todayHighC(moment.timeMillis)), temp(snapshot.todayLowC(moment.timeMillis))),
                 color = palette.onBaseMuted,
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.padding(top = 4.dp),
@@ -488,7 +490,7 @@ private fun ShareCardContent(moment: ShareMoment, units: WeatherUnits, scene: Sc
             if (ShareExtra.DETAILS.name in extras) {
                 Row(Modifier.fillMaxWidth().padding(top = 20.dp)) {
                     CardStat(stringResource(R.string.weather_detail_feels_like), temp(snapshot.feelsLikeC), palette, Modifier.weight(1f))
-                    CardStat(stringResource(R.string.weather_detail_wind), WeatherFormat.wind(snapshot.windKph, units.wind), palette, Modifier.weight(1f))
+                    CardStat(stringResource(R.string.weather_detail_wind), WeatherFormat.wind(snapshot.windKph, units.wind, context), palette, Modifier.weight(1f))
                     snapshot.humidity?.let { CardStat(stringResource(R.string.weather_detail_humidity), "$it%", palette, Modifier.weight(1f)) }
                     snapshot.chanceOfRain?.let { CardStat(stringResource(R.string.share_rain), "$it%", palette, Modifier.weight(1f)) }
                 }

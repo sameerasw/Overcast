@@ -51,11 +51,11 @@ class HourlyWidget : GlanceAppWidget() {
         val style = WeatherIconStyle.fromId(SettingsRepository(context).getWeatherIconStyle())
         val sample = listOf(
             Triple(context.getString(R.string.widget_hourly_now), "21°", WeatherIconSlot.PARTLY_CLOUDY_DAY),
-            Triple("1pm", "22°", WeatherIconSlot.CLEAR_DAY),
-            Triple("2pm", "23°", WeatherIconSlot.CLEAR_DAY),
-            Triple("3pm", "22°", WeatherIconSlot.CLOUDY),
-            Triple("4pm", "20°", WeatherIconSlot.RAIN),
-            Triple("5pm", "19°", WeatherIconSlot.RAIN),
+            Triple(widgetPreviewHour(context, 13), "22°", WeatherIconSlot.CLEAR_DAY),
+            Triple(widgetPreviewHour(context, 14), "23°", WeatherIconSlot.CLEAR_DAY),
+            Triple(widgetPreviewHour(context, 15), "22°", WeatherIconSlot.CLOUDY),
+            Triple(widgetPreviewHour(context, 16), "20°", WeatherIconSlot.RAIN),
+            Triple(widgetPreviewHour(context, 17), "19°", WeatherIconSlot.RAIN),
         ).map { ForecastItem(it.first, style.icon(it.third), it.second) }
         provideContent {
             GlanceTheme {

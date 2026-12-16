@@ -196,4 +196,9 @@
 
     </application>
 
+    <queries>
+        <package android:name="com.sameerasw.essentials" />
+        <package android:name="com.sameerasw.airsync" />
+    </queries>
+
 </manifest>

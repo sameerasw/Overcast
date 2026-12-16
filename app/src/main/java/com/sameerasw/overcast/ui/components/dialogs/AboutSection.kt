@@ -74,6 +74,7 @@ import androidx.compose.material3.toShape
 import com.sameerasw.overcast.R
 import com.sameerasw.overcast.ui.core.sheets.LicensesBottomSheet
 import com.sameerasw.overcast.utils.HapticUtil
+import com.sameerasw.overcast.utils.InlineInstall
 
 @Composable
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3ExpressiveApi::class)
@@ -329,8 +330,8 @@ fun AboutSection(
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                         maxItemsInEachRow = 3,
                     ) {
-                        OtherAppButton(R.drawable.app_icon_essentials, R.string.app_essentials, "https://github.com/sameerasw/essentials")
-                        OtherAppButton(R.drawable.app_icon_airsync, R.string.app_airsync, "https://play.google.com/store/apps/details?id=com.sameerasw.airsync&hl=en")
+                        OtherAppButton(R.drawable.app_icon_essentials, R.string.app_essentials, "https://github.com/sameerasw/essentials", "com.sameerasw.essentials", false)
+                        OtherAppButton(R.drawable.app_icon_airsync, R.string.app_airsync, "https://play.google.com/store/apps/details?id=com.sameerasw.airsync&hl=en", "com.sameerasw.airsync", true)
                         OtherAppButton(R.drawable.app_icon_zenzero, R.string.app_zenzero, "https://sameerasw.com/zen")
                         OtherAppButton(R.drawable.app_icon_canvas, R.string.app_canvas, "https://github.com/sameerasw/canvas")
                         OtherAppButton(R.drawable.app_icon_tasks, R.string.app_tasks, "https://github.com/sameerasw/tasks")
@@ -348,13 +349,17 @@ fun AboutSection(
 }
 
 @Composable
-private fun OtherAppButton(iconRes: Int, nameRes: Int, url: String) {
+private fun OtherAppButton(iconRes: Int, nameRes: Int, url: String, appPackage: String? = null, onPlay: Boolean = false) {
     val context = LocalContext.current
     val view = LocalView.current
     OutlinedButton(
         onClick = {
             HapticUtil.performUIHaptic(view)
-            context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
+            if (appPackage != null) {
+                InlineInstall.openOrInstall(context, appPackage, url, onPlay)
+            } else {
+                context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
+            }
         },
         modifier = Modifier.padding(horizontal = 4.dp),
     ) {

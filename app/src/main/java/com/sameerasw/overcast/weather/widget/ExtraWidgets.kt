@@ -73,6 +73,7 @@ class NowcastWidget : GlanceAppWidget() {
     override val sizeMode = SizeMode.Exact
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
+        if (!id.isHostedBy(context, NowcastWidgetReceiver::class.java)) return
         WidgetHub.refresh(context)
         provideContent {
             GlanceTheme {
@@ -165,6 +166,7 @@ class AqiWidget : GlanceAppWidget() {
     override val sizeMode = SizeMode.Exact
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
+        if (!id.isHostedBy(context, AqiWidgetReceiver::class.java)) return
         WidgetHub.refresh(context)
         val aqi = try {
             AqiRepository.current(context)

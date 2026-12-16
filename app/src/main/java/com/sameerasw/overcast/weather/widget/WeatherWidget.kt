@@ -1,5 +1,7 @@
 package com.sameerasw.overcast.weather.widget
 
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
 import android.content.Context
 import android.os.Build
 import androidx.compose.runtime.Composable
@@ -24,7 +26,6 @@ import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
-import androidx.glance.appwidget.updateAll
 import androidx.glance.background
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Column
@@ -53,6 +54,7 @@ class WeatherWidget : GlanceAppWidget() {
     override val sizeMode = SizeMode.Exact
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
+        if (!id.isHostedBy(context, WeatherWidgetReceiver::class.java)) return
         WidgetHub.refresh(context)
         provideContent {
             GlanceTheme {
@@ -218,13 +220,26 @@ object WeatherWidgetUpdater {
         scope.launch {
             
             runCatching { WidgetHub.refresh(app) }
-            runCatching { WeatherWidget().updateAll(app) }
-            runCatching { HourlyWidget().updateAll(app) }
-            runCatching { DailyWidget().updateAll(app) }
-            runCatching { CardWidget().updateAll(app) }
-            runCatching { PillWidget().updateAll(app) }
-            runCatching { NowcastWidget().updateAll(app) }
-            runCatching { AqiWidget().updateAll(app) }
+            runCatching { updateHosted(app) }
+        }
+    }
+
+    private suspend fun updateHosted(app: Context) {
+        val appWidgets = AppWidgetManager.getInstance(app)
+        val glance = GlanceAppWidgetManager(app)
+        val hosts = listOf(
+            WeatherWidgetReceiver::class.java to WeatherWidget(),
+            HourlyWidgetReceiver::class.java to HourlyWidget(),
+            DailyWidgetReceiver::class.java to DailyWidget(),
+            CardWidgetReceiver::class.java to CardWidget(),
+            PillWidgetReceiver::class.java to PillWidget(),
+            NowcastWidgetReceiver::class.java to NowcastWidget(),
+            AqiWidgetReceiver::class.java to AqiWidget(),
+        )
+        hosts.forEach { (receiver, widget) ->
+            appWidgets.getAppWidgetIds(ComponentName(app, receiver)).forEach { appWidgetId ->
+                runCatching { widget.update(app, glance.getGlanceIdBy(appWidgetId)) }
+            }
         }
     }
 

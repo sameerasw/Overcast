@@ -65,6 +65,7 @@ object WeatherRepository {
                 }
             }
             loaded = true
+            WeatherTime.update(cache.snapshot)
             _state.update { it.copy(snapshot = cache.snapshot) }
         }
     }
@@ -124,10 +125,12 @@ object WeatherRepository {
                 return@withLock false
             }
             try {
-                val snapshot = provider.fetch(location, config.apiKey)
+                val fetched = provider.fetch(location, config.apiKey)
+                val snapshot = if (fetched.zoneId == null) fetched.copy(zoneId = TimeZoneResolver.resolve(app, location)) else fetched
                 cache = cache.copy(snapshot = snapshot, lastFetchKey = fetchKey, lastFetchLocation = location)
                 persist(app)
                 ForecastChangeTracker.record(current, snapshot)
+                WeatherTime.update(snapshot)
                 _state.value = WeatherState(snapshot = snapshot)
                 WeatherWidgetUpdater.updateAll(app)
                 true
@@ -152,6 +155,7 @@ object WeatherRepository {
         mutex.withLock {
             cache = cache.copy(snapshot = null)
             persist(context.applicationContext)
+            WeatherTime.update(null)
             _state.value = WeatherState()
         }
     }

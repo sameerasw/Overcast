@@ -1,5 +1,6 @@
 package com.sameerasw.overcast.ui.features.weather
 
+import com.sameerasw.overcast.weather.WeatherTime
 import android.content.Context
 import android.text.format.DateUtils
 import androidx.compose.ui.platform.LocalContext
@@ -147,7 +148,7 @@ private fun guidance(context: Context, snapshot: WeatherSnapshot, units: Weather
     if (hours.isEmpty()) return emptyList()
     fun at(millis: Long): String {
         val time = formatHour(context, millis)
-        return if (DateUtils.isToday(millis)) time else context.getString(R.string.guidance_tomorrow_at, time)
+        return if (WeatherTime.isToday(millis)) time else context.getString(R.string.guidance_tomorrow_at, time)
     }
     fun isNow(millis: Long) = millis <= now
     fun bestStart(activity: Activity, horizon: Int, accept: (HourlyForecast) -> Boolean): Pair<HourlyForecast, Double>? {
@@ -158,7 +159,7 @@ private fun guidance(context: Context, snapshot: WeatherSnapshot, units: Weather
             windowScore(activity, hours.subList(i, minOf(i + size, hours.size)), snapshot, start.timeMillis)?.let { start to it }
         }.maxByOrNull { it.second }
     }
-    fun localHour(millis: Long) = Calendar.getInstance().apply { timeInMillis = millis }.get(Calendar.HOUR_OF_DAY)
+    fun localHour(millis: Long) = WeatherTime.calendar(millis).get(Calendar.HOUR_OF_DAY)
     val result = mutableListOf<Guidance>()
 
     val next = hours.take(12)

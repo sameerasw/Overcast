@@ -1,5 +1,6 @@
 package com.sameerasw.overcast.ui.features.weather
 
+import com.sameerasw.overcast.weather.WeatherTime
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import android.content.Intent
 import android.net.Uri
@@ -1573,14 +1574,14 @@ private fun SkyEventRow(event: SkyEvent, palette: WeatherPalette, now: Long) {
     val view = LocalView.current
     val title = event.name?.let { stringResource(event.titleRes, it) } ?: stringResource(event.titleRes)
     val past = event.timeMillis < now - 60 * 60_000L
-    val day = SimpleDateFormat("EEE d MMM", Locale.getDefault()).format(Date(event.timeMillis))
+    val day = WeatherTime.formatter("EEE d MMM").format(Date(event.timeMillis))
     val relative = if (abs(event.timeMillis - now) < 60 * 60_000L) {
         stringResource(R.string.sky_now)
     } else {
         DateUtils.getRelativeTimeSpanString(event.timeMillis, now, DateUtils.DAY_IN_MILLIS).toString()
     }
     val detail = listOfNotNull(event.detailRes?.let { context.getString(it) }, event.detail).takeIf { !past }.orEmpty()
-    val year = Calendar.getInstance().apply { timeInMillis = event.timeMillis }.get(Calendar.YEAR)
+    val year = WeatherTime.calendar(event.timeMillis).get(Calendar.YEAR)
     Surface(color = palette.card, shape = MaterialTheme.shapes.extraSmall, modifier = Modifier.fillMaxWidth()) {
         Row(
             Modifier
@@ -1792,16 +1793,16 @@ internal fun compass(degrees: Double): String {
     return points[(((degrees % 360 + 360) % 360) / 45.0).roundToInt() % 8]
 }
 
-internal fun dayName(millis: Long): String = SimpleDateFormat("EEE", Locale.getDefault()).format(Date(millis))
+internal fun dayName(millis: Long): String = WeatherTime.formatter("EEE").format(Date(millis))
 
 private fun formatTime(context: Context, millis: Long): String {
     val pattern = if (DateFormat.is24HourFormat(context)) "HH:mm" else "h:mm a"
-    return SimpleDateFormat(pattern, Locale.getDefault()).format(Date(millis))
+    return WeatherTime.formatter(pattern).format(Date(millis))
 }
 
 internal fun formatHour(context: Context, millis: Long): String {
     val pattern = if (DateFormat.is24HourFormat(context)) "HH:mm" else "ha"
-    return SimpleDateFormat(pattern, Locale.getDefault()).format(Date(millis)).lowercase(Locale.getDefault())
+    return WeatherTime.formatter(pattern).format(Date(millis)).lowercase(Locale.getDefault())
 }
 
 @Composable
@@ -1880,7 +1881,7 @@ internal fun AmbientClock(
     val is24Hour = DateFormat.is24HourFormat(context)
     val pattern = if (is24Hour) "HH:mm" else "h:mm"
     val shown = timeMillis ?: now
-    val text = remember(shown, pattern) { SimpleDateFormat(pattern, Locale.getDefault()).format(Date(shown)) }
+    val text = remember(shown, pattern, WeatherTime.zone) { WeatherTime.formatter(pattern).format(Date(shown)) }
     var previous by remember { mutableLongStateOf(shown) }
     val forward = shown >= previous
     SideEffect { previous = shown }
@@ -1921,7 +1922,7 @@ internal fun AmbientClock(
         if (timeMillis != null) {
             Box(Modifier.width(TIMELINE_RETURN_SIZE).align(Alignment.Bottom).padding(start = 4.dp, bottom = 8.dp)) {
                 if (!is24Hour) {
-                    val meridiem = remember(shown) { SimpleDateFormat("a", Locale.getDefault()).format(Date(shown)) }
+                    val meridiem = remember(shown, WeatherTime.zone) { WeatherTime.formatter("a").format(Date(shown)) }
                     CounterText(meridiem, palette.onBase, TextStyle(fontFamily = temperatureFont(70, 200), fontSize = 16.sp), forward = forward)
                 }
             }
@@ -1931,7 +1932,7 @@ internal fun AmbientClock(
 }
 
 private fun timelineDayLabel(context: Context, shown: Long, now: Long): String {
-    val zone = java.time.ZoneId.systemDefault()
+    val zone = WeatherTime.zone
     val days = java.time.temporal.ChronoUnit.DAYS.between(
         java.time.Instant.ofEpochMilli(now).atZone(zone).toLocalDate(),
         java.time.Instant.ofEpochMilli(shown).atZone(zone).toLocalDate(),
@@ -1939,7 +1940,7 @@ private fun timelineDayLabel(context: Context, shown: Long, now: Long): String {
     return when (days) {
         0L -> context.getString(R.string.weather_detail_today)
         1L -> context.getString(R.string.timeline_tomorrow)
-        else -> SimpleDateFormat("EEEE", Locale.getDefault()).format(Date(shown))
+        else -> WeatherTime.formatter("EEEE").format(Date(shown))
     }
 }
 

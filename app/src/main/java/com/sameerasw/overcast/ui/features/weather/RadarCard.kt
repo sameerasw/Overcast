@@ -1,5 +1,6 @@
 package com.sameerasw.overcast.ui.features.weather
 
+import com.sameerasw.overcast.weather.WeatherTime
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.compose.animation.AnimatedVisibility
@@ -712,7 +713,7 @@ private fun framesFor(layer: MapLayer, radar: RadarMap, grid: ForecastGrid?): Li
 }
 
 private fun frameLabel(context: Context, frame: MapFrame, layer: MapLayer, grid: ForecastGrid?, radar: RadarMap, units: WeatherUnits): String {
-    val sameDay = DateUtils.isToday(frame.timeMillis)
+    val sameDay = WeatherTime.isToday(frame.timeMillis)
     val time = (if (sameDay) "" else dayName(frame.timeMillis) + " ") + formatHour(context, frame.timeMillis)
     if (grid == null || frame.forecastIndex < 0) return time
     val value = sampleAt(grid, layerValues(grid, layer, frame.forecastIndex) ?: return time, radar.centerX, radar.centerY)

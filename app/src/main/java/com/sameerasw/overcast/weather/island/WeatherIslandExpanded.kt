@@ -1,5 +1,6 @@
 package com.sameerasw.overcast.weather.island
 
+import com.sameerasw.overcast.weather.WeatherTime
 import android.content.Context
 import android.graphics.Bitmap
 import android.text.format.DateFormat
@@ -382,5 +383,5 @@ private fun UpdatedRow(
 
 private fun formatHour(context: Context, millis: Long): String {
     val pattern = if (DateFormat.is24HourFormat(context)) "HH" else "ha"
-    return SimpleDateFormat(pattern, Locale.getDefault()).format(Date(millis)).lowercase(Locale.getDefault())
+    return WeatherTime.formatter(pattern).format(Date(millis)).lowercase(Locale.getDefault())
 }

@@ -1,5 +1,6 @@
 package com.sameerasw.overcast.weather.extra
 
+import com.sameerasw.overcast.weather.WeatherTime
 import android.content.Context
 import com.sameerasw.overcast.weather.WeatherRepository
 import com.sameerasw.overcast.weather.model.WeatherLocation
@@ -96,10 +97,10 @@ object ExtraRepository {
 
     // Mean daily high for every day of the year over the last decade of ERA5 reanalysis, smoothed over a two-week window.
     private suspend fun normals(loc: WeatherLocation): Map<Int, Double> {
-        val today = Calendar.getInstance()
+        val today = WeatherTime.calendar()
         val key = key(loc) + ":" + today.get(Calendar.DAY_OF_YEAR)
         cached(normalsCache, key, CACHE_MS * 24)?.let { return it.value }
-        val format = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+        val format = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { timeZone = WeatherTime.timeZone }
         val end = (today.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, -NORMAL_WINDOW_DAYS - 7) }
         val start = (today.clone() as Calendar).apply { add(Calendar.YEAR, -NORMAL_YEARS) }
         val daily = JSONObject(
@@ -112,7 +113,7 @@ object ExtraRepository {
         val highs = daily?.optJSONArray("temperature_2m_max")
         val byDay = HashMap<Int, MutableList<Double>>()
         if (dates != null && highs != null) {
-            val cal = Calendar.getInstance()
+            val cal = WeatherTime.calendar()
             for (i in 0 until dates.length()) {
                 if (highs.isNull(i)) continue
                 cal.time = format.parse(dates.getString(i)) ?: continue
@@ -130,7 +131,7 @@ object ExtraRepository {
     }
 
     private suspend fun normalHigh(loc: WeatherLocation): Double? =
-        normals(loc)[Calendar.getInstance().get(Calendar.DAY_OF_YEAR)]
+        normals(loc)[WeatherTime.calendar().get(Calendar.DAY_OF_YEAR)]
 
     suspend fun recentVsNormal(context: Context): List<HistoryDay>? {
         val loc = WeatherRepository.lastKnownLocation(context) ?: return null
@@ -145,7 +146,7 @@ object ExtraRepository {
         ).optJSONObject("daily")
         val times = daily?.optJSONArray("time")
         val highs = daily?.optJSONArray("temperature_2m_max")
-        val cal = Calendar.getInstance()
+        val cal = WeatherTime.calendar()
         val days = if (times == null || highs == null) {
             emptyList()
         } else {

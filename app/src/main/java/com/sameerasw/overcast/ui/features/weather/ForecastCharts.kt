@@ -1,5 +1,6 @@
 package com.sameerasw.overcast.ui.features.weather
 
+import com.sameerasw.overcast.weather.WeatherTime
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -219,8 +220,8 @@ private fun Legend(color: Color, label: String, palette: WeatherPalette) {
 
 // Hours today where UV reaches 3 or more, which is where sunscreen guidance starts.
 internal fun uvProtectionWindow(snapshot: WeatherSnapshot, now: Long): Pair<Long, Long>? {
-    val today = Calendar.getInstance().apply { timeInMillis = now }.get(Calendar.DAY_OF_YEAR)
-    val cal = Calendar.getInstance()
+    val today = WeatherTime.calendar(now).get(Calendar.DAY_OF_YEAR)
+    val cal = WeatherTime.calendar()
     val strong = snapshot.hourly.filter {
         cal.timeInMillis = it.timeMillis
         cal.get(Calendar.DAY_OF_YEAR) == today && (it.uvIndex ?: 0.0) >= 3.0

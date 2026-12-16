@@ -1,5 +1,6 @@
 package com.sameerasw.overcast.ui.features.weather
 
+import com.sameerasw.overcast.weather.WeatherTime
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
@@ -64,7 +65,7 @@ class WeatherPalette(
                     else -> Phase.NIGHT
                 }
             }
-            val hour = Calendar.getInstance().apply { timeInMillis = now }.get(Calendar.HOUR_OF_DAY)
+            val hour = WeatherTime.calendar(now).get(Calendar.HOUR_OF_DAY)
             return when {
                 !snapshot.isDay -> Phase.NIGHT
                 hour in 5..7 -> Phase.DAWN

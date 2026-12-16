@@ -179,6 +179,7 @@ class OpenMeteoProvider : WeatherProvider {
                 minutely = minutely,
             ),
             daily = dailyList,
+            zoneId = json.optString("timezone").takeIf { it.isNotBlank() },
         )
     }
 

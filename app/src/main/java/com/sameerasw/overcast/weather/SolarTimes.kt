@@ -33,7 +33,7 @@ object SolarTimes {
     }
 
     fun timeAtElevation(dayMillis: Long, latitude: Double, longitude: Double, elevationDeg: Double, morning: Boolean): Long? {
-        val local = Calendar.getInstance().apply { timeInMillis = dayMillis }
+        val local = WeatherTime.calendar(dayMillis)
         val dayOfYear = local.get(Calendar.DAY_OF_YEAR)
         val lngHour = longitude / 15.0
         val t = dayOfYear + ((if (morning) 6.0 else 18.0) - lngHour) / 24.0

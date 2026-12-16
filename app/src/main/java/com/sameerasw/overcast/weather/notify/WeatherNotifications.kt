@@ -1,5 +1,6 @@
 package com.sameerasw.overcast.weather.notify
 
+import com.sameerasw.overcast.weather.WeatherTime
 import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -125,7 +126,7 @@ object WeatherNotifications {
         val parts = buildList {
             add("${WeatherFormat.temperature(snapshot.todayHighC(now), units.temperature)} / ${WeatherFormat.temperature(snapshot.todayLowC(now), units.temperature)}")
             add(snapshot.conditionText)
-            rainFrom?.let { add(context.getString(R.string.notify_rain_from, DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(it.timeMillis)))) }
+            rainFrom?.let { add(context.getString(R.string.notify_rain_from, DateFormat.getTimeInstance(DateFormat.SHORT).apply { timeZone = WeatherTime.timeZone }.format(Date(it.timeMillis)))) }
         }
         val picture = runCatching { DayPreviewRenderer.render(context, snapshot, now) }.getOrNull()
         return post(
@@ -181,7 +182,7 @@ object WeatherNotifications {
             val key = "${event.kind.name}:${event.timeMillis / HOUR_MS}"
             if (key in sent) return@forEach
             val title = event.name?.let { context.getString(event.titleRes, it) } ?: context.getString(event.titleRes)
-            val time = DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(event.timeMillis))
+            val time = DateFormat.getTimeInstance(DateFormat.SHORT).apply { timeZone = WeatherTime.timeZone }.format(Date(event.timeMillis))
             val text = when (event.kind) {
                 SkyEventKind.METEOR_SHOWER -> {
                     val cloud = snapshot.hourly.minByOrNull { abs(it.timeMillis - event.timeMillis) }?.cloudCover
@@ -203,9 +204,7 @@ object WeatherNotifications {
     }
 
     private fun isToday(millis: Long, now: Long): Boolean {
-        val a = Calendar.getInstance().apply { timeInMillis = millis }
-        val b = Calendar.getInstance().apply { timeInMillis = now }
-        return a.get(Calendar.YEAR) == b.get(Calendar.YEAR) && a.get(Calendar.DAY_OF_YEAR) == b.get(Calendar.DAY_OF_YEAR)
+        return WeatherTime.isToday(millis, now)
     }
 }
 

@@ -160,7 +160,8 @@ object WeatherRepository {
                 return@withLock false
             }
             try {
-                val fetched = provider.fetch(location, config.apiKey)
+                val language = context.resources.configuration.locales[0].language
+                val fetched = provider.fetch(location, config.apiKey).copy(conditionTextLanguage = language)
                     .let { if (SettingsRepository(app).isFillGapsEnabled()) ForecastGaps.fill(app, it, location) else it }
                 val knownAlerts = current?.alerts?.takeIf { !provider.hasAlerts && cache.lastFetchKey == fetchKey }
                 val snapshot = fetched.copy(

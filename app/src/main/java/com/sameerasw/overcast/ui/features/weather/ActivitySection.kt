@@ -376,7 +376,7 @@ private fun ActivityCard(item: Guidance, snapshot: WeatherSnapshot, units: Weath
                         listOf(
                             WeatherFormat.temperature(window.map { it.tempC }.average(), units.temperature),
                             context.getString(R.string.activity_rain_chance, window.maxOf { it.chanceOfRain }).localized(),
-                            WeatherFormat.wind(window.mapNotNull { it.windKph }.ifEmpty { listOf(snapshot.windKph) }.average(), units.wind),
+                            WeatherFormat.wind(window.mapNotNull { it.windKph }.ifEmpty { listOf(snapshot.windKph) }.average(), units.wind, context),
                         ).joinToString(" · "),
                         color = palette.onBaseMuted,
                         style = MaterialTheme.typography.bodyMedium,
@@ -388,11 +388,11 @@ private fun ActivityCard(item: Guidance, snapshot: WeatherSnapshot, units: Weath
     if (host == null) body(Modifier) else MorphSource(host, key, shape, isOpen = { it?.key == key }, content = body)
 }
 
-private fun factorValue(factor: Factor, units: WeatherUnits): String? = factor.value?.let { value ->
+private fun factorValue(context: Context, factor: Factor, units: WeatherUnits): String? = factor.value?.let { value ->
     when (factor.kind) {
         ScoreFactor.TEMPERATURE -> WeatherFormat.temperature(value, units.temperature)
-        ScoreFactor.RAIN_AMOUNT -> WeatherFormat.precipitation(value, units.precipitation)
-        ScoreFactor.WIND -> WeatherFormat.wind(value, units.wind)
+        ScoreFactor.RAIN_AMOUNT -> WeatherFormat.precipitation(value, units.precipitation, context)
+        ScoreFactor.WIND -> WeatherFormat.wind(value, units.wind, context)
         ScoreFactor.RAIN_CHANCE, ScoreFactor.HUMIDITY, ScoreFactor.CLOUD, ScoreFactor.MOON -> "${value.roundToInt()}%".localized()
         ScoreFactor.UV, ScoreFactor.AIR -> "${value.roundToInt()}".localized()
         ScoreFactor.DAYLIGHT -> null
@@ -447,7 +447,7 @@ internal fun ActivitySheetContent(item: Guidance, snapshot: WeatherSnapshot?, un
                 list.forEach { factor ->
                     Row(Modifier.fillMaxWidth().spokenTogether(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Text(stringResource(factor.kind.labelRes), color = palette.onBase, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                        factorValue(factor, units)?.let { Text(it, color = palette.onBaseMuted, style = MaterialTheme.typography.bodyLarge) }
+                        factorValue(context, factor, units)?.let { Text(it, color = palette.onBaseMuted, style = MaterialTheme.typography.bodyLarge) }
                         val lost = factor.lost >= 0.05
                         Text(
                             if (lost) "-%.1f".format(factor.lost).localized() else "✓",

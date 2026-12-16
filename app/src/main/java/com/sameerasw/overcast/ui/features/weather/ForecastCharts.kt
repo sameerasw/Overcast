@@ -671,6 +671,7 @@ private fun HistoryLegendRow(palette: WeatherPalette, modifier: Modifier = Modif
 
 @Composable
 private fun HistorySelectedDayCard(selectedDay: HistoryDay, units: WeatherUnits, palette: WeatherPalette) {
+    val context = LocalContext.current
     val dateLabel = remember(selectedDay.dayMillis) { WeatherTime.formatter("EEEE, d MMM").format(Date(selectedDay.dayMillis)) }
     val dayAnomaly = selectedDay.normalHighC?.let { selectedDay.highC - it }
     RoundedCardContainer(spacing = 2.dp, cornerRadius = 24.dp) {
@@ -706,7 +707,7 @@ private fun HistorySelectedDayCard(selectedDay: HistoryDay, units: WeatherUnits,
                     HistoryStatCell(stringResource(R.string.history_anomaly), anomalyText, palette, Modifier.weight(1f))
                     HistoryStatCell(
                         stringResource(R.string.weather_detail_precipitation),
-                        selectedDay.precipitationMm?.let { WeatherFormat.precipitation(it, units.precipitation) } ?: "—",
+                        selectedDay.precipitationMm?.let { WeatherFormat.precipitation(it, units.precipitation, context) } ?: "—",
                         palette,
                         Modifier.weight(1f),
                     )
@@ -725,6 +726,7 @@ private fun HistorySummaryCard(
     units: WeatherUnits,
     palette: WeatherPalette,
 ) {
+    val context = LocalContext.current
     RoundedCardContainer(spacing = 2.dp, cornerRadius = 24.dp) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
             Surface(color = palette.card, shape = MaterialTheme.shapes.extraSmall, modifier = Modifier.weight(1f)) {
@@ -757,7 +759,7 @@ private fun HistorySummaryCard(
         Surface(color = palette.card, shape = MaterialTheme.shapes.extraSmall, modifier = Modifier.fillMaxWidth()) {
             Row(Modifier.spokenTogether().padding(horizontal = 16.dp, vertical = 12.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.history_total_rain), color = palette.onBaseMuted, style = MaterialTheme.typography.labelLarge)
-                Text(WeatherFormat.precipitation(totalRainMm, units.precipitation), color = palette.onBase, style = MaterialTheme.typography.titleMedium)
+                Text(WeatherFormat.precipitation(totalRainMm, units.precipitation, context), color = palette.onBase, style = MaterialTheme.typography.titleMedium)
             }
         }
     }

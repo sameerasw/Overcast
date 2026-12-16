@@ -93,12 +93,12 @@ fun LicensesBottomSheet(onDismissRequest: () -> Unit) {
         context.resources.openRawResource(R.raw.aboutlibraries).bufferedReader().use { it.readText() }
     }
 
-    val customSections = remember {
+    val customSections = remember(context) {
         listOf(
             LicenseSection(
                 title = "Open-Meteo",
                 iconRes = R.drawable.rounded_cloud_24,
-                description = "Free weather forecast API used as the default data source.",
+                description = context.getString(R.string.license_description_openmeteo),
                 licenseType = "CC BY 4.0",
                 licenseColor = getLicenseColor("creative commons"),
                 links = listOf(context.getString(R.string.action_website) to "https://open-meteo.com"),
@@ -114,7 +114,7 @@ fun LicensesBottomSheet(onDismissRequest: () -> Unit) {
             LicenseSection(
                 title = "FOSS Public Alert Server",
                 iconRes = R.drawable.rounded_warning_24,
-                description = "Collects official weather warnings from issuing offices worldwide, hosted by KDE.",
+                description = context.getString(R.string.license_description_alert_server),
                 licenseType = "Server terms",
                 licenseColor = getLicenseColor("Server terms"),
                 links = listOf(context.getString(R.string.action_website) to "https://alerts.kde.org"),
@@ -122,7 +122,7 @@ fun LicensesBottomSheet(onDismissRequest: () -> Unit) {
             LicenseSection(
                 title = "OpenStreetMap",
                 iconRes = R.drawable.rounded_globe_24,
-                description = "© OpenStreetMap contributors. Finds the Polish county that IMGW warnings apply to.",
+                description = context.getString(R.string.license_description_osm),
                 licenseType = "ODbL 1.0",
                 licenseColor = getLicenseColor("ODbL 1.0"),
                 links = listOf(context.getString(R.string.action_website) to "https://www.openstreetmap.org/copyright"),
@@ -130,7 +130,7 @@ fun LicensesBottomSheet(onDismissRequest: () -> Unit) {
             LicenseSection(
                 title = "Natural Earth",
                 iconRes = R.drawable.rounded_globe_24,
-                description = "Coastlines drawn on the scene globe.",
+                description = context.getString(R.string.license_description_natural_earth),
                 licenseType = "Public Domain",
                 licenseColor = getLicenseColor("public domain"),
                 links = listOf(context.getString(R.string.action_website) to "https://www.naturalearthdata.com"),
@@ -138,7 +138,7 @@ fun LicensesBottomSheet(onDismissRequest: () -> Unit) {
             LicenseSection(
                 title = "Meteocons",
                 iconRes = R.drawable.rounded_partly_cloudy_day_24,
-                description = "Weather icon set by Bas Milius, available as an icon style.",
+                description = context.getString(R.string.license_description_meteocons),
                 licenseType = "MIT",
                 licenseColor = getLicenseColor("mit"),
                 links = listOf(
@@ -149,7 +149,7 @@ fun LicensesBottomSheet(onDismissRequest: () -> Unit) {
             LicenseSection(
                 title = "Weather Icons",
                 iconRes = R.drawable.rounded_thunderstorm_24,
-                description = "Weather icon set by Erik Flowers, available as an icon style.",
+                description = context.getString(R.string.license_description_weather_icons),
                 licenseType = "SIL OFL 1.1",
                 licenseColor = getLicenseColor("creative commons"),
                 links = listOf(
@@ -160,7 +160,7 @@ fun LicensesBottomSheet(onDismissRequest: () -> Unit) {
             LicenseSection(
                 title = "Fluent Emoji 3D",
                 iconRes = R.drawable.rounded_partly_cloudy_day_24,
-                description = "3D weather emoji by Microsoft, available as an icon style. Some icons are composed from several emoji.",
+                description = context.getString(R.string.license_description_fluent),
                 licenseType = "MIT",
                 licenseColor = getLicenseColor("mit"),
                 links = listOf(
@@ -170,7 +170,7 @@ fun LicensesBottomSheet(onDismissRequest: () -> Unit) {
             LicenseSection(
                 title = "Noto Emoji 3D",
                 iconRes = R.drawable.rounded_partly_cloudy_day_24,
-                description = "3D weather emoji by Google, available as an icon style. Some icons are composed from several emoji.",
+                description = context.getString(R.string.license_description_noto),
                 licenseType = "Apache 2.0",
                 licenseColor = getLicenseColor("apache"),
                 links = listOf(
@@ -180,7 +180,7 @@ fun LicensesBottomSheet(onDismissRequest: () -> Unit) {
             LicenseSection(
                 title = "Phosphor Icons",
                 iconRes = R.drawable.rounded_partly_cloudy_day_24,
-                description = "Duotone weather icons by Phosphor, available as an icon style. Some icons are composed from several glyphs.",
+                description = context.getString(R.string.license_description_phosphor),
                 licenseType = "MIT",
                 licenseColor = getLicenseColor("mit"),
                 links = listOf(
@@ -191,7 +191,7 @@ fun LicensesBottomSheet(onDismissRequest: () -> Unit) {
             LicenseSection(
                 title = "Tabler Icons",
                 iconRes = R.drawable.rounded_partly_cloudy_day_24,
-                description = "Outline weather icons by Paweł Kuna, available as an icon style. Some icons are composed from several glyphs.",
+                description = context.getString(R.string.license_description_tabler),
                 licenseType = "MIT",
                 licenseColor = getLicenseColor("mit"),
                 links = listOf(
@@ -205,7 +205,7 @@ fun LicensesBottomSheet(onDismissRequest: () -> Unit) {
     val allSections = remember(libraries) {
         val libList = libraries?.libraries?.map { lib ->
             val license = lib.licenses.firstOrNull()
-            val licenseName = license?.name ?: "Open Source"
+            val licenseName = license?.name ?: context.getString(R.string.license_open_source)
 
             val links = mutableListOf<Pair<String, String>>()
             license?.url?.takeIf { it.isNotBlank() }?.let { links.add(context.getString(R.string.action_license) to it) }

@@ -35,7 +35,11 @@ class WeatherApiProvider : WeatherProvider {
     override suspend fun fetch(location: WeatherLocation, apiKey: String?): WeatherSnapshot {
         val key = apiKey?.trim().orEmpty()
         if (key.isEmpty()) throw WeatherProviderException(WeatherProviderException.Reason.INVALID_KEY)
-        val json = JSONObject(get("forecast.json", "key=${encode(key)}&q=${encode(location.query)}&days=3&aqi=no&alerts=yes"))
+        val language = when (val code = ProviderHttp.language()) {
+            "ru", "uk" -> "&lang=$code"
+            else -> ""
+        }
+        val json = JSONObject(get("forecast.json", "key=${encode(key)}&q=${encode(location.query)}&days=3&aqi=no&alerts=yes$language"))
         return try {
             parseForecast(json, location)
         } catch (e: JSONException) {

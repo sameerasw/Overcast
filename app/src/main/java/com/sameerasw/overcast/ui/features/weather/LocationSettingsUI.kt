@@ -220,13 +220,13 @@ internal fun LocationSettingsUI() {
             var modelId by remember { mutableStateOf(settings.getWeatherOpenMeteoModel()) }
             ConfigPickerItem(
                 title = stringResource(R.string.weather_model_title),
-                selectedValue = OpenMeteoModels.label(modelId),
+                selectedValue = if (modelId == null) context.getString(R.string.weather_model_auto) else OpenMeteoModels.label(modelId),
                 iconRes = R.drawable.rounded_model_training_24,
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 OpenMeteoModels.all.forEach { option ->
                     SegmentedDropdownMenuItem(
-                        text = { Text(option.label) },
+                        text = { Text(if (option.id == null) context.getString(R.string.weather_model_auto) else option.label) },
                         onClick = {
                             if (option.id != modelId) {
                                 settings.setWeatherOpenMeteoModel(option.id)

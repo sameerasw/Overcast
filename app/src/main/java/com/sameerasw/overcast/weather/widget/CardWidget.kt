@@ -1,5 +1,6 @@
 package com.sameerasw.overcast.weather.widget
 
+import com.sameerasw.overcast.weather.localizedConditionText
 import com.sameerasw.overcast.weather.model.WeatherCondition
 import com.sameerasw.overcast.ui.theme.SystemFontState
 import android.content.Context
@@ -76,7 +77,7 @@ class CardWidget : GlanceAppWidget() {
             GlanceTheme {
                 CardContent(
                     data = CardData(
-                        location = "New York, NY",
+                        location = context.getString(R.string.widget_preview_city),
                         temperature = sample.temperature,
                         highLow = context.getString(R.string.weather_high_low, sample.temperature(28.0), sample.temperature(19.0)),
                         condition = context.getString(R.string.condition_partly_cloudy),
@@ -142,7 +143,7 @@ internal fun cardData(context: Context, weather: WidgetWeather): CardData {
                 WeatherFormat.temperature(it.todayLowC(weather.now), weather.units.temperature),
             )
         }.orEmpty(),
-        condition = snapshot?.conditionText.orEmpty(),
+        condition = snapshot?.let { localizedConditionText(context, it) }.orEmpty(),
         icon = snapshot?.let { weather.style.art(it.condition, it.isDay) } ?: weather.style.art(WeatherIconSlot.CLOUDY),
         hours = hourlyItems(context, weather).take(MAX_HOURS),
     )

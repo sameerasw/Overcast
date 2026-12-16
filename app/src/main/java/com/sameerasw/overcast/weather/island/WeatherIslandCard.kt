@@ -1,5 +1,6 @@
 package com.sameerasw.overcast.weather.island
 
+import com.sameerasw.overcast.weather.localizedConditionText
 import android.graphics.Bitmap
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -39,12 +40,13 @@ private val small get() = TextStyle(color = Color.White.copy(alpha = 0.7f), font
 
 @Composable
 fun WeatherIslandCard(host: HostInfo?, square: Boolean, onSnapshot: (Bitmap) -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
     val weather by WeatherIslandState.weather.collectAsState()
     val current = weather ?: return
     val snapshot = current.snapshot ?: return
     val accent = Color(host?.accent ?: 0xFFFFFFFF.toInt())
     val temperature = WeatherFormat.temperature(snapshot.tempC, current.units.temperature)
-    val condition = WeatherIslandPayload.severeAlert(snapshot)?.event ?: snapshot.conditionText
+    val condition = WeatherIslandPayload.severeAlert(snapshot)?.event ?: localizedConditionText(context, snapshot)
     val rain = snapshot.chanceOfRain
 
     val icon: @Composable (Modifier) -> Unit = { modifier ->

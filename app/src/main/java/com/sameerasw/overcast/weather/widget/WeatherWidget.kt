@@ -239,6 +239,8 @@ object WeatherWidgetUpdater {
             runCatching { manager.setWidgetPreviews(DailyWidgetReceiver::class) }
             runCatching { manager.setWidgetPreviews(CardWidgetReceiver::class) }
             runCatching { manager.setWidgetPreviews(PillWidgetReceiver::class) }
+            runCatching { manager.setWidgetPreviews(NowcastWidgetReceiver::class) }
+            runCatching { manager.setWidgetPreviews(AqiWidgetReceiver::class) }
         }
     }
 }

@@ -49,8 +49,8 @@ import com.sameerasw.overcast.weather.WeatherIconSlot
 import com.sameerasw.overcast.weather.WeatherIconStyle
 import kotlin.math.min
 
-private const val CAPSULE_LENGTH = 0.88f
-private const val CAPSULE_WIDTH = 0.58f
+private const val CAPSULE_LENGTH = 1.11f
+private const val CAPSULE_WIDTH = 0.73f
 
 class PillWidget : GlanceAppWidget() {
     override val sizeMode = SizeMode.Exact
@@ -137,13 +137,13 @@ private fun PillContent(temperature: String, icon: Int, tintable: Boolean, theme
     val colors = pillColors(theme)
     val side: Dp = min(size.width.value, size.height.value).dp
     val sidePx = (side.value * density).toInt()
-    val tempHeight = side * 0.21f
-    val iconSize = side * 0.3f
+    val tempHeight = side * 0.265f
+    val iconSize = side * 0.38f
 
     val shape = remember(sidePx) { capsule(sidePx) }
     val tempBitmap = remember(temperature, sidePx) {
         WidgetTemperatureRenderer.render(
-            context, temperature, (side.value * 0.38f * density).toInt(), (tempHeight.value * density).toInt(),
+            context, temperature, (side.value * 0.48f * density).toInt(), (tempHeight.value * density).toInt(),
             WIDGET_TEXT_ARGB, widthAxis = 100, weightAxis = 300, shadow = false,
         )
     }
@@ -162,7 +162,7 @@ private fun PillContent(temperature: String, icon: Int, tintable: Boolean, theme
                 colorFilter = ColorFilter.tint(colors.container),
                 modifier = GlanceModifier.fillMaxSize(),
             )
-            Box(modifier = GlanceModifier.fillMaxSize().padding(start = side * 0.58f - tempWidth / 2, top = side * 0.44f - tempBitmapHeight / 2)) {
+            Box(modifier = GlanceModifier.fillMaxSize().padding(start = side * 0.6f - tempWidth / 2, top = side * 0.424f - tempBitmapHeight / 2)) {
                 Image(
                     provider = ImageProvider(tempBitmap),
                     contentDescription = temperature,
@@ -171,7 +171,7 @@ private fun PillContent(temperature: String, icon: Int, tintable: Boolean, theme
                     modifier = GlanceModifier.size(tempWidth, tempBitmapHeight),
                 )
             }
-            Box(modifier = GlanceModifier.fillMaxSize().padding(start = side * 0.2f, top = side * 0.5f)) {
+            Box(modifier = GlanceModifier.fillMaxSize().padding(start = side * 0.12f, top = side * 0.5f)) {
                 Image(
                     provider = ImageProvider(icon),
                     contentDescription = null,

@@ -125,7 +125,8 @@ object WeatherRepository {
                 return@withLock false
             }
             try {
-                val fetched = provider.fetch(location, config.apiKey)
+                val language = context.resources.configuration.locales[0].language
+                val fetched = provider.fetch(location, config.apiKey).copy(conditionTextLanguage = language)
                 val snapshot = if (fetched.zoneId == null) fetched.copy(zoneId = TimeZoneResolver.resolve(app, location)) else fetched
                 cache = cache.copy(snapshot = snapshot, lastFetchKey = fetchKey, lastFetchLocation = location)
                 persist(app)

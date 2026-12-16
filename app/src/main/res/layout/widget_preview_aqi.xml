@@ -6,5 +6,5 @@
     android:gravity="center"
     android:orientation="vertical">
     <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="42" android:textColor="#FF7ED491" android:textSize="54sp" android:fontFamily="sans-serif-light" />
-    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Good" android:textColor="#FFFFFFFF" android:textSize="13sp" android:fontFamily="sans-serif" />
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/aqi_good" android:textColor="#FFFFFFFF" android:textSize="13sp" android:fontFamily="sans-serif" />
 </LinearLayout>

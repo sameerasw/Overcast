@@ -67,6 +67,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import com.sameerasw.overcast.weather.localizedWeatherErrorDetail
 import com.sameerasw.overcast.R
 import com.sameerasw.overcast.data.repository.SettingsRepository
 import com.sameerasw.overcast.ui.components.menus.SegmentedDropdownMenuItem
@@ -82,6 +83,7 @@ import com.sameerasw.overcast.weather.PressureUnit
 import com.sameerasw.overcast.weather.TemperatureUnit
 import com.sameerasw.overcast.weather.WeatherIconStyle
 import com.sameerasw.overcast.weather.WeatherRepository
+import com.sameerasw.overcast.weather.WeatherFormat
 import com.sameerasw.overcast.weather.WeatherUnits
 import com.sameerasw.overcast.weather.WindSpeedUnit
 import com.sameerasw.overcast.weather.aqi.AqiProviders
@@ -240,13 +242,13 @@ fun WeatherSettingsUI(
                     var modelId by remember { mutableStateOf(settings.getWeatherOpenMeteoModel()) }
                     ConfigPickerItem(
                         title = stringResource(R.string.weather_model_title),
-                        selectedValue = OpenMeteoModels.label(modelId),
+                        selectedValue = if (OpenMeteoModels.all.none { it.id == modelId && it.id != null }) stringResource(R.string.weather_model_auto) else OpenMeteoModels.label(modelId),
                         iconRes = R.drawable.rounded_model_training_24,
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         OpenMeteoModels.all.forEach { option ->
                             SegmentedDropdownMenuItem(
-                                text = { Text(option.label) },
+                                text = { Text(if (option.id == null) stringResource(R.string.weather_model_auto) else option.label) },
                                 onClick = {
                                     if (option.id != modelId) {
                                         settings.setWeatherOpenMeteoModel(option.id)
@@ -442,7 +444,7 @@ fun WeatherSettingsUI(
                             options = TemperatureUnit.entries,
                             iconRes = R.drawable.rounded_thermostat_24,
                             id = { it.id },
-                            symbol = { it.symbol },
+                            symbol = { WeatherFormat.unit(context, it.symbol) },
                             system = WeatherUnits.systemTemperature(),
                             stored = settings.getWeatherUnits(),
                             onSelected = settings::setWeatherUnits,
@@ -452,7 +454,7 @@ fun WeatherSettingsUI(
                             options = WindSpeedUnit.entries,
                             iconRes = R.drawable.rounded_air_24,
                             id = { it.id },
-                            symbol = { it.symbol },
+                            symbol = { WeatherFormat.unit(context, it.symbol) },
                             system = WeatherUnits.systemWind(),
                             stored = settings.getWindUnit(),
                             onSelected = settings::setWindUnit,
@@ -462,7 +464,7 @@ fun WeatherSettingsUI(
                             options = PressureUnit.entries,
                             iconRes = R.drawable.rounded_compress_24,
                             id = { it.id },
-                            symbol = { it.symbol },
+                            symbol = { WeatherFormat.unit(context, it.symbol) },
                             system = WeatherUnits.systemPressure(),
                             stored = settings.getPressureUnit(),
                             onSelected = settings::setPressureUnit,
@@ -472,7 +474,7 @@ fun WeatherSettingsUI(
                             options = DistanceUnit.entries,
                             iconRes = R.drawable.rounded_visibility_24,
                             id = { it.id },
-                            symbol = { it.symbol },
+                            symbol = { WeatherFormat.unit(context, it.symbol) },
                             system = WeatherUnits.systemDistance(),
                             stored = settings.getDistanceUnit(),
                             onSelected = settings::setDistanceUnit,
@@ -482,7 +484,7 @@ fun WeatherSettingsUI(
                             options = PrecipitationUnit.entries,
                             iconRes = R.drawable.rounded_water_drop_24,
                             id = { it.id },
-                            symbol = { it.symbol },
+                            symbol = { WeatherFormat.unit(context, it.symbol) },
                             system = WeatherUnits.systemPrecipitation(),
                             stored = settings.getPrecipitationUnit(),
                             onSelected = settings::setPrecipitationUnit,
@@ -870,7 +872,7 @@ private fun errorText(context: Context, error: WeatherError): String {
         },
     )
     val detail = (error as? WeatherError.Unknown)?.message?.takeIf { it.isNotBlank() }
-    return if (detail != null) "$base: $detail" else base
+    return if (detail != null) "$base: ${localizedWeatherErrorDetail(context, detail)}" else base
 }
 
 internal fun clipboardText(context: Context): String? {

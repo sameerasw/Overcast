@@ -109,6 +109,7 @@ private fun DetailGrid(details: List<Detail>, palette: WeatherPalette) {
 
 @Composable
 fun MarineSection(snapshot: WeatherSnapshot, units: WeatherUnits, palette: WeatherPalette, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
     val loaded = rememberExtra(snapshot) { ExtraRepository.marine(it) }
     val shown = remember { mutableStateOf<MarineData?>(null) }
     loaded?.let { shown.value = it }
@@ -117,10 +118,10 @@ fun MarineSection(snapshot: WeatherSnapshot, units: WeatherUnits, palette: Weath
         DetailGrid(
             buildList {
                 marine.waveHeightM?.let {
-                    add(Detail(WeatherDetailSlot.HUMIDITY, R.string.marine_waves, "%.1f m".format(it) + (marine.waveDirectionDeg?.let { d -> " ${compass(d)}" } ?: "")))
+                    add(Detail(WeatherDetailSlot.HUMIDITY, R.string.marine_waves, "%.1f ${WeatherFormat.unit(context, "m")}".format(it) + (marine.waveDirectionDeg?.let { d -> " ${compass(d, context)}" } ?: "")))
                 }
-                marine.wavePeriodS?.let { add(Detail(WeatherDetailSlot.WIND, R.string.marine_period, "${it.roundToInt()} s")) }
-                marine.swellHeightM?.let { add(Detail(WeatherDetailSlot.GUSTS, R.string.marine_swell, "%.1f m".format(it))) }
+                marine.wavePeriodS?.let { add(Detail(WeatherDetailSlot.WIND, R.string.marine_period, "${it.roundToInt()} ${WeatherFormat.unit(context, "s")}")) }
+                marine.swellHeightM?.let { add(Detail(WeatherDetailSlot.GUSTS, R.string.marine_swell, "%.1f ${WeatherFormat.unit(context, "m")}".format(it))) }
                 marine.seaTemperatureC?.let { add(Detail(WeatherDetailSlot.DEW_POINT, R.string.marine_sea_temperature, WeatherFormat.temperature(it, units.temperature))) }
             },
             palette,
@@ -130,6 +131,7 @@ fun MarineSection(snapshot: WeatherSnapshot, units: WeatherUnits, palette: Weath
 
 @Composable
 fun RiverSection(snapshot: WeatherSnapshot, palette: WeatherPalette, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
     val loaded = rememberExtra(snapshot) { ExtraRepository.river(it) }
     val shown = remember { mutableStateOf<RiverData?>(null) }
     loaded?.let { shown.value = it }
@@ -137,8 +139,8 @@ fun RiverSection(snapshot: WeatherSnapshot, palette: WeatherPalette, modifier: M
         val river = shown.value ?: return@ExtraCard
         DetailGrid(
             listOf(
-                Detail(WeatherDetailSlot.HUMIDITY, R.string.river_today, "${river.todayM3s.roundToInt()} m³/s"),
-                Detail(WeatherDetailSlot.PRECIPITATION, R.string.river_peak, "${river.peakM3s.roundToInt()} m³/s · ${dayName(river.peakDayMillis)}"),
+                Detail(WeatherDetailSlot.HUMIDITY, R.string.river_today, "${river.todayM3s.roundToInt()} ${WeatherFormat.unit(context, "m³/s")}"),
+                Detail(WeatherDetailSlot.PRECIPITATION, R.string.river_peak, "${river.peakM3s.roundToInt()} ${WeatherFormat.unit(context, "m³/s")} · ${dayName(river.peakDayMillis)}"),
             ),
             palette,
         )
@@ -169,9 +171,9 @@ fun ConfidencePill(snapshot: WeatherSnapshot, palette: WeatherPalette, modifier:
         confidence?.let { shown.value = it }
         val level = shown.value ?: return@AnimatedVisibility
         val label = when (level) {
-            ForecastConfidence.HIGH -> R.string.pollen_level_high
-            ForecastConfidence.MEDIUM -> R.string.aqi_moderate
-            ForecastConfidence.LOW -> R.string.pollen_level_low
+            ForecastConfidence.HIGH -> R.string.confidence_high
+            ForecastConfidence.MEDIUM -> R.string.confidence_medium
+            ForecastConfidence.LOW -> R.string.confidence_low
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
             Surface(color = palette.card, contentColor = palette.onBaseMuted, shape = CircleShape) {

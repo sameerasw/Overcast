@@ -1,5 +1,8 @@
 package com.sameerasw.overcast.weather.effects
 
+import android.content.Context
+import com.sameerasw.overcast.R
+
 import com.sameerasw.overcast.weather.effects.WeatherEffectLayer.Clouds
 import com.sameerasw.overcast.weather.model.AlertSeverity
 import com.sameerasw.overcast.weather.model.WeatherAlert
@@ -34,16 +37,16 @@ object WeatherSimulation {
         ),
     )
 
-    fun alertsFor(id: String?, now: Long): List<WeatherAlert>? {
+    fun alertsFor(id: String?, now: Long, context: Context? = null): List<WeatherAlert>? {
         val preset = alertPresets.firstOrNull { it.id == id && it.id != OFF } ?: return null
         return preset.severities.map { severity ->
             val name = severity.name.lowercase().replaceFirstChar { it.uppercase() }
             WeatherAlert(
                 id = "sim_${severity.name}",
-                event = "$name weather alert",
-                headline = "$name weather alert in effect for your area",
+                event = context?.getString(R.string.simulation_alert_event, severityLabel(context, severity)) ?: "$name weather alert",
+                headline = context?.getString(R.string.simulation_alert_headline, severityLabel(context, severity)) ?: "$name weather alert in effect for your area",
                 severity = severity,
-                description = "Simulated ${severity.name.lowercase()} alert for testing how alerts are shown.",
+                description = context?.getString(R.string.simulation_alert_description, severityLabel(context, severity)) ?: "Simulated ${severity.name.lowercase()} alert for testing how alerts are shown.",
                 effectiveMillis = now,
                 expiresMillis = now + 6 * 60 * 60_000L,
             )
@@ -74,10 +77,11 @@ object WeatherSimulation {
         preset("everything", "Everything", Clouds(1f), Rain(1f, 0.4f), Snow(1f), Hail(1f), Lightning(1f)),
     )
 
-    fun apply(snapshot: WeatherSnapshot, preset: WeatherSimulationPreset): WeatherSnapshot =
+    fun apply(snapshot: WeatherSnapshot, preset: WeatherSimulationPreset, context: Context? = null): WeatherSnapshot =
         snapshot.copy(
             condition = conditionOf(preset.spec),
-            conditionText = preset.label,
+            conditionText = context?.let { label(it, preset) } ?: preset.label,
+            conditionTextLanguage = context?.resources?.configuration?.locales?.get(0)?.language ?: "en",
             isDay = preset.spec.layers.none { it is Stars },
         )
 
@@ -120,4 +124,47 @@ object WeatherSimulation {
 
     private fun preset(id: String, label: String, vararg layers: WeatherEffectLayer) =
         WeatherSimulationPreset(id, label, WeatherEffectSpec(layers.toList()))
+
+    fun label(context: Context, preset: WeatherSimulationPreset): String = context.getString(
+        when (preset.id) {
+            "off" -> R.string.simulation_weather_off
+            "sunny" -> R.string.simulation_weather_sunny
+            "clear_night" -> R.string.simulation_weather_clear_night
+            "partly_cloudy" -> R.string.simulation_weather_partly_cloudy
+            "partly_cloudy_night" -> R.string.simulation_weather_partly_cloudy_night
+            "cloudy" -> R.string.simulation_weather_cloudy
+            "overcast" -> R.string.simulation_weather_overcast
+            "light_fog" -> R.string.simulation_weather_light_fog
+            "fog" -> R.string.simulation_weather_fog
+            "drizzle" -> R.string.simulation_weather_drizzle
+            "rain" -> R.string.simulation_weather_rain
+            "heavy_rain" -> R.string.simulation_weather_heavy_rain
+            "windy_rain" -> R.string.simulation_weather_windy_rain
+            "sleet" -> R.string.simulation_weather_sleet
+            "light_snow" -> R.string.simulation_weather_light_snow
+            "snow" -> R.string.simulation_weather_snow
+            "blizzard" -> R.string.simulation_weather_blizzard
+            "hail" -> R.string.simulation_weather_hail
+            "thunderstorm" -> R.string.simulation_weather_thunderstorm
+            "dry_lightning" -> R.string.simulation_weather_dry_lightning
+            "everything" -> R.string.simulation_weather_everything
+            else -> return preset.label
+        },
+    )
+
+    fun severityLabel(context: Context, severity: AlertSeverity): String = context.getString(
+        when (severity) {
+            AlertSeverity.MINOR -> R.string.simulation_alert_minor
+            AlertSeverity.MODERATE -> R.string.simulation_alert_moderate
+            AlertSeverity.SEVERE -> R.string.simulation_alert_severe
+            AlertSeverity.EXTREME -> R.string.simulation_alert_extreme
+            AlertSeverity.UNKNOWN -> R.string.simulation_alert_unknown
+        },
+    )
+
+    fun label(context: Context, preset: AlertSimulationPreset): String = when (preset.id) {
+        OFF -> context.getString(R.string.simulation_weather_off)
+        "all" -> context.getString(R.string.simulation_alert_all)
+        else -> preset.severities.firstOrNull()?.let { severityLabel(context, it) } ?: preset.label
+    }
 }

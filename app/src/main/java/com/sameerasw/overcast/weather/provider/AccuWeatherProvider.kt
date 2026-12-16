@@ -57,7 +57,7 @@ class AccuWeatherProvider : WeatherProvider {
 
     // The free plan is capped per day, so the coordinate lookup is only paid for once per spot.
     private suspend fun place(location: WeatherLocation, key: String): Place {
-        placeCache[location.query]?.let { return it }
+        placeCache["${ProviderHttp.language()}:${location.query}"]?.let { return it }
         val o = JSONObject(get("locations/v1/cities/geoposition/search", key, "q=${ProviderHttp.encode(location.query)}"))
         val place = Place(
             key = o.getString("Key"),
@@ -65,13 +65,13 @@ class AccuWeatherProvider : WeatherProvider {
             region = o.optJSONObject("AdministrativeArea")?.optString("LocalizedName")?.takeIf { it.isNotBlank() }
                 ?: o.optJSONObject("Country")?.optString("LocalizedName").orEmpty(),
         )
-        placeCache[location.query] = place
+        placeCache["${ProviderHttp.language()}:${location.query}"] = place
         return place
     }
 
     // AccuWeather answers 503 once the daily allowance is used up.
     private suspend fun get(path: String, key: String, query: String): String = try {
-        ProviderHttp.get("$BASE_URL/$path?apikey=${ProviderHttp.encode(key)}&$query")
+        ProviderHttp.get("$BASE_URL/$path?apikey=${ProviderHttp.encode(key)}&language=${ProviderHttp.encode(ProviderHttp.language())}&$query")
     } catch (e: WeatherProviderException) {
         if (e.reason == WeatherProviderException.Reason.BAD_RESPONSE && e.message == "HTTP 503") {
             throw WeatherProviderException(WeatherProviderException.Reason.RATE_LIMITED)

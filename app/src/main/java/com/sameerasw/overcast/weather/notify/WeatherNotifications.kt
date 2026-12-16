@@ -20,6 +20,7 @@ import androidx.work.WorkerParameters
 import com.sameerasw.overcast.R
 import com.sameerasw.overcast.data.repository.SettingsRepository
 import com.sameerasw.overcast.ui.activities.WeatherActivity
+import com.sameerasw.overcast.weather.localizedConditionText
 import com.sameerasw.overcast.weather.WeatherFormat
 import com.sameerasw.overcast.weather.WeatherRepository
 import com.sameerasw.overcast.weather.WeatherUnits
@@ -125,7 +126,7 @@ object WeatherNotifications {
         val rainFrom = snapshot.upcomingHours(now).firstOrNull { it.chanceOfRain >= RAIN_CHANCE && isToday(it.timeMillis, now) }
         val parts = buildList {
             add("${WeatherFormat.temperature(snapshot.todayHighC(now), units.temperature)} / ${WeatherFormat.temperature(snapshot.todayLowC(now), units.temperature)}")
-            add(snapshot.conditionText)
+            add(localizedConditionText(context, snapshot))
             rainFrom?.let { add(context.getString(R.string.notify_rain_from, DateFormat.getTimeInstance(DateFormat.SHORT).apply { timeZone = WeatherTime.timeZone }.format(Date(it.timeMillis)))) }
         }
         val picture = runCatching { DayPreviewRenderer.render(context, snapshot, now) }.getOrNull()

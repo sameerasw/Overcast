@@ -51,7 +51,7 @@ class NwsProvider : WeatherProvider {
     }
 
     override suspend fun searchCities(query: String, apiKey: String?): List<CityResult> =
-        ProviderHttp.searchCities(query).filter { it.country.equals("United States", ignoreCase = true) }
+        ProviderHttp.searchCities(query).filter { it.countryCode.equals("US", ignoreCase = true) }
 
     private fun parse(hourlyJson: JSONObject, alertsJson: JSONObject?, place: Pair<String, String>): WeatherSnapshot {
         val now = System.currentTimeMillis()

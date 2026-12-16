@@ -39,6 +39,7 @@ import androidx.glance.layout.padding
 import androidx.glance.layout.size
 import androidx.glance.layout.width
 import androidx.glance.unit.ColorProvider
+import com.sameerasw.overcast.weather.localizedConditionText
 import com.sameerasw.overcast.R
 import com.sameerasw.overcast.data.repository.SettingsRepository
 import com.sameerasw.overcast.weather.WeatherFormat
@@ -71,7 +72,7 @@ class WeatherWidget : GlanceAppWidget() {
             GlanceTheme {
                 WeatherWidgetContent(
                     temperature = "21°",
-                    subtitle = "Partly cloudy",
+                    subtitle = context.getString(R.string.condition_partly_cloudy),
                     icon = icon,
                     tintable = style.tintable,
                     mode = WidgetBackground.NONE,
@@ -105,7 +106,7 @@ private fun WeatherWidgetRoot() {
     val current = weather ?: return
     val snapshot = current.snapshot
     val temperature = snapshot?.let { WeatherFormat.temperature(it.tempC, current.units.temperature) } ?: "--°"
-    val subtitle = snapshot?.conditionText ?: context.getString(R.string.widget_weather_empty)
+    val subtitle = snapshot?.let { localizedConditionText(context, it) } ?: context.getString(R.string.widget_weather_empty)
     val icon = snapshot?.let { current.style.icon(it.condition, it.isDay) } ?: current.style.icon(WeatherIconSlot.CLOUDY)
     val items = remember(current, forecast) {
         when (forecast) {

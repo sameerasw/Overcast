@@ -1,7 +1,5 @@
 package com.sameerasw.overcast.ui.features.weather
 
-import android.content.Context
-import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.Animatable
@@ -37,7 +35,6 @@ import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
-import com.sameerasw.overcast.R
 import com.sameerasw.overcast.weather.model.WeatherCondition
 import com.sameerasw.overcast.weather.model.WeatherSnapshot
 import kotlinx.coroutines.CoroutineScope
@@ -234,21 +231,3 @@ internal fun rememberAnimatedAvailable(target: Int): () -> Int {
     }
     return { animated.value.roundToInt() }
 }
-
-@StringRes
-internal fun conditionLabelRes(condition: WeatherCondition): Int = when (condition) {
-    WeatherCondition.CLEAR -> R.string.condition_clear
-    WeatherCondition.PARTLY_CLOUDY -> R.string.condition_partly_cloudy
-    WeatherCondition.CLOUDY -> R.string.condition_cloudy
-    WeatherCondition.FOG -> R.string.condition_fog
-    WeatherCondition.DRIZZLE -> R.string.condition_drizzle
-    WeatherCondition.RAIN -> R.string.condition_rain
-    WeatherCondition.HEAVY_RAIN -> R.string.condition_heavy_rain
-    WeatherCondition.SLEET -> R.string.condition_sleet
-    WeatherCondition.SNOW -> R.string.condition_snow
-    WeatherCondition.HAIL -> R.string.condition_hail
-    WeatherCondition.THUNDERSTORM -> R.string.condition_thunderstorm
-    WeatherCondition.UNKNOWN -> R.string.condition_unknown
-}
-
-internal fun conditionLabel(context: Context, condition: WeatherCondition): String = context.getString(conditionLabelRes(condition))

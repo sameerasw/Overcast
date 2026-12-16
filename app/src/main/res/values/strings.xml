@@ -74,6 +74,11 @@
     <string name="island_provider_description">Overcast wants to show live weather, alerts and forecasts on your island.</string>
     <string name="weather_section_screensaver">Screensaver</string>
     <string name="screensaver_description">Visualize current weather</string>
+    <string name="island_show_icon">Show icon</string>
+    <string name="island_show_temperature">Show temperature</string>
+    <string name="island_show_feels_like">Show feels like</string>
+    <string name="island_show_rain">Show chance of rain</string>
+    <string name="island_feels_like_short">Feels %1$s</string>
     <string name="screensaver_show_forecast">Show forecast</string>
     <string name="weather_section_units">Units</string>
     <string name="weather_section_source">Source</string>

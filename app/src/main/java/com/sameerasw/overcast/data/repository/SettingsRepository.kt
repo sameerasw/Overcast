@@ -43,6 +43,10 @@ class SettingsRepository(
         const val KEY_COMPATIBILITY_MODE = "compatibility_mode"
         const val KEY_AMBIENT_FORECAST = "ambient_show_forecast"
         const val KEY_AMBIENT_TIMELINE = "ambient_timeline_mode"
+        const val KEY_ISLAND_SHOW_ICON = "island_show_icon"
+        const val KEY_ISLAND_SHOW_TEMP = "island_show_temp"
+        const val KEY_ISLAND_SHOW_FEELS_LIKE = "island_show_feels_like"
+        const val KEY_ISLAND_SHOW_RAIN = "island_show_rain"
         const val KEY_SCREENSAVER_AUTO_ANIMATE = "screensaver_auto_animate"
         const val KEY_WEATHER_REFRESH_MINUTES = "weather_refresh_minutes"
         const val KEY_WEATHER_EFFECTS = "weather_effects"
@@ -191,6 +195,18 @@ class SettingsRepository(
         WeatherWidgetUpdater.updateAll(appContext)
         WeatherWidgetUpdater.refreshPreview(appContext)
     }
+
+    fun isIslandShowIcon(): Boolean = getBoolean(KEY_ISLAND_SHOW_ICON, true)
+    fun setIslandShowIcon(enabled: Boolean) = putBoolean(KEY_ISLAND_SHOW_ICON, enabled)
+
+    fun isIslandShowTemp(): Boolean = getBoolean(KEY_ISLAND_SHOW_TEMP, true)
+    fun setIslandShowTemp(enabled: Boolean) = putBoolean(KEY_ISLAND_SHOW_TEMP, enabled)
+
+    fun isIslandShowFeelsLike(): Boolean = getBoolean(KEY_ISLAND_SHOW_FEELS_LIKE, false)
+    fun setIslandShowFeelsLike(enabled: Boolean) = putBoolean(KEY_ISLAND_SHOW_FEELS_LIKE, enabled)
+
+    fun isIslandShowRain(): Boolean = getBoolean(KEY_ISLAND_SHOW_RAIN, false)
+    fun setIslandShowRain(enabled: Boolean) = putBoolean(KEY_ISLAND_SHOW_RAIN, enabled)
 
     fun isAmbientForecastEnabled(): Boolean = getBoolean(KEY_AMBIENT_FORECAST, true)
 

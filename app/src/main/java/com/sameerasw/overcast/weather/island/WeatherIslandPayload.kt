@@ -7,6 +7,7 @@ import com.sameerasw.overcast.R
 import com.sameerasw.overcast.data.repository.SettingsRepository
 import com.sameerasw.overcast.weather.WeatherFormat
 import com.sameerasw.overcast.weather.WeatherIconSlot
+import com.sameerasw.overcast.weather.TemperatureUnit
 import com.sameerasw.overcast.weather.WeatherIconStyle
 import com.sameerasw.overcast.weather.WeatherUnits
 import com.sameerasw.overcast.weather.model.WeatherAlert
@@ -19,6 +20,7 @@ import com.sameerasw.island.sdk.IslandExpandedPayload
 import com.sameerasw.island.sdk.IslandInteractionsPayload
 import com.sameerasw.island.sdk.IslandItemPayload
 import com.sameerasw.island.sdk.IslandLinePayload
+import com.sameerasw.island.sdk.IslandOptionPayload
 import com.sameerasw.island.sdk.IslandPayload
 import com.sameerasw.island.sdk.IslandPlacement
 import com.sameerasw.island.sdk.IslandTone
@@ -41,7 +43,7 @@ object WeatherIslandPayload {
         snapshot.activeAlerts().filter { it.severity.isSevere }.maxByOrNull { it.severity.ordinal }
 
     fun build(context: Context, settings: SettingsRepository, snapshot: WeatherSnapshot?): WeatherIslandContent {
-        if (snapshot == null) return WeatherIslandContent(IslandPayload(), emptyMap())
+        if (snapshot == null) return WeatherIslandContent(IslandPayload(options = options(context, settings)), emptyMap())
         val unit = WeatherUnits.from(settings).temperature
         val style = WeatherIconStyle.fromId(settings.getWeatherIconStyle())
         val alert = severeAlert(snapshot)
@@ -73,10 +75,7 @@ object WeatherIslandPayload {
             priority = PRIORITY,
             priorityOverride = PRIORITY_ALERT.takeIf { alert != null },
             placement = IslandPlacement.DYNAMIC,
-            compact = listOf(
-                IslandCellPayload(key = "weather.icon", iconId = iconId, tone = tone),
-                IslandCellPayload(key = "weather.temp", text = temperature, tone = IslandTone.NONE),
-            ),
+            compact = compactCells(context, settings, snapshot, iconId, tone, temperature, unit),
             line = IslandLinePayload(
                 start = alert?.event ?: snapshot.locationName,
                 end = lineEnd,
@@ -105,7 +104,48 @@ object WeatherIslandPayload {
             trailingTone = if (alert != null) IslandTone.ALERT else IslandTone.ACCENT,
             pageHeightDp = if (alert != null) HEIGHT_ALERT_DP else HEIGHT_DP,
         )
-        return WeatherIslandContent(IslandPayload(items = listOf(item), briefCards = listOf(card)), assets)
+        return WeatherIslandContent(IslandPayload(items = listOf(item), briefCards = listOf(card), options = options(context, settings)), assets)
+    }
+
+    const val OPTION_ICON = "compact.icon"
+    const val OPTION_TEMP = "compact.temp"
+    const val OPTION_FEELS = "compact.feels"
+    const val OPTION_RAIN = "compact.rain"
+
+    private fun options(context: Context, settings: SettingsRepository) = listOf(
+        IslandOptionPayload(OPTION_ICON, context.getString(R.string.island_show_icon), settings.isIslandShowIcon()),
+        IslandOptionPayload(OPTION_TEMP, context.getString(R.string.island_show_temperature), settings.isIslandShowTemp()),
+        IslandOptionPayload(OPTION_FEELS, context.getString(R.string.island_show_feels_like), settings.isIslandShowFeelsLike()),
+        IslandOptionPayload(OPTION_RAIN, context.getString(R.string.island_show_rain), settings.isIslandShowRain()),
+    )
+
+    private fun compactCells(
+        context: Context,
+        settings: SettingsRepository,
+        snapshot: WeatherSnapshot,
+        iconId: String,
+        tone: String,
+        temperature: String,
+        unit: TemperatureUnit,
+    ): List<IslandCellPayload> {
+        val cells = ArrayList<IslandCellPayload>()
+        val showTemp = settings.isIslandShowTemp()
+        val showFeels = settings.isIslandShowFeelsLike()
+        val showRain = settings.isIslandShowRain() && snapshot.chanceOfRain != null
+        if (settings.isIslandShowIcon() || !(showTemp || showFeels || showRain)) {
+            cells += IslandCellPayload(key = "weather.icon", iconId = iconId, tone = tone)
+        }
+        if (showTemp) {
+            cells += IslandCellPayload(key = "weather.temp", text = temperature, tone = IslandTone.NONE)
+        }
+        if (showFeels) {
+            val feels = context.getString(R.string.island_feels_like_short, WeatherFormat.temperature(snapshot.feelsLikeC, unit))
+            cells += IslandCellPayload(key = "weather.feels", text = feels, tone = IslandTone.NONE)
+        }
+        if (showRain) {
+            cells += IslandCellPayload(key = "weather.rain", text = "${snapshot.chanceOfRain}%", tone = IslandTone.ACCENT)
+        }
+        return cells
     }
 
     private const val ICON_ALERT = "alert"

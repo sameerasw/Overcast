@@ -29,6 +29,7 @@ class DailyWidget : GlanceAppWidget() {
     override val sizeMode = SizeMode.Exact
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
+        if (!id.isHostedBy(context, DailyWidgetReceiver::class.java)) return
         WidgetHub.refresh(context)
         provideContent {
             GlanceTheme {

@@ -1,5 +1,7 @@
 package com.sameerasw.overcast.weather.widget
 
+import android.appwidget.AppWidgetManager
+import android.content.Context
 import android.content.Intent
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -12,7 +14,9 @@ import androidx.glance.GlanceTheme
 import androidx.glance.Image
 import androidx.glance.ImageProvider
 import androidx.glance.LocalContext
+import androidx.glance.GlanceId
 import androidx.glance.LocalSize
+import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.cornerRadius
@@ -91,3 +95,8 @@ internal fun WidgetSurface(
         content()
     }
 }
+
+internal fun GlanceId.isHostedBy(context: Context, receiver: Class<*>): Boolean = runCatching {
+    val appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(this)
+    AppWidgetManager.getInstance(context).getAppWidgetInfo(appWidgetId)?.provider?.className == receiver.name
+}.getOrDefault(false)

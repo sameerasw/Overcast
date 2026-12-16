@@ -38,6 +38,7 @@ class HourlyWidget : GlanceAppWidget() {
     override val sizeMode = SizeMode.Exact
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
+        if (!id.isHostedBy(context, HourlyWidgetReceiver::class.java)) return
         WidgetHub.refresh(context)
         provideContent {
             GlanceTheme {

@@ -27,6 +27,7 @@ import java.util.Date
 import java.util.Locale
 
 private const val MIN_ITEM_DP = 52f
+private const val MIN_COLUMNS = 2
 private const val MAX_ITEMS = 14
 
 // One column of a forecast row: a label, an icon, a temperature and optionally a muted second temperature.
@@ -84,7 +85,7 @@ internal fun ForecastRow(
     val shadow = mode == WidgetBackground.NONE
     val hasSecondary = items.any { it.secondary != null }
 
-    val count = (width.value / MIN_ITEM_DP).toInt().coerceIn(1, items.size.coerceAtLeast(1))
+    val count = (width.value / MIN_ITEM_DP).toInt().coerceAtLeast(MIN_COLUMNS).coerceIn(1, items.size.coerceAtLeast(1))
     val itemWidth = width / count
     val iconSize = (height * if (hasSecondary) 0.28f else 0.32f).coerceIn(18.dp, 40.dp)
     val tempHeight = (height * 0.2f).coerceIn(16.dp, 34.dp)

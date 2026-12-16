@@ -373,6 +373,7 @@
     <string name="notify_sky_today">今天</string>
     <string name="onboarding_perm_notifications_title">通知权限</string>
     <string name="onboarding_perm_notifications_usage">可选。用于晨间简报和降雨提醒。</string>
+    <string name="nowcast_peak">峰值 %1$s／15 分钟</string>
     <string name="nowcast_none">未来 2 小时内无降雨</string>
     <string name="widget_nowcast_label">Overcast 降雨</string>
     <string name="widget_nowcast_description">未来 2 小时降雨情况</string>

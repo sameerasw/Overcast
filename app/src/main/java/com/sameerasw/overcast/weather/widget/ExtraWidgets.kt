@@ -58,7 +58,7 @@ private fun rainBars(slots: List<Double>, widthPx: Int, heightPx: Int): Bitmap {
     val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     val gap = widthPx * 0.03f
     val barWidth = (widthPx - gap * (slots.size - 1)) / slots.size
-    val peak = slots.max().coerceAtLeast(1.0)
+    val peak = slots.max().coerceAtLeast(Nowcast.SCALE_FLOOR_MM)
     slots.forEachIndexed { index, mm ->
         val wet = mm >= Nowcast.RAIN_THRESHOLD_MM
         val barHeight = (heightPx * (mm / peak)).toFloat().coerceAtLeast(heightPx * 0.08f)

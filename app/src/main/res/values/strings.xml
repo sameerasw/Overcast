@@ -378,6 +378,7 @@
     <string name="notify_sky_today">Today</string>
     <string name="onboarding_perm_notifications_title">Notifications</string>
     <string name="onboarding_perm_notifications_usage">Optional. For a morning summary and a heads-up before rain.</string>
+    <string name="nowcast_peak">Peak %1$s per 15 min</string>
     <string name="nowcast_none">No rain expected in the next 2 hours</string>
     <string name="widget_nowcast_label">Overcast rain</string>
     <string name="widget_nowcast_description">Rain in the next 2 hours</string>

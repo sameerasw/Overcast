@@ -606,7 +606,7 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                                         verticalArrangement = Arrangement.spacedBy(20.dp),
                                     ) {
                                         AlertsSection(snapshot.activeAlerts().sortedByDescending { it.severity.ordinal }, palette)
-                                        NowcastBanner(snapshot, palette, Modifier.padding(horizontal = SIDE_PADDING))
+                                        NowcastBanner(snapshot, palette, units, Modifier.padding(horizontal = SIDE_PADDING))
                                         ChangesBanner(units, palette, Modifier.padding(horizontal = SIDE_PADDING))
                                         HourlySection(snapshot, units.temperature, palette, units = units)
                                         if (MainSection.TREND in visibleSections) TrendSection(snapshot, units, palette, Modifier.padding(horizontal = SIDE_PADDING))
@@ -696,7 +696,7 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                                                     verticalArrangement = Arrangement.spacedBy(20.dp),
                                                 ) {
                                                     AlertsSection(snapshot.activeAlerts().sortedByDescending { it.severity.ordinal }, palette)
-                                                    NowcastBanner(snapshot, palette, Modifier.padding(horizontal = SIDE_PADDING))
+                                                    NowcastBanner(snapshot, palette, units, Modifier.padding(horizontal = SIDE_PADDING))
                                                     ChangesBanner(units, palette, Modifier.padding(horizontal = SIDE_PADDING))
                                                     snapshot.upcomingDays().takeIf { it.isNotEmpty() }
                                                         ?.let { DailySection(it, units, palette, Modifier.padding(horizontal = SIDE_PADDING)) }

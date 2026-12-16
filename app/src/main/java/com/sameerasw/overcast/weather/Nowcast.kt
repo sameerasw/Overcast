@@ -7,6 +7,7 @@ import kotlin.math.max
 
 object Nowcast {
     const val RAIN_THRESHOLD_MM = 0.1
+    const val SCALE_FLOOR_MM = 2.0
 
     fun message(context: Context, slots: List<MinutelyPrecipitation>, now: Long): String? {
         if (slots.isEmpty()) return null

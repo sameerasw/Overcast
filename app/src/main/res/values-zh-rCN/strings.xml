@@ -310,6 +310,11 @@
     <string name="section_radar">降雨雷达</string>
     <string name="section_sun">日月运行</string>
     <string name="trend_title">未来 24 小时</string>
+    <string name="uv_level_low">低</string>
+    <string name="uv_level_moderate">中等</string>
+    <string name="uv_level_high">高</string>
+    <string name="uv_level_very_high">很高</string>
+    <string name="uv_level_extreme">极高</string>
     <string name="uv_protection">防晒指数</string>
     <string name="golden_hour">黄金时刻</string>
     <string name="blue_hour">蓝调时刻</string>

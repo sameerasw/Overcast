@@ -315,6 +315,11 @@
     <string name="section_radar">Rain radar</string>
     <string name="section_sun">Sun and moon</string>
     <string name="trend_title">Next 24 hours</string>
+    <string name="uv_level_low">Low</string>
+    <string name="uv_level_moderate">Moderate</string>
+    <string name="uv_level_high">High</string>
+    <string name="uv_level_very_high">Very high</string>
+    <string name="uv_level_extreme">Extreme</string>
     <string name="uv_protection">Sun protection</string>
     <string name="golden_hour">Golden hour</string>
     <string name="blue_hour">Blue hour</string>

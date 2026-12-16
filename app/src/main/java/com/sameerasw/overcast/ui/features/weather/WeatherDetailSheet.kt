@@ -1460,10 +1460,12 @@ private fun DetailsSection(snapshot: WeatherSnapshot, units: WeatherUnits, palet
         snapshot.humidity?.let { add(Detail(WeatherDetailSlot.HUMIDITY, R.string.weather_detail_humidity, "$it%")) }
         vsUsualDetail(context, snapshot, units, insight)?.let { add(it) }
         snapshot.chanceOfRain?.let { add(Detail(WeatherDetailSlot.RAIN_CHANCE, R.string.weather_detail_rain_chance, "$it%")) }
+        (snapshot.upcomingHours().firstOrNull()?.uvIndex ?: extras?.uvIndex)?.let {
+            add(Detail(WeatherDetailSlot.UV, R.string.weather_detail_uv, uvText(context, it)))
+        }
         extras?.precipitationMm?.let {
             add(Detail(WeatherDetailSlot.PRECIPITATION, R.string.weather_detail_precipitation, WeatherFormat.precipitation(it, units.precipitation)))
         }
-        extras?.uvIndex?.let { add(Detail(WeatherDetailSlot.UV, R.string.weather_detail_uv, it.roundToInt().toString())) }
         extras?.pressureHpa?.let {
             add(Detail(WeatherDetailSlot.PRESSURE, R.string.weather_detail_pressure, WeatherFormat.pressure(it, units.pressure)))
         }

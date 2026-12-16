@@ -197,6 +197,17 @@ fun ChangesBanner(units: WeatherUnits, palette: WeatherPalette, modifier: Modifi
     }
 }
 
+internal fun uvText(context: Context, uv: Double): String {
+    val level = when {
+        uv < 3 -> R.string.uv_level_low
+        uv < 6 -> R.string.uv_level_moderate
+        uv < 8 -> R.string.uv_level_high
+        uv < 11 -> R.string.uv_level_very_high
+        else -> R.string.uv_level_extreme
+    }
+    return "${uv.roundToInt()} · ${context.getString(level)}"
+}
+
 internal fun hourDetails(context: Context, hour: HourlyForecast, units: WeatherUnits): List<Detail> = buildList {
     hour.feelsLikeC?.let { add(Detail(WeatherDetailSlot.TEMPERATURE, R.string.weather_detail_feels_like, WeatherFormat.temperature(it, units.temperature))) }
     add(Detail(WeatherDetailSlot.RAIN_CHANCE, R.string.weather_detail_rain_chance, "${hour.chanceOfRain}%"))
@@ -207,7 +218,7 @@ internal fun hourDetails(context: Context, hour: HourlyForecast, units: WeatherU
         add(Detail(WeatherDetailSlot.WIND, R.string.weather_detail_wind, WeatherFormat.wind(it, units.wind) + (hour.windDirectionDeg?.let { d -> " ${compass(d)}" } ?: "")))
     }
     hour.windGustKph?.let { add(Detail(WeatherDetailSlot.GUSTS, R.string.weather_detail_gusts, WeatherFormat.wind(it, units.wind))) }
-    hour.uvIndex?.let { add(Detail(WeatherDetailSlot.UV, R.string.weather_detail_uv, it.roundToInt().toString())) }
+    hour.uvIndex?.let { add(Detail(WeatherDetailSlot.UV, R.string.weather_detail_uv, uvText(context, it))) }
     hour.cloudCover?.let { add(Detail(WeatherDetailSlot.CLOUD_COVER, R.string.weather_detail_cloud_cover, "$it%")) }
     stormRisk(hour.cape, hour.lightningPotential)?.let { add(Detail(WeatherDetailSlot.RAIN_CHANCE, R.string.weather_detail_storm_risk, context.getString(stormRiskLabel(it)))) }
 }
@@ -223,7 +234,7 @@ internal fun dayDetails(context: Context, day: DailyForecast, units: WeatherUnit
         add(Detail(WeatherDetailSlot.WIND, R.string.weather_detail_wind, WeatherFormat.wind(it, units.wind) + (day.windDirectionDeg?.let { d -> " ${compass(d)}" } ?: "")))
     }
     day.windGustMaxKph?.let { add(Detail(WeatherDetailSlot.GUSTS, R.string.weather_detail_gusts, WeatherFormat.wind(it, units.wind))) }
-    day.uvIndex?.let { add(Detail(WeatherDetailSlot.UV, R.string.weather_detail_uv, it.roundToInt().toString())) }
+    day.uvIndex?.let { add(Detail(WeatherDetailSlot.UV, R.string.weather_detail_uv, uvText(context, it))) }
     day.sunriseMillis?.let { add(Detail(WeatherDetailSlot.UV, R.string.weather_detail_sunrise, formatHour(context, it))) }
     day.sunsetMillis?.let { add(Detail(WeatherDetailSlot.UV, R.string.weather_detail_sunset, formatHour(context, it))) }
 }

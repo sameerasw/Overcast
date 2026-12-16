@@ -33,6 +33,7 @@ object WeatherProviders {
         OpenWeatherMapProvider(),
         WeatherApiProvider(),
         AccuWeatherProvider(),
+        WeatherChannelProvider(),
         YandexWeatherProvider(),
     )
 

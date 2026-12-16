@@ -299,11 +299,11 @@ internal fun AmbientWeatherScene(
                         snapshot,
                         presentation.units.temperature,
                         presentation.palette,
-                        0f,
-                        1f,
+                        { 0f },
+                        { 1f },
                         Modifier
                             .padding(horizontal = SIDE_PADDING)
-                            .ambientCenter(1f, maxHeightPx, rememberAnimatedAvailable(ambientAvailable(maxHeightPx, clockPx.intValue, if (forecastShown || timeline != null) forecastPx.intValue else 0)))
+                            .ambientCenter({ 1f }, maxHeightPx, rememberAnimatedAvailable(ambientAvailable(maxHeightPx, clockPx.intValue, if (forecastShown || timeline != null) forecastPx.intValue else 0)))
                             .graphicsLayer {
                                 val reveal = stage(0.15f, 0.65f)
                                 alpha = reveal

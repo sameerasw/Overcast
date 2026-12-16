@@ -35,7 +35,7 @@ Overcast reads from the source you choose in settings. API keys are kept on the 
 
 | Source | API key | Notes |
 | --- | --- | --- |
-| Open-Meteo | No | Default. Forecast model can be pinned (ECMWF, GFS, ICON, UK Met Office and others). |
+| Open-Meteo | No | Default. Forecast model can be pinned (ECMWF IFS HRES 0.1°, ECMWF IFS 0.25°, GFS, ICON, UK Met Office and others). |
 | MET Norway (Yr) | No | |
 | US National Weather Service | No | United States only. |
 | Pirate Weather | Yes | |
@@ -43,6 +43,7 @@ Overcast reads from the source you choose in settings. API keys are kept on the 
 | Visual Crossing | Yes | |
 | OpenWeatherMap | Yes | |
 | WeatherAPI.com | Yes | |
+| The Weather Channel | Yes | Weather Company key. Free keys for personal weather station owners may only cover the daily forecast; current conditions and hourly are filled from it when not included. |
 | Yandex Weather | Yes | Free key for personal, non-commercial use. Today and tomorrow only, 30 requests a day. No humidity or pressure. Yandex requires its attribution. |
 
 Alert coverage depends on the source. Not every provider returns alerts for every region.

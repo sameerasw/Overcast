@@ -33,6 +33,12 @@ import androidx.window.layout.FoldingFeature
 import androidx.window.layout.WindowInfoTracker
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.offset
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.unit.constrainWidth
+import androidx.compose.ui.unit.constrainHeight
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.geometry.Offset
 import com.sameerasw.overcast.ui.modifiers.heatHaze
@@ -379,10 +385,11 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
             )
         }
         val density = LocalDensity.current
-        val collapse = remember { mutableFloatStateOf(0f) }
+        val collapse = rememberSaveable { mutableFloatStateOf(0f) }
         val scrollTick = remember { mutableIntStateOf(0) }
         val ambient = remember { mutableFloatStateOf(0f) }
-        val immersive = ambient.floatValue > 0.5f
+        val immersive by remember { derivedStateOf { ambient.floatValue > 0.5f } }
+        val ambientShown by remember { derivedStateOf { ambient.floatValue > 0f } }
         val rootHeightPx = remember { mutableIntStateOf(0) }
         val rootWidthPx = remember { mutableIntStateOf(0) }
         val ambientClockPx = remember { mutableIntStateOf(0) }
@@ -410,21 +417,20 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
         }
         Box(Modifier.fillMaxSize().onSizeChanged { rootHeightPx.intValue = it.height; rootWidthPx.intValue = it.width }.weatherGlass(effectSpec, snapshot, presentation.clock, { collapse.floatValue }, effectRamp, !sheetOpen && !mapHost.active)) {
                 WeatherSkyBackground(snapshot, presentation.clock, palette, collapse = { collapse.floatValue })
-                val topFadePx = if (headerBottom.floatValue > 0f) {
-                    val expandedFade = with(density) { 36.dp.toPx() }
-                    val collapsedFade = headerBottom.floatValue + with(density) { 40.dp.toPx() }
-                    expandedFade + (collapsedFade - expandedFade) * collapse.floatValue
-                } else {
-                    0f
+                val expandedFadePx = with(density) { 36.dp.toPx() }
+                val collapsedFadeExtraPx = with(density) { 40.dp.toPx() }
+                val topFade = remember(expandedFadePx, collapsedFadeExtraPx) {
+                    {
+                        val bottom = headerBottom.floatValue
+                        if (bottom > 0f) expandedFadePx + (bottom + collapsedFadeExtraPx - expandedFadePx) * collapse.floatValue else 0f
+                    }
                 }
                 if (effectRamp > 0f) {
                     val effectsBottomFadePx = WindowInsets.navigationBars.getBottom(density) + with(density) { 20.dp.toPx() }
+                    EdgeBlurBox(topFade, effectsBottomFadePx, Modifier.matchParentSize()) {
                     WeatherEffects(
                         spec = effectSpec,
-                        modifier = Modifier
-                            .matchParentSize()
-                            .progressiveBlur(blurRadius = 40f, height = topFadePx, direction = BlurDirection.TOP, showGradientOverlay = false)
-                            .progressiveBlur(blurRadius = 14f, height = effectsBottomFadePx, direction = BlurDirection.BOTTOM, showGradientOverlay = false),
+                        modifier = Modifier.matchParentSize(),
                         strength = 1.7f * effectRamp,
                         haptics = effectHaptics.takeIf { effectRamp > 0.6f },
                         surfaces = {
@@ -449,9 +455,13 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                         },
                         scrollTick = { scrollTick.intValue },
                     )
+                    }
                 }
                 val scrollState = rememberScrollState()
                 val wide = LocalConfiguration.current.screenWidthDp >= TWO_PANE_MIN_WIDTH_DP
+                LaunchedEffect(wide) {
+                    if (wide) collapse.floatValue = 0f else if (scrollState.value > 0) collapse.floatValue = 1f
+                }
                 val fold by rememberVerticalFold()
                 val rootWidth = rootWidthPx.intValue
                 val foldSplit = fold?.takeIf { rootWidth > 0 && it.left > 0 && it.right < rootWidth }
@@ -548,6 +558,7 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                     }
                 } else {
                     var topPx by headerBottom
+                    val contentTopPx = remember(density) { { (headerBottom.floatValue + with(density) { 28.dp.toPx() }).roundToInt() } }
                     val bottomFadePx = WindowInsets.navigationBars.getBottom(density) + with(density) { 20.dp.toPx() }
                     Box(Modifier.fillMaxSize()) {
                         Box(Modifier.fillMaxSize().graphicsLayer { alpha = contentAlpha }.nestedScroll(connection)) {
@@ -560,6 +571,7 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                                     }
                                     .drawWithContent {
                                         drawContent()
+                                        val topFadePx = topFade()
                                         if (topFadePx > 0f) {
                                             drawRect(
                                                 brush = Brush.verticalGradient(
@@ -580,16 +592,15 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                                             size = Size(size.width, bottomFadePx),
                                             blendMode = BlendMode.DstIn,
                                         )
-                                    }
-                                    .progressiveBlur(blurRadius = 40f, height = topFadePx, direction = BlurDirection.TOP, showGradientOverlay = false)
-                                    .progressiveBlur(blurRadius = 14f, height = bottomFadePx, direction = BlurDirection.BOTTOM, showGradientOverlay = false),
+                                    },
                             ) {
+                                EdgeBlurBox(topFade, bottomFadePx, Modifier.fillMaxSize()) {
                                 if (!wide) {
                                     Column(
                                         Modifier
                                             .fillMaxSize()
                                             .verticalScroll(scrollState)
-                                            .padding(top = with(density) { topPx.toDp() } + 28.dp)
+                                            .dynamicTopPadding(contentTopPx)
                                             .navigationBarsPadding()
                                             .padding(bottom = if (advice != null) 96.dp else 40.dp),
                                         verticalArrangement = Arrangement.spacedBy(20.dp),
@@ -678,7 +689,7 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                                             Column(
                                                 Modifier
                                                     .weight(leftFraction)
-                                                    .padding(top = with(density) { topPx.toDp() } + 28.dp),
+                                                    .dynamicTopPadding(contentTopPx),
                                             ) {
                                                 Column(
                                                     Modifier.onGloballyPositioned { leftFixedBottom.intValue = (it.positionInRoot().y + it.size.height).roundToInt() },
@@ -733,6 +744,7 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                                         }
                                     }
                                 }
+                                }
                             }
                             if (timelineActive && immersive) {
                                 Box(
@@ -754,17 +766,20 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                             Column(
                                 Modifier
                                     .align(if (wide) Alignment.TopStart else Alignment.TopCenter)
-                                    .then(if (wide) Modifier.fillMaxWidth(lerp(leftFraction, 1f, ambient.floatValue)) else Modifier.fillMaxWidth())
+                                    .then(if (wide) Modifier.fillMaxWidthFraction { lerp(leftFraction, 1f, ambient.floatValue) } else Modifier.fillMaxWidth())
                                     .graphicsLayer {
                                         if (wide && ambient.floatValue == 0f) translationY = -scrollState.value.toFloat()
                                     }
-                                    .onSizeChanged { if (ambient.floatValue == 0f) topPx = it.height.toFloat() }
+                                    .layout { measurable, constraints ->
+                                        val placeable = measurable.measure(constraints)
+                                        if (ambient.floatValue == 0f) topPx = placeable.height.toFloat()
+                                        layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+                                    }
                                     .statusBarsPadding(),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                             ) {
-                                val progress = collapse.floatValue
                                 Spacer(Modifier.height(14.dp))
-                                Box(Modifier.foldAway(maxOf(((progress - 0.25f) / 0.5f).coerceIn(0f, 1f), ambient.floatValue))) {
+                                Box(Modifier.foldAway { maxOf(((collapse.floatValue - 0.25f) / 0.5f).coerceIn(0f, 1f), ambient.floatValue) }) {
                                     LocationChip(snapshot, palette, Modifier.padding(horizontal = SIDE_PADDING), onClick = { showLocations = true })
                                 }
                                 val ambientInset = WindowInsets.statusBars.getTop(density) + with(density) { 14.dp.roundToPx() }
@@ -772,12 +787,12 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                                     snapshot,
                                     units.temperature,
                                     palette,
-                                    progress,
-                                    ambient.floatValue,
+                                    { collapse.floatValue },
+                                    { ambient.floatValue },
                                     Modifier
                                         .padding(horizontal = SIDE_PADDING)
                                         .ambientCenter(
-                                            ambient.floatValue,
+                                            { ambient.floatValue },
                                             (rootHeightPx.intValue - ambientInset * 2).coerceAtLeast(0),
                                             rememberAnimatedAvailable(
                                                 ambientAvailable(rootHeightPx.intValue, ambientClockPx.intValue, if (showAmbientForecast || timelineActive) ambientForecastPx.intValue else 0),
@@ -785,7 +800,7 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                                         ),
                                 )
                             }
-                            if (ambient.floatValue > 0f) {
+                            if (ambientShown) {
                                 AmbientClock(
                                     { ambient.floatValue },
                                     palette,
@@ -843,15 +858,16 @@ internal val SKY_HEIGHT = 360.dp
 
 @Composable
 internal fun SkyBody(snapshot: WeatherSnapshot, now: () -> Long, collapse: () -> Float, rise: () -> Float = { 1f }) {
-    val hide = (1f - collapse() * 1.6f).coerceIn(0f, 1f)
-    if (hide <= 0f) return
+    val currentCollapse by rememberUpdatedState(collapse)
+    val hidden by remember { derivedStateOf { currentCollapse() * 1.6f >= 1f } }
+    if (hidden) return
     Canvas(
         Modifier
             .fillMaxWidth()
             .height(SKY_HEIGHT)
             .graphicsLayer { translationY = -collapse() * 60.dp.toPx() },
     ) {
-        drawSkyBody(snapshot, now(), hide, rise())
+        drawSkyBody(snapshot, now(), (1f - collapse() * 1.6f).coerceIn(0f, 1f), rise())
     }
 }
 
@@ -976,15 +992,42 @@ private fun LocationChip(snapshot: WeatherSnapshot, palette: WeatherPalette, mod
     )
 }
 
-internal fun Modifier.foldAway(fraction: Float): Modifier =
+internal fun Modifier.foldAway(fraction: Float): Modifier = foldAway { fraction }
+
+internal fun Modifier.foldAway(fraction: () -> Float): Modifier =
     this
         .layout { measurable, constraints ->
+            val f = fraction()
             val placeable = measurable.measure(constraints)
-            layout(placeable.width, (placeable.height * (1f - fraction)).roundToInt()) {
-                if (fraction < 1f / 1.4f) placeable.placeRelative(0, 0)
+            layout(placeable.width, (placeable.height * (1f - f)).roundToInt()) {
+                if (f < 1f / 1.4f) placeable.placeRelative(0, 0)
             }
         }
-        .graphicsLayer { alpha = (1f - fraction * 1.4f).coerceIn(0f, 1f) }
+        .graphicsLayer { alpha = (1f - fraction() * 1.4f).coerceIn(0f, 1f) }
+
+private fun Modifier.dynamicTopPadding(top: () -> Int): Modifier = layout { measurable, constraints ->
+    val pad = top()
+    val placeable = measurable.measure(constraints.offset(vertical = -pad))
+    layout(constraints.constrainWidth(placeable.width), constraints.constrainHeight(placeable.height + pad)) {
+        placeable.placeRelative(0, pad)
+    }
+}
+
+private fun Modifier.fillMaxWidthFraction(fraction: () -> Float): Modifier = layout { measurable, constraints ->
+    val width = (constraints.maxWidth * fraction()).roundToInt().coerceIn(constraints.minWidth, constraints.maxWidth)
+    val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
+    layout(placeable.width, placeable.height) { placeable.placeRelative(0, 0) }
+}
+
+@Composable
+private fun EdgeBlurBox(topFade: () -> Float, bottomFadePx: Float, modifier: Modifier, content: @Composable BoxScope.() -> Unit) {
+    Box(
+        modifier
+            .progressiveBlur(blurRadius = 40f, height = topFade(), direction = BlurDirection.TOP, showGradientOverlay = false)
+            .progressiveBlur(blurRadius = 14f, height = bottomFadePx, direction = BlurDirection.BOTTOM, showGradientOverlay = false),
+        content = content,
+    )
+}
 
 private val temperatureFonts = ConcurrentHashMap<Int, FontFamily>()
 
@@ -1005,7 +1048,9 @@ internal fun temperatureFont(widthAxis: Int, weightAxis: Int): FontFamily =
     }
 
 @Composable
-internal fun Header(snapshot: WeatherSnapshot, unit: TemperatureUnit, palette: WeatherPalette, progress: Float, ambient: Float, modifier: Modifier) {
+internal fun Header(snapshot: WeatherSnapshot, unit: TemperatureUnit, palette: WeatherPalette, progressOf: () -> Float, ambientOf: () -> Float, modifier: Modifier) {
+    val progress = progressOf()
+    val ambient = ambientOf()
     val number = WeatherFormat.temperature(snapshot.tempC, unit).removeSuffix("°")
     var previousNumber by remember { mutableStateOf(number) }
     val numberRising = (number.toIntOrNull() ?: 0) >= (previousNumber.toIntOrNull() ?: 0)
@@ -1756,7 +1801,8 @@ internal fun ambientAvailable(rootPx: Int, clockPx: Int, forecastPx: Int): Int =
 internal fun ambientForecastFits(rootPx: Int, clockPx: Int, forecastPx: Int): Boolean =
     rootPx <= 0 || ambientAvailable(rootPx, clockPx, forecastPx) >= rootPx / 3
 
-internal fun Modifier.ambientCenter(fraction: Float, fullHeightPx: Int, availablePx: () -> Int = { 0 }): Modifier = layout { measurable, constraints ->
+internal fun Modifier.ambientCenter(fractionOf: () -> Float, fullHeightPx: Int, availablePx: () -> Int = { 0 }): Modifier = layout { measurable, constraints ->
+    val fraction = fractionOf()
     val placeable = measurable.measure(constraints)
     val height = lerp(placeable.height.toFloat(), maxOf(fullHeightPx, placeable.height).toFloat(), fraction).roundToInt()
     val available = availablePx()

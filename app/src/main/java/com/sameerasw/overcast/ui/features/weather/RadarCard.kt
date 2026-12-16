@@ -518,8 +518,8 @@ private fun MapView(
             }
         }
     }
-    LaunchedEffect(Unit) {
-        while (true) withFrameNanos {
+    LaunchedEffect(compassOn) {
+        while (compassOn || rotation != 0f) withFrameNanos {
             val target = if (compassOn) -heading else 0f
             val delta = ((target - rotation + 540f) % 360f) - 180f
             rotation = if (abs(delta) < 0.05f) target else rotation + delta * 0.12f

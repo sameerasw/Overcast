@@ -15,6 +15,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Row
 import com.sameerasw.overcast.ui.components.menus.LocalDropdownMenuDismiss
 import com.sameerasw.overcast.ui.components.menus.SegmentedDropdownMenu
@@ -119,7 +121,8 @@ fun IconToggleItem(
         }
     }
 
-    Box(modifier = modifier.fillMaxWidth()) {
+    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+        val trailingMaxWidth = maxWidth * TRAILING_MAX_WIDTH_FRACTION
         if (showToggle) {
             if (onClick != null) {
                 ListItem(
@@ -363,7 +366,13 @@ fun IconToggleItem(
                     } else {
                         null
                     },
-                trailingContent = trailingContent,
+                trailingContent = trailingContent?.let { content ->
+                    {
+                        Box(Modifier.widthIn(max = trailingMaxWidth), contentAlignment = Alignment.CenterEnd) {
+                            content()
+                        }
+                    }
+                },
                 colors =
                     ListItemDefaults.colors(
                         containerColor = MaterialTheme.colorScheme.surfaceBright,
@@ -397,3 +406,5 @@ fun IconToggleItem(
     }
 
 }
+
+private const val TRAILING_MAX_WIDTH_FRACTION = 0.45f

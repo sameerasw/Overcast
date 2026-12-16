@@ -74,6 +74,11 @@
     <string name="island_provider_description">Overcast wants to show live weather, alerts and forecasts on your island.</string>
     <string name="weather_section_screensaver">Screensaver</string>
     <string name="screensaver_description">Visualize current weather</string>
+    <string name="island_show_icon">Show icon</string>
+    <string name="island_show_temperature">Show temperature</string>
+    <string name="island_show_feels_like">Show feels like</string>
+    <string name="island_show_rain">Show chance of rain</string>
+    <string name="island_feels_like_short">Feels %1$s</string>
     <string name="screensaver_show_forecast">Show forecast</string>
     <string name="weather_section_units">Units</string>
     <string name="weather_section_source">Source</string>
@@ -98,6 +103,15 @@
     <string name="widget_hourly_now">Now</string>
     <string name="widget_daily_label">Overcast daily</string>
     <string name="widget_daily_description">Daily forecast that shows more days as you widen it</string>
+    <string name="widget_card_label">Overcast card</string>
+    <string name="widget_card_description">Current weather with an hourly forecast</string>
+    <string name="widget_pill_label">Overcast pill</string>
+    <string name="widget_pill_description">Temperature and conditions in a compact shape</string>
+    <string name="widget_config_section_theme">Theme</string>
+    <string name="widget_theme_system">System</string>
+    <string name="widget_theme_light">Light</string>
+    <string name="widget_theme_dark">Dark</string>
+    <string name="widget_refresh">Refresh</string>
     <string name="widget_config_title">Widget background</string>
     <string name="widget_config_section_background">Background</string>
     <string name="widget_config_section_forecast">Forecast</string>
@@ -301,6 +315,11 @@
     <string name="section_radar">Rain radar</string>
     <string name="section_sun">Sun and moon</string>
     <string name="trend_title">Next 24 hours</string>
+    <string name="uv_level_low">Low</string>
+    <string name="uv_level_moderate">Moderate</string>
+    <string name="uv_level_high">High</string>
+    <string name="uv_level_very_high">Very high</string>
+    <string name="uv_level_extreme">Extreme</string>
     <string name="uv_protection">Sun protection</string>
     <string name="golden_hour">Golden hour</string>
     <string name="blue_hour">Blue hour</string>
@@ -364,6 +383,7 @@
     <string name="notify_sky_today">Today</string>
     <string name="onboarding_perm_notifications_title">Notifications</string>
     <string name="onboarding_perm_notifications_usage">Optional. For a morning summary and a heads-up before rain.</string>
+    <string name="nowcast_peak">Peak %1$s per 15 min</string>
     <string name="nowcast_none">No rain expected in the next 2 hours</string>
     <string name="widget_nowcast_label">Overcast rain</string>
     <string name="widget_nowcast_description">Rain in the next 2 hours</string>

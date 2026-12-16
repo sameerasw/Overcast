@@ -65,6 +65,15 @@ class WeatherIslandService : ComposeIslandProviderService() {
         }
     }
 
+    override fun onOptionChanged(key: String, checked: Boolean) {
+        when (key) {
+            WeatherIslandPayload.OPTION_ICON -> settings.setIslandShowIcon(checked)
+            WeatherIslandPayload.OPTION_TEMP -> settings.setIslandShowTemp(checked)
+            WeatherIslandPayload.OPTION_FEELS -> settings.setIslandShowFeelsLike(checked)
+            WeatherIslandPayload.OPTION_RAIN -> settings.setIslandShowRain(checked)
+        }
+    }
+
     override fun onHostDetached() {
         publisher?.cancel()
         publisher = null

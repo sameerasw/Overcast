@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_preview_surface_blue"
+    android:orientation="horizontal"
+    android:padding="8dp">
+    <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Today" android:textColor="#FFFFFFFF" android:textSize="12sp" android:fontFamily="sans-serif" />
+        <ImageView android:layout_width="28dp" android:layout_height="28dp" android:src="@drawable/rounded_partly_cloudy_day_24" android:tint="#FFFFFFFF" android:layout_marginTop="4dp" android:layout_marginBottom="4dp"/>
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="23°" android:textColor="#FFFFFFFF" android:textSize="18sp" android:fontFamily="sans-serif" />
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="15°" android:textColor="#B3FFFFFF" android:textSize="14sp" android:fontFamily="sans-serif" />
+    </LinearLayout>
+    <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Thu" android:textColor="#FFFFFFFF" android:textSize="12sp" android:fontFamily="sans-serif" />
+        <ImageView android:layout_width="28dp" android:layout_height="28dp" android:src="@drawable/rounded_sunny_24" android:tint="#FFFFFFFF" android:layout_marginTop="4dp" android:layout_marginBottom="4dp"/>
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="24°" android:textColor="#FFFFFFFF" android:textSize="18sp" android:fontFamily="sans-serif" />
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="16°" android:textColor="#B3FFFFFF" android:textSize="14sp" android:fontFamily="sans-serif" />
+    </LinearLayout>
+    <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Fri" android:textColor="#FFFFFFFF" android:textSize="12sp" android:fontFamily="sans-serif" />
+        <ImageView android:layout_width="28dp" android:layout_height="28dp" android:src="@drawable/rounded_cloud_24" android:tint="#FFFFFFFF" android:layout_marginTop="4dp" android:layout_marginBottom="4dp"/>
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="21°" android:textColor="#FFFFFFFF" android:textSize="18sp" android:fontFamily="sans-serif" />
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="14°" android:textColor="#B3FFFFFF" android:textSize="14sp" android:fontFamily="sans-serif" />
+    </LinearLayout>
+    <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Sat" android:textColor="#FFFFFFFF" android:textSize="12sp" android:fontFamily="sans-serif" />
+        <ImageView android:layout_width="28dp" android:layout_height="28dp" android:src="@drawable/rounded_rainy_24" android:tint="#FFFFFFFF" android:layout_marginTop="4dp" android:layout_marginBottom="4dp"/>
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="18°" android:textColor="#FFFFFFFF" android:textSize="18sp" android:fontFamily="sans-serif" />
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="12°" android:textColor="#B3FFFFFF" android:textSize="14sp" android:fontFamily="sans-serif" />
+    </LinearLayout>
+    <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Sun" android:textColor="#FFFFFFFF" android:textSize="12sp" android:fontFamily="sans-serif" />
+        <ImageView android:layout_width="28dp" android:layout_height="28dp" android:src="@drawable/rounded_partly_cloudy_day_24" android:tint="#FFFFFFFF" android:layout_marginTop="4dp" android:layout_marginBottom="4dp"/>
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="20°" android:textColor="#FFFFFFFF" android:textSize="18sp" android:fontFamily="sans-serif" />
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="13°" android:textColor="#B3FFFFFF" android:textSize="14sp" android:fontFamily="sans-serif" />
+    </LinearLayout>
+</LinearLayout>

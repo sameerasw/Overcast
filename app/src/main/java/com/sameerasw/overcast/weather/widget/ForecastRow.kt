@@ -1,5 +1,6 @@
 package com.sameerasw.overcast.weather.widget
 
+import com.sameerasw.overcast.weather.WeatherTime
 import android.content.Context
 import android.text.format.DateFormat
 import androidx.compose.runtime.Composable
@@ -27,6 +28,7 @@ import java.util.Date
 import java.util.Locale
 
 private const val MIN_ITEM_DP = 52f
+private const val MIN_COLUMNS = 2
 private const val MAX_ITEMS = 14
 
 // One column of a forecast row: a label, an icon, a temperature and optionally a muted second temperature.
@@ -35,7 +37,7 @@ internal class ForecastItem(val label: String, val icon: Int, val primary: Strin
 internal fun hourlyItems(context: Context, weather: WidgetWeather): List<ForecastItem> {
     val now = System.currentTimeMillis()
     val pattern = if (DateFormat.is24HourFormat(context)) "HH:mm" else "ha"
-    val format = SimpleDateFormat(pattern, Locale.getDefault())
+    val format = WeatherTime.formatter(pattern)
     return weather.snapshot?.upcomingHours(now).orEmpty()
         .take(MAX_ITEMS)
         .map {
@@ -52,7 +54,7 @@ internal fun hourlyItems(context: Context, weather: WidgetWeather): List<Forecas
 }
 
 internal fun dailyItems(context: Context, weather: WidgetWeather): List<ForecastItem> {
-    val format = SimpleDateFormat("EEE", Locale.getDefault())
+    val format = WeatherTime.formatter("EEE")
     return weather.snapshot?.upcomingDays().orEmpty().take(MAX_ITEMS).mapIndexed { index, day ->
         ForecastItem(
             label = if (index == 0) context.getString(R.string.weather_detail_today) else format.format(Date(day.dayMillis)),
@@ -84,7 +86,7 @@ internal fun ForecastRow(
     val shadow = mode == WidgetBackground.NONE
     val hasSecondary = items.any { it.secondary != null }
 
-    val count = (width.value / MIN_ITEM_DP).toInt().coerceIn(1, items.size.coerceAtLeast(1))
+    val count = (width.value / MIN_ITEM_DP).toInt().coerceAtLeast(MIN_COLUMNS).coerceIn(1, items.size.coerceAtLeast(1))
     val itemWidth = width / count
     val iconSize = (height * if (hasSecondary) 0.28f else 0.32f).coerceIn(18.dp, 40.dp)
     val tempHeight = (height * 0.2f).coerceIn(16.dp, 34.dp)

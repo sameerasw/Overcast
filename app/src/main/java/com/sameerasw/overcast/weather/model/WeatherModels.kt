@@ -146,6 +146,7 @@ data class WeatherSnapshot(
     val providerId: String,
     val extras: WeatherExtras? = null,
     val daily: List<DailyForecast>? = null,
+    val zoneId: String? = null,
 ) {
     fun activeAlerts(now: Long = System.currentTimeMillis()): List<WeatherAlert> = alerts.filter { it.isActive(now) }
 

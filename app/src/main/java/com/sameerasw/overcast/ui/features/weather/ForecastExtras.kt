@@ -51,7 +51,7 @@ import com.sameerasw.overcast.weather.model.HourlyForecast
 import com.sameerasw.overcast.weather.model.MinutelyPrecipitation
 import com.sameerasw.overcast.weather.model.WeatherSnapshot
 import kotlin.math.roundToInt
-import kotlin.math.sqrt
+import kotlin.math.max
 
 
 enum class StormRisk { LOW, MODERATE, HIGH, VERY_HIGH }
@@ -82,7 +82,7 @@ internal fun formatDuration(context: Context, seconds: Double): String {
 
 
 @Composable
-fun NowcastBanner(snapshot: WeatherSnapshot, palette: WeatherPalette, modifier: Modifier = Modifier) {
+fun NowcastBanner(snapshot: WeatherSnapshot, palette: WeatherPalette, units: WeatherUnits, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val now by rememberMinuteClock()
     val slots = snapshot.extras?.minutely.orEmpty().filter { it.timeMillis + 15 * 60_000L > now }
@@ -97,12 +97,18 @@ fun NowcastBanner(snapshot: WeatherSnapshot, palette: WeatherPalette, modifier: 
                 Icon(painterResource(R.drawable.rounded_rainy_24), contentDescription = null, tint = palette.accent, modifier = Modifier.size(24.dp))
                 Text(message, color = palette.onBase, style = MaterialTheme.typography.titleMedium)
             }
-            Canvas(Modifier.fillMaxWidth().height(56.dp)) {
+            val peak = slots.maxOfOrNull { it.mm } ?: 0.0
+            val axisMax = max(peak, Nowcast.SCALE_FLOOR_MM)
+            Text(
+                stringResource(R.string.nowcast_peak, WeatherFormat.precipitation(peak, units.precipitation)),
+                color = palette.onBaseMuted,
+                style = MaterialTheme.typography.labelMedium,
+            )
+            Canvas(Modifier.fillMaxWidth().height(64.dp)) {
                 val stroke = 3.dp.toPx()
                 val top = stroke
                 val bottom = size.height - stroke / 2
-                // Square-root scale so light drizzle still reads; about 4 mm per 15 minutes fills the chart.
-                fun level(mm: Double) = if (mm < RAIN_THRESHOLD_MM) 0f else sqrt((mm / 4.0).coerceAtMost(1.0)).toFloat().coerceAtLeast(0.12f)
+                fun level(mm: Double) = if (mm < RAIN_THRESHOLD_MM) 0f else (mm / axisMax).toFloat().coerceIn(0f, 1f).coerceAtLeast(0.04f)
                 val points = slots.mapIndexed { index, slot ->
                     Offset(
                         if (slots.size == 1) 0f else size.width * index / (slots.size - 1),
@@ -191,6 +197,17 @@ fun ChangesBanner(units: WeatherUnits, palette: WeatherPalette, modifier: Modifi
     }
 }
 
+internal fun uvText(context: Context, uv: Double): String {
+    val level = when {
+        uv < 3 -> R.string.uv_level_low
+        uv < 6 -> R.string.uv_level_moderate
+        uv < 8 -> R.string.uv_level_high
+        uv < 11 -> R.string.uv_level_very_high
+        else -> R.string.uv_level_extreme
+    }
+    return "${uv.roundToInt()} · ${context.getString(level)}"
+}
+
 internal fun hourDetails(context: Context, hour: HourlyForecast, units: WeatherUnits): List<Detail> = buildList {
     hour.feelsLikeC?.let { add(Detail(WeatherDetailSlot.TEMPERATURE, R.string.weather_detail_feels_like, WeatherFormat.temperature(it, units.temperature))) }
     add(Detail(WeatherDetailSlot.RAIN_CHANCE, R.string.weather_detail_rain_chance, "${hour.chanceOfRain}%"))
@@ -201,7 +218,7 @@ internal fun hourDetails(context: Context, hour: HourlyForecast, units: WeatherU
         add(Detail(WeatherDetailSlot.WIND, R.string.weather_detail_wind, WeatherFormat.wind(it, units.wind) + (hour.windDirectionDeg?.let { d -> " ${compass(d)}" } ?: "")))
     }
     hour.windGustKph?.let { add(Detail(WeatherDetailSlot.GUSTS, R.string.weather_detail_gusts, WeatherFormat.wind(it, units.wind))) }
-    hour.uvIndex?.let { add(Detail(WeatherDetailSlot.UV, R.string.weather_detail_uv, it.roundToInt().toString())) }
+    hour.uvIndex?.let { add(Detail(WeatherDetailSlot.UV, R.string.weather_detail_uv, uvText(context, it))) }
     hour.cloudCover?.let { add(Detail(WeatherDetailSlot.CLOUD_COVER, R.string.weather_detail_cloud_cover, "$it%")) }
     stormRisk(hour.cape, hour.lightningPotential)?.let { add(Detail(WeatherDetailSlot.RAIN_CHANCE, R.string.weather_detail_storm_risk, context.getString(stormRiskLabel(it)))) }
 }
@@ -217,7 +234,7 @@ internal fun dayDetails(context: Context, day: DailyForecast, units: WeatherUnit
         add(Detail(WeatherDetailSlot.WIND, R.string.weather_detail_wind, WeatherFormat.wind(it, units.wind) + (day.windDirectionDeg?.let { d -> " ${compass(d)}" } ?: "")))
     }
     day.windGustMaxKph?.let { add(Detail(WeatherDetailSlot.GUSTS, R.string.weather_detail_gusts, WeatherFormat.wind(it, units.wind))) }
-    day.uvIndex?.let { add(Detail(WeatherDetailSlot.UV, R.string.weather_detail_uv, it.roundToInt().toString())) }
+    day.uvIndex?.let { add(Detail(WeatherDetailSlot.UV, R.string.weather_detail_uv, uvText(context, it))) }
     day.sunriseMillis?.let { add(Detail(WeatherDetailSlot.UV, R.string.weather_detail_sunrise, formatHour(context, it))) }
     day.sunsetMillis?.let { add(Detail(WeatherDetailSlot.UV, R.string.weather_detail_sunset, formatHour(context, it))) }
 }

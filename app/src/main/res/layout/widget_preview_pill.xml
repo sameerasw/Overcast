@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+    <FrameLayout android:layout_width="110dp" android:layout_height="110dp" android:layout_gravity="center">
+        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/widget_preview_pill_shape" />
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="11°" android:textColor="#FFDFDBD0" android:textSize="38sp" android:fontFamily="sans-serif-light" android:layout_marginStart="44dp" android:layout_marginTop="26dp"/>
+        <ImageView android:layout_width="42dp" android:layout_height="42dp" android:src="@drawable/rounded_partly_cloudy_night_24" android:tint="#FFDFDBD0" android:layout_marginStart="13dp" android:layout_marginTop="55dp"/>
+    </FrameLayout>
+</FrameLayout>

@@ -1,5 +1,6 @@
 package com.sameerasw.overcast.ui.features.weather
 
+import com.sameerasw.overcast.weather.WeatherTime
 import android.Manifest
 import android.content.ContentValues
 import android.content.Context
@@ -387,7 +388,7 @@ private fun CardPreview(layer: GraphicsLayer, widthFraction: Float, content: @Co
 }
 
 private fun hourLabel(context: Context, millis: Long): String =
-    (if (DateUtils.isToday(millis)) "" else dayName(millis) + " ") + formatHour(context, millis)
+    (if (WeatherTime.isToday(millis)) "" else dayName(millis) + " ") + formatHour(context, millis)
 
 private fun cacheForSharing(context: Context, bitmap: Bitmap): Uri {
     val dir = File(context.cacheDir, "share").apply { mkdirs() }
@@ -467,7 +468,7 @@ private fun ShareCardContent(moment: ShareMoment, units: WeatherUnits, scene: Sc
                 maxLines = 1,
             )
             Text(
-                SimpleDateFormat("EEEE, d MMMM", Locale.getDefault()).format(Date(moment.timeMillis)) +
+                WeatherTime.formatter("EEEE, d MMMM").format(Date(moment.timeMillis)) +
                     if (moment.timeMillis > System.currentTimeMillis() + 30 * 60_000L) " · ${formatHour(context, moment.timeMillis)}" else "",
                 color = palette.onBaseMuted,
                 style = MaterialTheme.typography.bodyLarge,

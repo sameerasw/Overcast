@@ -26,11 +26,29 @@ enum class WidgetForecast(val id: String, @StringRes val labelRes: Int) {
     }
 }
 
+enum class WidgetTheme(val id: String, @StringRes val labelRes: Int) {
+    SYSTEM("system", R.string.widget_theme_system),
+    LIGHT("light", R.string.widget_theme_light),
+    DARK("dark", R.string.widget_theme_dark),
+    ;
+
+    companion object {
+        fun fromId(id: String?): WidgetTheme = entries.firstOrNull { it.id == id } ?: SYSTEM
+    }
+}
+
 // Each placed widget remembers its own background and forecast row.
 class WidgetConfigStore(context: Context) {
     private val prefs = context.applicationContext.getSharedPreferences("overcast_widget_prefs", Context.MODE_PRIVATE)
 
-    fun background(appWidgetId: Int): WidgetBackground = WidgetBackground.fromId(prefs.getString(key(appWidgetId), null))
+    fun background(appWidgetId: Int, default: WidgetBackground = WidgetBackground.NONE): WidgetBackground =
+        prefs.getString(key(appWidgetId), null)?.let(WidgetBackground::fromId) ?: default
+
+    fun theme(appWidgetId: Int): WidgetTheme = WidgetTheme.fromId(prefs.getString("theme_$appWidgetId", null))
+
+    fun setTheme(appWidgetId: Int, theme: WidgetTheme) {
+        prefs.edit().putString("theme_$appWidgetId", theme.id).apply()
+    }
 
     fun setBackground(appWidgetId: Int, background: WidgetBackground) {
         prefs.edit().putString(key(appWidgetId), background.id).apply()
@@ -50,7 +68,7 @@ class WidgetConfigStore(context: Context) {
     }
 
     fun remove(appWidgetId: Int) {
-        prefs.edit().remove(key(appWidgetId)).remove("forecast_$appWidgetId").remove("spacing_$appWidgetId").apply()
+        prefs.edit().remove(key(appWidgetId)).remove("forecast_$appWidgetId").remove("spacing_$appWidgetId").remove("theme_$appWidgetId").apply()
     }
 
     private fun key(appWidgetId: Int) = "background_$appWidgetId"

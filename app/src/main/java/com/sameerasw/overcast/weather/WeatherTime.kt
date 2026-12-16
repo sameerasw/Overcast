@@ -1,0 +1,59 @@
+package com.sameerasw.overcast.weather
+
+import android.content.Context
+import com.sameerasw.overcast.weather.model.WeatherLocation
+import com.sameerasw.overcast.weather.model.WeatherSnapshot
+import com.sameerasw.overcast.weather.provider.ProviderHttp
+import org.json.JSONObject
+import java.text.SimpleDateFormat
+import java.time.ZoneId
+import java.util.Calendar
+import java.util.Locale
+import java.util.TimeZone
+
+// Times shown in the app belong to the place being viewed, not to wherever the phone happens to be.
+object WeatherTime {
+    @Volatile private var override: ZoneId? = null
+
+    val zone: ZoneId get() = override ?: ZoneId.systemDefault()
+    val timeZone: TimeZone get() = TimeZone.getTimeZone(zone)
+
+    fun update(snapshot: WeatherSnapshot?) {
+        override = snapshot?.zoneId?.let { runCatching { ZoneId.of(it) }.getOrNull() }
+    }
+
+    fun formatter(pattern: String): SimpleDateFormat =
+        SimpleDateFormat(pattern, Locale.getDefault()).apply { timeZone = this@WeatherTime.timeZone }
+
+    fun calendar(millis: Long): Calendar = Calendar.getInstance(timeZone).apply { timeInMillis = millis }
+
+    fun calendar(): Calendar = Calendar.getInstance(timeZone)
+
+    fun isToday(millis: Long, now: Long = System.currentTimeMillis()): Boolean {
+        val a = calendar(millis)
+        val b = calendar(now)
+        return a.get(Calendar.YEAR) == b.get(Calendar.YEAR) && a.get(Calendar.DAY_OF_YEAR) == b.get(Calendar.DAY_OF_YEAR)
+    }
+}
+
+internal object TimeZoneResolver {
+    private const val PREFS = "overcast_timezones"
+
+    suspend fun resolve(context: Context, location: WeatherLocation): String? {
+        val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val key = "%.1f,%.1f".format(Locale.US, location.latitude, location.longitude)
+        prefs.getString(key, null)?.let { return it }
+        val id = try {
+            JSONObject(
+                ProviderHttp.get(
+                    "https://api.open-meteo.com/v1/forecast?latitude=${location.latitude}&longitude=${location.longitude}" +
+                        "&current=temperature_2m&forecast_days=1&timezone=auto",
+                ),
+            ).optString("timezone").takeIf { it.isNotBlank() }
+        } catch (_: Exception) {
+            null
+        } ?: return null
+        prefs.edit().putString(key, id).apply()
+        return id
+    }
+}

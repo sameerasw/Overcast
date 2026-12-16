@@ -221,6 +221,8 @@ object WeatherWidgetUpdater {
             runCatching { WeatherWidget().updateAll(app) }
             runCatching { HourlyWidget().updateAll(app) }
             runCatching { DailyWidget().updateAll(app) }
+            runCatching { CardWidget().updateAll(app) }
+            runCatching { PillWidget().updateAll(app) }
             runCatching { NowcastWidget().updateAll(app) }
             runCatching { AqiWidget().updateAll(app) }
         }
@@ -235,6 +237,10 @@ object WeatherWidgetUpdater {
             runCatching { manager.setWidgetPreviews(WeatherWidgetReceiver::class) }
             runCatching { manager.setWidgetPreviews(HourlyWidgetReceiver::class) }
             runCatching { manager.setWidgetPreviews(DailyWidgetReceiver::class) }
+            runCatching { manager.setWidgetPreviews(CardWidgetReceiver::class) }
+            runCatching { manager.setWidgetPreviews(PillWidgetReceiver::class) }
+            runCatching { manager.setWidgetPreviews(NowcastWidgetReceiver::class) }
+            runCatching { manager.setWidgetPreviews(AqiWidgetReceiver::class) }
         }
     }
 }

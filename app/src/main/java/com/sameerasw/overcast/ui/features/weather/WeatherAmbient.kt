@@ -51,6 +51,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
@@ -290,6 +291,9 @@ internal fun AmbientWeatherScene(
                 strength = 1.7f * stage(0.1f, 0.6f),
                 surfaces = cards,
                 cover = cards,
+                sunAnchor = {
+                    snapshot?.let { skySunAnchor(it, presentation.clock(), Size(size.width, SKY_HEIGHT.toPx()), 1f, riseStage()) }
+                },
             )
             if (snapshot != null) {
                 val maxHeightPx = this@BoxWithConstraints.constraints.maxHeight

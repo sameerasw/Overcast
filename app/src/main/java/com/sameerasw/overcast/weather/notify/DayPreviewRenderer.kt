@@ -1,5 +1,6 @@
 package com.sameerasw.overcast.weather.notify
 
+import com.sameerasw.overcast.weather.WeatherTime
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -94,7 +95,7 @@ object DayPreviewRenderer {
             strokeCap = Paint.Cap.ROUND
         })
 
-        val hourFormat = DateFormat.getTimeInstance(DateFormat.SHORT)
+        val hourFormat = DateFormat.getTimeInstance(DateFormat.SHORT).apply { timeZone = WeatherTime.timeZone }
         val dot = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
         text.textAlign = Paint.Align.CENTER
         hours.forEachIndexed { index, hour ->

@@ -1,5 +1,6 @@
 package com.sameerasw.overcast.ui.features.weather
 
+import com.sameerasw.overcast.weather.WeatherTime
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import android.content.Intent
 import android.net.Uri
@@ -156,6 +157,7 @@ import com.sameerasw.overcast.weather.WeatherRepository
 import com.sameerasw.overcast.weather.effects.DeviceWeatherHaptics
 import com.sameerasw.overcast.weather.location.DeviceLocationSource
 import com.sameerasw.overcast.weather.effects.WeatherEffectSpec
+import com.sameerasw.overcast.weather.effects.SunAnchor
 import com.sameerasw.overcast.weather.effects.WeatherEffects
 import com.sameerasw.overcast.weather.effects.WeatherSimulation
 import com.sameerasw.overcast.weather.model.DailyForecast
@@ -432,6 +434,18 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                         spec = effectSpec,
                         modifier = Modifier.matchParentSize(),
                         strength = 1.7f * effectRamp,
+                        sunAnchor = {
+                            snapshot?.let {
+                                skySunAnchor(
+                                    it,
+                                    presentation.clock(),
+                                    Size(size.width, SKY_HEIGHT.toPx()),
+                                    (1f - collapse.floatValue * 1.6f).coerceIn(0f, 1f),
+                                    1f,
+                                    -collapse.floatValue * 60.dp.toPx(),
+                                )
+                            }
+                        },
                         haptics = effectHaptics.takeIf { effectRamp > 0.6f },
                         surfaces = {
                             val all = rainSurfaces.entries.mapNotNull { (key, source) -> source.resolve(key) }
@@ -606,7 +620,7 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                                         verticalArrangement = Arrangement.spacedBy(20.dp),
                                     ) {
                                         AlertsSection(snapshot.activeAlerts().sortedByDescending { it.severity.ordinal }, palette)
-                                        NowcastBanner(snapshot, palette, Modifier.padding(horizontal = SIDE_PADDING))
+                                        NowcastBanner(snapshot, palette, units, Modifier.padding(horizontal = SIDE_PADDING))
                                         ChangesBanner(units, palette, Modifier.padding(horizontal = SIDE_PADDING))
                                         HourlySection(snapshot, units.temperature, palette, units = units)
                                         if (MainSection.TREND in visibleSections) TrendSection(snapshot, units, palette, Modifier.padding(horizontal = SIDE_PADDING))
@@ -696,7 +710,7 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                                                     verticalArrangement = Arrangement.spacedBy(20.dp),
                                                 ) {
                                                     AlertsSection(snapshot.activeAlerts().sortedByDescending { it.severity.ordinal }, palette)
-                                                    NowcastBanner(snapshot, palette, Modifier.padding(horizontal = SIDE_PADDING))
+                                                    NowcastBanner(snapshot, palette, units, Modifier.padding(horizontal = SIDE_PADDING))
                                                     ChangesBanner(units, palette, Modifier.padding(horizontal = SIDE_PADDING))
                                                     snapshot.upcomingDays().takeIf { it.isNotEmpty() }
                                                         ?.let { DailySection(it, units, palette, Modifier.padding(horizontal = SIDE_PADDING)) }
@@ -871,14 +885,34 @@ internal fun SkyBody(snapshot: WeatherSnapshot, now: () -> Long, collapse: () ->
     }
 }
 
+private fun skyPoint(size: Size, shown: Float) = Offset(
+    size.width * (0.9f - 0.8f * shown),
+    size.height * 0.66f - size.height * 0.4f * kotlin.math.sin(Math.PI.toFloat() * shown),
+)
+
+internal fun DrawScope.skySunAnchor(
+    snapshot: WeatherSnapshot,
+    time: Long,
+    skySize: Size = size,
+    hide: Float = 1f,
+    rise: Float = 1f,
+    offsetY: Float = 0f,
+): SunAnchor? {
+    val (t, isSun) = skyState(snapshot, time) ?: return null
+    if (!isSun) return null
+    val shown = t * rise
+    val horizonFade = (minOf(shown, 1f - shown) / 0.1f).coerceIn(0f, 1f)
+    val point = skyPoint(skySize, shown)
+    return SunAnchor(Offset(point.x, point.y + offsetY), hide * horizonFade)
+}
+
 internal fun DrawScope.drawSkyBody(snapshot: WeatherSnapshot, time: Long, hide: Float = 1f, rise: Float = 1f) {
     val (t, isSun) = skyState(snapshot, time) ?: return
     val color = if (isSun) Color(0xFFFFE2A8) else Color(0xFFE6ECFF)
     val moonPhase = snapshot.moonPhaseAt(time)
     val shown = t * rise
     val horizonFade = (minOf(shown, 1f - shown) / 0.1f).coerceIn(0f, 1f)
-    val x = size.width * (0.9f - 0.8f * shown)
-    val y = size.height * 0.66f - size.height * 0.4f * kotlin.math.sin(Math.PI.toFloat() * shown)
+    val (x, y) = skyPoint(size, shown)
     val alpha = 0.5f * hide * horizonFade
     val glowRadius = 110.dp.toPx()
     drawCircle(
@@ -1426,10 +1460,12 @@ private fun DetailsSection(snapshot: WeatherSnapshot, units: WeatherUnits, palet
         snapshot.humidity?.let { add(Detail(WeatherDetailSlot.HUMIDITY, R.string.weather_detail_humidity, "$it%")) }
         vsUsualDetail(context, snapshot, units, insight)?.let { add(it) }
         snapshot.chanceOfRain?.let { add(Detail(WeatherDetailSlot.RAIN_CHANCE, R.string.weather_detail_rain_chance, "$it%")) }
+        (snapshot.upcomingHours().firstOrNull()?.uvIndex ?: extras?.uvIndex)?.let {
+            add(Detail(WeatherDetailSlot.UV, R.string.weather_detail_uv, uvText(context, it)))
+        }
         extras?.precipitationMm?.let {
             add(Detail(WeatherDetailSlot.PRECIPITATION, R.string.weather_detail_precipitation, WeatherFormat.precipitation(it, units.precipitation)))
         }
-        extras?.uvIndex?.let { add(Detail(WeatherDetailSlot.UV, R.string.weather_detail_uv, it.roundToInt().toString())) }
         extras?.pressureHpa?.let {
             add(Detail(WeatherDetailSlot.PRESSURE, R.string.weather_detail_pressure, WeatherFormat.pressure(it, units.pressure)))
         }
@@ -1540,14 +1576,14 @@ private fun SkyEventRow(event: SkyEvent, palette: WeatherPalette, now: Long) {
     val view = LocalView.current
     val title = event.name?.let { stringResource(event.titleRes, it) } ?: stringResource(event.titleRes)
     val past = event.timeMillis < now - 60 * 60_000L
-    val day = SimpleDateFormat("EEE d MMM", Locale.getDefault()).format(Date(event.timeMillis))
+    val day = WeatherTime.formatter("EEE d MMM").format(Date(event.timeMillis))
     val relative = if (abs(event.timeMillis - now) < 60 * 60_000L) {
         stringResource(R.string.sky_now)
     } else {
         DateUtils.getRelativeTimeSpanString(event.timeMillis, now, DateUtils.DAY_IN_MILLIS).toString()
     }
     val detail = listOfNotNull(event.detailRes?.let { context.getString(it) }, event.detail).takeIf { !past }.orEmpty()
-    val year = Calendar.getInstance().apply { timeInMillis = event.timeMillis }.get(Calendar.YEAR)
+    val year = WeatherTime.calendar(event.timeMillis).get(Calendar.YEAR)
     Surface(color = palette.card, shape = MaterialTheme.shapes.extraSmall, modifier = Modifier.fillMaxWidth()) {
         Row(
             Modifier
@@ -1759,16 +1795,16 @@ internal fun compass(degrees: Double): String {
     return points[(((degrees % 360 + 360) % 360) / 45.0).roundToInt() % 8]
 }
 
-internal fun dayName(millis: Long): String = SimpleDateFormat("EEE", Locale.getDefault()).format(Date(millis))
+internal fun dayName(millis: Long): String = WeatherTime.formatter("EEE").format(Date(millis))
 
 private fun formatTime(context: Context, millis: Long): String {
     val pattern = if (DateFormat.is24HourFormat(context)) "HH:mm" else "h:mm a"
-    return SimpleDateFormat(pattern, Locale.getDefault()).format(Date(millis))
+    return WeatherTime.formatter(pattern).format(Date(millis))
 }
 
 internal fun formatHour(context: Context, millis: Long): String {
     val pattern = if (DateFormat.is24HourFormat(context)) "HH:mm" else "ha"
-    return SimpleDateFormat(pattern, Locale.getDefault()).format(Date(millis)).lowercase(Locale.getDefault())
+    return WeatherTime.formatter(pattern).format(Date(millis)).lowercase(Locale.getDefault())
 }
 
 @Composable
@@ -1847,7 +1883,7 @@ internal fun AmbientClock(
     val is24Hour = DateFormat.is24HourFormat(context)
     val pattern = if (is24Hour) "HH:mm" else "h:mm"
     val shown = timeMillis ?: now
-    val text = remember(shown, pattern) { SimpleDateFormat(pattern, Locale.getDefault()).format(Date(shown)) }
+    val text = remember(shown, pattern, WeatherTime.zone) { WeatherTime.formatter(pattern).format(Date(shown)) }
     var previous by remember { mutableLongStateOf(shown) }
     val forward = shown >= previous
     SideEffect { previous = shown }
@@ -1888,7 +1924,7 @@ internal fun AmbientClock(
         if (timeMillis != null) {
             Box(Modifier.width(TIMELINE_RETURN_SIZE).align(Alignment.Bottom).padding(start = 4.dp, bottom = 8.dp)) {
                 if (!is24Hour) {
-                    val meridiem = remember(shown) { SimpleDateFormat("a", Locale.getDefault()).format(Date(shown)) }
+                    val meridiem = remember(shown, WeatherTime.zone) { WeatherTime.formatter("a").format(Date(shown)) }
                     CounterText(meridiem, palette.onBase, TextStyle(fontFamily = temperatureFont(70, 200), fontSize = 16.sp), forward = forward)
                 }
             }
@@ -1898,7 +1934,7 @@ internal fun AmbientClock(
 }
 
 private fun timelineDayLabel(context: Context, shown: Long, now: Long): String {
-    val zone = java.time.ZoneId.systemDefault()
+    val zone = WeatherTime.zone
     val days = java.time.temporal.ChronoUnit.DAYS.between(
         java.time.Instant.ofEpochMilli(now).atZone(zone).toLocalDate(),
         java.time.Instant.ofEpochMilli(shown).atZone(zone).toLocalDate(),
@@ -1906,7 +1942,7 @@ private fun timelineDayLabel(context: Context, shown: Long, now: Long): String {
     return when (days) {
         0L -> context.getString(R.string.weather_detail_today)
         1L -> context.getString(R.string.timeline_tomorrow)
-        else -> SimpleDateFormat("EEEE", Locale.getDefault()).format(Date(shown))
+        else -> WeatherTime.formatter("EEEE").format(Date(shown))
     }
 }
 

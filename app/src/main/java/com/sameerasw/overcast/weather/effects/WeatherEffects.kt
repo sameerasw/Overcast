@@ -185,6 +185,7 @@ fun WeatherEffects(
     strength: Float = 1f,
     clearTop: Dp = 0.dp,
     haptics: WeatherEffectHaptics? = null,
+    sunAnchor: DrawScope.() -> SunAnchor? = { null },
     surfaces: () -> List<RainSurface> = { emptyList() },
     cover: () -> List<RainSurface> = surfaces,
     scrollTick: () -> Int = { 0 },
@@ -275,6 +276,7 @@ fun WeatherEffects(
             .clearTopMask(clearTop),
     ) {
         val t = time.floatValue
+        val anchor = sunAnchor()
         val needsSurfaces = states.any { it.falling }
         val all = if (needsSurfaces) currentSurfaces() else emptyList()
         val settledSurfaces = if (snowState.settled) all else emptyList()
@@ -297,7 +299,7 @@ fun WeatherEffects(
                     is WeatherEffectLayer.Lightning -> drawLightningBolt(t, layer.intensity, fade)
                     is WeatherEffectLayer.Clouds -> drawClouds(state, t, layer.intensity, fade, fog = false)
                     is WeatherEffectLayer.Fog -> drawClouds(state, t, layer.intensity, fade, fog = true)
-                    is WeatherEffectLayer.SunGlow -> drawSunGlow(state, t, layer.intensity, fade)
+                    is WeatherEffectLayer.SunGlow -> drawSunGlow(state, t, layer.intensity, fade, anchor)
                     is WeatherEffectLayer.Stars -> drawStars(state, t, layer.intensity, fade)
                     else -> Unit
                 }
@@ -337,7 +339,7 @@ class WeatherEffectsRenderer {
         spec = next
     }
 
-    fun draw(scope: DrawScope, t: Float, dt: Float, strength: Float) {
+    fun draw(scope: DrawScope, t: Float, dt: Float, strength: Float, anchor: SunAnchor? = null) {
         clock = t
         advance(states, dt)
         with(scope) {
@@ -349,7 +351,7 @@ class WeatherEffectsRenderer {
                     is WeatherEffectLayer.Lightning -> drawLightningBolt(t, layer.intensity, fade)
                     is WeatherEffectLayer.Clouds -> drawClouds(state, t, layer.intensity, fade, fog = false)
                     is WeatherEffectLayer.Fog -> drawClouds(state, t, layer.intensity, fade, fog = true)
-                    is WeatherEffectLayer.SunGlow -> drawSunGlow(state, t, layer.intensity, fade)
+                    is WeatherEffectLayer.SunGlow -> drawSunGlow(state, t, layer.intensity, fade, anchor)
                     is WeatherEffectLayer.Stars -> drawStars(state, t, layer.intensity, fade)
                     else -> Unit
                 }
@@ -962,28 +964,34 @@ private fun DrawScope.drawClouds(state: LayerState, t: Float, intensity: Float, 
     }
 }
 
-private fun DrawScope.drawSunGlow(state: LayerState, t: Float, intensity: Float, strength: Float) {
-    val radius = size.width * 0.9f
-    if (state.glow == null || state.glowWidth != size.width) {
+class SunAnchor(val offset: Offset, val strength: Float)
+
+private fun DrawScope.drawSunGlow(state: LayerState, t: Float, intensity: Float, strength: Float, anchor: SunAnchor? = null) {
+    val radius = size.width * (if (anchor != null) 0.6f else 0.9f)
+    if (state.glow == null || state.glowWidth != radius) {
         state.glow = Brush.radialGradient(listOf(SUN_COLOR, Color.Transparent), center = Offset.Zero, radius = radius)
-        state.glowWidth = size.width
+        state.glowWidth = radius
     }
     val pulse = 0.85f + 0.15f * sin(t * 0.6f)
-    translate(size.width * 0.85f, 0f) {
-        drawCircle(state.glow!!, radius, Offset.Zero, alpha = 0.22f * intensity * pulse * strength)
-        drawSunRays(state, t, intensity * strength)
+    val origin = anchor?.offset ?: Offset(size.width * 0.85f, 0f)
+    val fade = intensity * strength * (anchor?.strength ?: 1f)
+    translate(origin.x, origin.y) {
+        drawCircle(state.glow!!, radius, Offset.Zero, alpha = 0.22f * fade * pulse)
+        drawSunRays(state, t, fade, anchored = anchor != null)
     }
 }
 
-private fun DrawScope.drawSunRays(state: LayerState, t: Float, fade: Float) {
+private fun DrawScope.drawSunRays(state: LayerState, t: Float, fade: Float, anchored: Boolean) {
     val length = size.width * 1.2f
     if (state.rays == null || state.raysWidth != size.width) {
         state.rays = Brush.radialGradient(listOf(SUN_COLOR, SUN_COLOR.copy(alpha = 0.4f), Color.Transparent), center = Offset.Zero, radius = length)
         state.raysWidth = size.width
     }
     val path = state.dropPath
+    val first = if (anchored) 20f else 95f
+    val sweep = if (anchored) 140f else 80f
     for (i in 0 until SUN_RAYS) {
-        val base = 95f + i * (80f / (SUN_RAYS - 1))
+        val base = first + i * (sweep / (SUN_RAYS - 1))
         val angle = Math.toRadians((base + 4f * sin(t * 0.07f + i * 1.3f)).toDouble())
         val spread = Math.toRadians((1.6f + 1.4f * hash(i * 61 + 5)).toDouble())
         val alpha = 0.07f * fade * (0.55f + 0.45f * sin(t * 0.35f + i * 1.9f))

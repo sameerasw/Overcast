@@ -156,6 +156,7 @@ import com.sameerasw.overcast.weather.WeatherRepository
 import com.sameerasw.overcast.weather.effects.DeviceWeatherHaptics
 import com.sameerasw.overcast.weather.location.DeviceLocationSource
 import com.sameerasw.overcast.weather.effects.WeatherEffectSpec
+import com.sameerasw.overcast.weather.effects.SunAnchor
 import com.sameerasw.overcast.weather.effects.WeatherEffects
 import com.sameerasw.overcast.weather.effects.WeatherSimulation
 import com.sameerasw.overcast.weather.model.DailyForecast
@@ -432,6 +433,18 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                         spec = effectSpec,
                         modifier = Modifier.matchParentSize(),
                         strength = 1.7f * effectRamp,
+                        sunAnchor = {
+                            snapshot?.let {
+                                skySunAnchor(
+                                    it,
+                                    presentation.clock(),
+                                    Size(size.width, SKY_HEIGHT.toPx()),
+                                    (1f - collapse.floatValue * 1.6f).coerceIn(0f, 1f),
+                                    1f,
+                                    -collapse.floatValue * 60.dp.toPx(),
+                                )
+                            }
+                        },
                         haptics = effectHaptics.takeIf { effectRamp > 0.6f },
                         surfaces = {
                             val all = rainSurfaces.entries.mapNotNull { (key, source) -> source.resolve(key) }
@@ -871,14 +884,34 @@ internal fun SkyBody(snapshot: WeatherSnapshot, now: () -> Long, collapse: () ->
     }
 }
 
+private fun skyPoint(size: Size, shown: Float) = Offset(
+    size.width * (0.9f - 0.8f * shown),
+    size.height * 0.66f - size.height * 0.4f * kotlin.math.sin(Math.PI.toFloat() * shown),
+)
+
+internal fun DrawScope.skySunAnchor(
+    snapshot: WeatherSnapshot,
+    time: Long,
+    skySize: Size = size,
+    hide: Float = 1f,
+    rise: Float = 1f,
+    offsetY: Float = 0f,
+): SunAnchor? {
+    val (t, isSun) = skyState(snapshot, time) ?: return null
+    if (!isSun) return null
+    val shown = t * rise
+    val horizonFade = (minOf(shown, 1f - shown) / 0.1f).coerceIn(0f, 1f)
+    val point = skyPoint(skySize, shown)
+    return SunAnchor(Offset(point.x, point.y + offsetY), hide * horizonFade)
+}
+
 internal fun DrawScope.drawSkyBody(snapshot: WeatherSnapshot, time: Long, hide: Float = 1f, rise: Float = 1f) {
     val (t, isSun) = skyState(snapshot, time) ?: return
     val color = if (isSun) Color(0xFFFFE2A8) else Color(0xFFE6ECFF)
     val moonPhase = snapshot.moonPhaseAt(time)
     val shown = t * rise
     val horizonFade = (minOf(shown, 1f - shown) / 0.1f).coerceIn(0f, 1f)
-    val x = size.width * (0.9f - 0.8f * shown)
-    val y = size.height * 0.66f - size.height * 0.4f * kotlin.math.sin(Math.PI.toFloat() * shown)
+    val (x, y) = skyPoint(size, shown)
     val alpha = 0.5f * hide * horizonFade
     val glowRadius = 110.dp.toPx()
     drawCircle(

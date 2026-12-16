@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import androidx.core.net.toUri
 import com.sameerasw.overcast.BuildConfig
 
 object InlineInstall {
@@ -29,6 +30,19 @@ object InlineInstall {
             true
         } catch (_: ActivityNotFoundException) {
             false
+        }
+    }
+
+    fun openOrInstall(context: Context, packageName: String, fallbackUrl: String, onPlay: Boolean) {
+        val launchIntent = context.packageManager.getLaunchIntentForPackage(packageName)
+        if (launchIntent != null) {
+            context.startActivity(launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            return
+        }
+        if (onPlay && launch(context, packageName)) return
+        try {
+            context.startActivity(Intent(Intent.ACTION_VIEW, fallbackUrl.toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        } catch (_: ActivityNotFoundException) {
         }
     }
 }

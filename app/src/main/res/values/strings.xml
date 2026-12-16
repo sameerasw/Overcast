@@ -103,6 +103,15 @@
     <string name="widget_hourly_now">Now</string>
     <string name="widget_daily_label">Overcast daily</string>
     <string name="widget_daily_description">Daily forecast that shows more days as you widen it</string>
+    <string name="widget_card_label">Overcast card</string>
+    <string name="widget_card_description">Current weather with an hourly forecast</string>
+    <string name="widget_pill_label">Overcast pill</string>
+    <string name="widget_pill_description">Temperature and conditions in a compact shape</string>
+    <string name="widget_config_section_theme">Theme</string>
+    <string name="widget_theme_system">System</string>
+    <string name="widget_theme_light">Light</string>
+    <string name="widget_theme_dark">Dark</string>
+    <string name="widget_refresh">Refresh</string>
     <string name="widget_config_title">Widget background</string>
     <string name="widget_config_section_background">Background</string>
     <string name="widget_config_section_forecast">Forecast</string>

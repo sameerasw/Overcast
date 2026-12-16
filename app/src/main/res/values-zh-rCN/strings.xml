@@ -108,6 +108,15 @@
     <string name="widget_bg_none">无</string>
     <string name="widget_bg_ambient">环境色</string>
     <string name="widget_bg_material">Material</string>
+    <string name="widget_card_label">Overcast 卡片</string>
+    <string name="widget_card_description">当前天气及逐小时预报</string>
+    <string name="widget_pill_label">Overcast 胶囊</string>
+    <string name="widget_pill_description">以紧凑形状显示温度和天气</string>
+    <string name="widget_config_section_theme">主题</string>
+    <string name="widget_theme_system">跟随系统</string>
+    <string name="widget_theme_light">浅色</string>
+    <string name="widget_theme_dark">深色</string>
+    <string name="widget_refresh">刷新</string>
     <string name="widget_weather_empty">打开 Overcast</string>
     <string name="compatibility_mode_title">兼容模式</string>
     <string name="compatibility_info">禁用动画和模糊效果。\n适用于低端设备。</string>

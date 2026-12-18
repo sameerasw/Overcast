@@ -1,5 +1,12 @@
 package com.sameerasw.overcast.ui.features.weather
 
+import kotlinx.coroutines.withTimeoutOrNull
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.layout.positionInParent
@@ -94,6 +101,7 @@ private val TOOLBAR_HEIGHT = 64.dp
 private val ITEM_SIZE = 56.dp
 private val ICON_SIZE = 26.dp
 private val ITEM_GAP = 2.dp
+private const val HOLD_MS = 500L
 
 private enum class IconEffect(val durationMs: Int) { POP(450), REVEAL(600), SHAKE(500), SPIN(650) }
 
@@ -112,6 +120,7 @@ internal fun BoxScope.OvercastToolbar(
     tabs: List<WeatherTab>,
     selectedIndex: Int,
     onSelect: (Int) -> Unit,
+    onReorder: () -> Unit,
     condition: WeatherCondition,
     isDay: Boolean,
     palette: WeatherPalette,
@@ -141,7 +150,7 @@ internal fun BoxScope.OvercastToolbar(
                     toolbarContainerColor = palette.accent,
                 ),
             ) {
-                ToolbarTabs(tabs, selectedIndex, onSelect, condition, isDay, palette)
+                ToolbarTabs(tabs, selectedIndex, onSelect, onReorder, condition, isDay, palette)
             }
             MorphSource(host, SHEET_MENU_SURFACE_KEY, MaterialTheme.shapes.large, { it is ForecastSheetTarget.Menu }) { morph ->
                 FloatingActionButton(
@@ -167,6 +176,7 @@ private fun ToolbarTabs(
     tabs: List<WeatherTab>,
     selectedIndex: Int,
     onSelect: (Int) -> Unit,
+    onReorder: () -> Unit,
     condition: WeatherCondition,
     isDay: Boolean,
     palette: WeatherPalette,
@@ -198,7 +208,28 @@ private fun ToolbarTabs(
     val pillColor = palette.base
     var rowSize by remember { mutableStateOf(IntSize.Zero) }
     var pillPosition by remember { mutableStateOf(Offset.Zero) }
-    Box(contentAlignment = AbsoluteAlignment.CenterLeft, modifier = Modifier.onSizeChanged { rowSize = it }) {
+    val currentReorder by rememberUpdatedState(onReorder)
+    Box(
+        contentAlignment = AbsoluteAlignment.CenterLeft,
+        modifier = Modifier
+            .onSizeChanged { rowSize = it }
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    val released = withTimeoutOrNull(HOLD_MS) {
+                        waitForUpOrCancellation(PointerEventPass.Initial)
+                        true
+                    }
+                    if (released != null) return@awaitEachGesture
+                    HapticUtil.performHeavyHaptic(view)
+                    do {
+                        val event = awaitPointerEvent(PointerEventPass.Initial)
+                        event.changes.forEach { it.consume() }
+                    } while (event.changes.any { it.pressed })
+                    currentReorder()
+                }
+            },
+    ) {
         if (pillPlaced) {
             Box(
                 Modifier

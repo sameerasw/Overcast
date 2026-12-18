@@ -172,10 +172,10 @@ fun AqiSection(snapshot: WeatherSnapshot, palette: WeatherPalette, modifier: Mod
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            AqiBadge(aqi.aqi, aqiColor(aqi.category))
+                            AqiBadge(aqi.aqi, aqiColor(aqi.category, palette.isLight))
                             Text(
                                 aqiLabel(aqi.category),
-                                color = aqiColor(aqi.category),
+                                color = aqiColor(aqi.category, palette.isLight),
                                 style = MaterialTheme.typography.titleSmall,
                                 textAlign = TextAlign.Center,
                             )
@@ -262,7 +262,7 @@ private fun AqiForecastStrip(forecast: List<AqiHour>, palette: WeatherPalette) {
                         .fillMaxWidth()
                         .height(40.dp * fraction)
                         .clip(CircleShape)
-                        .background(aqiColor(AqiCategory.from(hour.aqi))),
+                        .background(aqiColor(AqiCategory.from(hour.aqi), palette.isLight)),
                 )
                 Text(
                     if (index % 3 == 0) formatHour(context, hour.timeMillis) else "",
@@ -294,7 +294,7 @@ private fun PollenSection(pollen: Map<PollenType, Double>, palette: WeatherPalet
                             Modifier
                                 .size(8.dp)
                                 .clip(CircleShape)
-                                .background(pollenColor(level)),
+                                .background(pollenColor(level, palette.isLight)),
                         )
                         Text(
                             stringResource(pollenName(type)),
@@ -306,7 +306,7 @@ private fun PollenSection(pollen: Map<PollenType, Double>, palette: WeatherPalet
                         )
                         Text(
                             stringResource(pollenLabel(level)),
-                            color = pollenColor(level),
+                            color = pollenColor(level, palette.isLight),
                             style = MaterialTheme.typography.labelMedium,
                         )
                     }
@@ -334,12 +334,12 @@ private fun pollenLabel(level: PollenLevel): Int = when (level) {
     PollenLevel.VERY_HIGH -> R.string.pollen_level_very_high
 }
 
-private fun pollenColor(level: PollenLevel): Color = when (level) {
-    PollenLevel.NONE -> Color(0xFF9AA0A6)
-    PollenLevel.LOW -> Color(0xFF7ED491)
-    PollenLevel.MODERATE -> Color(0xFFFFD166)
-    PollenLevel.HIGH -> Color(0xFFFF9E5E)
-    PollenLevel.VERY_HIGH -> Color(0xFFFF6B6B)
+private fun pollenColor(level: PollenLevel, light: Boolean): Color = when (level) {
+    PollenLevel.NONE -> if (light) Color(0xFF5F6368) else Color(0xFF9AA0A6)
+    PollenLevel.LOW -> if (light) Color(0xFF137333) else Color(0xFF7ED491)
+    PollenLevel.MODERATE -> if (light) Color(0xFF8A5A00) else Color(0xFFFFD166)
+    PollenLevel.HIGH -> if (light) Color(0xFFB34700) else Color(0xFFFF9E5E)
+    PollenLevel.VERY_HIGH -> if (light) Color(0xFFB3261E) else Color(0xFFFF6B6B)
 }
 
 @Composable
@@ -377,12 +377,12 @@ private fun aqiLabel(category: AqiCategory): String = stringResource(
     },
 )
 
-private fun aqiColor(category: AqiCategory): Color = when (category) {
-    AqiCategory.GOOD -> Color(0xFF7ED491)
-    AqiCategory.MODERATE -> Color(0xFFFFD166)
-    AqiCategory.SENSITIVE -> Color(0xFFFF9E5E)
-    AqiCategory.UNHEALTHY -> Color(0xFFFF6B6B)
-    AqiCategory.VERY_UNHEALTHY -> Color(0xFFC77DFF)
-    AqiCategory.HAZARDOUS -> Color(0xFFD9466A)
-    AqiCategory.UNKNOWN -> Color.White
+private fun aqiColor(category: AqiCategory, light: Boolean): Color = when (category) {
+    AqiCategory.GOOD -> if (light) Color(0xFF137333) else Color(0xFF7ED491)
+    AqiCategory.MODERATE -> if (light) Color(0xFF8A5A00) else Color(0xFFFFD166)
+    AqiCategory.SENSITIVE -> if (light) Color(0xFFB34700) else Color(0xFFFF9E5E)
+    AqiCategory.UNHEALTHY -> if (light) Color(0xFFB3261E) else Color(0xFFFF6B6B)
+    AqiCategory.VERY_UNHEALTHY -> if (light) Color(0xFF7B1FA2) else Color(0xFFC77DFF)
+    AqiCategory.HAZARDOUS -> if (light) Color(0xFF8C1D40) else Color(0xFFD9466A)
+    AqiCategory.UNKNOWN -> if (light) Color(0xFF5F6368) else Color.White
 }

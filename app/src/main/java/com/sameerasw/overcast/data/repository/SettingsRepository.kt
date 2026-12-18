@@ -54,6 +54,7 @@ class SettingsRepository(
         const val KEY_LOCATION_SCENE = "location_scene"
         const val KEY_SHAPED_DETAILS = "shaped_details"
         const val KEY_THEME_MODE = "theme_mode"
+        const val KEY_TAB_ORDER = "tab_order"
         const val THEME_SYSTEM = "system"
         const val THEME_LIGHT = "light"
         const val THEME_DARK = "dark"
@@ -131,6 +132,8 @@ class SettingsRepository(
     fun setLocationAtTopEnabled(enabled: Boolean) = putBoolean(KEY_LOCATION_AT_TOP, enabled)
     fun isLocationsExpandedByDefault(): Boolean = getBoolean(KEY_LOCATIONS_EXPANDED, false)
     fun setLocationsExpandedByDefault(enabled: Boolean) = putBoolean(KEY_LOCATIONS_EXPANDED, enabled)
+    fun getTabOrder(): List<String> = getString(KEY_TAB_ORDER)?.split(",").orEmpty()
+    fun setTabOrder(order: List<String>) = putString(KEY_TAB_ORDER, order.joinToString(","))
     fun getThemeMode(): String = getString(KEY_THEME_MODE, THEME_SYSTEM) ?: THEME_SYSTEM
     fun setThemeMode(mode: String) = putString(KEY_THEME_MODE, mode)
     fun isFullLightModeEnabled(): Boolean = getBoolean(KEY_FULL_LIGHT_MODE, false)

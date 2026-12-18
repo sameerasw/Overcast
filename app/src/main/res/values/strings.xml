@@ -427,4 +427,6 @@
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
     <string name="full_light_title">Full light mode</string>
+    <string name="reorder_tabs_title">Reorder tabs</string>
+    <string name="content_desc_drag_reorder">Drag to reorder</string>
 </resources>

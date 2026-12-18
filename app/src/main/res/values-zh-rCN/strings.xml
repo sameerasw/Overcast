@@ -416,4 +416,6 @@
     <string name="theme_light">浅色</string>
     <string name="theme_dark">深色</string>
     <string name="full_light_title">完整浅色模式</string>
+    <string name="reorder_tabs_title">调整标签顺序</string>
+    <string name="content_desc_drag_reorder">拖动排序</string>
 </resources>

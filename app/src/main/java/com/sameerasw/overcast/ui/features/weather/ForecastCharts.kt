@@ -1,5 +1,6 @@
 package com.sameerasw.overcast.ui.features.weather
 
+import kotlinx.coroutines.delay
 import com.sameerasw.overcast.weather.WeatherTime
 import android.os.Build
 import androidx.activity.BackEventCompat
@@ -211,6 +212,9 @@ fun TrendSection(snapshot: WeatherSnapshot, units: WeatherUnits, palette: Weathe
     }
 }
 
+private const val HISTORY_ATTEMPTS = 4
+private const val HISTORY_RETRY_MS = 5_000L
+
 @Composable
 fun HistorySection(snapshot: WeatherSnapshot, units: WeatherUnits, palette: WeatherPalette, modifier: Modifier = Modifier) {
     val context = LocalContext.current
@@ -219,12 +223,19 @@ fun HistorySection(snapshot: WeatherSnapshot, units: WeatherUnits, palette: Weat
     val scope = rememberCoroutineScope()
     var days by remember { mutableStateOf<List<HistoryDay>?>(null) }
     LaunchedEffect(snapshot.locationName, snapshot.updatedAt / (6 * 60 * 60_000L)) {
-        days = try {
-            ExtraRepository.recentVsNormal(context)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            days
+        for (attempt in 1..HISTORY_ATTEMPTS) {
+            val loaded = try {
+                ExtraRepository.recentVsNormal(context)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                null
+            }
+            if (loaded != null) {
+                days = loaded
+                break
+            }
+            delay(HISTORY_RETRY_MS * attempt)
         }
     }
     val history = days ?: return

@@ -102,6 +102,7 @@ dependencies {
     implementation(libs.androidx.glance.appwidget)
     implementation(libs.androidx.glance.material3)
     implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.reorderable)
     implementation(libs.play.services.location)
     "playImplementation"(libs.play.billing.ktx)
     implementation(libs.gson)

@@ -531,11 +531,15 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
         val shapedDetails = rememberShapedDetails()
         val locationAtTop = rememberLocationAtTop()
         val backdrop = rememberGraphicsLayer()
-        val tabs = buildList {
-            add(WeatherTab.HOME)
-            if (shapedDetails && MainSection.DETAILS in visibleSections) add(WeatherTab.CONDITIONS)
-            if (MainSection.ACTIVITIES in visibleSections) add(WeatherTab.ACTIVITIES)
-            if (MainSection.SUN in visibleSections || MainSection.SKY_EVENTS in visibleSections) add(WeatherTab.SKY)
+        val tabOrder = rememberTabOrder()
+        var showTabOrder by rememberSaveable { mutableStateOf(false) }
+        val tabs = listOf(WeatherTab.HOME) + tabOrder.filter {
+            when (it) {
+                WeatherTab.HOME -> false
+                WeatherTab.CONDITIONS -> shapedDetails && MainSection.DETAILS in visibleSections
+                WeatherTab.ACTIVITIES -> MainSection.ACTIVITIES in visibleSections
+                WeatherTab.SKY -> MainSection.SUN in visibleSections || MainSection.SKY_EVENTS in visibleSections
+            }
         }
         val currentTabs by rememberUpdatedState(tabs)
         val pagerState = rememberPagerState(pageCount = { currentTabs.size })
@@ -1134,6 +1138,7 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                 tabs = tabs,
                 selectedIndex = pagerState.currentPage,
                 onSelect = { scope.launch { jumpToTab(it) } },
+                onReorder = { showTabOrder = true },
                 condition = snapshot?.condition ?: WeatherCondition.UNKNOWN,
                 isDay = snapshot?.isDay ?: true,
                 palette = palette,
@@ -1156,6 +1161,9 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
             )
             FullscreenMapOverlay(mapHost, palette)
             FullscreenHistoryOverlay(mapHost, units, palette)
+            if (showTabOrder) {
+                TabOrderSheet(tabs, onDismissRequest = { showTabOrder = false })
+            }
             if (showShare && snapshot != null) {
                 ShareSheet(snapshot, units, WeatherPalette.from(snapshot, now), effectSpec, onDismiss = { showShare = false })
             }

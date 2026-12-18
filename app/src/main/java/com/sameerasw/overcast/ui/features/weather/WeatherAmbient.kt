@@ -290,7 +290,6 @@ internal fun AmbientWeatherScene(
                 modifier = Modifier.matchParentSize(),
                 strength = 1.7f * stage(0.1f, 0.6f),
                 surfaces = cards,
-                cover = cards,
                 sunAnchor = {
                     snapshot?.let { skySunAnchor(it, presentation.clock(), Size(size.width, SKY_HEIGHT.toPx()), 1f, riseStage()) }
                 },

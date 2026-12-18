@@ -130,6 +130,9 @@ fun WeatherSettingsUI(
     var showSections by remember { mutableStateOf(false) }
     var effects by remember { mutableStateOf(settings.isWeatherEffectsEnabled()) }
     var locationScene by remember { mutableStateOf(settings.isLocationSceneEnabled()) }
+    var shapedDetails by remember { mutableStateOf(settings.isShapedDetailsEnabled()) }
+    var locationAtTop by remember { mutableStateOf(settings.isLocationAtTopEnabled()) }
+    var locationsExpanded by remember { mutableStateOf(settings.isLocationsExpandedByDefault()) }
     var weatherHaptics by remember { mutableStateOf(settings.isWeatherHapticsEnabled()) }
     var refreshMinutes by remember { mutableIntStateOf(settings.getWeatherRefreshMinutes()) }
     var savedKey by remember { mutableStateOf(settings.getWeatherApiKey(providerId).orEmpty()) }
@@ -554,6 +557,38 @@ fun WeatherSettingsUI(
                         HapticUtil.performVirtualKeyHaptic(view)
                         locationScene = it
                         settings.setLocationSceneEnabled(it)
+                    },
+                )
+                IconToggleItem(
+                    iconRes = R.drawable.rounded_location_on_24,
+                    title = stringResource(R.string.location_at_top_title),
+                    isChecked = locationAtTop,
+                    onCheckedChange = {
+                        HapticUtil.performVirtualKeyHaptic(view)
+                        locationAtTop = it
+                        settings.setLocationAtTopEnabled(it)
+                    },
+                )
+                AnimatedVisibility(visible = !locationAtTop) {
+                    IconToggleItem(
+                        iconRes = R.drawable.rounded_location_city_24,
+                        title = stringResource(R.string.locations_expanded_title),
+                        isChecked = locationsExpanded,
+                        onCheckedChange = {
+                            HapticUtil.performVirtualKeyHaptic(view)
+                            locationsExpanded = it
+                            settings.setLocationsExpandedByDefault(it)
+                        },
+                    )
+                }
+                IconToggleItem(
+                    iconRes = R.drawable.rounded_tune_24,
+                    title = stringResource(R.string.shaped_details_title),
+                    isChecked = shapedDetails,
+                    onCheckedChange = {
+                        HapticUtil.performVirtualKeyHaptic(view)
+                        shapedDetails = it
+                        settings.setShapedDetailsEnabled(it)
                     },
                 )
                 IconToggleItem(

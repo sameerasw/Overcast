@@ -117,7 +117,7 @@ private fun NowcastRoot() {
     val revision by WidgetHub.revision.collectAsState()
     val (mode, spacing) = remember(revision) { widgetModeAndSpacing(context, glanceId) }
     val current = weather ?: return
-    val slots = current.snapshot?.extras?.minutely.orEmpty().filter { it.timeMillis + 15 * 60_000L > current.now }
+    val slots = current.snapshot?.extras?.minutely.orEmpty().filter { it.timeMillis + Nowcast.SLOT_MS > current.now }.take(Nowcast.SHORT_RANGE_SLOTS)
     val message = Nowcast.message(context, slots, current.now) ?: context.getString(R.string.nowcast_none)
     NowcastContent(slots.map { it.mm }, message, mode, current, spacing)
 }

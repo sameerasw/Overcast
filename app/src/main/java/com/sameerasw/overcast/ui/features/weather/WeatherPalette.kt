@@ -6,20 +6,34 @@ import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.lerp
 import com.sameerasw.overcast.weather.model.WeatherCondition
 import com.sameerasw.overcast.weather.model.WeatherSnapshot
 import java.util.Calendar
+
+private const val CARD_SKY_TINT = 0.35f
+private const val CARD_ACCENT_TINT = 0.1f
+private const val CARD_LIFT = 0.07f
+
+internal fun tintedSurface(base: Color, sky: Color, accent: Color, lift: Float): Color =
+    accent.copy(alpha = CARD_ACCENT_TINT)
+        .compositeOver(Color.White.copy(alpha = lift).compositeOver(lerp(base, sky, CARD_SKY_TINT)))
 
 class WeatherPalette(
     val glow: Color,
     val glowSecondary: Color,
     val accent: Color,
     val base: Color = Color.Black,
-    val card: Color = Color.White.copy(alpha = 0.09f),
+    val card: Color = tintedSurface(base, glowSecondary, accent, CARD_LIFT),
     val onBase: Color = Color.White,
     val onBaseMuted: Color = Color.White.copy(alpha = 0.66f),
 ) {
+    fun surface(lift: Float): Color = tintedSurface(base, glowSecondary, accent, lift)
+
+    fun raised(): WeatherPalette =
+        WeatherPalette(glow, glowSecondary, accent, base, Color.White.copy(alpha = 0.09f).compositeOver(card), onBase, onBaseMuted)
+
     private enum class Phase(val sky: Color, val skyLow: Color, val accent: Color) {
         NIGHT(Color(0xFF0B1230), Color(0xFF070B1C), Color(0xFFB8C4FF)),
         DAWN(Color(0xFF4A3470), Color(0xFF8A4B5E), Color(0xFFFFB38A)),
@@ -96,5 +110,5 @@ fun animatedPalette(target: WeatherPalette): WeatherPalette {
     val glow by animateColorAsState(target.glow, tween(900), label = "weatherGlow")
     val secondary by animateColorAsState(target.glowSecondary, tween(900), label = "weatherGlowSecondary")
     val accent by animateColorAsState(target.accent, tween(900), label = "weatherAccent")
-    return WeatherPalette(glow, secondary, accent, target.base, target.card, target.onBase, target.onBaseMuted)
+    return WeatherPalette(glow, secondary, accent, target.base, onBase = target.onBase, onBaseMuted = target.onBaseMuted)
 }

@@ -1,5 +1,8 @@
 package com.sameerasw.overcast.ui.features.weather
 
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.draw.drawWithContent
 import android.content.Context
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
@@ -150,6 +153,10 @@ internal fun Modifier.timelineGestures(
     }
 }
 
+private fun Modifier.clipVertically(): Modifier = drawWithContent {
+    clipRect(left = -size.width, right = size.width * 2) { this@drawWithContent.drawContent() }
+}
+
 @Composable
 internal fun RollingClock(
     text: String,
@@ -161,7 +168,7 @@ internal fun RollingClock(
     val tracker = remember { DirectionTracker() }
     val tracked = tracker.update(text)
     val rising = forward ?: tracked
-    Row(modifier.clipToBounds()) {
+    Row(modifier.clipVertically()) {
         text.forEachIndexed { index, char ->
             key(text.length - index) {
                 AnimatedContent(
@@ -171,11 +178,11 @@ internal fun RollingClock(
                         val sign = if (rising) 1 else -1
                         (slideInVertically(slide) { sign * it } + fadeIn())
                             .togetherWith(slideOutVertically(slide) { -sign * it } + fadeOut())
-                            .using(SizeTransform(clip = true))
+                            .using(SizeTransform(clip = false))
                     },
                     label = "timelineDigit",
                 ) { digit ->
-                    Text(digit.toString(), color = color, style = style, maxLines = 1, softWrap = false)
+                    Text(digit.toString(), color = color, style = style, maxLines = 1, softWrap = false, overflow = TextOverflow.Visible)
                 }
             }
         }

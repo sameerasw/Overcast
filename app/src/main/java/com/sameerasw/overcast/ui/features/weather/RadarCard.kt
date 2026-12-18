@@ -1,12 +1,18 @@
 package com.sameerasw.overcast.ui.features.weather
 
+import com.sameerasw.overcast.weather.effects.ambientTicks
+import com.sameerasw.overcast.weather.effects.FPS_MAX
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.ui.layout.boundsInWindow
 import com.sameerasw.overcast.weather.WeatherTime
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.Transition
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.spring
+import com.sameerasw.overcast.weather.extra.HistoryDay
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -89,6 +95,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.boundsInRoot
@@ -179,8 +186,17 @@ fun RadarSection(snapshot: WeatherSnapshot, units: WeatherUnits, palette: Weathe
     val host = LocalMapFullscreenHost.current
     val scope = rememberCoroutineScope()
     val ui = remember { MapUiState() }
-    val progress = remember { Animatable(0f) }
-    var fullscreen by remember { mutableStateOf(false) }
+    var savedLayer by rememberSaveable { mutableStateOf(ui.layer.name) }
+    var savedPlaying by rememberSaveable { mutableStateOf(ui.playing) }
+    LaunchedEffect(Unit) {
+        runCatching { MapLayer.valueOf(savedLayer) }.getOrNull()?.let { ui.layer = it }
+        ui.playing = savedPlaying
+    }
+    LaunchedEffect(ui.layer, ui.playing) {
+        savedLayer = ui.layer.name
+        savedPlaying = ui.playing
+    }
+    val fullscreen = host?.radarFullscreen == true
     val cardBounds = remember { mutableStateOf(Rect.Zero) }
     val shownMap = remember { mutableStateOf<RadarMap?>(null) }
     map?.let { shownMap.value = it }
@@ -194,41 +210,15 @@ fun RadarSection(snapshot: WeatherSnapshot, units: WeatherUnits, palette: Weathe
         }
     }
 
-    fun close() {
-        scope.launch {
-            progress.animateTo(0f, spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow))
-            fullscreen = false
-            host?.content = null
-        }
+    LaunchedEffect(host, mapView) {
+        host?.radarView = mapView
     }
 
     fun open() {
         if (host == null) return
-        fullscreen = true
-        host.content = {
-            FullscreenMap(
-                bounds = { cardBounds.value },
-                progress = { progress.value },
-                palette = latestPalette,
-                onExit = { close() },
-            ) { mapView(Modifier.fillMaxSize(), true) }
-        }
-        scope.launch { progress.animateTo(1f, spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow)) }
-    }
-
-    PredictiveBackHandler(enabled = fullscreen) { events ->
-        try {
-            events.collect { event -> progress.snapTo(1f - event.progress * BACK_SHRINK) }
-            progress.animateTo(0f, spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow))
-            fullscreen = false
-            host?.content = null
-        } catch (e: CancellationException) {
-            scope.launch { progress.animateTo(1f) }
-            throw e
-        }
-    }
-    DisposableEffect(host) {
-        onDispose { if (fullscreen) host?.content = null }
+        host.radarBounds = cardBounds.value
+        host.radarView = mapView
+        host.radarFullscreen = true
     }
 
     AnimatedVisibility(
@@ -270,7 +260,11 @@ fun RadarSection(snapshot: WeatherSnapshot, units: WeatherUnits, palette: Weathe
                     .aspectRatio(1.4f)
                     .clip(RoundedCornerShape(CARD_TOP_CORNER))
                     .background(MAP_BACKGROUND)
-                    .onGloballyPositioned { cardBounds.value = it.boundsInRoot() },
+                    .onGloballyPositioned {
+                        val b = it.boundsInRoot()
+                        cardBounds.value = b
+                        host?.radarBounds = b
+                    },
             ) {
                 if (!fullscreen) mapView(Modifier.fillMaxSize(), false)
             }
@@ -282,8 +276,49 @@ fun RadarSection(snapshot: WeatherSnapshot, units: WeatherUnits, palette: Weathe
 }
 
 internal class MapFullscreenHost {
-    var content by mutableStateOf<(@Composable () -> Unit)?>(null)
-    val active: Boolean get() = content != null
+    var radarFullscreen by mutableStateOf(false)
+    var historyFullscreen by mutableStateOf(false)
+    var radarBounds by mutableStateOf(Rect.Zero)
+    var radarView by mutableStateOf<(@Composable (Modifier, Boolean) -> Unit)?>(null)
+    var historyData by mutableStateOf<Pair<List<HistoryDay>, Double?>?>(null)
+    var historyTransition by mutableStateOf<Transition<Boolean>?>(null)
+    val active: Boolean get() = radarFullscreen || historyFullscreen
+}
+
+@Composable
+internal fun FullscreenMapOverlay(host: MapFullscreenHost, palette: WeatherPalette) {
+    val scope = rememberCoroutineScope()
+    val progress = remember { Animatable(if (host.radarFullscreen) 1f else 0f) }
+    var visible by remember { mutableStateOf(host.radarFullscreen) }
+
+    LaunchedEffect(host.radarFullscreen) {
+        if (host.radarFullscreen) {
+            visible = true
+            progress.animateTo(1f, spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow))
+        } else if (visible) {
+            progress.animateTo(0f, spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow))
+            visible = false
+        }
+    }
+
+    PredictiveBackHandler(enabled = host.radarFullscreen) { events ->
+        try {
+            events.collect { event -> progress.snapTo(1f - event.progress * BACK_SHRINK) }
+            host.radarFullscreen = false
+        } catch (e: CancellationException) {
+            scope.launch { progress.animateTo(1f) }
+            throw e
+        }
+    }
+
+    if (!visible) return
+    val mapView = host.radarView ?: return
+    FullscreenMap(
+        bounds = { host.radarBounds },
+        progress = { progress.value },
+        palette = palette,
+        onExit = { host.radarFullscreen = false },
+    ) { mapView(Modifier.fillMaxSize(), true) }
 }
 
 internal val LocalMapFullscreenHost = staticCompositionLocalOf<MapFullscreenHost?> { null }
@@ -526,8 +561,10 @@ private fun MapView(
             rotation = if (abs(delta) < 0.05f) target else rotation + delta * 0.12f
         }
     }
-    LaunchedEffect(frames, ui.playing) {
-        if (!ui.playing || frames.size < 2) return@LaunchedEffect
+    var mapVisible by remember { mutableStateOf(false) }
+    val playing by remember { derivedStateOf { ui.playing && mapVisible } }
+    LaunchedEffect(frames, playing) {
+        if (!playing || frames.size < 2) return@LaunchedEffect
         while (true) {
             val current = ui.frameIndex
             delay(if (current == frames.lastIndex || (current == nowIndex && nowIndex > 0)) LOOP_HOLD_MS else LOOP_FRAME_MS)
@@ -546,6 +583,7 @@ private fun MapView(
     }
     BoxWithConstraints(
         modifier
+            .onGloballyPositioned { mapVisible = !it.boundsInWindow().isEmpty }
             .background(MAP_BACKGROUND)
             .pointerInput(layer) {
                 detectTapGestures(
@@ -868,13 +906,13 @@ private const val WIND_PARTICLES = 24
 private fun WindParticles(directionDeg: Double, windKph: Double, rotation: () -> Float, modifier: Modifier) {
     val seeds = remember { Random(7).let { r -> FloatArray(WIND_PARTICLES * 3) { r.nextFloat() } } }
     var time by remember { mutableFloatStateOf(0f) }
+    var visible by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
-        val start = withFrameNanos { it }
-        while (true) withFrameNanos { time = (it - start) / 1_000_000_000f }
+        ambientTicks({ FPS_MAX }, time, { visible }) { now, _, _ -> time = now }
     }
     // Meteorological direction is where the wind comes from; particles travel the other way.
     val speed = (windKph.toFloat() / 30f).coerceIn(0.25f, 2.5f)
-    Canvas(modifier) {
+    Canvas(modifier.onGloballyPositioned { visible = !it.boundsInWindow().isEmpty }) {
         val heading = Math.toRadians(directionDeg + 180.0 + rotation())
         val dx = sin(heading).toFloat()
         val dy = -cos(heading).toFloat()

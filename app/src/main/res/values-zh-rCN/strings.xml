@@ -247,6 +247,7 @@
     <string name="aqi_very_unhealthy">非常不健康</string>
     <string name="aqi_hazardous">危险</string>
     <string name="ai_section_title">AI 天气建议</string>
+    <string name="ai_brief_title">天气简报</string>
     <string name="ai_provider_title">AI 服务商</string>
     <string name="ai_model_title">模型</string>
     <string name="ai_base_url_title">API 基础 URL</string>
@@ -378,7 +379,6 @@
     <string name="notify_sky_today">今天</string>
     <string name="onboarding_perm_notifications_title">通知权限</string>
     <string name="onboarding_perm_notifications_usage">可选。用于晨间简报和降雨提醒。</string>
-    <string name="nowcast_peak">峰值 %1$s／15 分钟</string>
     <string name="nowcast_none">未来 2 小时内无降雨</string>
     <string name="widget_nowcast_label">Overcast 降雨</string>
     <string name="widget_nowcast_description">未来 2 小时降雨情况</string>
@@ -388,10 +388,27 @@
     <string name="history_actual">当日最高温</string>
     <string name="history_usual">常年平均</string>
     <string name="nowcast_now">现在</string>
-    <string name="nowcast_hour">1 小时</string>
-    <string name="nowcast_two_hours">2 小时</string>
     <string name="dev_send_notification">立即发送测试通知</string>
     <string name="dev_notification_sent">通知已发送</string>
     <string name="dev_notification_blocked">Overcast 的通知被阻止了</string>
     <string name="dev_notification_no_weather">暂无天气数据</string>
+    <string name="nowcast_title_starting">即将下雨</string>
+    <string name="nowcast_title_raining">正在下雨</string>
+    <string name="nowcast_title_stopping">雨即将停</string>
+    <string name="nowcast_light">小</string>
+    <string name="nowcast_moderate">中</string>
+    <string name="nowcast_heavy">大</string>
+    <string name="nowcast_intensity_range">%1$s到%2$s</string>
+    <string name="nowcast_from_until">%2$s至%3$s有%1$s雨</string>
+    <string name="nowcast_from_past">%2$s起有%1$s雨，将持续到%3$s以后</string>
+    <string name="nowcast_until">%1$s雨持续到%2$s</string>
+    <string name="nowcast_past">%1$s雨将持续到%2$s以后</string>
+    <string name="dev_simulate_rain_title">模拟降雨预报</string>
+    <string name="shaped_details_title">以 Material You 形状显示天气详情</string>
+    <string name="tab_weather">天气</string>
+    <string name="tab_sky">天空</string>
+    <string name="activity_rain_chance">降雨 %1$d%%</string>
+    <string name="location_at_top_title">在顶部显示位置</string>
+    <string name="locations_expanded_title">默认展开位置列表</string>
+    <string name="action_menu">菜单</string>
 </resources>

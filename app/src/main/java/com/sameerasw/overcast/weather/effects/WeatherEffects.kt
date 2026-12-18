@@ -10,22 +10,17 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.rotate
@@ -58,9 +53,6 @@ interface WeatherEffectHaptics {
 
 object EffectQuality {
     var level by mutableIntStateOf(2)
-
-    // High refresh panels would otherwise redraw the full-screen effects twice as often as they need.
-    const val MIN_FRAME_NS = 9_000_000L
 
     val glassEnabled: Boolean get() = level >= 1
     val blurEnabled: Boolean get() = level >= 1
@@ -187,11 +179,10 @@ fun WeatherEffects(
     haptics: WeatherEffectHaptics? = null,
     sunAnchor: DrawScope.() -> SunAnchor? = { null },
     surfaces: () -> List<RainSurface> = { emptyList() },
-    cover: () -> List<RainSurface> = surfaces,
     scrollTick: () -> Int = { 0 },
 ) {
     if (CompatibilityMode.stillEffects) {
-        if (!spec.isEmpty) StillWeatherEffects(spec, modifier, strength, clearTop, cover, scrollTick)
+        if (!spec.isEmpty) StillWeatherEffects(spec, modifier, strength, clearTop)
         return
     }
     val density = LocalDensity.current
@@ -199,11 +190,9 @@ fun WeatherEffects(
     var canvasSize by remember { mutableStateOf(IntSize.Zero) }
     val currentHaptics by rememberUpdatedState(haptics)
     val currentSurfaces by rememberUpdatedState(surfaces)
-    val currentCover by rememberUpdatedState(cover)
     val currentScrollTick by rememberUpdatedState(scrollTick)
     val snowState = remember { SnowState() }
     val states = remember { mutableListOf<LayerState>() }
-    val coverPath = remember { Path() }
     var layerTick by remember { mutableIntStateOf(0) }
     val first = remember { booleanArrayOf(true) }
     val clock = remember { floatArrayOf(0f) }
@@ -215,24 +204,32 @@ fun WeatherEffects(
     if (states.isEmpty()) return
 
     LaunchedEffect(Unit) {
-        val start = withFrameNanos { it }
-        var previousFrame = start
-        var previous = 0f
-        var windowStart = start
+        var previous = clock[0]
+        var windowStart = 0L
+        var lastFrame = 0L
         var windowFrames = 0
         var slowWindows = 0
         var lastTick = currentScrollTick()
-        while (true) {
-            val frame = withFrameNanos { it }
-            val scrolling = currentScrollTick() != lastTick
-            if (!scrolling && frame - previousFrame < EffectQuality.MIN_FRAME_NS) continue
-            val now = (frame - start) / 1_000_000_000f
-            val dt = ((frame - previousFrame) / 1_000_000_000f).coerceIn(0f, 0.1f)
-            previousFrame = frame
+        val fps = {
+            when {
+                states.any { it.falling && it.layer !is WeatherEffectLayer.Snow } -> FPS_MAX
+                snowState.falling.isNotEmpty() -> FPS_MAX
+                states.any { it.layer is WeatherEffectLayer.Stars } && meteorProgress(clock[0]) != null -> FPS_MAX
+                states.any { it.falling } -> FPS_CALM
+                else -> FPS_SKY
+            }
+        }
+        ambientTicks(fps, previous) { now, dt, frame ->
+            if (frame - lastFrame > QUALITY_GAP_NS) {
+                windowStart = frame
+                windowFrames = 0
+            }
+            lastFrame = frame
             windowFrames++
             if (frame - windowStart >= QUALITY_WINDOW_NS) {
                 val averageMs = (frame - windowStart) / 1_000_000f / windowFrames
-                slowWindows = if (averageMs > SLOW_FRAME_MS && now > QUALITY_GRACE_S) slowWindows + 1 else 0
+                val slowMs = maxOf(SLOW_FRAME_MS, 1000f / fps() * SLOW_FRAME_RATIO)
+                slowWindows = if (averageMs > slowMs && now > QUALITY_GRACE_S) slowWindows + 1 else 0
                 if (slowWindows >= SLOW_WINDOWS_TO_DOWNGRADE && EffectQuality.level > 0) {
                     EffectQuality.level--
                     slowWindows = 0
@@ -276,48 +273,37 @@ fun WeatherEffects(
             .clearTopMask(clearTop),
     ) {
         val t = time.floatValue
+        currentScrollTick()
         val anchor = sunAnchor()
         val needsSurfaces = states.any { it.falling }
         val all = if (needsSurfaces) currentSurfaces() else emptyList()
         val settledSurfaces = if (snowState.settled) all else emptyList()
-        val cards = if (cover !== surfaces) currentCover() else if (needsSurfaces) all else currentSurfaces()
-        coverPath.rewind()
-        val w = size.width
-        val h = size.height
-        cards.forEach { surface ->
-            val rect = surface.rect
-            if (rect.right <= 0f || rect.left >= w || rect.bottom <= 0f || rect.top >= h) return@forEach
-            val r = min(surface.cornerRadius, min(rect.width, rect.height) / 2f)
-            coverPath.addRoundRect(RoundRect(rect, CornerRadius(r, r)))
+        states.forEach { state ->
+            if (state.falling) return@forEach
+            val layer = state.current()
+            val fade = strength * state.level
+            when (layer) {
+                is WeatherEffectLayer.Lightning -> drawLightningBolt(t, layer.intensity, fade)
+                is WeatherEffectLayer.Clouds -> drawClouds(state, t, layer.intensity, fade, fog = false)
+                is WeatherEffectLayer.Fog -> drawClouds(state, t, layer.intensity, fade, fog = true)
+                is WeatherEffectLayer.SunGlow -> drawSunGlow(state, t, layer.intensity, fade, anchor)
+                is WeatherEffectLayer.Stars -> drawStars(state, t, layer.intensity, fade)
+                else -> Unit
+            }
         }
-        clipPath(coverPath, ClipOp.Difference) {
+        if (needsSurfaces) {
             states.forEach { state ->
-                if (state.falling) return@forEach
                 val layer = state.current()
                 val fade = strength * state.level
                 when (layer) {
-                    is WeatherEffectLayer.Lightning -> drawLightningBolt(t, layer.intensity, fade)
-                    is WeatherEffectLayer.Clouds -> drawClouds(state, t, layer.intensity, fade, fog = false)
-                    is WeatherEffectLayer.Fog -> drawClouds(state, t, layer.intensity, fade, fog = true)
-                    is WeatherEffectLayer.SunGlow -> drawSunGlow(state, t, layer.intensity, fade, anchor)
-                    is WeatherEffectLayer.Stars -> drawStars(state, t, layer.intensity, fade)
-                    else -> Unit
-                }
-            }
-            if (needsSurfaces) {
-                states.forEach { state ->
-                    val layer = state.current()
-                    val fade = strength * state.level
-                    when (layer) {
-                        is WeatherEffectLayer.Rain -> {
-                            val target = state.layer as WeatherEffectLayer.Rain
-                            val ratio = (0.12f + 0.2f * layer.intensity) / (0.12f + 0.2f * target.intensity)
-                            drawRain(state, target.copy(slant = layer.slant), t + state.timeOffset, fade * ratio, settledSurfaces)
-                        }
-                        is WeatherEffectLayer.Snow -> drawSnow(state, t, layer.intensity, fade, settledSurfaces, snowState)
-                        is WeatherEffectLayer.Hail -> drawHail(state, layer.intensity, t, fade)
-                        else -> Unit
+                    is WeatherEffectLayer.Rain -> {
+                        val target = state.layer as WeatherEffectLayer.Rain
+                        val ratio = (0.12f + 0.2f * layer.intensity) / (0.12f + 0.2f * target.intensity)
+                        drawRain(state, target.copy(slant = layer.slant), t + state.timeOffset, fade * ratio, settledSurfaces)
                     }
+                    is WeatherEffectLayer.Snow -> drawSnow(state, t, layer.intensity, fade, settledSurfaces, snowState)
+                    is WeatherEffectLayer.Hail -> drawHail(state, layer.intensity, t, fade)
+                    else -> Unit
                 }
             }
         }
@@ -398,26 +384,17 @@ private fun StillWeatherEffects(
     modifier: Modifier,
     strength: Float,
     clearTop: Dp,
-    cover: () -> List<RainSurface>,
-    scrollTick: () -> Int,
 ) {
-    val coverPath = remember { Path() }
     Canvas(
         modifier
             .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
             .clearTopMask(clearTop),
     ) {
-        scrollTick()
-        coverPath.rewind()
-        cover().forEach { surface ->
-            val r = min(surface.cornerRadius, min(surface.rect.width, surface.rect.height) / 2f)
-            coverPath.addRoundRect(RoundRect(surface.rect, CornerRadius(r, r)))
-        }
-        drawWeatherEffectsStill(spec, strength, areaScale = 1f, cover = coverPath)
+        drawWeatherEffectsStill(spec, strength, areaScale = 1f)
     }
 }
 
-internal fun DrawScope.drawWeatherEffectsStill(spec: WeatherEffectSpec, strength: Float, areaScale: Float, cover: Path? = null) {
+internal fun DrawScope.drawWeatherEffectsStill(spec: WeatherEffectSpec, strength: Float, areaScale: Float) {
     val snowState = SnowState()
     spec.layers.forEachIndexed { index, layer ->
         val count = when (layer) {
@@ -427,13 +404,13 @@ internal fun DrawScope.drawWeatherEffectsStill(spec: WeatherEffectSpec, strength
         }
         val state = LayerState(layer, ParticleField.create(count, seed = index * 7919 + 17))
         when (layer) {
-            is WeatherEffectLayer.Rain -> behindCards(cover) { drawRain(state, layer, STILL_TIME_S, strength, emptyList()) }
-            is WeatherEffectLayer.Snow -> behindCards(cover) { drawSnow(state, STILL_TIME_S, layer.intensity, strength, emptyList(), snowState) }
-            is WeatherEffectLayer.Hail -> behindCards(cover) { drawHail(state, layer.intensity, STILL_TIME_S, strength) }
-            is WeatherEffectLayer.Clouds -> behindCards(cover) { drawClouds(state, STILL_TIME_S, layer.intensity, strength, fog = false) }
-            is WeatherEffectLayer.Fog -> behindCards(cover) { drawClouds(state, STILL_TIME_S, layer.intensity, strength, fog = true) }
-            is WeatherEffectLayer.SunGlow -> behindCards(cover) { drawSunGlow(state, STILL_TIME_S, layer.intensity, strength) }
-            is WeatherEffectLayer.Stars -> behindCards(cover) { drawStars(state, STILL_TIME_S, layer.intensity, strength) }
+            is WeatherEffectLayer.Rain -> drawRain(state, layer, STILL_TIME_S, strength, emptyList())
+            is WeatherEffectLayer.Snow -> drawSnow(state, STILL_TIME_S, layer.intensity, strength, emptyList(), snowState)
+            is WeatherEffectLayer.Hail -> drawHail(state, layer.intensity, STILL_TIME_S, strength)
+            is WeatherEffectLayer.Clouds -> drawClouds(state, STILL_TIME_S, layer.intensity, strength, fog = false)
+            is WeatherEffectLayer.Fog -> drawClouds(state, STILL_TIME_S, layer.intensity, strength, fog = true)
+            is WeatherEffectLayer.SunGlow -> drawSunGlow(state, STILL_TIME_S, layer.intensity, strength)
+            is WeatherEffectLayer.Stars -> drawStars(state, STILL_TIME_S, layer.intensity, strength)
             // A full-strength flash would wash the whole widget out, so the frozen frame is the flash at a gentle strength.
             is WeatherEffectLayer.Lightning -> drawLightning(lightningStrike(0) + 0.05f, layer.intensity, strength * 0.35f)
         }
@@ -445,12 +422,10 @@ private const val FADE_S = 1.4f
 private const val INTENSITY_EASE = 2.5f
 private const val QUALITY_WINDOW_NS = 1_500_000_000L
 private const val SLOW_FRAME_MS = 21f
+private const val SLOW_FRAME_RATIO = 1.35f
+private const val QUALITY_GAP_NS = 500_000_000L
 private const val QUALITY_GRACE_S = 4f
 private const val SLOW_WINDOWS_TO_DOWNGRADE = 3
-
-private fun DrawScope.behindCards(cover: Path?, block: DrawScope.() -> Unit) {
-    if (cover == null) block() else clipPath(cover, ClipOp.Difference, block)
-}
 
 private fun particleCount(layer: WeatherEffectLayer): Int = when (layer) {
     is WeatherEffectLayer.Rain -> (6 + 55 * layer.intensity.pow(1.3f)).toInt()
@@ -1063,12 +1038,17 @@ private fun DrawScope.drawMilkyWay(state: LayerState, fade: Float) {
 private fun DrawScope.horizonFade(y: Float): Float =
     1f - ((y / size.height - HORIZON_FADE_START) / (HORIZON_FADE_END - HORIZON_FADE_START)).coerceIn(0f, 1f)
 
-private fun DrawScope.drawShootingStar(t: Float, fade: Float, w: Float, h: Float) {
+private fun meteorProgress(t: Float): Float? {
     val cycle = floor(t / METEOR_CYCLE_S).toInt()
-    if (hash(cycle * 31 + 7) >= METEOR_CHANCE) return
+    if (hash(cycle * 31 + 7) >= METEOR_CHANCE) return null
     val startAt = cycle * METEOR_CYCLE_S + hash(cycle * 17 + 3) * (METEOR_CYCLE_S - METEOR_S)
     val local = (t - startAt) / METEOR_S
-    if (local !in 0f..1f) return
+    return local.takeIf { it in 0f..1f }
+}
+
+private fun DrawScope.drawShootingStar(t: Float, fade: Float, w: Float, h: Float) {
+    val local = meteorProgress(t) ?: return
+    val cycle = floor(t / METEOR_CYCLE_S).toInt()
     val direction = if (hash(cycle * 23 + 9) < 0.5f) -1f else 1f
     val angle = Math.toRadians(20.0 + 20.0 * hash(cycle * 29 + 4)).toFloat()
     val dx = cos(angle) * direction

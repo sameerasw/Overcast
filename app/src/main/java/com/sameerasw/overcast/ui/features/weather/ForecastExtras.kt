@@ -1,5 +1,6 @@
 package com.sameerasw.overcast.ui.features.weather
 
+import com.sameerasw.overcast.weather.location.WeatherPlace
 import android.content.Context
 import android.text.format.DateUtils
 import androidx.activity.BackEventCompat
@@ -17,8 +18,11 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
@@ -80,14 +84,9 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.compositeOver
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -100,7 +99,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
@@ -119,8 +117,6 @@ import com.sameerasw.overcast.ui.core.sheets.sheetSharedText
 import com.sameerasw.overcast.utils.HapticUtil
 import com.sameerasw.overcast.weather.ForecastChange
 import com.sameerasw.overcast.weather.ForecastChangeTracker
-import com.sameerasw.overcast.weather.Nowcast
-import com.sameerasw.overcast.weather.Nowcast.RAIN_THRESHOLD_MM
 import com.sameerasw.overcast.weather.WeatherDetailSlot
 import com.sameerasw.overcast.weather.WeatherFormat
 import com.sameerasw.overcast.weather.WeatherIconStyle
@@ -163,79 +159,6 @@ internal fun formatDuration(context: Context, seconds: Double): String {
     return context.getString(R.string.duration_hours_minutes, minutes / 60, minutes % 60)
 }
 
-
-@Composable
-fun NowcastBanner(snapshot: WeatherSnapshot, palette: WeatherPalette, units: WeatherUnits, modifier: Modifier = Modifier) {
-    val context = LocalContext.current
-    val now by rememberMinuteClock()
-    val slots = snapshot.extras?.minutely.orEmpty().filter { it.timeMillis + 15 * 60_000L > now }
-    val message = remember(slots, now) { Nowcast.message(context, slots, now) } ?: return
-    Surface(
-        color = palette.card,
-        shape = MaterialTheme.shapes.extraLarge,
-        modifier = modifier.rainSurface("nowcast").fillMaxWidth(),
-    ) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Icon(painterResource(R.drawable.rounded_rainy_24), contentDescription = null, tint = palette.accent, modifier = Modifier.size(24.dp))
-                Text(message, color = palette.onBase, style = MaterialTheme.typography.titleMedium)
-            }
-            val peak = slots.maxOfOrNull { it.mm } ?: 0.0
-            val axisMax = max(peak, Nowcast.SCALE_FLOOR_MM)
-            Text(
-                stringResource(R.string.nowcast_peak, WeatherFormat.precipitation(peak, units.precipitation)),
-                color = palette.onBaseMuted,
-                style = MaterialTheme.typography.labelMedium,
-            )
-            Canvas(Modifier.fillMaxWidth().height(64.dp)) {
-                val stroke = 3.dp.toPx()
-                val top = stroke
-                val bottom = size.height - stroke / 2
-                fun level(mm: Double) = if (mm < RAIN_THRESHOLD_MM) 0f else (mm / axisMax).toFloat().coerceIn(0f, 1f).coerceAtLeast(0.04f)
-                val points = slots.mapIndexed { index, slot ->
-                    Offset(
-                        if (slots.size == 1) 0f else size.width * index / (slots.size - 1),
-                        bottom - (bottom - top) * level(slot.mm),
-                    )
-                }
-                val line = Path().apply {
-                    moveTo(points.first().x, points.first().y)
-                    for (index in 1 until points.size) {
-                        val previous = points[index - 1]
-                        val point = points[index]
-                        val midX = (previous.x + point.x) / 2
-                        cubicTo(midX, previous.y, midX, point.y, point.x, point.y)
-                    }
-                }
-                val area = Path().apply {
-                    addPath(line)
-                    lineTo(points.last().x, size.height)
-                    lineTo(points.first().x, size.height)
-                    close()
-                }
-                drawLine(palette.onBaseMuted.copy(alpha = 0.25f), Offset(0f, bottom), Offset(size.width, bottom), strokeWidth = 1.dp.toPx())
-                drawPath(area, Brush.verticalGradient(listOf(palette.accent.copy(alpha = 0.45f), palette.accent.copy(alpha = 0f))))
-                drawPath(line, palette.accent, style = Stroke(width = stroke, cap = StrokeCap.Round, join = StrokeJoin.Round))
-                drawCircle(palette.accent, radius = 4.5.dp.toPx(), center = points.first())
-            }
-            Row(Modifier.fillMaxWidth()) {
-                listOf(R.string.nowcast_now, R.string.nowcast_hour, R.string.nowcast_two_hours).forEachIndexed { index, label ->
-                    Text(
-                        stringResource(label),
-                        color = palette.onBaseMuted,
-                        style = MaterialTheme.typography.labelSmall,
-                        textAlign = when (index) {
-                            0 -> TextAlign.Start
-                            1 -> TextAlign.Center
-                            else -> TextAlign.End
-                        },
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-            }
-        }
-    }
-}
 
 @Composable
 fun ChangesBanner(units: WeatherUnits, palette: WeatherPalette, modifier: Modifier = Modifier) {
@@ -323,10 +246,6 @@ internal fun dayDetails(context: Context, day: DailyForecast, units: WeatherUnit
 }
 
 internal const val SHEET_MENU_SURFACE_KEY = "surface_menu"
-internal const val SHEET_AI_SURFACE_KEY = "surface_ai"
-private val FLOATING_BUTTONS_HEIGHT = 64.dp
-private val FLOATING_BUTTON_WIDTH = 88.dp
-private val FLOATING_BUTTONS_BOTTOM_MARGIN = 24.dp
 private const val BACK_WIDTH_DROP = 0.1f
 private val BACK_LEAN = 16.dp
 
@@ -360,130 +279,10 @@ internal sealed interface ForecastSheetTarget {
         override val shape: Shape = RoundedCornerShape(28.dp)
         override val details: List<Detail> = emptyList()
     }
-
-    data class Ai(val advice: String) : ForecastSheetTarget {
-        override val key: String = SHEET_AI_SURFACE_KEY
-        override val shape: Shape = RoundedCornerShape(28.dp)
-        override val details: List<Detail> = emptyList()
-    }
-}
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-internal fun BoxScope.WeatherFloatingButtons(
-    visible: Boolean,
-    compact: Boolean,
-    condition: WeatherCondition,
-    isDay: Boolean,
-    advice: String?,
-    palette: WeatherPalette,
-    host: ForecastSheetHost,
-    onOpenMenu: () -> Unit,
-    onOpenAi: (String) -> Unit,
-) {
-    if (!visible) return
-    val view = LocalView.current
-    val buttonColors = ButtonDefaults.buttonColors(
-        containerColor = palette.accent,
-        contentColor = Color.Black,
-    )
-    val isCompact = compact || advice == null
-    val compactProgress by animateFloatAsState(
-        targetValue = if (isCompact) 1f else 0f,
-        animationSpec = tween(durationMillis = 220),
-        label = "floatingCompact",
-    )
-    val aiProgress = if (advice == null) 0f else (1f - compactProgress * 1.6f).coerceIn(0f, 1f)
-    val buttonHeight = lerp(FLOATING_BUTTONS_HEIGHT, 48.dp, compactProgress)
-    val menuWidth = lerp(FLOATING_BUTTON_WIDTH, 48.dp, compactProgress)
-    val iconSize = lerp(28.dp, 22.dp, compactProgress)
-    val endCorner = lerp(6.dp, buttonHeight / 2, compactProgress)
-    val splitGap = lerp(0.dp, SplitButtonDefaults.Spacing, aiProgress)
-    val aiWidth = lerp(0.dp, FLOATING_BUTTON_WIDTH, aiProgress)
-    val menuShape = RoundedCornerShape(
-        topStart = buttonHeight / 2,
-        bottomStart = buttonHeight / 2,
-        topEnd = endCorner,
-        bottomEnd = endCorner,
-    )
-
-    Row(
-        modifier = Modifier
-            .align(Alignment.BottomCenter)
-            .windowInsetsPadding(WindowInsets.navigationBars)
-            .padding(bottom = FLOATING_BUTTONS_BOTTOM_MARGIN)
-            .height(FLOATING_BUTTONS_HEIGHT),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        MorphSource(
-            host = host,
-            sharedKey = SHEET_MENU_SURFACE_KEY,
-            shape = menuShape,
-            isOpen = { it is ForecastSheetTarget.Menu },
-        ) { morphModifier ->
-            Button(
-                onClick = {
-                    HapticUtil.performVirtualKeyHaptic(view)
-                    onOpenMenu()
-                },
-                shape = menuShape,
-                colors = buttonColors,
-                contentPadding = PaddingValues(0.dp),
-                modifier = morphModifier.size(width = menuWidth, height = buttonHeight),
-            ) {
-                WeatherIcon(
-                    condition = condition,
-                    isDay = isDay,
-                    tint = Color.Black,
-                    modifier = Modifier.size(iconSize),
-                    style = WeatherIconStyle.FILLED,
-                )
-            }
-        }
-        if (aiProgress > 0f && advice != null) {
-            Spacer(Modifier.width(splitGap))
-            val trailingShape = SplitButtonDefaults.trailingButtonShapesFor(FLOATING_BUTTONS_HEIGHT).shape
-            Box(
-                modifier = Modifier
-                    .width(aiWidth)
-                    .height(FLOATING_BUTTONS_HEIGHT)
-                    .graphicsLayer {
-                        alpha = aiProgress
-                        val scale = 0.75f + 0.25f * aiProgress
-                        scaleX = scale
-                        scaleY = scale
-                    },
-                contentAlignment = Alignment.CenterStart,
-            ) {
-                MorphSource(
-                    host = host,
-                    sharedKey = SHEET_AI_SURFACE_KEY,
-                    shape = trailingShape,
-                    isOpen = { it is ForecastSheetTarget.Ai },
-                ) { morphModifier ->
-                    SplitButtonDefaults.TrailingButton(
-                        onClick = {
-                            HapticUtil.performVirtualKeyHaptic(view)
-                            onOpenAi(advice)
-                        },
-                        shapes = SplitButtonDefaults.trailingButtonShapesFor(FLOATING_BUTTONS_HEIGHT),
-                        colors = buttonColors,
-                        modifier = morphModifier.size(width = FLOATING_BUTTON_WIDTH, height = FLOATING_BUTTONS_HEIGHT),
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.filled_auto_awesome_24),
-                            contentDescription = stringResource(R.string.ai_section_title),
-                            modifier = Modifier.size(SplitButtonDefaults.leadingButtonIconSizeFor(FLOATING_BUTTONS_HEIGHT)),
-                        )
-                    }
-                }
-            }
-        }
-    }
 }
 
 @Composable
-private fun MorphSource(
+internal fun MorphSource(
     host: ForecastSheetHost,
     sharedKey: String,
     shape: Shape,
@@ -532,6 +331,9 @@ internal fun BoxScope.ForecastDetailSheetOverlay(
     refreshing: Boolean,
     onRefresh: () -> Unit,
     onShare: () -> Unit,
+    units: WeatherUnits,
+    onOpenLocations: () -> Unit,
+    onSelectPlace: (WeatherPlace) -> Unit,
     onOpenSettings: () -> Unit,
 ) {
     val transition = host.transition
@@ -768,9 +570,18 @@ internal fun BoxScope.ForecastDetailSheetOverlay(
                                         MenuSheetContent(
                                             snapshot = snapshot,
                                             error = error,
-                                            palette = palette,
+                                            palette = palette.raised(),
                                             refreshing = refreshing,
                                             onRefresh = onRefresh,
+                                            units = units,
+                                            onOpenLocations = {
+                                                host.close()
+                                                onOpenLocations()
+                                            },
+                                            onSelectPlace = {
+                                                host.close()
+                                                onSelectPlace(it)
+                                            },
                                             onShare = {
                                                 host.close()
                                                 onShare()
@@ -781,9 +592,6 @@ internal fun BoxScope.ForecastDetailSheetOverlay(
                                             },
                                         )
                                     }
-                                }
-                                is ForecastSheetTarget.Ai -> {
-                                    AiSheetContent(advice = state.advice, palette = palette)
                                 }
                                 is ForecastSheetTarget.Hour,
                                 is ForecastSheetTarget.Day,
@@ -816,6 +624,9 @@ private fun MenuSheetContent(
     palette: WeatherPalette,
     refreshing: Boolean,
     onRefresh: () -> Unit,
+    units: WeatherUnits,
+    onOpenLocations: () -> Unit,
+    onSelectPlace: (WeatherPlace) -> Unit,
     onShare: () -> Unit,
     onOpenSettings: () -> Unit,
 ) {
@@ -841,6 +652,7 @@ private fun MenuSheetContent(
             .padding(bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        MenuLocationCard(snapshot, units, palette, onOpenLocations, onSelectPlace)
         RoundedCardContainer(cornerRadius = 24.dp, spacing = 2.dp) {
             ListItem(
                 headlineContent = {
@@ -926,39 +738,6 @@ private fun MenuRow(
 }
 
 @Composable
-private fun AiSheetContent(advice: String, palette: WeatherPalette) {
-    val contentWidth = LocalConfiguration.current.screenWidthDp.dp - 56.dp
-    Column(
-        modifier = Modifier
-            .wrapContentWidth(align = Alignment.Start, unbounded = true)
-            .width(contentWidth)
-            .padding(horizontal = 8.dp)
-            .padding(bottom = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.rounded_auto_awesome_24),
-                contentDescription = null,
-                tint = palette.accent,
-                modifier = Modifier.size(24.dp),
-            )
-            Text(
-                text = stringResource(R.string.ai_section_title),
-                color = palette.onBase,
-                style = MaterialTheme.typography.headlineSmall,
-            )
-        }
-        adviceLines(advice).forEach { line ->
-            Text(line, color = palette.onBase, style = MaterialTheme.typography.bodyMedium)
-        }
-    }
-}
-
-@Composable
 private fun ForecastSheetHeader(target: ForecastSheetTarget, palette: WeatherPalette) {
     Row(
         modifier = Modifier
@@ -1028,7 +807,6 @@ private fun ForecastSheetHeader(target: ForecastSheetTarget, palette: WeatherPal
                 }
             }
             ForecastSheetTarget.Menu,
-            is ForecastSheetTarget.Ai,
             -> Unit
         }
     }

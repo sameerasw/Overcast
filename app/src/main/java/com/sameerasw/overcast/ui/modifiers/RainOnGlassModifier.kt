@@ -5,6 +5,8 @@ import android.graphics.RuntimeShader
 import android.os.Build
 import com.sameerasw.overcast.utils.CompatibilityMode
 import com.sameerasw.overcast.weather.effects.EffectQuality
+import com.sameerasw.overcast.weather.effects.FPS_MAX
+import com.sameerasw.overcast.weather.effects.ambientTicks
 import androidx.annotation.RequiresApi
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -14,7 +16,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asComposeRenderEffect
@@ -39,14 +40,7 @@ private object RainOnGlassApi33 {
         val shader = remember { runCatching { RuntimeShader(SOURCE) }.getOrNull() } ?: return modifier
         val time = remember { mutableFloatStateOf(0f) }
         LaunchedEffect(Unit) {
-            val start = withFrameNanos { it }
-            var last = start
-            while (true) {
-                val frame = withFrameNanos { it }
-                if (frame - last < EffectQuality.MIN_FRAME_NS) continue
-                last = frame
-                time.floatValue = (frame - start) / 1_000_000_000f
-            }
+            ambientTicks({ FPS_MAX }, time.floatValue) { now, _, _ -> time.floatValue = now }
         }
         return modifier.graphicsLayer {
             shader.setFloatUniform("resolution", size.width, size.height)

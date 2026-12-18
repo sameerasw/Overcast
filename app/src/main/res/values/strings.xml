@@ -387,7 +387,6 @@
     <string name="notify_sky_today">Today</string>
     <string name="onboarding_perm_notifications_title">Notifications</string>
     <string name="onboarding_perm_notifications_usage">Optional. For a morning summary and a heads-up before rain.</string>
-    <string name="nowcast_peak">Peak %1$s per 15 min</string>
     <string name="nowcast_none">No rain expected in the next 2 hours</string>
     <string name="widget_nowcast_label">Overcast rain</string>
     <string name="widget_nowcast_description">Rain in the next 2 hours</string>
@@ -403,10 +402,20 @@
     <string name="history_avg_anomaly">Avg anomaly</string>
     <string name="history_total_rain">Total rain</string>
     <string name="nowcast_now">Now</string>
-    <string name="nowcast_hour">1 h</string>
-    <string name="nowcast_two_hours">2 h</string>
     <string name="dev_send_notification">Send notification now</string>
     <string name="dev_notification_sent">Notification sent</string>
     <string name="dev_notification_blocked">Notifications are blocked for Overcast</string>
     <string name="dev_notification_no_weather">No weather loaded yet</string>
+    <string name="nowcast_title_starting">Rain starting soon</string>
+    <string name="nowcast_title_raining">Raining now</string>
+    <string name="nowcast_title_stopping">Rain stopping soon</string>
+    <string name="nowcast_light">Light</string>
+    <string name="nowcast_moderate">Moderate</string>
+    <string name="nowcast_heavy">Heavy</string>
+    <string name="nowcast_intensity_range">%1$s to %2$s</string>
+    <string name="nowcast_from_until">%1$s rain from %2$s until %3$s</string>
+    <string name="nowcast_from_past">%1$s rain from %2$s continuing past %3$s</string>
+    <string name="nowcast_until">%1$s rain until %2$s</string>
+    <string name="nowcast_past">%1$s rain continuing past %2$s</string>
+    <string name="dev_simulate_rain_title">Simulate rain forecast</string>
 </resources>

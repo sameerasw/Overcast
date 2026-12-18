@@ -51,7 +51,7 @@ class OpenMeteoProvider : WeatherProvider {
             "&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code,uv_index_max,sunrise,sunset,moon_phase," +
             "precipitation_sum,precipitation_hours,snowfall_sum,sunshine_duration,daylight_duration,wind_speed_10m_max," +
             "wind_gusts_10m_max,wind_direction_10m_dominant" +
-            "&minutely_15=precipitation&forecast_minutely_15=8" +
+            "&minutely_15=precipitation&forecast_minutely_15=24" +
             "&forecast_days=7&timezone=auto&wind_speed_unit=kmh&timeformat=unixtime" +
             (OpenMeteoModels.selected()?.let { "&models=$it" } ?: "")
         val json = JSONObject(ProviderHttp.get(url))

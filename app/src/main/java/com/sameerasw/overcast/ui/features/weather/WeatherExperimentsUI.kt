@@ -44,6 +44,8 @@ fun WeatherExperimentsUI(modifier: Modifier = Modifier) {
     var simulatedScene by remember { mutableStateOf(settings.getString(SettingsRepository.KEY_DEBUG_SIMULATED_SCENE, "auto") ?: "auto") }
     var simulatedTemp by remember { mutableStateOf(settings.getString(SettingsRepository.KEY_DEBUG_SIMULATED_TEMP, "auto") ?: "auto") }
 
+    var simulatedRain by remember { mutableStateOf(settings.getString(SettingsRepository.KEY_DEBUG_SIMULATED_RAIN, WeatherSimulation.OFF) ?: WeatherSimulation.OFF) }
+
     RoundedCardContainer(modifier = modifier, spacing = 2.dp, cornerRadius = 24.dp) {
         ConfigPickerItem(
             title = stringResource(R.string.dev_simulate_weather_title),
@@ -58,6 +60,23 @@ fun WeatherExperimentsUI(modifier: Modifier = Modifier) {
                         HapticUtil.performVirtualKeyHaptic(view)
                         simulatedWeather = preset.id
                         settings.putString(SettingsRepository.KEY_DEBUG_SIMULATED_WEATHER, preset.id)
+                    },
+                )
+            }
+        }
+        ConfigPickerItem(
+            title = stringResource(R.string.dev_simulate_rain_title),
+            iconRes = R.drawable.rounded_rainy_24,
+            selectedValue = WeatherSimulation.rainPresets.firstOrNull { it.id == simulatedRain }?.label.orEmpty(),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            WeatherSimulation.rainPresets.forEach { preset ->
+                SegmentedDropdownMenuItem(
+                    text = { Text(preset.label) },
+                    onClick = {
+                        HapticUtil.performVirtualKeyHaptic(view)
+                        simulatedRain = preset.id
+                        settings.putString(SettingsRepository.KEY_DEBUG_SIMULATED_RAIN, preset.id)
                     },
                 )
             }

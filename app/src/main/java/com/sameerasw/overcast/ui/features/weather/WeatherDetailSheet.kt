@@ -254,9 +254,11 @@ internal fun rememberWeatherPresentation(real: WeatherSnapshot?, timeline: Weath
     val timeOverride = remember(settingsVersion) { settings.getSimulatedTimeOfDay() }
     val tempOverride = remember(settingsVersion) { settings.getSimulatedTempC() }
     val alertOverride = remember(settingsVersion) { settings.getSimulatedAlertId() }
+    val rainOverride = remember(settingsVersion) { settings.getSimulatedRainId() }
     val simulated = real?.let { r -> simulation?.let { WeatherSimulation.apply(r, it) } ?: r }
     val baseSnapshot = simulated?.let { WeatherSimulation.withTimeOfDay(it, timeOverride) }?.let { s -> tempOverride?.let { s.copy(tempC = it) } ?: s }
         ?.let { s -> WeatherSimulation.alertsFor(alertOverride, System.currentTimeMillis())?.let { s.copy(alerts = it) } ?: s }
+        ?.let { WeatherSimulation.rainFor(it, rainOverride, System.currentTimeMillis()) }
     val units = remember(settingsVersion) { WeatherUnits.from(settings) }
     val iconStyle = remember(settingsVersion) { WeatherIconStyle.fromId(settings.getWeatherIconStyle()) }
     var clock by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -789,7 +791,7 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                                     ) {
                                         WeatherBriefCard(summary, palette, Modifier.padding(horizontal = SIDE_PADDING))
                                         AlertsSection(snapshot.activeAlerts().sortedByDescending { it.severity.ordinal }, palette)
-                                        NowcastBanner(snapshot, palette, units, Modifier.padding(horizontal = SIDE_PADDING))
+                                        NowcastBanner(snapshot, palette, Modifier.padding(horizontal = SIDE_PADDING))
                                         ChangesBanner(units, palette, Modifier.padding(horizontal = SIDE_PADDING))
                                         HourlySection(snapshot, units.temperature, palette, units = units)
                                         if (MainSection.TREND in visibleSections) TrendSection(snapshot, units, palette, Modifier.padding(horizontal = SIDE_PADDING))
@@ -867,7 +869,7 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                                                 ) {
                                                     WeatherBriefCard(summary, palette, Modifier.padding(horizontal = SIDE_PADDING))
                                                     AlertsSection(snapshot.activeAlerts().sortedByDescending { it.severity.ordinal }, palette)
-                                                    NowcastBanner(snapshot, palette, units, Modifier.padding(horizontal = SIDE_PADDING))
+                                                    NowcastBanner(snapshot, palette, Modifier.padding(horizontal = SIDE_PADDING))
                                                     ChangesBanner(units, palette, Modifier.padding(horizontal = SIDE_PADDING))
                                                     snapshot.upcomingDays().takeIf { it.isNotEmpty() }
                                                         ?.let { DailySection(it, units, palette, Modifier.padding(horizontal = SIDE_PADDING)) }
@@ -1978,7 +1980,7 @@ internal fun compass(degrees: Double): String {
 
 internal fun dayName(millis: Long): String = WeatherTime.formatter("EEE").format(Date(millis))
 
-private fun formatTime(context: Context, millis: Long): String {
+internal fun formatTime(context: Context, millis: Long): String {
     val pattern = if (DateFormat.is24HourFormat(context)) "HH:mm" else "h:mm a"
     return WeatherTime.formatter(pattern).format(Date(millis))
 }

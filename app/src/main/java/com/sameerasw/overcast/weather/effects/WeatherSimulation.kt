@@ -1,5 +1,8 @@
 package com.sameerasw.overcast.weather.effects
 
+import com.sameerasw.overcast.weather.model.WeatherExtras
+import com.sameerasw.overcast.weather.model.MinutelyPrecipitation
+import com.sameerasw.overcast.weather.Nowcast
 import com.sameerasw.overcast.weather.effects.WeatherEffectLayer.Clouds
 import com.sameerasw.overcast.weather.model.AlertSeverity
 import com.sameerasw.overcast.weather.model.WeatherAlert
@@ -14,6 +17,8 @@ import com.sameerasw.overcast.weather.effects.WeatherEffectLayer.Stars
 import com.sameerasw.overcast.weather.effects.WeatherEffectLayer.SunGlow
 
 class WeatherSimulationPreset(val id: String, val label: String, val spec: WeatherEffectSpec)
+
+class RainSimulationPreset(val id: String, val label: String, val mm: List<Double>)
 
 class AlertSimulationPreset(val id: String, val label: String, val severities: List<AlertSeverity>)
 
@@ -48,6 +53,21 @@ object WeatherSimulation {
                 expiresMillis = now + 6 * 60 * 60_000L,
             )
         }
+    }
+
+    val rainPresets = listOf(
+        RainSimulationPreset(OFF, "Off", emptyList()),
+        RainSimulationPreset("starting", "Starting soon", List(5) { 0.0 } + List(4) { 0.3 } + List(8) { 1.0 } + List(7) { 0.5 }),
+        RainSimulationPreset("raining", "Raining now", List(6) { 1.2 } + List(10) { 0.4 } + List(8) { 0.0 }),
+        RainSimulationPreset("stopping", "Stopping soon", listOf(0.9, 0.4, 0.2) + List(21) { 0.0 }),
+        RainSimulationPreset("heavy", "Heavy later", List(8) { 0.0 } + listOf(0.3, 0.8, 1.6, 2.4, 3.2, 4.0, 4.0, 3.0, 2.2, 1.4) + List(6) { 0.4 }),
+    )
+
+    fun rainFor(snapshot: WeatherSnapshot, id: String?, now: Long): WeatherSnapshot {
+        val preset = rainPresets.firstOrNull { it.id == id && it.id != OFF } ?: return snapshot
+        val first = now - now % Nowcast.SLOT_MS
+        val minutely = preset.mm.mapIndexed { index, mm -> MinutelyPrecipitation(first + index * Nowcast.SLOT_MS, mm) }
+        return snapshot.copy(extras = (snapshot.extras ?: WeatherExtras()).copy(minutely = minutely))
     }
 
     val presets = listOf(

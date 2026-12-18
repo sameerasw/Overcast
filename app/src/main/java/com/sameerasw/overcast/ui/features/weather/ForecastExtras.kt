@@ -22,7 +22,6 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
@@ -84,14 +83,9 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.compositeOver
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -104,7 +98,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
@@ -123,8 +116,6 @@ import com.sameerasw.overcast.ui.core.sheets.sheetSharedText
 import com.sameerasw.overcast.utils.HapticUtil
 import com.sameerasw.overcast.weather.ForecastChange
 import com.sameerasw.overcast.weather.ForecastChangeTracker
-import com.sameerasw.overcast.weather.Nowcast
-import com.sameerasw.overcast.weather.Nowcast.RAIN_THRESHOLD_MM
 import com.sameerasw.overcast.weather.WeatherDetailSlot
 import com.sameerasw.overcast.weather.WeatherFormat
 import com.sameerasw.overcast.weather.WeatherIconStyle
@@ -167,79 +158,6 @@ internal fun formatDuration(context: Context, seconds: Double): String {
     return context.getString(R.string.duration_hours_minutes, minutes / 60, minutes % 60)
 }
 
-
-@Composable
-fun NowcastBanner(snapshot: WeatherSnapshot, palette: WeatherPalette, units: WeatherUnits, modifier: Modifier = Modifier) {
-    val context = LocalContext.current
-    val now by rememberMinuteClock()
-    val slots = snapshot.extras?.minutely.orEmpty().filter { it.timeMillis + 15 * 60_000L > now }
-    val message = remember(slots, now) { Nowcast.message(context, slots, now) } ?: return
-    Surface(
-        color = palette.card,
-        shape = MaterialTheme.shapes.extraLarge,
-        modifier = modifier.rainSurface("nowcast").fillMaxWidth(),
-    ) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Icon(painterResource(R.drawable.rounded_rainy_24), contentDescription = null, tint = palette.accent, modifier = Modifier.size(24.dp))
-                Text(message, color = palette.onBase, style = MaterialTheme.typography.titleMedium)
-            }
-            val peak = slots.maxOfOrNull { it.mm } ?: 0.0
-            val axisMax = max(peak, Nowcast.SCALE_FLOOR_MM)
-            Text(
-                stringResource(R.string.nowcast_peak, WeatherFormat.precipitation(peak, units.precipitation)),
-                color = palette.onBaseMuted,
-                style = MaterialTheme.typography.labelMedium,
-            )
-            Canvas(Modifier.fillMaxWidth().height(64.dp)) {
-                val stroke = 3.dp.toPx()
-                val top = stroke
-                val bottom = size.height - stroke / 2
-                fun level(mm: Double) = if (mm < RAIN_THRESHOLD_MM) 0f else (mm / axisMax).toFloat().coerceIn(0f, 1f).coerceAtLeast(0.04f)
-                val points = slots.mapIndexed { index, slot ->
-                    Offset(
-                        if (slots.size == 1) 0f else size.width * index / (slots.size - 1),
-                        bottom - (bottom - top) * level(slot.mm),
-                    )
-                }
-                val line = Path().apply {
-                    moveTo(points.first().x, points.first().y)
-                    for (index in 1 until points.size) {
-                        val previous = points[index - 1]
-                        val point = points[index]
-                        val midX = (previous.x + point.x) / 2
-                        cubicTo(midX, previous.y, midX, point.y, point.x, point.y)
-                    }
-                }
-                val area = Path().apply {
-                    addPath(line)
-                    lineTo(points.last().x, size.height)
-                    lineTo(points.first().x, size.height)
-                    close()
-                }
-                drawLine(palette.onBaseMuted.copy(alpha = 0.25f), Offset(0f, bottom), Offset(size.width, bottom), strokeWidth = 1.dp.toPx())
-                drawPath(area, Brush.verticalGradient(listOf(palette.accent.copy(alpha = 0.45f), palette.accent.copy(alpha = 0f))))
-                drawPath(line, palette.accent, style = Stroke(width = stroke, cap = StrokeCap.Round, join = StrokeJoin.Round))
-                drawCircle(palette.accent, radius = 4.5.dp.toPx(), center = points.first())
-            }
-            Row(Modifier.fillMaxWidth()) {
-                listOf(R.string.nowcast_now, R.string.nowcast_hour, R.string.nowcast_two_hours).forEachIndexed { index, label ->
-                    Text(
-                        stringResource(label),
-                        color = palette.onBaseMuted,
-                        style = MaterialTheme.typography.labelSmall,
-                        textAlign = when (index) {
-                            0 -> TextAlign.Start
-                            1 -> TextAlign.Center
-                            else -> TextAlign.End
-                        },
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-            }
-        }
-    }
-}
 
 @Composable
 fun ChangesBanner(units: WeatherUnits, palette: WeatherPalette, modifier: Modifier = Modifier) {

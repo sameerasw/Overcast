@@ -71,6 +71,7 @@ class SettingsRepository(
         const val KEY_DEBUG_SIMULATED_TIME = "debug_simulated_time"
         const val KEY_DEBUG_SIMULATED_SCENE = "debug_simulated_scene"
         const val KEY_DEBUG_SIMULATED_TEMP = "debug_simulated_temp"
+        const val KEY_DEBUG_SIMULATED_RAIN = "debug_simulated_rain"
 
         const val WEATHER_UNITS_SYSTEM = "system"
         const val WEATHER_UNITS_CELSIUS = "celsius"
@@ -145,6 +146,9 @@ class SettingsRepository(
 
     fun getSimulatedScene(): String? =
         if (isWeatherExperimentalEnabled()) getString(KEY_DEBUG_SIMULATED_SCENE, "auto")?.takeIf { it != "auto" } else null
+
+    fun getSimulatedRainId(): String? =
+        if (isWeatherExperimentalEnabled()) getString(KEY_DEBUG_SIMULATED_RAIN, WeatherSimulation.OFF)?.takeIf { it != WeatherSimulation.OFF } else null
 
     fun getSimulatedTempC(): Double? =
         if (isWeatherExperimentalEnabled()) getString(KEY_DEBUG_SIMULATED_TEMP, "auto")?.toDoubleOrNull() else null

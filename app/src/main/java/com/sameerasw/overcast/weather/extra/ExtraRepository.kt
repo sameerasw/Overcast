@@ -171,7 +171,7 @@ object ExtraRepository {
             }
         }
         val result = days.takeIf { it.size >= 7 }
-        historyCache = Entry(key, System.currentTimeMillis(), result)
+        if (result != null) historyCache = Entry(key, System.currentTimeMillis(), result)
         return result
     }
 

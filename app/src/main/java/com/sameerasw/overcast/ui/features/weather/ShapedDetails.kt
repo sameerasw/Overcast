@@ -179,7 +179,7 @@ private fun ShapedTile(detail: Detail, dewPoint: Detail?, snapshot: WeatherSnaps
             if (label == R.string.weather_detail_humidity && dewPoint != null) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Box(Modifier.size(40.dp).clip(CircleShape).background(palette.accent), contentAlignment = Alignment.Center) {
-                        Text(dewPoint.value, color = Color.Black, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                        Text(dewPoint.value, color = palette.base, style = MaterialTheme.typography.labelLarge, maxLines = 1)
                     }
                     Text(stringResource(dewPoint.label), color = palette.onBaseMuted, style = MaterialTheme.typography.labelMedium, maxLines = 2)
                 }

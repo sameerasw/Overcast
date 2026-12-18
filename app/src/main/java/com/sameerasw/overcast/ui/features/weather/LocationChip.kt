@@ -93,7 +93,7 @@ internal fun LocationChip(
                     }
                     drawLayer(blurred)
                 }
-                drawRect(Color.White.copy(alpha = CHIP_TINT_ALPHA))
+                drawRect(Color.White.copy(alpha = if (palette.isLight) 0.55f else CHIP_TINT_ALPHA))
             }
             .clickable {
                 HapticUtil.performVirtualKeyHaptic(view)

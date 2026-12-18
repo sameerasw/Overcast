@@ -243,12 +243,12 @@ private fun ActivityCard(item: Guidance, snapshot: WeatherSnapshot, units: Weath
     ) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Icon(painterResource(item.iconRes), contentDescription = null, tint = lerp(rating.color, Color.White, 0.35f), modifier = Modifier.size(26.dp))
+                Icon(painterResource(item.iconRes), contentDescription = null, tint = lerp(rating.color, palette.onBase, 0.35f), modifier = Modifier.size(26.dp))
                 Column(Modifier.weight(1f)) {
                     Text(stringResource(item.questionRes), color = palette.onBaseMuted, style = MaterialTheme.typography.labelMedium)
                     Text(item.answer, color = palette.onBase, style = MaterialTheme.typography.titleMedium)
                 }
-                current?.let { Text("${it.roundToInt()}/10", color = rating.color, style = MaterialTheme.typography.headlineMedium) }
+                current?.let { Text("${it.roundToInt()}/10", color = lerp(rating.color, palette.onBase, if (palette.isLight) 0.45f else 0f), style = MaterialTheme.typography.headlineMedium) }
             }
             if (activity != null && current != null) {
                 Row(Modifier.fillMaxWidth().height(56.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(4.dp)) {

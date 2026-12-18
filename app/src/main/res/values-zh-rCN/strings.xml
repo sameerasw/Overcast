@@ -411,4 +411,12 @@
     <string name="location_at_top_title">在顶部显示位置</string>
     <string name="locations_expanded_title">默认展开位置列表</string>
     <string name="action_menu">菜单</string>
+    <string name="theme_title">主题</string>
+    <string name="theme_system">跟随系统</string>
+    <string name="theme_light">浅色</string>
+    <string name="theme_dark">深色</string>
+    <string name="full_light_title">完整浅色模式</string>
+    <string name="reorder_tabs_title">调整标签顺序</string>
+    <string name="content_desc_drag_reorder">拖动排序</string>
+    <string name="island_dynamic_info">动态信息显示</string>
 </resources>

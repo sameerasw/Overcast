@@ -1,5 +1,11 @@
 package com.sameerasw.overcast.ui.features.weather
 
+import com.sameerasw.overcast.ui.theme.isFullLightMode
+import com.sameerasw.overcast.weather.effects.withoutStars
+import com.sameerasw.overcast.weather.effects.LIGHT_EFFECT_INK
+import com.sameerasw.overcast.ui.theme.SystemBarsAppearance
+import com.sameerasw.overcast.ui.theme.isAppInDarkTheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.compositeOver
@@ -247,10 +253,11 @@ internal class WeatherPresentation(
     val clock: () -> Long = { now },
     val clockLabel: Long = now,
     val timelineAtNow: Boolean = true,
+    val skyPalette: WeatherPalette = palette,
 )
 
 @Composable
-internal fun rememberWeatherPresentation(real: WeatherSnapshot?, timeline: WeatherTimeline? = null): WeatherPresentation {
+internal fun rememberWeatherPresentation(real: WeatherSnapshot?, timeline: WeatherTimeline? = null, light: Boolean = false, fullLight: Boolean = false): WeatherPresentation {
     val context = LocalContext.current
     val settings = remember { SettingsRepository(context) }
     var settingsVersion by remember { mutableIntStateOf(0) }
@@ -302,10 +309,16 @@ internal fun rememberWeatherPresentation(real: WeatherSnapshot?, timeline: Weath
     }
     val paletteNow = if (timelineActive && !atNow) virtualQuarterHour * QUARTER_HOUR_MS else now
     val palette = animatedPalette(
+        remember(snapshot?.condition, snapshot?.isDay, snapshot?.extras?.sunriseMillis, snapshot?.extras?.sunsetMillis, paletteNow / 60_000L, timeOverride, light) {
+            WeatherPalette.from(snapshot, paletteNow, timeOverride, light)
+        },
+    )
+    val darkSky = animatedPalette(
         remember(snapshot?.condition, snapshot?.isDay, snapshot?.extras?.sunriseMillis, snapshot?.extras?.sunsetMillis, paletteNow / 60_000L, timeOverride) {
             WeatherPalette.from(snapshot, paletteNow, timeOverride)
         },
     )
+    val skyPalette = if (light && !fullLight) darkSky else palette
     val effects = remember(settingsVersion) { settings.isWeatherEffectsEnabled() && !DeviceUtils.isPowerSaveMode(context) }
     val haptics = remember(settingsVersion, effects) {
         DeviceWeatherHaptics(context).takeIf { effects && settings.isWeatherHapticsEnabled() }
@@ -316,7 +329,7 @@ internal fun rememberWeatherPresentation(real: WeatherSnapshot?, timeline: Weath
     val activeTimeline = timeline?.takeIf { timelineActive }
     val clockProvider = remember(activeTimeline, now) { if (activeTimeline != null) ({ activeTimeline.timeAt(activeTimeline.value) }) else ({ now }) }
     val clockLabel = if (timelineActive && step > 0) points[step.coerceIn(0, points.lastIndex)].timeMillis else now
-    return WeatherPresentation(snapshot, palette, effectSpec, units, now, haptics, iconStyle, activeTimeline, clockProvider, clockLabel, step == 0)
+    return WeatherPresentation(snapshot, palette, effectSpec, units, now, haptics, iconStyle, activeTimeline, clockProvider, clockLabel, step == 0, skyPalette)
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
@@ -328,11 +341,15 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
     val settings = remember { SettingsRepository(context) }
     val state by WeatherRepository.state.collectAsState()
     val timeline = remember { WeatherTimeline() }
-    val presentation = rememberWeatherPresentation(state.snapshot, timeline)
+    val darkTheme = isAppInDarkTheme()
+    val fullLight = isFullLightMode()
+    SystemBarsAppearance(darkTheme || !fullLight)
+    val presentation = rememberWeatherPresentation(state.snapshot, timeline, light = !darkTheme, fullLight = fullLight)
     val snapshot = presentation.snapshot
     val units = presentation.units
     val now = presentation.now
     val palette = presentation.palette
+    val skyPalette = presentation.skyPalette
     val effectSpec = presentation.effectSpec
     val effectHaptics = presentation.haptics
     val advice = rememberAiAdvice(state.snapshot, units)
@@ -389,9 +406,9 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
     val headerBottom = remember { mutableFloatStateOf(0f) }
 
     MaterialTheme(
-        colorScheme = darkColorScheme(
+        colorScheme = (if (palette.isLight) lightColorScheme() else darkColorScheme()).copy(
             primary = palette.accent,
-            onPrimary = Color.Black,
+            onPrimary = palette.base,
             surface = palette.base,
             onSurface = palette.onBase,
             onSurfaceVariant = palette.onBaseMuted,
@@ -514,11 +531,15 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
         val shapedDetails = rememberShapedDetails()
         val locationAtTop = rememberLocationAtTop()
         val backdrop = rememberGraphicsLayer()
-        val tabs = buildList {
-            add(WeatherTab.HOME)
-            if (shapedDetails && MainSection.DETAILS in visibleSections) add(WeatherTab.CONDITIONS)
-            if (MainSection.ACTIVITIES in visibleSections) add(WeatherTab.ACTIVITIES)
-            if (MainSection.SUN in visibleSections || MainSection.SKY_EVENTS in visibleSections) add(WeatherTab.SKY)
+        val tabOrder = rememberTabOrder()
+        var showTabOrder by rememberSaveable { mutableStateOf(false) }
+        val tabs = listOf(WeatherTab.HOME) + tabOrder.filter {
+            when (it) {
+                WeatherTab.HOME -> false
+                WeatherTab.CONDITIONS -> shapedDetails && MainSection.DETAILS in visibleSections
+                WeatherTab.ACTIVITIES -> MainSection.ACTIVITIES in visibleSections
+                WeatherTab.SKY -> MainSection.SUN in visibleSections || MainSection.SKY_EVENTS in visibleSections
+            }
         }
         val currentTabs by rememberUpdatedState(tabs)
         val pagerState = rememberPagerState(pageCount = { currentTabs.size })
@@ -625,11 +646,12 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                             }
                         },
                 ) {
-                    WeatherSkyBackground(snapshot, presentation.clock, palette, collapse = { collapse.floatValue })
+                    WeatherSkyBackground(snapshot, presentation.clock, skyPalette, collapse = { collapse.floatValue })
                     if (effectRamp > 0f) {
                         val surfaceBuffer = remember { ArrayList<RainSurface>(24) }
                         WeatherEffects(
-                            spec = effectSpec,
+                            ink = if (skyPalette.isLight) LIGHT_EFFECT_INK else Color.White,
+                            spec = if (skyPalette.isLight) effectSpec.withoutStars() else effectSpec,
                             modifier = Modifier.matchParentSize(),
                             strength = 1.7f * effectRamp,
                             sunAnchor = {
@@ -779,7 +801,7 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                                 },
                                 modifier = Modifier.size(96.dp),
                             ) {
-                                Icon(painterResource(R.drawable.rounded_refresh_24), stringResource(R.string.weather_refresh), tint = palette.onBase, modifier = Modifier.size(40.dp))
+                                Icon(painterResource(R.drawable.rounded_refresh_24), stringResource(R.string.weather_refresh), tint = skyPalette.onBase, modifier = Modifier.size(40.dp))
                             }
                         }
                         Spacer(Modifier.height(32.dp))
@@ -801,7 +823,7 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                             },
                             modifier = Modifier.size(56.dp),
                         ) {
-                            Icon(painterResource(R.drawable.rounded_settings_24), stringResource(R.string.weather_open_settings), tint = palette.onBase, modifier = Modifier.size(28.dp))
+                            Icon(painterResource(R.drawable.rounded_settings_24), stringResource(R.string.weather_open_settings), tint = skyPalette.onBase, modifier = Modifier.size(28.dp))
                         }
                     }
                 } else {
@@ -1062,14 +1084,14 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                                 Spacer(Modifier.height(14.dp))
                                 if (locationAtTop) {
                                     Box(Modifier.foldAway { maxOf(((collapse.floatValue - 0.25f) / 0.5f).coerceIn(0f, 1f), ambient.floatValue) }) {
-                                        LocationChip(snapshot, palette, backdrop, { overlayOrigin }, Modifier.padding(horizontal = SIDE_PADDING), onClick = { showLocations = true })
+                                        LocationChip(snapshot, skyPalette, backdrop, { overlayOrigin }, Modifier.padding(horizontal = SIDE_PADDING), onClick = { showLocations = true })
                                     }
                                 }
                                 val ambientInset = WindowInsets.statusBars.getTop(density) + with(density) { 14.dp.roundToPx() }
                                 Header(
                                     snapshot,
                                     units.temperature,
-                                    palette,
+                                    skyPalette,
                                     { collapse.floatValue },
                                     { ambient.floatValue },
                                     Modifier
@@ -1086,7 +1108,7 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                             if (ambientShown) {
                                 AmbientClock(
                                     { ambient.floatValue },
-                                    palette,
+                                    skyPalette,
                                     Modifier.align(Alignment.TopCenter).onSizeChanged { ambientClockPx.intValue = it.height },
                                     timeMillis = presentation.clockLabel.takeIf { timelineActive },
                                     showReturn = timelineActive && showTimelineReturn,
@@ -1100,7 +1122,7 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                                     TimelineRain(
                                         { ambient.floatValue },
                                         snapshot?.chanceOfRain,
-                                        palette,
+                                        skyPalette,
                                         Modifier.align(Alignment.BottomCenter).onSizeChanged { ambientForecastPx.intValue = it.height },
                                     )
                                 }
@@ -1116,6 +1138,7 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                 tabs = tabs,
                 selectedIndex = pagerState.currentPage,
                 onSelect = { scope.launch { jumpToTab(it) } },
+                onReorder = { showTabOrder = true },
                 condition = snapshot?.condition ?: WeatherCondition.UNKNOWN,
                 isDay = snapshot?.isDay ?: true,
                 palette = palette,
@@ -1138,8 +1161,11 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
             )
             FullscreenMapOverlay(mapHost, palette)
             FullscreenHistoryOverlay(mapHost, units, palette)
+            if (showTabOrder) {
+                TabOrderSheet(tabs, onDismissRequest = { showTabOrder = false })
+            }
             if (showShare && snapshot != null) {
-                ShareSheet(snapshot, units, palette, effectSpec, onDismiss = { showShare = false })
+                ShareSheet(snapshot, units, WeatherPalette.from(snapshot, now), effectSpec, onDismiss = { showShare = false })
             }
         }
         }
@@ -1796,7 +1822,7 @@ private fun DailySection(days: List<DailyForecast>, units: WeatherUnits, palette
                                     .sheetSharedText("day_low_${day.dayMillis}"),
                                 textAlign = TextAlign.End,
                             )
-                            Box(Modifier.weight(1f).height(8.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.12f))) {
+                            Box(Modifier.weight(1f).height(8.dp).clip(CircleShape).background(palette.onBase.copy(alpha = 0.12f))) {
                                 val start = ((day.lowC - low) / span).toFloat().coerceIn(0f, 1f)
                                 val end = ((day.highC - low) / span).toFloat().coerceIn(start, 1f)
                                 Row(Modifier.matchParentSize()) {

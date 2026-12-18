@@ -9,6 +9,7 @@
 
 package com.sameerasw.overcast.ui.features.weather
 
+import com.sameerasw.overcast.ui.core.pickers.SegmentedPicker
 import android.app.WallpaperManager
 import android.content.ComponentName
 import com.sameerasw.overcast.weather.wallpaper.OvercastWallpaperService
@@ -128,9 +129,13 @@ fun WeatherSettingsUI(
     var showLocations by remember { mutableStateOf(false) }
     var showPreciseInfo by remember { mutableStateOf(false) }
     var showSections by remember { mutableStateOf(false) }
+    var showTabOrder by remember { mutableStateOf(false) }
+    val tabOrder = rememberTabOrder()
     var effects by remember { mutableStateOf(settings.isWeatherEffectsEnabled()) }
     var locationScene by remember { mutableStateOf(settings.isLocationSceneEnabled()) }
     var shapedDetails by remember { mutableStateOf(settings.isShapedDetailsEnabled()) }
+    var themeMode by remember { mutableStateOf(settings.getThemeMode()) }
+    var fullLight by remember { mutableStateOf(settings.isFullLightModeEnabled()) }
     var locationAtTop by remember { mutableStateOf(settings.isLocationAtTopEnabled()) }
     var locationsExpanded by remember { mutableStateOf(settings.isLocationsExpandedByDefault()) }
     var weatherHaptics by remember { mutableStateOf(settings.isWeatherHapticsEnabled()) }
@@ -523,6 +528,97 @@ fun WeatherSettingsUI(
 
             SectionTitle(R.string.weather_section_display)
             RoundedCardContainer(spacing = 2.dp, cornerRadius = 24.dp) {
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceBright,
+                    shape = MaterialTheme.shapes.extraSmall,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column {
+                        Text(
+                            stringResource(R.string.theme_title),
+                            style = MaterialTheme.typography.bodyLarge,
+                            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp),
+                        )
+                        SegmentedPicker(
+                            items = listOf(SettingsRepository.THEME_SYSTEM, SettingsRepository.THEME_LIGHT, SettingsRepository.THEME_DARK),
+                            selectedItem = themeMode,
+                            onItemSelected = {
+                                themeMode = it
+                                settings.setThemeMode(it)
+                            },
+                            labelProvider = {
+                                context.getString(
+                                    when (it) {
+                                        SettingsRepository.THEME_LIGHT -> R.string.theme_light
+                                        SettingsRepository.THEME_DARK -> R.string.theme_dark
+                                        else -> R.string.theme_system
+                                    },
+                                )
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
+                AnimatedVisibility(visible = themeMode != SettingsRepository.THEME_DARK) {
+                    IconToggleItem(
+                        iconRes = R.drawable.rounded_wb_sunny_24,
+                        title = stringResource(R.string.full_light_title),
+                        isChecked = fullLight,
+                        onCheckedChange = {
+                            HapticUtil.performVirtualKeyHaptic(view)
+                            fullLight = it
+                            settings.setFullLightModeEnabled(it)
+                        },
+                    )
+                }
+                IconToggleItem(
+                    iconRes = R.drawable.rounded_drag_handle_24,
+                    title = stringResource(R.string.reorder_tabs_title),
+                    showToggle = false,
+                    onClick = { showTabOrder = true },
+                )
+                IconToggleItem(
+                    iconRes = R.drawable.rounded_vibration_24,
+                    title = stringResource(R.string.weather_haptics_title),
+                    isChecked = weatherHaptics,
+                    enabled = effects,
+                    onCheckedChange = {
+                        HapticUtil.performVirtualKeyHaptic(view)
+                        weatherHaptics = it
+                        settings.setWeatherHapticsEnabled(it)
+                    },
+                )
+                IconToggleItem(
+                    iconRes = R.drawable.rounded_speed_24,
+                    title = stringResource(R.string.compatibility_mode_title),
+                    onInfoClick = { showCompatibilityInfo = true },
+                    isChecked = compatibility,
+                    onCheckedChange = {
+                        HapticUtil.performVirtualKeyHaptic(view)
+                        compatibility = it
+                        settings.setCompatibilityMode(it)
+                    },
+                )
+                AnimatedVisibility(visible = compatibility) {
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        COMPATIBILITY_OPTIONS.forEach { (feature, iconRes, titleRes) ->
+                            var checked by remember { mutableStateOf(settings.isCompatibilityFeatureEnabled(feature)) }
+                            IconToggleItem(
+                                iconRes = iconRes,
+                                title = stringResource(titleRes),
+                                isChecked = checked,
+                                onCheckedChange = {
+                                    HapticUtil.performVirtualKeyHaptic(view)
+                                    checked = it
+                                    settings.setCompatibilityFeatureEnabled(feature, it)
+                                },
+                            )
+                        }
+                    }
+                }
+            }
+
+            RoundedCardContainer(spacing = 2.dp, cornerRadius = 24.dp) {
                 var iconStyle by remember { mutableStateOf(WeatherIconStyle.fromId(settings.getWeatherIconStyle())) }
                 Surface(color = MaterialTheme.colorScheme.surfaceBright, shape = MaterialTheme.shapes.extraSmall, modifier = Modifier.fillMaxWidth()) {
                     WeatherIconStyleCarousel(
@@ -533,6 +629,9 @@ fun WeatherSettingsUI(
                         },
                     )
                 }
+            }
+
+            RoundedCardContainer(spacing = 2.dp, cornerRadius = 24.dp) {
                 IconToggleItem(
                     iconRes = R.drawable.rounded_visibility_24,
                     title = stringResource(R.string.what_to_show_title),
@@ -591,45 +690,6 @@ fun WeatherSettingsUI(
                         settings.setShapedDetailsEnabled(it)
                     },
                 )
-                IconToggleItem(
-                    iconRes = R.drawable.rounded_vibration_24,
-                    title = stringResource(R.string.weather_haptics_title),
-                    isChecked = weatherHaptics,
-                    enabled = effects,
-                    onCheckedChange = {
-                        HapticUtil.performVirtualKeyHaptic(view)
-                        weatherHaptics = it
-                        settings.setWeatherHapticsEnabled(it)
-                    },
-                )
-                IconToggleItem(
-                    iconRes = R.drawable.rounded_speed_24,
-                    title = stringResource(R.string.compatibility_mode_title),
-                    onInfoClick = { showCompatibilityInfo = true },
-                    isChecked = compatibility,
-                    onCheckedChange = {
-                        HapticUtil.performVirtualKeyHaptic(view)
-                        compatibility = it
-                        settings.setCompatibilityMode(it)
-                    },
-                )
-                AnimatedVisibility(visible = compatibility) {
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        COMPATIBILITY_OPTIONS.forEach { (feature, iconRes, titleRes) ->
-                            var checked by remember { mutableStateOf(settings.isCompatibilityFeatureEnabled(feature)) }
-                            IconToggleItem(
-                                iconRes = iconRes,
-                                title = stringResource(titleRes),
-                                isChecked = checked,
-                                onCheckedChange = {
-                                    HapticUtil.performVirtualKeyHaptic(view)
-                                    checked = it
-                                    settings.setCompatibilityFeatureEnabled(feature, it)
-                                },
-                            )
-                        }
-                    }
-                }
             }
 
             SectionTitle(R.string.notify_section)
@@ -786,6 +846,17 @@ fun WeatherSettingsUI(
     }
     if (showPreciseInfo) {
         InfoSheet(R.string.precise_location_title, R.string.precise_location_info, onDismiss = { showPreciseInfo = false })
+    }
+    if (showTabOrder) {
+        val available = listOf(WeatherTab.HOME) + tabOrder.filter {
+            when (it) {
+                WeatherTab.HOME -> false
+                WeatherTab.CONDITIONS -> shapedDetails && settings.isMainSectionVisible(MainSection.DETAILS)
+                WeatherTab.ACTIVITIES -> settings.isMainSectionVisible(MainSection.ACTIVITIES)
+                WeatherTab.SKY -> settings.isMainSectionVisible(MainSection.SUN) || settings.isMainSectionVisible(MainSection.SKY_EVENTS)
+            }
+        }
+        TabOrderSheet(available, onDismissRequest = { showTabOrder = false })
     }
     if (showSections) {
         SectionsSheet(settings, onDismiss = { showSections = false })

@@ -47,12 +47,19 @@ class SettingsRepository(
         const val KEY_ISLAND_SHOW_TEMP = "island_show_temp"
         const val KEY_ISLAND_SHOW_FEELS_LIKE = "island_show_feels_like"
         const val KEY_ISLAND_SHOW_RAIN = "island_show_rain"
+        const val KEY_ISLAND_DYNAMIC = "island_dynamic_info"
         const val KEY_SCREENSAVER_AUTO_ANIMATE = "screensaver_auto_animate"
         const val KEY_WEATHER_REFRESH_MINUTES = "weather_refresh_minutes"
         const val KEY_WEATHER_EFFECTS = "weather_effects"
         const val KEY_WEATHER_HAPTICS = "weather_haptics"
         const val KEY_LOCATION_SCENE = "location_scene"
         const val KEY_SHAPED_DETAILS = "shaped_details"
+        const val KEY_THEME_MODE = "theme_mode"
+        const val KEY_TAB_ORDER = "tab_order"
+        const val THEME_SYSTEM = "system"
+        const val THEME_LIGHT = "light"
+        const val THEME_DARK = "dark"
+        const val KEY_FULL_LIGHT_MODE = "full_light_mode"
         const val KEY_LOCATION_AT_TOP = "location_at_top"
         const val KEY_LOCATIONS_EXPANDED = "locations_expanded"
         const val KEY_AI_PROVIDER = "ai_provider"
@@ -126,6 +133,12 @@ class SettingsRepository(
     fun setLocationAtTopEnabled(enabled: Boolean) = putBoolean(KEY_LOCATION_AT_TOP, enabled)
     fun isLocationsExpandedByDefault(): Boolean = getBoolean(KEY_LOCATIONS_EXPANDED, false)
     fun setLocationsExpandedByDefault(enabled: Boolean) = putBoolean(KEY_LOCATIONS_EXPANDED, enabled)
+    fun getTabOrder(): List<String> = getString(KEY_TAB_ORDER)?.split(",").orEmpty()
+    fun setTabOrder(order: List<String>) = putString(KEY_TAB_ORDER, order.joinToString(","))
+    fun getThemeMode(): String = getString(KEY_THEME_MODE, THEME_SYSTEM) ?: THEME_SYSTEM
+    fun setThemeMode(mode: String) = putString(KEY_THEME_MODE, mode)
+    fun isFullLightModeEnabled(): Boolean = getBoolean(KEY_FULL_LIGHT_MODE, false)
+    fun setFullLightModeEnabled(enabled: Boolean) = putBoolean(KEY_FULL_LIGHT_MODE, enabled)
     fun isShapedDetailsEnabled(): Boolean = getBoolean(KEY_SHAPED_DETAILS, false)
     fun setShapedDetailsEnabled(enabled: Boolean) = putBoolean(KEY_SHAPED_DETAILS, enabled)
     fun isLocationSceneEnabled(): Boolean = getBoolean(KEY_LOCATION_SCENE, false)
@@ -208,6 +221,9 @@ class SettingsRepository(
         WeatherWidgetUpdater.updateAll(appContext)
         WeatherWidgetUpdater.refreshPreview(appContext)
     }
+
+    fun isIslandDynamicInfo(): Boolean = getBoolean(KEY_ISLAND_DYNAMIC, false)
+    fun setIslandDynamicInfo(enabled: Boolean) = putBoolean(KEY_ISLAND_DYNAMIC, enabled)
 
     fun isIslandShowIcon(): Boolean = getBoolean(KEY_ISLAND_SHOW_ICON, true)
     fun setIslandShowIcon(enabled: Boolean) = putBoolean(KEY_ISLAND_SHOW_ICON, enabled)

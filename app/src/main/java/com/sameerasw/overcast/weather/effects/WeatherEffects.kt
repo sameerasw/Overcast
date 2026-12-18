@@ -210,8 +210,7 @@ fun WeatherEffects(
     layerTick
     if (states.isEmpty()) return
 
-    val motion = LocalMotionActive.current
-    LaunchedEffect(spec, motion) {
+    LaunchedEffect(Unit) {
         var previous = clock[0]
         var windowStart = 0L
         var lastFrame = 0L
@@ -227,8 +226,7 @@ fun WeatherEffects(
                 else -> FPS_SKY
             }
         }
-        val active = { motion() || states.any { it.level != it.targetLevel } }
-        ambientTicks(fps, active, previous) { now, dt, frame ->
+        ambientTicks(fps, previous) { now, dt, frame ->
             if (frame - lastFrame > QUALITY_GAP_NS) {
                 windowStart = frame
                 windowFrames = 0

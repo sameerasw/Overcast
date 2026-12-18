@@ -1,13 +1,5 @@
 package com.sameerasw.overcast.ui.features.weather
 
-import com.sameerasw.overcast.weather.effects.MOTION_IDLE_MS
-import com.sameerasw.overcast.weather.effects.LocalMotionActive
-import kotlinx.coroutines.flow.collectLatest
-import androidx.lifecycle.repeatOnLifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.Lifecycle
-import androidx.compose.ui.input.pointer.PointerEventPass
-import android.os.SystemClock
 import com.sameerasw.overcast.weather.WeatherTime
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SharedTransitionLayout
@@ -499,33 +491,8 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
             )
         }
         var overlayOrigin by remember { mutableStateOf(Offset.Zero) }
-        var lastTouch by remember { mutableLongStateOf(0L) }
-        var recentlyTouched by remember { mutableStateOf(true) }
-        val lifecycle = LocalLifecycleOwner.current.lifecycle
-        LaunchedEffect(lifecycle) {
-            lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-                lastTouch = SystemClock.uptimeMillis()
-                snapshotFlow { lastTouch }.collectLatest {
-                    recentlyTouched = true
-                    delay(MOTION_IDLE_MS)
-                    recentlyTouched = false
-                }
-            }
-        }
-        var immersiveMotion by remember { mutableStateOf(false) }
-        val motionActive = remember(mapHost) { { recentlyTouched || immersiveMotion || mapHost.radarFullscreen } }
-        SharedTransitionLayout(
-            Modifier.pointerInput(Unit) {
-                awaitPointerEventScope {
-                    while (true) {
-                        awaitPointerEvent(PointerEventPass.Initial)
-                        lastTouch = SystemClock.uptimeMillis()
-                    }
-                }
-            },
-        ) {
+        SharedTransitionLayout {
         CompositionLocalProvider(
-            LocalMotionActive provides motionActive,
             LocalRainSurfaces provides rainSurfaces,
             LocalWeatherIconStyle provides presentation.iconStyle,
             LocalMapFullscreenHost provides mapHost,
@@ -544,7 +511,6 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
         val scrollTick = remember { mutableIntStateOf(0) }
         val ambient = rememberSaveable { mutableFloatStateOf(0f) }
         val immersive by remember { derivedStateOf { ambient.floatValue > 0.5f } }
-        SideEffect { immersiveMotion = immersive }
         val ambientShown by remember { derivedStateOf { ambient.floatValue > 0f } }
         val rootHeightPx = remember { mutableIntStateOf(0) }
         val rootWidthPx = remember { mutableIntStateOf(0) }

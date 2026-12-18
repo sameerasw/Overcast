@@ -5,7 +5,6 @@ import android.graphics.RuntimeShader
 import android.os.Build
 import com.sameerasw.overcast.utils.CompatibilityMode
 import com.sameerasw.overcast.weather.effects.FPS_CALM
-import com.sameerasw.overcast.weather.effects.LocalMotionActive
 import com.sameerasw.overcast.weather.effects.ambientTicks
 import androidx.annotation.RequiresApi
 import androidx.compose.runtime.Composable
@@ -29,9 +28,8 @@ private object HeatHazeApi33 {
     fun apply(modifier: Modifier, strength: Float, density: Float): Modifier {
         val shader = remember { runCatching { RuntimeShader(SOURCE) }.getOrNull() } ?: return modifier
         val time = remember { mutableFloatStateOf(0f) }
-        val motion = LocalMotionActive.current
-        LaunchedEffect(motion) {
-            ambientTicks({ FPS_CALM }, motion, time.floatValue) { now, _, _ -> time.floatValue = now }
+        LaunchedEffect(Unit) {
+            ambientTicks({ FPS_CALM }, time.floatValue) { now, _, _ -> time.floatValue = now }
         }
         return modifier.graphicsLayer {
             shader.setFloatUniform("resolution", size.width, size.height)

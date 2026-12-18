@@ -186,3 +186,49 @@ fun Modifier.progressiveBlur(
             .then(blurModifier)
             .then(gradientModifier)
     }
+
+/**
+ * Applies native progressive blur to both top and bottom edges in a single pass,
+ * reading [topHeight] and [bottomHeight] lazily during the graphics-layer pass.
+ */
+fun Modifier.progressiveEdgeBlur(
+    blurRadius: Float,
+    topHeight: () -> Float,
+    bottomHeight: () -> Float,
+    edgeTreatment: BlurredEdgeTreatment = BlurredEdgeTreatment.Rectangle,
+): Modifier =
+    composed {
+        val context = LocalContext.current
+        val density = LocalDensity.current
+        val isPowerSave = remember(context) { DeviceUtils.isPowerSaveMode(context) }
+        val blurRadiusDp = remember(density, blurRadius) { with(density) { blurRadius.toDp() } }
+
+        if (blurRadius > 0f && !isPowerSave && !CompatibilityMode.noBlur && EffectQuality.blurEnabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            Modifier.blur {
+                this.edgeTreatment = edgeTreatment
+                val sizeHeightPx = size.height.toPx()
+                if (sizeHeightPx > 0f) {
+                    val topF = (topHeight() / sizeHeightPx).coerceIn(0f, 0.5f)
+                    val bottomF = (bottomHeight() / sizeHeightPx).coerceIn(0f, 0.5f)
+                    val bottomStart = (1f - bottomF).coerceAtLeast(topF)
+                    val stops = buildList {
+                        if (topF > 0f) {
+                            add(BlurStop(0.0f, blurRadiusDp))
+                            add(BlurStop(topF, 0.dp))
+                        } else {
+                            add(BlurStop(0.0f, 0.dp))
+                        }
+                        if (bottomF > 0f) {
+                            if (bottomStart > topF) add(BlurStop(bottomStart, 0.dp))
+                            add(BlurStop(1.0f, blurRadiusDp))
+                        } else {
+                            add(BlurStop(1.0f, 0.dp))
+                        }
+                    }
+                    radius = BlurRadiusSpec.verticalGradient(stops)
+                }
+            }
+        } else {
+            Modifier
+        }
+    }

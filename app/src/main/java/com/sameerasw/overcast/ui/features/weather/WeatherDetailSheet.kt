@@ -35,8 +35,7 @@ import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.layout.Layout
-import com.sameerasw.overcast.ui.modifiers.progressiveBlur
-import com.sameerasw.overcast.ui.modifiers.BlurDirection
+import com.sameerasw.overcast.ui.modifiers.progressiveEdgeBlur
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.BlendMode
@@ -482,8 +481,8 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                     }
                 }
                 if (effectRamp > 0f) {
-                    val effectsBottomFadePx = WindowInsets.navigationBars.getBottom(density) + with(density) { 20.dp.toPx() }
-                    EdgeBlurBox(topFade, { effectsBottomFadePx }, Modifier.matchParentSize()) {
+                    val surfaceBuffer = remember { ArrayList<RainSurface>(24) }
+                    val coverBuffer = remember { ArrayList<RainSurface>(24) }
                     WeatherEffects(
                         spec = effectSpec,
                         modifier = Modifier.matchParentSize(),
@@ -502,28 +501,36 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                         },
                         haptics = effectHaptics.takeIf { effectRamp > 0.6f },
                         surfaces = {
-                            val all = rainSurfaces.entries.mapNotNull { (key, source) -> source.resolve(key) }
-                            if (ambient.floatValue > 0.3f) return@WeatherEffects all.filter { it.key.startsWith(AMBIENT_SURFACE_PREFIX) }
+                            surfaceBuffer.clear()
+                            val isAmbient = ambient.floatValue > 0.3f
                             val top = sheetTop.floatValue
-                            val cards = all.filter { !it.key.startsWith(AMBIENT_SURFACE_PREFIX) && it.rect.top >= headerBottom.floatValue }
-                            if (top.isNaN()) {
-                                cards
-                            } else {
-                                cards.filter { it.rect.bottom <= top } +
-                                    RainSurface("locations-sheet", Rect(0f, top, screenWidthPx, screenHeightPx), sheetCornerPx, 0f, screenWidthPx)
+                            val headerH = headerBottom.floatValue
+                            for ((key, source) in rainSurfaces) {
+                                val isAmbientSurface = key.startsWith(AMBIENT_SURFACE_PREFIX)
+                                if (isAmbient != isAmbientSurface) continue
+                                val resolved = source.resolve(key) ?: continue
+                                if (isAmbient) {
+                                    surfaceBuffer.add(resolved)
+                                } else if (resolved.rect.top >= headerH && (top.isNaN() || resolved.rect.bottom <= top)) {
+                                    surfaceBuffer.add(resolved)
+                                }
                             }
+                            if (!isAmbient && !top.isNaN()) {
+                                surfaceBuffer.add(RainSurface("locations-sheet", Rect(0f, top, screenWidthPx, screenHeightPx), sheetCornerPx, 0f, screenWidthPx))
+                            }
+                            surfaceBuffer
                         },
                         cover = {
-                            val all = rainSurfaces.entries.mapNotNull { (key, source) -> source.resolve(key) }
-                            if (ambient.floatValue > 0.3f) {
-                                all.filter { it.key.startsWith(AMBIENT_SURFACE_PREFIX) }
-                            } else {
-                                all.filter { !it.key.startsWith(AMBIENT_SURFACE_PREFIX) }
+                            coverBuffer.clear()
+                            val isAmbient = ambient.floatValue > 0.3f
+                            for ((key, source) in rainSurfaces) {
+                                if (key.startsWith(AMBIENT_SURFACE_PREFIX) != isAmbient) continue
+                                source.resolve(key)?.let { coverBuffer.add(it) }
                             }
+                            coverBuffer
                         },
                         scrollTick = { scrollTick.intValue },
                     )
-                    }
                 }
                 val scrollState = rememberScrollState()
                 var floatingExpanded by remember { mutableStateOf(true) }
@@ -644,12 +651,22 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                 } else {
                     var topPx by headerBottom
                     val contentTopPx = remember(density) { { (headerBottom.floatValue + with(density) { 28.dp.toPx() }).roundToInt() } }
-                    val bottomFadeExtra by animateDpAsState(
+                    val bottomFadeExtra = animateDpAsState(
                         targetValue = if (floatingExpanded) 120.dp else 92.dp,
                         animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessMediumLow),
                         label = "bottomFadeExtra",
                     )
-                    val bottomFadePx = WindowInsets.navigationBars.getBottom(density) + with(density) { bottomFadeExtra.toPx() }
+                    val navBottomPx = WindowInsets.navigationBars.getBottom(density)
+                    val bottomFade = remember(density, navBottomPx) {
+                        { navBottomPx + with(density) { bottomFadeExtra.value.toPx() } }
+                    }
+                    val fadeColorsTop = remember { listOf(Color.Transparent, Color.Black) }
+                    val fadeColorsBottom = remember { listOf(Color.Black, Color.Transparent) }
+                    var cachedTopFade by remember { mutableFloatStateOf(-1f) }
+                    var cachedTopBrush by remember { mutableStateOf<Brush?>(null) }
+                    var cachedBottomH by remember { mutableFloatStateOf(-1f) }
+                    var cachedBottomFade by remember { mutableFloatStateOf(-1f) }
+                    var cachedBottomBrush by remember { mutableStateOf<Brush?>(null) }
                     Box(Modifier.fillMaxSize()) {
                         Box(Modifier.fillMaxSize().graphicsLayer { alpha = contentAlpha }.nestedScroll(connection)) {
                             Box(
@@ -663,28 +680,35 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                                         drawContent()
                                         val topFadePx = topFade()
                                         if (topFadePx > 0f) {
-                                            drawRect(
-                                                brush = Brush.verticalGradient(
-                                                    colors = listOf(Color.Transparent, Color.Black),
-                                                    startY = 0f,
-                                                    endY = topFadePx,
-                                                ),
-                                                blendMode = BlendMode.DstIn,
-                                            )
+                                            if (cachedTopBrush == null || cachedTopFade != topFadePx) {
+                                                cachedTopFade = topFadePx
+                                                cachedTopBrush = Brush.verticalGradient(fadeColorsTop, startY = 0f, endY = topFadePx)
+                                            }
+                                            cachedTopBrush?.let { drawRect(brush = it, blendMode = BlendMode.DstIn) }
                                         }
-                                        drawRect(
-                                            brush = Brush.verticalGradient(
-                                                colors = listOf(Color.Black, Color.Transparent),
-                                                startY = size.height - bottomFadePx,
-                                                endY = size.height,
-                                            ),
-                                            topLeft = Offset(0f, size.height - bottomFadePx),
-                                            size = Size(size.width, bottomFadePx),
-                                            blendMode = BlendMode.DstIn,
-                                        )
+                                        val bottomFadePx = bottomFade()
+                                        if (bottomFadePx > 0f) {
+                                            if (cachedBottomBrush == null || cachedBottomH != size.height || cachedBottomFade != bottomFadePx) {
+                                                cachedBottomH = size.height
+                                                cachedBottomFade = bottomFadePx
+                                                cachedBottomBrush = Brush.verticalGradient(
+                                                    fadeColorsBottom,
+                                                    startY = size.height - bottomFadePx,
+                                                    endY = size.height,
+                                                )
+                                            }
+                                            cachedBottomBrush?.let {
+                                                drawRect(
+                                                    brush = it,
+                                                    topLeft = Offset(0f, size.height - bottomFadePx),
+                                                    size = Size(size.width, bottomFadePx),
+                                                    blendMode = BlendMode.DstIn,
+                                                )
+                                            }
+                                        }
                                     },
                             ) {
-                                EdgeBlurBox(topFade, { bottomFadePx }, Modifier.fillMaxSize()) {
+                                EdgeBlurBox(topFade, bottomFade, Modifier.fillMaxSize()) {
                                 if (!wide) {
                                     Column(
                                         Modifier
@@ -1124,9 +1148,7 @@ private fun Modifier.fillMaxWidthFraction(fraction: () -> Float): Modifier = lay
 @Composable
 private fun EdgeBlurBox(topFade: () -> Float, bottomFade: () -> Float, modifier: Modifier, content: @Composable BoxScope.() -> Unit) {
     Box(
-        modifier
-            .progressiveBlur(blurRadius = 40f, height = topFade(), direction = BlurDirection.TOP, showGradientOverlay = false)
-            .progressiveBlur(blurRadius = 40f, height = bottomFade(), direction = BlurDirection.BOTTOM, showGradientOverlay = false),
+        modifier.progressiveEdgeBlur(blurRadius = 40f, topHeight = topFade, bottomHeight = bottomFade),
         content = content,
     )
 }

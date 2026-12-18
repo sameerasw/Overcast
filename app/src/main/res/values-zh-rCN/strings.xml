@@ -247,9 +247,6 @@
     <string name="aqi_very_unhealthy">非常不健康</string>
     <string name="aqi_hazardous">危险</string>
     <string name="ai_section_title">AI 天气建议</string>
-    <string name="ai_summary_placement_title">摘要显示位置</string>
-    <string name="ai_summary_button">按钮</string>
-    <string name="ai_summary_card">卡片</string>
     <string name="ai_brief_title">天气简报</string>
     <string name="ai_provider_title">AI 服务商</string>
     <string name="ai_model_title">模型</string>
@@ -408,4 +405,8 @@
     <string name="nowcast_past">%1$s雨将持续到%2$s以后</string>
     <string name="dev_simulate_rain_title">模拟降雨预报</string>
     <string name="shaped_details_title">以 Material You 形状显示天气详情</string>
+    <string name="tab_weather">天气</string>
+    <string name="tab_sky">天空</string>
+    <string name="activity_best_time">最佳时间约 %1$s</string>
+    <string name="activity_rain_chance">降雨 %1$d%%</string>
 </resources>

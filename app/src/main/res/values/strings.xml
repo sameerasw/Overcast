@@ -252,9 +252,6 @@
     <string name="aqi_very_unhealthy">Very unhealthy</string>
     <string name="aqi_hazardous">Hazardous</string>
     <string name="ai_section_title">Weather advice</string>
-    <string name="ai_summary_placement_title">Show summary in</string>
-    <string name="ai_summary_button">Button</string>
-    <string name="ai_summary_card">Card</string>
     <string name="ai_brief_title">Weather Brief</string>
     <string name="ai_provider_title">AI provider</string>
     <string name="ai_model_title">Model</string>
@@ -419,4 +416,8 @@
     <string name="nowcast_past">%1$s rain continuing past %2$s</string>
     <string name="dev_simulate_rain_title">Simulate rain forecast</string>
     <string name="shaped_details_title">Show conditions in Material You shapes</string>
+    <string name="tab_weather">Weather</string>
+    <string name="tab_sky">Sky</string>
+    <string name="activity_best_time">Best around %1$s</string>
+    <string name="activity_rain_chance">%1$d%% rain</string>
 </resources>

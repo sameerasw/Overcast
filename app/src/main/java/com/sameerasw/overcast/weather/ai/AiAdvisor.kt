@@ -33,28 +33,22 @@ object AiAdvisor {
     private val _lastError = MutableStateFlow<AiException?>(null)
     val lastError: StateFlow<AiException?> = _lastError.asStateFlow()
 
-    fun buildPrompt(snapshot: WeatherSnapshot, units: WeatherUnits, brief: Boolean, locale: Locale = Locale.getDefault()): String {
+    fun buildPrompt(snapshot: WeatherSnapshot, units: WeatherUnits, locale: Locale = Locale.getDefault()): String {
         val lang = locale.getDisplayLanguage(Locale.ENGLISH).ifBlank { "English" }
         val alerts = snapshot.activeAlerts().take(3).joinToString("; ") { it.headline }
         fun temp(celsius: Double) = WeatherFormat.temperature(celsius, units.temperature) + units.temperature.symbol.removePrefix("°")
         return buildString {
-            append(if (brief) "Current weather: " else "Current weather in ${snapshot.locationName}: ")
+            append("Current weather: ")
             append("${temp(snapshot.tempC)}, feels like ${temp(snapshot.feelsLikeC)}, ")
             append("${snapshot.conditionText}, humidity ${snapshot.humidity ?: "?"}%, ")
             append("wind ${WeatherFormat.wind(snapshot.windKph, units.wind)}, ")
             append("rain chance ${snapshot.chanceOfRain ?: 0}%, ")
             append("today high ${temp(snapshot.todayHighC())} low ${temp(snapshot.todayLowC())}. ")
             if (alerts.isNotBlank()) append("Alerts: $alerts. ")
-            if (brief) {
-                val ahead = snapshot.upcomingHours().take(BRIEF_HOURS).filterIndexed { index, _ -> index % 3 == 0 }
-                append("Next hours: ${ahead.joinToString(", ") { "${it.condition.name.lowercase(Locale.ENGLISH)} ${temp(it.tempC)} rain ${it.chanceOfRain}%" }}. ")
-                append("Reply in $lang with one short sentence, max 18 words, summing up the weather now and in the coming hours. ")
-                append("Do not mention any place name. Plain text only, no emoji, no markdown.")
-            } else {
-                append("Reply in $lang, max 90 words. Plain text only, no markdown, no asterisks or bullet symbols. ")
-                append("Write 4 short lines, each starting with one emoji: ")
-                append("what to wear, take an umbrella or not, best time to go out, one health tip.")
-            }
+            val ahead = snapshot.upcomingHours().take(BRIEF_HOURS).filterIndexed { index, _ -> index % 3 == 0 }
+            append("Next hours: ${ahead.joinToString(", ") { "${it.condition.name.lowercase(Locale.ENGLISH)} ${temp(it.tempC)} rain ${it.chanceOfRain}%" }}. ")
+            append("Reply in $lang with one short sentence, max 18 words, summing up the weather now and in the coming hours. ")
+            append("Do not mention any place name. Plain text only, no emoji, no markdown.")
         }
     }
 
@@ -71,7 +65,7 @@ object AiAdvisor {
         val apiKey = settings.getAiApiKey(provider.id)
         if (provider.isOff || (provider.requiresApiKey && apiKey == null)) throw AiException(AiException.Reason.NOT_CONFIGURED)
         val model = settings.getAiModel(provider.id) ?: provider.defaultModel
-        val prompt = buildPrompt(snapshot, units, settings.isAiSummaryInCard())
+        val prompt = buildPrompt(snapshot, units)
         val signature = signature(settings, snapshot, units)
         val text = try {
             when {
@@ -94,8 +88,8 @@ object AiAdvisor {
     private fun signature(settings: SettingsRepository, snapshot: WeatherSnapshot, units: WeatherUnits): String? {
         val provider = AiProviders.byId(settings.getAiProvider()).takeIf { !it.isOff } ?: return null
         val model = settings.getAiModel(provider.id) ?: provider.defaultModel
-        return listOfNotNull(
-            "brief-no-place".takeIf { settings.isAiSummaryInCard() },
+        return listOf(
+            "brief-no-place",
             provider.id,
             model,
             snapshot.updatedAt,

@@ -1,5 +1,9 @@
 package com.sameerasw.overcast.ui.features.weather
 
+import kotlin.math.roundToInt
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.background
 import com.sameerasw.overcast.weather.WeatherTime
 import android.content.Context
 import android.text.format.DateUtils
@@ -225,13 +229,13 @@ private fun guidance(context: Context, snapshot: WeatherSnapshot, units: Weather
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
-fun ActivitySection(snapshot: WeatherSnapshot, units: WeatherUnits, palette: WeatherPalette, modifier: Modifier = Modifier) {
+fun ActivitySection(snapshot: WeatherSnapshot, units: WeatherUnits, palette: WeatherPalette, modifier: Modifier = Modifier, alwaysExpanded: Boolean = false) {
     val context = LocalContext.current
     val view = LocalView.current
     val now by rememberMinuteClock()
     val items = remember(snapshot, units, now / (15 * 60_000L)) { guidance(context, snapshot, units, now) }
     if (items.isEmpty()) return
-    var expanded by rememberSaveable { mutableStateOf(false) }
+    var expanded by rememberSaveable { mutableStateOf(alwaysExpanded) }
     var listLayout by remember { mutableStateOf(expanded) }
     var detailsShown by remember { mutableStateOf(expanded) }
     LaunchedEffect(expanded) {
@@ -247,8 +251,10 @@ fun ActivitySection(snapshot: WeatherSnapshot, units: WeatherUnits, palette: Wea
     }
     val currentPalette by rememberUpdatedState(palette)
     val toggle = {
-        HapticUtil.performVirtualKeyHaptic(view)
-        expanded = !expanded
+        if (!alwaysExpanded) {
+            HapticUtil.performVirtualKeyHaptic(view)
+            expanded = !expanded
+        }
     }
     Box(
         modifier
@@ -350,6 +356,75 @@ private fun GuidanceIcon(item: Guidance, modifier: Modifier) {
     )
 }
 
+@Composable
+fun ActivityDetails(snapshot: WeatherSnapshot, units: WeatherUnits, palette: WeatherPalette, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val now by rememberMinuteClock()
+    val hours = snapshot.upcomingHours(now)
+    if (hours.isEmpty()) return
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Activity.entries.forEach { activity ->
+            val scores = remember(snapshot, activity, now / (15 * 60_000L)) {
+                hours.take(TIMELINE_HOURS).indices.mapNotNull { i ->
+                    val window = hours.subList(i, minOf(i + windowHours(activity), hours.size))
+                    windowScore(activity, window, snapshot, hours[i].timeMillis)?.let { hours[i] to it }
+                }
+            }
+            val current = scores.firstOrNull()?.second ?: return@forEach
+            val rating = ActivityRating.from(current)
+            val best = scores.maxBy { it.second }.first
+            val window = hours.take(windowHours(activity))
+            Surface(
+                color = palette.card,
+                shape = RoundedCornerShape(OUTER_CORNER),
+                modifier = Modifier.rainSurface("activity_${activity.name}").fillMaxWidth(),
+            ) {
+                Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Icon(painterResource(activity.iconRes), contentDescription = null, tint = rating.color, modifier = Modifier.size(26.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(stringResource(activity.titleRes), color = palette.onBase, style = MaterialTheme.typography.titleMedium)
+                            Text(stringResource(rating.labelRes), color = rating.color, style = MaterialTheme.typography.labelLarge)
+                        }
+                        Text("${current.roundToInt()}/10", color = palette.onBase, style = MaterialTheme.typography.headlineMedium)
+                    }
+                    Row(Modifier.fillMaxWidth().height(56.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        scores.forEach { (_, score) ->
+                            Box(
+                                Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight((score / 10).toFloat().coerceAtLeast(0.12f))
+                                    .clip(CircleShape)
+                                    .background(ActivityRating.from(score).color),
+                            )
+                        }
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        scores.filterIndexed { index, _ -> index % 3 == 0 }.forEach { (hour, _) ->
+                            Text(formatHour(context, hour.timeMillis), color = palette.onBaseMuted, style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                    Text(
+                        context.getString(R.string.activity_best_time, formatHour(context, best.timeMillis)),
+                        color = palette.onBase,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Text(
+                        listOf(
+                            WeatherFormat.temperature(window.map { it.tempC }.average(), units.temperature),
+                            context.getString(R.string.activity_rain_chance, window.maxOf { it.chanceOfRain }),
+                            WeatherFormat.wind(window.mapNotNull { it.windKph }.ifEmpty { listOf(snapshot.windKph) }.average(), units.wind),
+                        ).joinToString(" · "),
+                        color = palette.onBaseMuted,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+            }
+        }
+    }
+}
+
+private const val TIMELINE_HOURS = 12
 private val OUTER_CORNER = 28.dp
 private val INNER_CORNER = 4.dp
 private val SEGMENT_GAP = 2.dp

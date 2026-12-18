@@ -54,7 +54,6 @@ class SettingsRepository(
         const val KEY_LOCATION_SCENE = "location_scene"
         const val KEY_SHAPED_DETAILS = "shaped_details"
         const val KEY_AI_PROVIDER = "ai_provider"
-        const val KEY_AI_SUMMARY_IN_CARD = "ai_summary_in_card"
         const val KEY_AI_API_KEY = "ai_api_key"
         const val KEY_AI_MODEL = "ai_model"
         const val KEY_AI_BASE_URL = "ai_base_url"
@@ -256,8 +255,6 @@ class SettingsRepository(
     fun getAiProvider(): String = getString(KEY_AI_PROVIDER, AiProviders.OFF_ID) ?: AiProviders.OFF_ID
     fun setAiProvider(id: String) = putString(KEY_AI_PROVIDER, id)
 
-    fun isAiSummaryInCard(): Boolean = getBoolean(KEY_AI_SUMMARY_IN_CARD, false)
-    fun setAiSummaryInCard(inCard: Boolean) = putBoolean(KEY_AI_SUMMARY_IN_CARD, inCard)
 
     fun isAiAdviceAvailable(): Boolean {
         val provider = AiProviders.byId(getAiProvider())

@@ -1,5 +1,11 @@
 package com.sameerasw.overcast.ui.features.weather
 
+import androidx.compose.ui.draw.scale
+import androidx.activity.compose.PredictiveBackHandler
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideInHorizontally
 import com.sameerasw.overcast.weather.WeatherTime
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SharedTransitionLayout
@@ -122,6 +128,7 @@ import androidx.compose.foundation.layout.navigationBarsIgnoringVisibility
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.MutableFloatState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animate
 import androidx.core.view.WindowInsetsControllerCompat
@@ -325,8 +332,7 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
     val palette = presentation.palette
     val effectSpec = presentation.effectSpec
     val effectHaptics = presentation.haptics
-    val summary = rememberAiAdvice(state.snapshot, units)
-    val advice = summary.buttonText
+    val advice = rememberAiAdvice(state.snapshot, units)
     val visibleSections = rememberVisibleSections()
     fun selectPlace(place: WeatherPlace) {
         settings.setWeatherManualLocation(place.latitude, place.longitude, place.name)
@@ -412,13 +418,12 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
         var pendingForecastAnchor by remember { mutableStateOf<ForecastSheetTarget?>(null) }
         val forecastSheetTransition = updateTransition(forecastSheetTarget, label = "forecast_sheet")
         val hourCardShape = MaterialTheme.shapes.extraLarge
-        LaunchedEffect(savedSheetKey, snapshot, advice) {
+        LaunchedEffect(savedSheetKey, snapshot) {
             val key = savedSheetKey ?: return@LaunchedEffect
             if (forecastSheetTarget != null || pendingForecastAnchor != null) return@LaunchedEffect
             val s = snapshot ?: return@LaunchedEffect
             val restored: ForecastSheetTarget? = when {
                 key == SHEET_MENU_SURFACE_KEY -> ForecastSheetTarget.Menu
-                key == SHEET_AI_SURFACE_KEY -> advice?.let { ForecastSheetTarget.Ai(it) }
                 key.startsWith("hour_") -> {
                     val millis = key.removePrefix("hour_").toLongOrNull()
                     val hour = millis?.let { m -> s.hourly.firstOrNull { it.timeMillis == m } }
@@ -494,6 +499,51 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
             )
         }
         var overlayOrigin by remember { mutableStateOf(Offset.Zero) }
+        val shapedDetails = rememberShapedDetails()
+        val tabs = buildList {
+            add(WeatherTab.HOME)
+            if (shapedDetails && MainSection.DETAILS in visibleSections) add(WeatherTab.CONDITIONS)
+            if (MainSection.ACTIVITIES in visibleSections) add(WeatherTab.ACTIVITIES)
+            if (MainSection.SUN in visibleSections || MainSection.SKY_EVENTS in visibleSections) add(WeatherTab.SKY)
+        }
+        val currentTabs by rememberUpdatedState(tabs)
+        val pagerState = rememberPagerState(pageCount = { currentTabs.size })
+        val shownTabs = remember { TabsHolder(tabs) }
+        if (shownTabs.tabs != tabs) {
+            val previousTab = shownTabs.tabs.getOrNull(pagerState.currentPage)
+            shownTabs.tabs = tabs
+            val newIndex = previousTab?.let { tabs.indexOf(it) } ?: -1
+            pagerState.requestScrollToPage(if (newIndex != -1) newIndex else 0)
+        }
+        val tab = tabs.getOrElse(pagerState.currentPage) { WeatherTab.HOME }
+        val tabSwitchProgress = remember { Animatable(1f) }
+        var tabSwitchDirection by remember { mutableFloatStateOf(1f) }
+        val jumpToTab: suspend (Int) -> Unit = { target ->
+            val current = pagerState.currentPage
+            if (abs(target - current) <= 1) {
+                pagerState.animateScrollToPage(target)
+            } else {
+                tabSwitchDirection = if (target > current) 1f else -1f
+                tabSwitchProgress.snapTo(0f)
+                pagerState.scrollToPage(target)
+                tabSwitchProgress.animateTo(1f, spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessMediumLow))
+            }
+        }
+        LaunchedEffect(pagerState) {
+            snapshotFlow { pagerState.currentPage }.drop(1).collect { HapticUtil.performHeavyHaptic(view) }
+        }
+        LaunchedEffect(pagerState) {
+            var lastBucket = 0
+            snapshotFlow { pagerState.currentPageOffsetFraction }.collect { offset ->
+                val fraction = abs(offset)
+                val bucket = (fraction * 10).toInt()
+                if (bucket != lastBucket) {
+                    if (fraction > 0f) HapticUtil.performSliderHaptic(view)
+                    lastBucket = bucket
+                }
+            }
+        }
+        val tabBackProgress = remember { Animatable(0f) }
         SharedTransitionLayout {
         CompositionLocalProvider(
             LocalRainSurfaces provides rainSurfaces,
@@ -602,7 +652,18 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                         scrollTick = { scrollTick.intValue },
                     )
                 }
-                val scrollState = rememberScrollState()
+                val scrollStates = WeatherTab.entries.map { key(it) { rememberScrollState() } }
+                val scrollState = scrollStates[tab.ordinal]
+                PredictiveBackHandler(enabled = pagerState.currentPage != 0 && !immersive && !sheetOpen && !mapHost.active && forecastSheetTarget == null) { progress ->
+                    try {
+                        progress.collect { tabBackProgress.snapTo(it.progress) }
+                        scope.launch { jumpToTab(0) }
+                        scope.launch { tabBackProgress.animateTo(0f, tween(400)) }
+                    } catch (e: CancellationException) {
+                        scope.launch { tabBackProgress.animateTo(0f, tween(400)) }
+                        throw e
+                    }
+                }
                 var floatingExpanded by rememberSaveable { mutableStateOf(true) }
                 LaunchedEffect(scrollState) {
                     var previous = scrollState.value
@@ -621,8 +682,16 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                     }
                 }
                 val wide = LocalConfiguration.current.screenWidthDp >= TWO_PANE_MIN_WIDTH_DP
+                val onHome by rememberUpdatedState(tab == WeatherTab.HOME)
                 LaunchedEffect(wide) {
-                    if (wide) collapse.floatValue = 0f else if (scrollState.value > 0) collapse.floatValue = 1f
+                    if (wide) {
+                        collapse.floatValue = 0f
+                        return@LaunchedEffect
+                    }
+                    snapshotFlow { (pagerState.currentPage + pagerState.currentPageOffsetFraction).coerceIn(0f, 1f) }.collect { away ->
+                        val home = if (scrollStates[0].value > 0) 1f else 0f
+                        collapse.floatValue = home + (1f - home) * away
+                    }
                 }
                 val fold by rememberVerticalFold()
                 val rootWidth = rootWidthPx.intValue
@@ -649,13 +718,13 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                         }
 
                         override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
-                            if (available.y > 0f && collapse.floatValue <= 0f && source == NestedScrollSource.UserInput) {
+                            if (onHome && available.y > 0f && collapse.floatValue <= 0f && source == NestedScrollSource.UserInput) {
                                 val next = (ambient.floatValue + available.y / ambientRangePx).coerceIn(0f, 1f)
                                 val used = (next - ambient.floatValue) * ambientRangePx
                                 ambient.floatValue = next
                                 return Offset(0f, used)
                             }
-                            if (available.y <= 0f || collapse.floatValue <= 0f) return Offset.Zero
+                            if (!onHome || available.y <= 0f || collapse.floatValue <= 0f) return Offset.Zero
                             val next = (collapse.floatValue - available.y / maxCollapsePx).coerceIn(0f, 1f)
                             val used = -(next - collapse.floatValue) * maxCollapsePx
                             collapse.floatValue = next
@@ -738,7 +807,12 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                     var cachedBottomFade by remember { mutableFloatStateOf(-1f) }
                     var cachedBottomBrush by remember { mutableStateOf<Brush?>(null) }
                     Box(Modifier.fillMaxSize()) {
-                        Box(Modifier.fillMaxSize().graphicsLayer { alpha = contentAlpha }.nestedScroll(connection)) {
+                        Box(
+                            Modifier
+                                .fillMaxSize()
+                                .graphicsLayer { alpha = contentAlpha }
+                                .nestedScroll(connection),
+                        ) {
                             Box(
                                 Modifier
                                     .fillMaxSize()
@@ -779,17 +853,59 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                                     },
                             ) {
                                 EdgeBlurBox(topFade, bottomFade, Modifier.fillMaxSize()) {
-                                if (!wide) {
+                                HorizontalPager(
+                                    state = pagerState,
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .scale(1f - tabBackProgress.value * 0.05f)
+                                        .alpha(1f - tabBackProgress.value * 0.3f)
+                                        .graphicsLayer {
+                                            val p = tabSwitchProgress.value
+                                            alpha = p.coerceIn(0f, 1f)
+                                            translationX = (1f - p) * tabSwitchDirection * 48.dp.toPx()
+                                            val scale = 0.96f + 0.04f * p
+                                            scaleX = scale
+                                            scaleY = scale
+                                        },
+                                    userScrollEnabled = !immersive && !ambientShown,
+                                    key = { currentTabs.getOrNull(it)?.name ?: "page_$it" },
+                                ) { targetPage ->
+                                val page = currentTabs.getOrElse(targetPage) { WeatherTab.HOME }
+                                val scrollState = scrollStates[page.ordinal]
+                                if (page != WeatherTab.HOME) {
                                     Column(
                                         Modifier
                                             .fillMaxSize()
                                             .verticalScroll(scrollState)
                                             .dynamicTopPadding(contentTopPx)
                                             .navigationBarsPadding()
-                                            .padding(bottom = 104.dp),
+                                            .padding(bottom = 120.dp),
                                         verticalArrangement = Arrangement.spacedBy(20.dp),
                                     ) {
-                                        WeatherBriefCard(summary, palette, Modifier.padding(horizontal = SIDE_PADDING))
+                                        val sectionModifier = Modifier.padding(horizontal = SIDE_PADDING)
+                                        when (page) {
+                                            WeatherTab.CONDITIONS -> DetailsSection(snapshot, units, palette, sectionModifier)
+                                            WeatherTab.ACTIVITIES -> {
+                                                ActivitySection(snapshot, units, palette, sectionModifier, alwaysExpanded = true)
+                                                ActivityDetails(snapshot, units, palette, sectionModifier)
+                                            }
+                                            else -> {
+                                                if (MainSection.SUN in visibleSections) SunSection(snapshot, palette, sectionModifier)
+                                                if (MainSection.SKY_EVENTS in visibleSections) SkyEventsSection(snapshot, palette, sectionModifier)
+                                            }
+                                        }
+                                    }
+                                } else if (!wide) {
+                                    Column(
+                                        Modifier
+                                            .fillMaxSize()
+                                            .verticalScroll(scrollState)
+                                            .dynamicTopPadding(contentTopPx)
+                                            .navigationBarsPadding()
+                                            .padding(bottom = 120.dp),
+                                        verticalArrangement = Arrangement.spacedBy(20.dp),
+                                    ) {
+                                        WeatherBriefCard(advice, palette, Modifier.padding(horizontal = SIDE_PADDING))
                                         AlertsSection(snapshot.activeAlerts().sortedByDescending { it.severity.ordinal }, palette)
                                         NowcastBanner(snapshot, palette, Modifier.padding(horizontal = SIDE_PADDING))
                                         ChangesBanner(units, palette, Modifier.padding(horizontal = SIDE_PADDING))
@@ -797,15 +913,12 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                                         if (MainSection.TREND in visibleSections) TrendSection(snapshot, units, palette, Modifier.padding(horizontal = SIDE_PADDING))
                                         snapshot.upcomingDays().takeIf { it.isNotEmpty() }
                                             ?.let { DailySection(it, units, palette, Modifier.padding(horizontal = SIDE_PADDING)) }
-                                        if (MainSection.DETAILS in visibleSections) DetailsSection(snapshot, units, palette, Modifier.padding(horizontal = SIDE_PADDING))
-                                        if (MainSection.ACTIVITIES in visibleSections) ActivitySection(snapshot, units, palette, Modifier.padding(horizontal = SIDE_PADDING))
+                                        if (!shapedDetails && MainSection.DETAILS in visibleSections) DetailsSection(snapshot, units, palette, Modifier.padding(horizontal = SIDE_PADDING))
                                         if (MainSection.RADAR in visibleSections) RadarSection(state.snapshot ?: snapshot, units, palette, Modifier.padding(horizontal = SIDE_PADDING))
                                         if (MainSection.AIR_QUALITY in visibleSections) AqiSection(state.snapshot ?: snapshot, palette, Modifier.padding(horizontal = SIDE_PADDING))
                                         if (MainSection.MARINE in visibleSections) MarineSection(state.snapshot ?: snapshot, units, palette, Modifier.padding(horizontal = SIDE_PADDING))
                                         if (MainSection.RIVER in visibleSections) RiverSection(state.snapshot ?: snapshot, palette, Modifier.padding(horizontal = SIDE_PADDING))
                                         if (MainSection.HISTORY in visibleSections) HistorySection(state.snapshot ?: snapshot, units, palette, Modifier.padding(horizontal = SIDE_PADDING))
-                                        if (MainSection.SUN in visibleSections) SunSection(snapshot, palette, Modifier.padding(horizontal = SIDE_PADDING))
-                                        if (MainSection.SKY_EVENTS in visibleSections) SkyEventsSection(snapshot, palette, Modifier.padding(horizontal = SIDE_PADDING))
                                         if (MainSection.PLACES in visibleSections) PlacesSection(snapshot, units, palette, ::selectPlace, Modifier.padding(horizontal = SIDE_PADDING))
                                         ConfidencePill(state.snapshot ?: snapshot, palette, Modifier.padding(horizontal = SIDE_PADDING))
                                     }
@@ -815,12 +928,12 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                                             .fillMaxSize()
                                             .verticalScroll(scrollState)
                                             .navigationBarsPadding()
-                                            .padding(bottom = 104.dp),
+                                            .padding(bottom = 120.dp),
                                     ) {
                                         val gapPx = with(density) { 20.dp.roundToPx() }
                                         val slackPx = with(density) { 48.dp.roundToPx() }
                                         val placedLeft = remember { HashMap<MainSection, Boolean>() }
-                                        val floatingSections = BALANCED_SECTIONS.filter { it in visibleSections }
+                                        val floatingSections = BALANCED_SECTIONS.filter { it in visibleSections && it !in TAB_SECTIONS }
                                         var left = leftFixedBottom.intValue
                                         var right = rightFixedBottom.intValue + gapPx +
                                             (if (MainSection.PLACES in visibleSections) placesHeight.intValue else 0)
@@ -867,7 +980,7 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                                                     Modifier.onGloballyPositioned { leftFixedBottom.intValue = (it.positionInRoot().y + it.size.height).roundToInt() },
                                                     verticalArrangement = Arrangement.spacedBy(20.dp),
                                                 ) {
-                                                    WeatherBriefCard(summary, palette, Modifier.padding(horizontal = SIDE_PADDING))
+                                                    WeatherBriefCard(advice, palette, Modifier.padding(horizontal = SIDE_PADDING))
                                                     AlertsSection(snapshot.activeAlerts().sortedByDescending { it.severity.ordinal }, palette)
                                                     NowcastBanner(snapshot, palette, Modifier.padding(horizontal = SIDE_PADDING))
                                                     ChangesBanner(units, palette, Modifier.padding(horizontal = SIDE_PADDING))
@@ -889,7 +1002,7 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                                                 ) {
                                                     HourlySection(snapshot, units.temperature, palette, units = units)
                                                     if (MainSection.TREND in visibleSections) TrendSection(snapshot, units, palette, Modifier.padding(horizontal = SIDE_PADDING))
-                                                    if (MainSection.DETAILS in visibleSections) DetailsSection(snapshot, units, palette, Modifier.padding(horizontal = SIDE_PADDING))
+                                                    if (!shapedDetails && MainSection.DETAILS in visibleSections) DetailsSection(snapshot, units, palette, Modifier.padding(horizontal = SIDE_PADDING))
                                                 }
                                                 rightSections.forEach { section -> key(section) { balancedSection(section) } }
                                                 if (MainSection.PLACES in visibleSections) {
@@ -899,6 +1012,7 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                                             }
                                         }
                                     }
+                                }
                                 }
                                 }
                             }
@@ -984,16 +1098,16 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                         }
                     }
                 }
-            WeatherFloatingButtons(
+            OvercastToolbar(
                 visible = snapshot != null && !immersive && !sheetOpen && !mapHost.active,
-                compact = !floatingExpanded,
+                tabs = tabs,
+                selectedIndex = pagerState.currentPage,
+                onSelect = { scope.launch { jumpToTab(it) } },
                 condition = snapshot?.condition ?: WeatherCondition.UNKNOWN,
                 isDay = snapshot?.isDay ?: true,
-                advice = advice,
                 palette = palette,
                 host = forecastSheetHost,
                 onOpenMenu = { forecastSheetHost.open(ForecastSheetTarget.Menu) },
-                onOpenAi = { text -> forecastSheetHost.open(ForecastSheetTarget.Ai(text)) },
             )
             ForecastDetailSheetOverlay(
                 host = forecastSheetHost,
@@ -1124,6 +1238,8 @@ internal fun Modifier.rainSurface(key: String, corner: Dp = 28.dp, mask: (() -> 
 }
 
 internal val SIDE_PADDING = 20.dp
+private class TabsHolder(var tabs: List<WeatherTab>)
+private val TAB_SECTIONS = setOf(MainSection.ACTIVITIES, MainSection.SUN, MainSection.SKY_EVENTS)
 private val BALANCED_SECTIONS = listOf(
     MainSection.ACTIVITIES,
     MainSection.SUN,

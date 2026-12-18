@@ -1,6 +1,5 @@
 package com.sameerasw.overcast.ui.features.weather
 
-import com.sameerasw.overcast.ui.core.pickers.SegmentedPicker
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -112,40 +111,8 @@ fun AiSettingsUI(modifier: Modifier = Modifier) {
                 enter = expandVertically() + fadeIn(),
                 exit = shrinkVertically() + fadeOut(),
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    AiSummaryPlacement(settings)
-                    AiProviderConfig(AiProviders.byId(shownProviderId), settings)
-                }
+                AiProviderConfig(AiProviders.byId(shownProviderId), settings)
             }
-        }
-    }
-}
-
-@Composable
-private fun AiSummaryPlacement(settings: SettingsRepository) {
-    val context = LocalContext.current
-    var inCard by remember { mutableStateOf(settings.isAiSummaryInCard()) }
-    Surface(
-        color = MaterialTheme.colorScheme.surfaceBright,
-        shape = MaterialTheme.shapes.extraSmall,
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column {
-            Text(
-                stringResource(R.string.ai_summary_placement_title),
-                style = MaterialTheme.typography.bodyLarge,
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp),
-            )
-            SegmentedPicker(
-                items = listOf(false, true),
-                selectedItem = inCard,
-                onItemSelected = {
-                    inCard = it
-                    settings.setAiSummaryInCard(it)
-                },
-                labelProvider = { context.getString(if (it) R.string.ai_summary_card else R.string.ai_summary_button) },
-                modifier = Modifier.fillMaxWidth(),
-            )
         }
     }
 }

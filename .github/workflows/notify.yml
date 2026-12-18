@@ -5,12 +5,13 @@ on:
     types: [published]
   issues:
     types: [opened, closed]
-  pull_request_target:
+  pull_request:
     types: [opened, closed, reopened]
   workflow_dispatch:
 
 jobs:
   notify:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -75,7 +76,7 @@ jobs:
               echo "EOF"
             } >> "$GITHUB_OUTPUT"
 
-          elif [[ "$EVENT" == "pull_request" || "$EVENT" == "pull_request_target" ]]; then
+          elif [[ "$EVENT" == "pull_request" ]]; then
             ACTION="$EVENT_ACTION"
             [[ "$ACTION" == "closed" && "$PR_MERGED" == "true" ]] && STATUS="💜 MERGED PR" || STATUS="🔵 PR $ACTION"
             

@@ -414,10 +414,10 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                 pendingAnchor = pendingForecastAnchor,
                 open = { target ->
                     if (forecastSheetTransition.currentState == forecastSheetTransition.targetState && forecastSheetTarget == null && pendingForecastAnchor == null) {
-                        if (target is ForecastSheetTarget.Hour && target.anchorRect != null) {
-                            pendingForecastAnchor = target
-                        } else {
+                        if (target is ForecastSheetTarget.Day) {
                             forecastSheetTarget = target
+                        } else {
+                            pendingForecastAnchor = target
                         }
                     }
                 },

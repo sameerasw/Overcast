@@ -12,15 +12,11 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.Transition
 import androidx.compose.animation.core.VisibilityThreshold
-import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -47,6 +43,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -105,11 +102,13 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.lerp
 import com.sameerasw.overcast.R
 import com.sameerasw.overcast.ui.components.WeatherIcon
 import com.sameerasw.overcast.ui.core.containers.RoundedCardContainer
@@ -388,16 +387,19 @@ internal fun BoxScope.WeatherFloatingButtons(
         containerColor = palette.accent,
         contentColor = Color.Black,
     )
-    val showAi = advice != null && !compact
-    val morphSpring = spring<Dp>(
-        dampingRatio = Spring.DampingRatioLowBouncy,
-        stiffness = Spring.StiffnessMediumLow,
+    val isCompact = compact || advice == null
+    val compactProgress by animateFloatAsState(
+        targetValue = if (isCompact) 1f else 0f,
+        animationSpec = tween(durationMillis = 220),
+        label = "floatingCompact",
     )
-    val buttonHeight by animateDpAsState(if (compact) 48.dp else FLOATING_BUTTONS_HEIGHT, morphSpring, label = "fabHeight")
-    val menuWidth by animateDpAsState(if (compact) 48.dp else FLOATING_BUTTON_WIDTH, morphSpring, label = "fabWidth")
-    val iconSize by animateDpAsState(if (compact) 22.dp else 28.dp, morphSpring, label = "fabIcon")
-    val endCorner by animateDpAsState(if (showAi) 6.dp else buttonHeight / 2, morphSpring, label = "fabCorner")
-    val splitGap by animateDpAsState(if (showAi) SplitButtonDefaults.Spacing else 0.dp, morphSpring, label = "fabGap")
+    val aiProgress = if (advice == null) 0f else (1f - compactProgress * 1.6f).coerceIn(0f, 1f)
+    val buttonHeight = lerp(FLOATING_BUTTONS_HEIGHT, 48.dp, compactProgress)
+    val menuWidth = lerp(FLOATING_BUTTON_WIDTH, 48.dp, compactProgress)
+    val iconSize = lerp(28.dp, 22.dp, compactProgress)
+    val endCorner = lerp(6.dp, buttonHeight / 2, compactProgress)
+    val splitGap = lerp(0.dp, SplitButtonDefaults.Spacing, aiProgress)
+    val aiWidth = lerp(0.dp, FLOATING_BUTTON_WIDTH, aiProgress)
     val menuShape = RoundedCornerShape(
         topStart = buttonHeight / 2,
         bottomStart = buttonHeight / 2,
@@ -414,7 +416,7 @@ internal fun BoxScope.WeatherFloatingButtons(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         MorphSource(
-            transition = host.transition,
+            host = host,
             sharedKey = SHEET_MENU_SURFACE_KEY,
             shape = menuShape,
             isOpen = { it is ForecastSheetTarget.Menu },
@@ -438,41 +440,42 @@ internal fun BoxScope.WeatherFloatingButtons(
                 )
             }
         }
-        Spacer(Modifier.width(splitGap))
-        AnimatedVisibility(
-            visible = showAi,
-            enter = fadeIn(tween(200)) + expandHorizontally(
-                animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow),
-                expandFrom = Alignment.Start,
-                clip = false,
-            ) + scaleIn(tween(200), initialScale = 0.75f),
-            exit = fadeOut(tween(160)) + shrinkHorizontally(
-                animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow),
-                shrinkTowards = Alignment.Start,
-                clip = false,
-            ) + scaleOut(tween(160), targetScale = 0.75f),
-        ) {
+        if (aiProgress > 0f && advice != null) {
+            Spacer(Modifier.width(splitGap))
             val trailingShape = SplitButtonDefaults.trailingButtonShapesFor(FLOATING_BUTTONS_HEIGHT).shape
-            MorphSource(
-                transition = host.transition,
-                sharedKey = SHEET_AI_SURFACE_KEY,
-                shape = trailingShape,
-                isOpen = { it is ForecastSheetTarget.Ai },
-            ) { morphModifier ->
-                SplitButtonDefaults.TrailingButton(
-                    onClick = {
-                        HapticUtil.performVirtualKeyHaptic(view)
-                        advice?.let(onOpenAi)
+            Box(
+                modifier = Modifier
+                    .width(aiWidth)
+                    .height(FLOATING_BUTTONS_HEIGHT)
+                    .graphicsLayer {
+                        alpha = aiProgress
+                        val scale = 0.75f + 0.25f * aiProgress
+                        scaleX = scale
+                        scaleY = scale
                     },
-                    shapes = SplitButtonDefaults.trailingButtonShapesFor(FLOATING_BUTTONS_HEIGHT),
-                    colors = buttonColors,
-                    modifier = morphModifier.size(width = FLOATING_BUTTON_WIDTH, height = FLOATING_BUTTONS_HEIGHT),
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.filled_auto_awesome_24),
-                        contentDescription = stringResource(R.string.ai_section_title),
-                        modifier = Modifier.size(SplitButtonDefaults.leadingButtonIconSizeFor(FLOATING_BUTTONS_HEIGHT)),
-                    )
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                MorphSource(
+                    host = host,
+                    sharedKey = SHEET_AI_SURFACE_KEY,
+                    shape = trailingShape,
+                    isOpen = { it is ForecastSheetTarget.Ai },
+                ) { morphModifier ->
+                    SplitButtonDefaults.TrailingButton(
+                        onClick = {
+                            HapticUtil.performVirtualKeyHaptic(view)
+                            onOpenAi(advice)
+                        },
+                        shapes = SplitButtonDefaults.trailingButtonShapesFor(FLOATING_BUTTONS_HEIGHT),
+                        colors = buttonColors,
+                        modifier = morphModifier.size(width = FLOATING_BUTTON_WIDTH, height = FLOATING_BUTTONS_HEIGHT),
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.filled_auto_awesome_24),
+                            contentDescription = stringResource(R.string.ai_section_title),
+                            modifier = Modifier.size(SplitButtonDefaults.leadingButtonIconSizeFor(FLOATING_BUTTONS_HEIGHT)),
+                        )
+                    }
                 }
             }
         }
@@ -481,22 +484,28 @@ internal fun BoxScope.WeatherFloatingButtons(
 
 @Composable
 private fun MorphSource(
-    transition: Transition<ForecastSheetTarget?>,
+    host: ForecastSheetHost,
     sharedKey: String,
     shape: Shape,
     isOpen: (ForecastSheetTarget?) -> Boolean,
     content: @Composable (Modifier) -> Unit,
 ) {
+    val transition = host.transition
+    val active = host.pendingAnchor != null || transition.currentState != null || transition.targetState != null
     Box {
         CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
-            if (isOpen(transition.currentState) || isOpen(transition.targetState)) {
-                CompositionLocalProvider(LocalSheetAnimatedVisibilityScope provides null) {
-                    content(Modifier.alpha(0f))
+            if (!active) {
+                content(Modifier)
+            } else {
+                if (isOpen(transition.currentState) || isOpen(transition.targetState)) {
+                    CompositionLocalProvider(LocalSheetAnimatedVisibilityScope provides null) {
+                        content(Modifier.alpha(0f))
+                    }
                 }
-            }
-            transition.AnimatedVisibility(visible = { !isOpen(it) }, enter = fadeIn(), exit = fadeOut()) {
-                CompositionLocalProvider(LocalSheetAnimatedVisibilityScope provides this) {
-                    content(Modifier.sheetSharedContainer(sharedKey, shape))
+                transition.AnimatedVisibility(visible = { !isOpen(it) }, enter = fadeIn(), exit = fadeOut()) {
+                    CompositionLocalProvider(LocalSheetAnimatedVisibilityScope provides this) {
+                        content(Modifier.sheetSharedContainer(sharedKey, shape))
+                    }
                 }
             }
         }
@@ -829,7 +838,7 @@ private fun MenuSheetContent(
     Column(
         modifier = Modifier
             .padding(horizontal = 8.dp)
-            .padding(bottom = 16.dp),
+            .padding(bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         RoundedCardContainer(cornerRadius = 24.dp, spacing = 2.dp) {
@@ -918,8 +927,11 @@ private fun MenuRow(
 
 @Composable
 private fun AiSheetContent(advice: String, palette: WeatherPalette) {
+    val contentWidth = LocalConfiguration.current.screenWidthDp.dp - 56.dp
     Column(
         modifier = Modifier
+            .wrapContentWidth(align = Alignment.Start, unbounded = true)
+            .width(contentWidth)
             .padding(horizontal = 8.dp)
             .padding(bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),

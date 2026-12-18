@@ -1,5 +1,6 @@
 package com.sameerasw.overcast.ui.features.weather
 
+import com.sameerasw.overcast.weather.location.WeatherPlace
 import android.content.Context
 import android.text.format.DateUtils
 import androidx.activity.BackEventCompat
@@ -330,6 +331,9 @@ internal fun BoxScope.ForecastDetailSheetOverlay(
     refreshing: Boolean,
     onRefresh: () -> Unit,
     onShare: () -> Unit,
+    units: WeatherUnits,
+    onOpenLocations: () -> Unit,
+    onSelectPlace: (WeatherPlace) -> Unit,
     onOpenSettings: () -> Unit,
 ) {
     val transition = host.transition
@@ -569,6 +573,15 @@ internal fun BoxScope.ForecastDetailSheetOverlay(
                                             palette = palette.raised(),
                                             refreshing = refreshing,
                                             onRefresh = onRefresh,
+                                            units = units,
+                                            onOpenLocations = {
+                                                host.close()
+                                                onOpenLocations()
+                                            },
+                                            onSelectPlace = {
+                                                host.close()
+                                                onSelectPlace(it)
+                                            },
                                             onShare = {
                                                 host.close()
                                                 onShare()
@@ -611,6 +624,9 @@ private fun MenuSheetContent(
     palette: WeatherPalette,
     refreshing: Boolean,
     onRefresh: () -> Unit,
+    units: WeatherUnits,
+    onOpenLocations: () -> Unit,
+    onSelectPlace: (WeatherPlace) -> Unit,
     onShare: () -> Unit,
     onOpenSettings: () -> Unit,
 ) {
@@ -636,6 +652,7 @@ private fun MenuSheetContent(
             .padding(bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        MenuLocationCard(snapshot, units, palette, onOpenLocations, onSelectPlace)
         RoundedCardContainer(cornerRadius = 24.dp, spacing = 2.dp) {
             ListItem(
                 headlineContent = {

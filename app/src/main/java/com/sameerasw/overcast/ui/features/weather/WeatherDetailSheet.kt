@@ -1,5 +1,7 @@
 package com.sameerasw.overcast.ui.features.weather
 
+import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.draw.scale
 import androidx.activity.compose.PredictiveBackHandler
@@ -346,7 +348,6 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
     val sectionHeights = remember { mutableStateMapOf<MainSection, Int>() }
     val leftFixedBottom = remember { mutableIntStateOf(0) }
     val rightFixedBottom = remember { mutableIntStateOf(0) }
-    val placesHeight = remember { mutableIntStateOf(0) }
 
     val requestLocation = rememberLocationPermissionRequest { granted ->
         if (granted) scope.launch { WeatherRepository.refresh(context, force = true) }
@@ -501,6 +502,8 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
         }
         var overlayOrigin by remember { mutableStateOf(Offset.Zero) }
         val shapedDetails = rememberShapedDetails()
+        val locationAtTop = rememberLocationAtTop()
+        val backdrop = rememberGraphicsLayer()
         val tabs = buildList {
             add(WeatherTab.HOME)
             if (shapedDetails && MainSection.DETAILS in visibleSections) add(WeatherTab.CONDITIONS)
@@ -592,7 +595,6 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
             onDispose { window?.let { WindowCompat.getInsetsController(it, view).show(WindowInsetsCompat.Type.systemBars()) } }
         }
         Box(Modifier.fillMaxSize().onGloballyPositioned { overlayOrigin = it.positionInRoot() }.onSizeChanged { rootHeightPx.intValue = it.height; rootWidthPx.intValue = it.width }.weatherGlass(effectSpec, snapshot, presentation.clock, { collapse.floatValue }, effectRamp, !sheetOpen && !mapHost.active)) {
-                WeatherSkyBackground(snapshot, presentation.clock, palette, collapse = { collapse.floatValue })
                 val expandedFadePx = with(density) { 36.dp.toPx() }
                 val collapsedFadeExtraPx = with(density) { 40.dp.toPx() }
                 val topFade = remember(expandedFadePx, collapsedFadeExtraPx) {
@@ -601,47 +603,61 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                         if (bottom > 0f) expandedFadePx + (bottom + collapsedFadeExtraPx - expandedFadePx) * collapse.floatValue else 0f
                     }
                 }
-                if (effectRamp > 0f) {
-                    val surfaceBuffer = remember { ArrayList<RainSurface>(24) }
-                    WeatherEffects(
-                        spec = effectSpec,
-                        modifier = Modifier.matchParentSize(),
-                        strength = 1.7f * effectRamp,
-                        sunAnchor = {
-                            snapshot?.let {
-                                skySunAnchor(
-                                    it,
-                                    presentation.clock(),
-                                    Size(size.width, SKY_HEIGHT.toPx()),
-                                    (1f - collapse.floatValue * 1.6f).coerceIn(0f, 1f),
-                                    1f,
-                                    -collapse.floatValue * 60.dp.toPx(),
-                                )
+                Box(
+                    Modifier
+                        .matchParentSize()
+                        .drawWithContent {
+                            if (locationAtTop) {
+                                backdrop.record { this@drawWithContent.drawContent() }
+                                drawLayer(backdrop)
+                            } else {
+                                drawContent()
                             }
                         },
-                        haptics = effectHaptics.takeIf { effectRamp > 0.6f },
-                        surfaces = {
-                            surfaceBuffer.clear()
-                            val isAmbient = ambient.floatValue > 0.3f
-                            val top = sheetTop.floatValue
-                            val headerH = headerBottom.floatValue
-                            for ((key, source) in rainSurfaces) {
-                                val isAmbientSurface = key.startsWith(AMBIENT_SURFACE_PREFIX)
-                                if (isAmbient != isAmbientSurface) continue
-                                val resolved = source.resolve(key) ?: continue
-                                if (isAmbient) {
-                                    surfaceBuffer.add(resolved)
-                                } else if (resolved.rect.top >= headerH && (top.isNaN() || resolved.rect.bottom <= top)) {
-                                    surfaceBuffer.add(resolved)
+                ) {
+                    WeatherSkyBackground(snapshot, presentation.clock, palette, collapse = { collapse.floatValue })
+                    if (effectRamp > 0f) {
+                        val surfaceBuffer = remember { ArrayList<RainSurface>(24) }
+                        WeatherEffects(
+                            spec = effectSpec,
+                            modifier = Modifier.matchParentSize(),
+                            strength = 1.7f * effectRamp,
+                            sunAnchor = {
+                                snapshot?.let {
+                                    skySunAnchor(
+                                        it,
+                                        presentation.clock(),
+                                        Size(size.width, SKY_HEIGHT.toPx()),
+                                        (1f - collapse.floatValue * 1.6f).coerceIn(0f, 1f),
+                                        1f,
+                                        -collapse.floatValue * 60.dp.toPx(),
+                                    )
                                 }
-                            }
-                            if (!isAmbient && !top.isNaN()) {
-                                surfaceBuffer.add(RainSurface("locations-sheet", Rect(0f, top, screenWidthPx, screenHeightPx), sheetCornerPx, 0f, screenWidthPx))
-                            }
-                            surfaceBuffer
-                        },
-                        scrollTick = { scrollTick.intValue },
-                    )
+                            },
+                            haptics = effectHaptics.takeIf { effectRamp > 0.6f },
+                            surfaces = {
+                                surfaceBuffer.clear()
+                                val isAmbient = ambient.floatValue > 0.3f
+                                val top = sheetTop.floatValue
+                                val headerH = headerBottom.floatValue
+                                for ((key, source) in rainSurfaces) {
+                                    val isAmbientSurface = key.startsWith(AMBIENT_SURFACE_PREFIX)
+                                    if (isAmbient != isAmbientSurface) continue
+                                    val resolved = source.resolve(key) ?: continue
+                                    if (isAmbient) {
+                                        surfaceBuffer.add(resolved)
+                                    } else if (resolved.rect.top >= headerH && (top.isNaN() || resolved.rect.bottom <= top)) {
+                                        surfaceBuffer.add(resolved)
+                                    }
+                                }
+                                if (!isAmbient && !top.isNaN()) {
+                                    surfaceBuffer.add(RainSurface("locations-sheet", Rect(0f, top, screenWidthPx, screenHeightPx), sheetCornerPx, 0f, screenWidthPx))
+                                }
+                                surfaceBuffer
+                            },
+                            scrollTick = { scrollTick.intValue },
+                        )
+                    }
                 }
                 val scrollStates = WeatherTab.entries.map { key(it) { rememberScrollState() } }
                 val scrollState = scrollStates[tab.ordinal]
@@ -909,7 +925,6 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                                         if (MainSection.MARINE in visibleSections) MarineSection(state.snapshot ?: snapshot, units, palette, Modifier.padding(horizontal = SIDE_PADDING))
                                         if (MainSection.RIVER in visibleSections) RiverSection(state.snapshot ?: snapshot, palette, Modifier.padding(horizontal = SIDE_PADDING))
                                         if (MainSection.HISTORY in visibleSections) HistorySection(state.snapshot ?: snapshot, units, palette, Modifier.padding(horizontal = SIDE_PADDING))
-                                        if (MainSection.PLACES in visibleSections) PlacesSection(snapshot, units, palette, ::selectPlace, Modifier.padding(horizontal = SIDE_PADDING))
                                         ConfidencePill(state.snapshot ?: snapshot, palette, Modifier.padding(horizontal = SIDE_PADDING))
                                     }
                                 } else {
@@ -925,8 +940,7 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                                         val placedLeft = remember { HashMap<MainSection, Boolean>() }
                                         val floatingSections = BALANCED_SECTIONS.filter { it in visibleSections && it !in TAB_SECTIONS }
                                         var left = leftFixedBottom.intValue
-                                        var right = rightFixedBottom.intValue + gapPx +
-                                            (if (MainSection.PLACES in visibleSections) placesHeight.intValue else 0)
+                                        var right = rightFixedBottom.intValue + gapPx
                                         val leftSections = mutableListOf<MainSection>()
                                         val rightSections = mutableListOf<MainSection>()
                                         // Greedy fill of the shorter column; the slack keeps a card where it is when the columns are nearly level.
@@ -995,9 +1009,6 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                                                     if (!shapedDetails && MainSection.DETAILS in visibleSections) DetailsSection(snapshot, units, palette, Modifier.padding(horizontal = SIDE_PADDING))
                                                 }
                                                 rightSections.forEach { section -> key(section) { balancedSection(section) } }
-                                                if (MainSection.PLACES in visibleSections) {
-                                                    PlacesSection(snapshot, units, palette, ::selectPlace, Modifier.onSizeChanged { placesHeight.intValue = it.height }.padding(top = 20.dp).padding(horizontal = SIDE_PADDING))
-                                                }
                                                 ConfidencePill(state.snapshot ?: snapshot, palette, Modifier.padding(top = 20.dp).padding(horizontal = SIDE_PADDING))
                                             }
                                         }
@@ -1039,8 +1050,10 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                                 horizontalAlignment = Alignment.CenterHorizontally,
                             ) {
                                 Spacer(Modifier.height(14.dp))
-                                Box(Modifier.foldAway { maxOf(((collapse.floatValue - 0.25f) / 0.5f).coerceIn(0f, 1f), ambient.floatValue) }) {
-                                    LocationChip(snapshot, palette, Modifier.padding(horizontal = SIDE_PADDING), onClick = { showLocations = true })
+                                if (locationAtTop) {
+                                    Box(Modifier.foldAway { maxOf(((collapse.floatValue - 0.25f) / 0.5f).coerceIn(0f, 1f), ambient.floatValue) }) {
+                                        LocationChip(snapshot, palette, backdrop, { overlayOrigin }, Modifier.padding(horizontal = SIDE_PADDING), onClick = { showLocations = true })
+                                    }
                                 }
                                 val ambientInset = WindowInsets.statusBars.getTop(density) + with(density) { 14.dp.roundToPx() }
                                 Header(
@@ -1108,6 +1121,9 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                 refreshing = state.loading,
                 onRefresh = { scope.launch { WeatherRepository.refresh(context, force = true) } },
                 onShare = { showShare = true },
+                units = units,
+                onOpenLocations = { showLocations = true },
+                onSelectPlace = ::selectPlace,
                 onOpenSettings = onOpenSettings,
             )
             FullscreenMapOverlay(mapHost, palette)
@@ -1273,29 +1289,6 @@ private tailrec fun Context.findActivity(): Activity? = when (this) {
 private const val TWO_PANE_LEFT_WEIGHT = 0.42f
 private const val COMBINE_AT = 0.9f
 private const val HEADER_EXTRAS_DP = 170f
-
-@Composable
-private fun LocationChip(snapshot: WeatherSnapshot, palette: WeatherPalette, modifier: Modifier, onClick: () -> Unit) {
-    val view = LocalView.current
-    val place = listOf(snapshot.locationName, snapshot.region).filter { it.isNotBlank() }.joinToString(", ")
-        .ifBlank { stringResource(R.string.weather_choose_location) }
-    AssistChip(
-        onClick = {
-            HapticUtil.performVirtualKeyHaptic(view)
-            onClick()
-        },
-        modifier = modifier,
-        label = { Text(place, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium) },
-        leadingIcon = { Icon(painterResource(R.drawable.rounded_location_on_24), null, modifier = Modifier.size(20.dp)) },
-        shape = CircleShape,
-        border = null,
-        colors = AssistChipDefaults.assistChipColors(
-            containerColor = palette.card,
-            labelColor = palette.onBase,
-            leadingIconContentColor = palette.accent,
-        ),
-    )
-}
 
 internal fun Modifier.foldAway(fraction: Float): Modifier = foldAway { fraction }
 

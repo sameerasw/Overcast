@@ -1,11 +1,17 @@
 package com.sameerasw.overcast.ui.features.weather
 
+import com.sameerasw.overcast.ui.core.containers.RoundedCardContainer
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Box
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.clickable
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.res.painterResource
@@ -26,7 +32,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
@@ -44,87 +49,122 @@ import com.sameerasw.overcast.weather.model.WeatherSnapshot
 import kotlinx.coroutines.CancellationException
 
 @Composable
-fun PlacesSection(
+internal fun MenuLocationCard(
     snapshot: WeatherSnapshot,
     units: WeatherUnits,
     palette: WeatherPalette,
+    onOpenPicker: () -> Unit,
     onSelect: (WeatherPlace) -> Unit,
-    modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     val view = LocalView.current
+    val placesVisible = MainSection.PLACES in rememberVisibleSections()
     var places by remember { mutableStateOf<List<PlaceConditions>>(emptyList()) }
-    LaunchedEffect(snapshot.updatedAt) {
+    LaunchedEffect(snapshot.updatedAt, placesVisible) {
         places = try {
-            PlacesRepository.saved(context)
+            if (placesVisible) PlacesRepository.saved(context) else emptyList()
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
             places
         }
     }
-    if (places.isEmpty()) return
     var expanded by rememberSaveable { mutableStateOf(false) }
-    Surface(
-        color = palette.card,
-        shape = MaterialTheme.shapes.extraLarge,
-        modifier = modifier.rainSurface("places").fillMaxWidth(),
-    ) {
-        Column {
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .clickable {
+    RoundedCardContainer(cornerRadius = 24.dp, spacing = 2.dp) {
+        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            Surface(
+                onClick = {
+                    HapticUtil.performVirtualKeyHaptic(view)
+                    onOpenPicker()
+                },
+                color = palette.card,
+                shape = MaterialTheme.shapes.extraSmall,
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+            ) {
+                Row(
+                    Modifier.padding(horizontal = 16.dp, vertical = 18.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    Icon(painterResource(R.drawable.rounded_location_on_24), contentDescription = null, tint = palette.accent, modifier = Modifier.size(24.dp))
+                    Text(placeName(snapshot), color = palette.onBase, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+            if (places.isNotEmpty()) {
+                Surface(
+                    onClick = {
                         HapticUtil.performVirtualKeyHaptic(view)
                         expanded = !expanded
+                    },
+                    color = palette.card,
+                    shape = MaterialTheme.shapes.extraSmall,
+                    modifier = Modifier.width(64.dp).fillMaxHeight(),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            painterResource(if (expanded) R.drawable.rounded_keyboard_arrow_up_24 else R.drawable.rounded_keyboard_arrow_down_24),
+                            contentDescription = stringResource(R.string.places_title),
+                            tint = palette.onBase,
+                        )
                     }
-                    .padding(20.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Icon(painterResource(R.drawable.rounded_location_city_24), contentDescription = null, tint = palette.accent, modifier = Modifier.size(24.dp))
-                Text(stringResource(R.string.places_title), color = palette.onBase, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                Text(places.size.toString(), color = palette.onBaseMuted, style = MaterialTheme.typography.labelLarge)
-                Icon(
-                    painterResource(if (expanded) R.drawable.rounded_keyboard_arrow_up_24 else R.drawable.rounded_keyboard_arrow_down_24),
-                    contentDescription = null,
-                    tint = palette.onBaseMuted,
-                )
+                }
             }
-            AnimatedVisibility(visible = expanded, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
-                Column(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    places.forEach { item ->
-                        val current = item.place.name == snapshot.locationName
-                        Surface(
-                            onClick = {
-                                HapticUtil.performVirtualKeyHaptic(view)
-                                if (!current) onSelect(item.place)
-                            },
-                            color = if (current) palette.accent.copy(alpha = 0.14f) else Color.Transparent,
-                            shape = MaterialTheme.shapes.medium,
-                            modifier = Modifier.fillMaxWidth(),
+        }
+        AnimatedVisibility(
+            visible = expanded && places.isNotEmpty(),
+            enter = expandVertically() + fadeIn(),
+            exit = shrinkVertically() + fadeOut(),
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                places.forEach { item ->
+                    val current = item.place.name == snapshot.locationName
+                    Surface(
+                        onClick = {
+                            HapticUtil.performVirtualKeyHaptic(view)
+                            if (!current) onSelect(item.place)
+                        },
+                        color = if (current) palette.accent.copy(alpha = 0.14f).compositeOver(palette.card) else palette.card,
+                        shape = MaterialTheme.shapes.extraSmall,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Row(
+                            Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
-                            Row(
-                                Modifier.padding(horizontal = 8.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            ) {
-                                Text(
-                                    item.place.name,
-                                    color = palette.onBase,
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f),
-                                )
-                                WeatherIcon(item.condition, item.isDay, palette.accent, Modifier.size(26.dp))
-                                Text(
-                                    WeatherFormat.temperature(item.tempC, units.temperature),
-                                    color = palette.onBase,
-                                    style = MaterialTheme.typography.titleMedium,
-                                )
-                            }
+                            Text(
+                                item.place.name,
+                                color = palette.onBase,
+                                style = MaterialTheme.typography.bodyLarge,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f),
+                            )
+                            WeatherIcon(item.condition, item.isDay, palette.accent, Modifier.size(26.dp))
+                            Text(
+                                WeatherFormat.temperature(item.tempC, units.temperature),
+                                color = palette.onBase,
+                                style = MaterialTheme.typography.titleMedium,
+                            )
                         }
+                    }
+                }
+                Surface(
+                    onClick = {
+                        HapticUtil.performVirtualKeyHaptic(view)
+                        onOpenPicker()
+                    },
+                    color = palette.card,
+                    shape = MaterialTheme.shapes.extraSmall,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Row(
+                        Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Icon(painterResource(R.drawable.rounded_search_24), contentDescription = null, tint = palette.accent, modifier = Modifier.size(24.dp))
+                        Text(stringResource(R.string.action_search), color = palette.onBase, style = MaterialTheme.typography.bodyLarge)
                     }
                 }
             }

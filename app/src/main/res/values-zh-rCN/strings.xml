@@ -408,4 +408,5 @@
     <string name="tab_weather">天气</string>
     <string name="tab_sky">天空</string>
     <string name="activity_rain_chance">降雨 %1$d%%</string>
+    <string name="location_at_top_title">在顶部显示位置</string>
 </resources>

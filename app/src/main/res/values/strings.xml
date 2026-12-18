@@ -419,4 +419,5 @@
     <string name="tab_weather">Weather</string>
     <string name="tab_sky">Sky</string>
     <string name="activity_rain_chance">%1$d%% rain</string>
+    <string name="location_at_top_title">Show location at top</string>
 </resources>

@@ -1771,6 +1771,10 @@ private fun DetailsSection(snapshot: WeatherSnapshot, units: WeatherUnits, palet
             add(Detail(WeatherDetailSlot.RAIN_CHANCE, R.string.weather_detail_storm_risk, context.getString(stormRiskLabel(it))))
         }
     }
+    if (rememberShapedDetails()) {
+        ShapedDetails(details, snapshot, palette, modifier)
+        return
+    }
     Column(modifier) {
         Surface(color = palette.card, shape = MaterialTheme.shapes.extraLarge, modifier = Modifier.rainSurface("details").fillMaxWidth()) {
             Column(Modifier.padding(vertical = 12.dp, horizontal = 8.dp)) {

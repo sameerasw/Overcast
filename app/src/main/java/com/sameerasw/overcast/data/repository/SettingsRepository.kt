@@ -52,6 +52,7 @@ class SettingsRepository(
         const val KEY_WEATHER_EFFECTS = "weather_effects"
         const val KEY_WEATHER_HAPTICS = "weather_haptics"
         const val KEY_LOCATION_SCENE = "location_scene"
+        const val KEY_SHAPED_DETAILS = "shaped_details"
         const val KEY_AI_PROVIDER = "ai_provider"
         const val KEY_AI_SUMMARY_IN_CARD = "ai_summary_in_card"
         const val KEY_AI_API_KEY = "ai_api_key"
@@ -120,6 +121,8 @@ class SettingsRepository(
     fun isWeatherEffectsEnabled(): Boolean = getBoolean(KEY_WEATHER_EFFECTS, true)
     fun setWeatherEffectsEnabled(enabled: Boolean) = putBoolean(KEY_WEATHER_EFFECTS, enabled)
 
+    fun isShapedDetailsEnabled(): Boolean = getBoolean(KEY_SHAPED_DETAILS, false)
+    fun setShapedDetailsEnabled(enabled: Boolean) = putBoolean(KEY_SHAPED_DETAILS, enabled)
     fun isLocationSceneEnabled(): Boolean = getBoolean(KEY_LOCATION_SCENE, false)
     fun setLocationSceneEnabled(enabled: Boolean) = putBoolean(KEY_LOCATION_SCENE, enabled)
 

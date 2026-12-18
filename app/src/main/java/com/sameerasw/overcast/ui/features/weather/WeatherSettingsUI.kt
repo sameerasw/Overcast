@@ -130,6 +130,7 @@ fun WeatherSettingsUI(
     var showSections by remember { mutableStateOf(false) }
     var effects by remember { mutableStateOf(settings.isWeatherEffectsEnabled()) }
     var locationScene by remember { mutableStateOf(settings.isLocationSceneEnabled()) }
+    var shapedDetails by remember { mutableStateOf(settings.isShapedDetailsEnabled()) }
     var weatherHaptics by remember { mutableStateOf(settings.isWeatherHapticsEnabled()) }
     var refreshMinutes by remember { mutableIntStateOf(settings.getWeatherRefreshMinutes()) }
     var savedKey by remember { mutableStateOf(settings.getWeatherApiKey(providerId).orEmpty()) }
@@ -554,6 +555,16 @@ fun WeatherSettingsUI(
                         HapticUtil.performVirtualKeyHaptic(view)
                         locationScene = it
                         settings.setLocationSceneEnabled(it)
+                    },
+                )
+                IconToggleItem(
+                    iconRes = R.drawable.rounded_tune_24,
+                    title = stringResource(R.string.shaped_details_title),
+                    isChecked = shapedDetails,
+                    onCheckedChange = {
+                        HapticUtil.performVirtualKeyHaptic(view)
+                        shapedDetails = it
+                        settings.setShapedDetailsEnabled(it)
                     },
                 )
                 IconToggleItem(

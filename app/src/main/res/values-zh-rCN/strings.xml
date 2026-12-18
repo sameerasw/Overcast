@@ -407,4 +407,5 @@
     <string name="nowcast_until">%1$s雨持续到%2$s</string>
     <string name="nowcast_past">%1$s雨将持续到%2$s以后</string>
     <string name="dev_simulate_rain_title">模拟降雨预报</string>
+    <string name="shaped_details_title">以 Material You 形状显示天气详情</string>
 </resources>

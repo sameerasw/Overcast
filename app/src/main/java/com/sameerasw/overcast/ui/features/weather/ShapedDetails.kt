@@ -1,0 +1,257 @@
+package com.sameerasw.overcast.ui.features.weather
+
+import android.content.SharedPreferences
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialShapes
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.toShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.sameerasw.overcast.R
+import com.sameerasw.overcast.data.repository.SettingsRepository
+import com.sameerasw.overcast.ui.components.WeatherDetailIcon
+import com.sameerasw.overcast.weather.model.WeatherSnapshot
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.roundToInt
+import kotlin.math.sin
+
+private const val INNER_ALPHA = 0.2f
+private const val PRESSURE_MIN_HPA = 960.0
+private const val PRESSURE_SPAN_HPA = 80.0
+private const val GAUGE_START = 135f
+private const val GAUGE_SWEEP = 270f
+private val UV_COLORS = listOf(Color(0xFF6DD58C), Color(0xFFF2C94C), Color(0xFFF2994A), Color(0xFFEB5757), Color(0xFFBB6BD9))
+private val TILE_CORNER = 40.dp
+private val ROUND_CORNER = 500.dp
+
+@Composable
+internal fun rememberShapedDetails(): Boolean {
+    val context = LocalContext.current
+    val settings = remember { SettingsRepository(context) }
+    var enabled by remember { mutableStateOf(settings.isShapedDetailsEnabled()) }
+    DisposableEffect(settings) {
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> enabled = settings.isShapedDetailsEnabled() }
+        settings.registerChangeListener(listener)
+        onDispose { settings.unregisterChangeListener(listener) }
+    }
+    return enabled
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+internal fun ShapedDetails(details: List<Detail>, snapshot: WeatherSnapshot, palette: WeatherPalette, modifier: Modifier = Modifier) {
+    val dewPoint = details.firstOrNull { it.label == R.string.weather_detail_dew_point }
+    val hasHumidity = details.any { it.label == R.string.weather_detail_humidity }
+    val tiles = details.filterNot { hasHumidity && it === dewPoint }
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        tiles.chunked(2).forEach { row ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                row.forEach { ShapedTile(it, dewPoint, snapshot, palette, Modifier.weight(1f).aspectRatio(1f)) }
+                if (row.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun ShapedTile(detail: Detail, dewPoint: Detail?, snapshot: WeatherSnapshot, palette: WeatherPalette, modifier: Modifier) {
+    val label = detail.label
+    val square = RoundedCornerShape(TILE_CORNER)
+    val uv = if (label == R.string.weather_detail_uv) snapshot.upcomingHours().firstOrNull()?.uvIndex ?: snapshot.extras?.uvIndex else null
+    val shape: Shape = when (label) {
+        R.string.weather_detail_visibility, R.string.weather_detail_pressure, R.string.weather_detail_rain_chance -> CircleShape
+        R.string.weather_detail_uv -> MaterialShapes.Cookie9Sided.toShape()
+        R.string.weather_detail_humidity, R.string.weather_detail_precipitation -> square
+        else -> CircleShape
+    }
+    val inner = when (label) {
+        R.string.weather_detail_visibility -> MaterialShapes.Cookie12Sided
+        R.string.weather_detail_cloud_cover -> MaterialShapes.Clover4Leaf
+        R.string.weather_detail_sunshine, R.string.weather_detail_daylight -> MaterialShapes.Sunny
+        R.string.uv_protection -> MaterialShapes.VerySunny
+        R.string.insight_vs_usual -> MaterialShapes.SoftBurst
+        R.string.weather_detail_storm_risk -> MaterialShapes.Triangle
+        R.string.weather_detail_snow_depth, R.string.weather_detail_freezing_level -> MaterialShapes.Pentagon
+        R.string.weather_detail_dew_point -> MaterialShapes.Cookie4Sided
+        else -> null
+    }?.toShape()
+    val round = shape != square
+
+    Box(
+        modifier
+            .rainSurface("detail_$label", corner = if (round) ROUND_CORNER else TILE_CORNER)
+            .clip(shape)
+            .background(palette.card),
+        contentAlignment = Alignment.Center,
+    ) {
+        val fill = palette.accent.copy(alpha = INNER_ALPHA)
+        if (inner != null) {
+            Box(Modifier.fillMaxSize().padding(14.dp).clip(inner).background(fill))
+        }
+        when (label) {
+            R.string.weather_detail_humidity -> WaveFill((snapshot.humidity ?: 0) / 100f, fill)
+            R.string.weather_detail_precipitation -> RainStreaks(fill)
+            R.string.weather_detail_pressure -> snapshot.extras?.pressureHpa?.let {
+                Gauge(((it - PRESSURE_MIN_HPA) / PRESSURE_SPAN_HPA).toFloat(), palette.accent, fill)
+            }
+            R.string.weather_detail_rain_chance -> Gauge((snapshot.chanceOfRain ?: 0) / 100f, palette.accent, fill)
+        }
+        if (uv != null) UvDots(uv)
+
+        val split = label == R.string.weather_detail_precipitation || label == R.string.weather_detail_pressure ||
+            label == R.string.weather_detail_visibility || label == R.string.insight_vs_usual || label == R.string.weather_detail_uv
+        val parts = if (split) detail.value.replace("·", "").split(" ").filter { it.isNotBlank() } else listOf(detail.value)
+        val number = parts.first()
+        val rest = parts.drop(1).joinToString(" ")
+        val inline = label == R.string.weather_detail_precipitation || label == R.string.weather_detail_visibility
+
+        Column(
+            Modifier.padding(horizontal = 22.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                WeatherDetailIcon(detail.slot, palette.onBase, Modifier.size(18.dp))
+                Text(
+                    stringResource(label),
+                    color = palette.onBase,
+                    style = MaterialTheme.typography.titleSmall,
+                    textAlign = TextAlign.Center,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    number,
+                    color = palette.onBase,
+                    style = MaterialTheme.typography.headlineLarge,
+                    autoSize = TextAutoSize.StepBased(minFontSize = 16.sp, maxFontSize = 40.sp),
+                    maxLines = 1,
+                    modifier = Modifier.weight(1f, fill = false).alignByBaseline(),
+                )
+                if (inline && rest.isNotEmpty()) {
+                    Text(rest, color = palette.onBase, style = MaterialTheme.typography.titleMedium, maxLines = 1, modifier = Modifier.alignByBaseline())
+                }
+            }
+            if (!inline && rest.isNotEmpty()) {
+                Text(rest, color = palette.onBaseMuted, style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center, maxLines = 1)
+            }
+            if (label == R.string.weather_detail_humidity && dewPoint != null) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Box(Modifier.size(40.dp).clip(CircleShape).background(palette.accent), contentAlignment = Alignment.Center) {
+                        Text(dewPoint.value, color = Color.Black, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                    }
+                    Text(stringResource(dewPoint.label), color = palette.onBaseMuted, style = MaterialTheme.typography.labelMedium, maxLines = 2)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun WaveFill(fraction: Float, color: Color) {
+    Canvas(Modifier.fillMaxSize()) {
+        val amplitude = 5.dp.toPx()
+        val wave = size.width / 3f
+        val top = (size.height * (1f - fraction.coerceIn(0f, 1f))).coerceAtLeast(amplitude * 2)
+        val path = Path().apply {
+            moveTo(0f, top)
+            var x = 0f
+            while (x < size.width) {
+                quadraticTo(x + wave / 4f, top - amplitude, x + wave / 2f, top)
+                quadraticTo(x + wave * 3f / 4f, top + amplitude, x + wave, top)
+                x += wave
+            }
+            lineTo(size.width, size.height)
+            lineTo(0f, size.height)
+            close()
+        }
+        drawPath(path, color)
+    }
+}
+
+@Composable
+private fun RainStreaks(color: Color) {
+    Canvas(Modifier.fillMaxSize()) {
+        val length = 18.dp.toPx()
+        val stroke = 4.dp.toPx()
+        repeat(12) { index ->
+            val x = size.width * ((index * 0.37f + 0.08f) % 1f)
+            val y = size.height * (0.66f + 0.22f * ((index * 0.61f) % 1f))
+            drawLine(color, Offset(x, y), Offset(x - length * 0.35f, y + length), stroke, StrokeCap.Round)
+        }
+    }
+}
+
+@Composable
+private fun Gauge(fraction: Float, color: Color, track: Color) {
+    Canvas(Modifier.fillMaxSize().padding(12.dp)) {
+        val stroke = Stroke(width = 8.dp.toPx(), cap = StrokeCap.Round)
+        val inset = stroke.width / 2f
+        val arc = Size(size.width - stroke.width, size.height - stroke.width)
+        drawArc(track, GAUGE_START, GAUGE_SWEEP, false, Offset(inset, inset), arc, style = stroke)
+        drawArc(color, GAUGE_START, GAUGE_SWEEP * fraction.coerceIn(0f, 1f), false, Offset(inset, inset), arc, style = stroke)
+    }
+}
+
+@Composable
+private fun UvDots(uv: Double) {
+    val level = when {
+        uv.roundToInt() < 3 -> 0
+        uv < 6 -> 1
+        uv < 8 -> 2
+        uv < 11 -> 3
+        else -> 4
+    }
+    Canvas(Modifier.fillMaxSize()) {
+        val radius = size.minDimension * 0.38f
+        UV_COLORS.forEachIndexed { index, color ->
+            val angle = (150.0 - index * 30.0) * PI / 180.0
+            drawCircle(
+                color.copy(alpha = if (index == level) 1f else 0.25f),
+                radius = (if (index == level) 7.dp else 5.dp).toPx(),
+                center = Offset(center.x + radius * cos(angle).toFloat(), center.y + radius * sin(angle).toFloat()),
+            )
+        }
+    }
+}

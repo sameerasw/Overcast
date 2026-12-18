@@ -418,4 +418,5 @@
     <string name="nowcast_until">%1$s rain until %2$s</string>
     <string name="nowcast_past">%1$s rain continuing past %2$s</string>
     <string name="dev_simulate_rain_title">Simulate rain forecast</string>
+    <string name="shaped_details_title">Show conditions in Material You shapes</string>
 </resources>

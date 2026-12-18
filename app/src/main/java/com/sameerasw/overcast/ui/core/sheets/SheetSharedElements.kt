@@ -71,3 +71,16 @@ fun Modifier.sheetSharedText(key: String): Modifier {
         )
     }
 }
+
+@Composable
+fun Modifier.sheetSharedElement(key: String): Modifier {
+    val shared = LocalSheetSharedTransitionScope.current ?: return this
+    val animated = LocalSheetAnimatedVisibilityScope.current ?: return this
+    return with(shared) {
+        this@sheetSharedElement.sharedElement(
+            sharedContentState = rememberSharedContentState(key),
+            animatedVisibilityScope = animated,
+            boundsTransform = SheetBoundsTransform,
+        )
+    }
+}

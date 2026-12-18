@@ -7,6 +7,7 @@ import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.updateTransition
 import androidx.compose.animation.fadeIn
@@ -18,6 +19,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -73,11 +75,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.lerp
 import com.sameerasw.overcast.R
 import com.sameerasw.overcast.ui.core.containers.RoundedCardContainer
 import com.sameerasw.overcast.ui.core.sheets.LocalSheetAnimatedVisibilityScope
 import com.sameerasw.overcast.ui.core.sheets.sheetSharedBounds
 import com.sameerasw.overcast.ui.core.sheets.sheetSharedContainer
+import com.sameerasw.overcast.ui.core.sheets.sheetSharedElement
 import com.sameerasw.overcast.ui.core.sheets.sheetSharedText
 import com.sameerasw.overcast.utils.CompatibilityMode
 import com.sameerasw.overcast.utils.DeviceUtils
@@ -304,7 +308,7 @@ fun HistorySection(snapshot: WeatherSnapshot, units: WeatherUnits, palette: Weat
                 Modifier
                     .fillMaxWidth()
                     .height(120.dp)
-                    .sheetSharedBounds(HISTORY_GRAPH_KEY),
+                    .sheetSharedElement(HISTORY_GRAPH_KEY),
             ) {
                 val labelBand = 18.dp.toPx()
                 val top = 6.dp.toPx()
@@ -479,6 +483,7 @@ private fun FullscreenHistory(
                     }
 
                     HistoryScrollableChart(
+                        transition = transition,
                         history = history,
                         selectedIndex = selectedIndex,
                         units = units,
@@ -486,7 +491,7 @@ private fun FullscreenHistory(
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxWidth()
-                            .sheetSharedBounds(HISTORY_GRAPH_KEY),
+                            .sheetSharedElement(HISTORY_GRAPH_KEY),
                         onSelect = { index ->
                             if (index != selectedIndex) {
                                 HapticUtil.performVirtualKeyHaptic(view)
@@ -610,6 +615,7 @@ private fun HistoryStatCell(
 
 @Composable
 private fun HistoryScrollableChart(
+    transition: androidx.compose.animation.core.Transition<Boolean>,
     history: List<HistoryDay>,
     selectedIndex: Int,
     units: WeatherUnits,
@@ -620,7 +626,11 @@ private fun HistoryScrollableChart(
     val measurer = rememberTextMeasurer()
     val labelStyle = MaterialTheme.typography.labelSmall.copy(color = palette.onBaseMuted)
     val selectedStyle = MaterialTheme.typography.labelSmall.copy(color = palette.accent)
-    val stepDp = 44.dp
+    val expandProgress by transition.animateFloat(
+        transitionSpec = { spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessMediumLow) },
+        label = "historyGraphStretch",
+    ) { if (it) 1f else 0f }
+    val detailAlpha = ((expandProgress - 0.2f) / 0.8f).coerceIn(0f, 1f)
     val hScroll = rememberScrollState(Int.MAX_VALUE)
 
     val allTemps = remember(history) {
@@ -640,16 +650,15 @@ private fun HistoryScrollableChart(
     val context = LocalContext.current
     val isPowerSave = remember(context) { DeviceUtils.isPowerSaveMode(context) }
     val useEdgeBlur = !isPowerSave && !CompatibilityMode.noBlur && EffectQuality.blurEnabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-    val leftInsetDp = 48.dp
-    val rightPadDp = 12.dp
-    val leftEdgeBlurModifier = if (useEdgeBlur) {
+    val rightPadDp = 24.dp
+    val leftEdgeBlurModifier = if (useEdgeBlur && detailAlpha > 0f) {
         Modifier.blur {
             edgeTreatment = BlurredEdgeTreatment.Rectangle
             val w = size.width.toPx()
             val fadeF = if (w > 0f) (56.dp.toPx() / w).coerceIn(0.05f, 0.45f) else 0.16f
             radius = BlurRadiusSpec.horizontalGradient(
                 listOf(
-                    BlurStop(0.0f, 18.dp),
+                    BlurStop(0.0f, 18.dp * detailAlpha),
                     BlurStop(fadeF, 0.dp),
                     BlurStop(1.0f, 0.dp),
                 ),
@@ -664,36 +673,56 @@ private fun HistoryScrollableChart(
         shape = MaterialTheme.shapes.extraLarge,
         modifier = modifier,
     ) {
-        Box(Modifier.fillMaxSize().padding(vertical = 14.dp)) {
-            // Horizontally scrollable multi-layer chart with immersive left-edge progressive blur & fade
+        BoxWithConstraints(Modifier.fillMaxSize().padding(vertical = 14.dp)) {
+            val compressedStep = ((maxWidth - 16.dp) / history.size.coerceAtLeast(1)).coerceAtLeast(8.dp)
+            val stepDp = lerp(compressedStep, 44.dp, expandProgress)
+            val leftInsetDp = lerp(8.dp, 48.dp, expandProgress)
             val totalWidth = leftInsetDp + stepDp * history.size.coerceAtLeast(1) + rightPadDp
+
+            // Keep today anchored on the right until the opening stretch transition settles.
+            var settled by remember { mutableStateOf(false) }
+            LaunchedEffect(transition.currentState, transition.targetState) {
+                if (transition.currentState && transition.targetState) settled = true
+                if (!transition.targetState) settled = false
+            }
+            LaunchedEffect(hScroll.maxValue) {
+                if (!settled) hScroll.scrollTo(hScroll.maxValue)
+            }
+
+            // Horizontally scrollable multi-layer chart with immersive left-edge progressive blur & fade
             Box(
                 Modifier
                     .fillMaxSize()
                     .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
                     .drawWithContent {
                         drawContent()
-                        val leftFadePx = 56.dp.toPx()
-                        val rightFadePx = 14.dp.toPx()
-                        drawRect(
-                            brush = Brush.horizontalGradient(
-                                colors = listOf(Color.Transparent, Color.Black),
-                                startX = 0f,
-                                endX = leftFadePx,
-                            ),
-                            size = Size(leftFadePx, size.height),
-                            blendMode = BlendMode.DstIn,
-                        )
-                        drawRect(
-                            brush = Brush.horizontalGradient(
-                                colors = listOf(Color.Black, Color.Transparent),
-                                startX = size.width - rightFadePx,
-                                endX = size.width,
-                            ),
-                            topLeft = Offset(size.width - rightFadePx, 0f),
-                            size = Size(rightFadePx, size.height),
-                            blendMode = BlendMode.DstIn,
-                        )
+                        if (detailAlpha > 0f) {
+                            val leftFadePx = 56.dp.toPx() * detailAlpha
+                            val rightFadePx = 14.dp.toPx() * detailAlpha
+                            if (leftFadePx > 0.5f) {
+                                drawRect(
+                                    brush = Brush.horizontalGradient(
+                                        colors = listOf(Color.Transparent, Color.Black),
+                                        startX = 0f,
+                                        endX = leftFadePx,
+                                    ),
+                                    size = Size(leftFadePx, size.height),
+                                    blendMode = BlendMode.DstIn,
+                                )
+                            }
+                            if (rightFadePx > 0.5f) {
+                                drawRect(
+                                    brush = Brush.horizontalGradient(
+                                        colors = listOf(Color.Black, Color.Transparent),
+                                        startX = size.width - rightFadePx,
+                                        endX = size.width,
+                                    ),
+                                    topLeft = Offset(size.width - rightFadePx, 0f),
+                                    size = Size(rightFadePx, size.height),
+                                    blendMode = BlendMode.DstIn,
+                                )
+                            }
+                        }
                     }
                     .then(leftEdgeBlurModifier)
                     .horizontalScroll(hScroll),
@@ -702,7 +731,7 @@ private fun HistoryScrollableChart(
                     Modifier
                         .width(totalWidth)
                         .fillMaxHeight()
-                        .pointerInput(history) {
+                        .pointerInput(history, stepDp, leftInsetDp) {
                             detectTapGestures { offset ->
                                 val stepPx = stepDp.toPx()
                                 val leftInsetPx = leftInsetDp.toPx()
@@ -724,31 +753,33 @@ private fun HistoryScrollableChart(
                 for (t in 0..ticks) {
                     val frac = t / ticks.toFloat()
                     val py = plotBottom - frac * (plotBottom - topPad)
-                    drawLine(palette.onBaseMuted.copy(alpha = 0.12f), Offset(0f, py), Offset(size.width, py), strokeWidth = 1.dp.toPx())
+                    drawLine(palette.onBaseMuted.copy(alpha = 0.12f * detailAlpha), Offset(0f, py), Offset(size.width, py), strokeWidth = 1.dp.toPx())
                 }
 
                 // Selected day vertical highlight
                 val selX = x(selectedIndex)
-                drawLine(palette.accent.copy(alpha = 0.35f), Offset(selX, topPad), Offset(selX, plotBottom), strokeWidth = 1.5.dp.toPx())
+                drawLine(palette.accent.copy(alpha = 0.35f * detailAlpha), Offset(selX, topPad), Offset(selX, plotBottom), strokeWidth = 1.5.dp.toPx())
 
                 // Precipitation bars along bottom
                 val maxBarH = (plotBottom - topPad) * 0.28f
-                history.forEachIndexed { i, day ->
-                    val rain = day.precipitationMm ?: 0.0
-                    if (rain > 0.0) {
-                        val barH = ((rain / maxRain) * maxBarH).toFloat().coerceAtLeast(3.dp.toPx())
-                        drawRoundRect(
-                            color = palette.accent.copy(alpha = 0.28f),
-                            topLeft = Offset(x(i) - 5.dp.toPx(), plotBottom - barH),
-                            size = Size(10.dp.toPx(), barH),
-                            cornerRadius = CornerRadius(3.dp.toPx(), 3.dp.toPx()),
-                        )
+                if (detailAlpha > 0f) {
+                    history.forEachIndexed { i, day ->
+                        val rain = day.precipitationMm ?: 0.0
+                        if (rain > 0.0) {
+                            val barH = ((rain / maxRain) * maxBarH).toFloat().coerceAtLeast(3.dp.toPx())
+                            drawRoundRect(
+                                color = palette.accent.copy(alpha = 0.28f * detailAlpha),
+                                topLeft = Offset(x(i) - 5.dp.toPx(), plotBottom - barH),
+                                size = Size(10.dp.toPx(), barH),
+                                cornerRadius = CornerRadius(3.dp.toPx(), 3.dp.toPx()),
+                            )
+                        }
                     }
                 }
 
                 // High-low range band
                 val hasLows = history.all { it.lowC != null }
-                if (hasLows && history.size > 1) {
+                if (hasLows && history.size > 1 && detailAlpha > 0f) {
                     val band = Path().apply {
                         history.forEachIndexed { i, d ->
                             val py = y(d.highC)
@@ -759,7 +790,7 @@ private fun HistoryScrollableChart(
                         }
                         close()
                     }
-                    drawPath(band, palette.accent.copy(alpha = 0.14f))
+                    drawPath(band, palette.accent.copy(alpha = 0.14f * detailAlpha))
                 }
 
                 fun linePath(selector: (HistoryDay) -> Double?): Path {
@@ -781,45 +812,49 @@ private fun HistoryScrollableChart(
                 )
 
                 // Low temp line
-                if (history.any { it.lowC != null }) {
+                if (detailAlpha > 0f && history.any { it.lowC != null }) {
                     drawPath(
                         linePath { it.lowC },
-                        palette.onBaseMuted.copy(alpha = 0.7f),
+                        palette.onBaseMuted.copy(alpha = 0.7f * detailAlpha),
                         style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round),
                     )
                 }
 
                 // Actual high line + dots
                 drawPath(linePath { it.highC }, palette.accent, style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round))
-                history.forEachIndexed { i, day ->
-                    val cx = x(i)
-                    val cy = y(day.highC)
-                    if (i == selectedIndex) {
-                        drawCircle(palette.accent.copy(alpha = 0.25f), radius = 9.dp.toPx(), center = Offset(cx, cy))
-                        drawCircle(palette.accent, radius = 4.5.dp.toPx(), center = Offset(cx, cy))
-                    } else {
-                        drawCircle(palette.accent, radius = 2.5.dp.toPx(), center = Offset(cx, cy))
+                if (detailAlpha > 0f) {
+                    history.forEachIndexed { i, day ->
+                        val cx = x(i)
+                        val cy = y(day.highC)
+                        if (i == selectedIndex) {
+                            drawCircle(palette.accent.copy(alpha = 0.25f * detailAlpha), radius = 9.dp.toPx(), center = Offset(cx, cy))
+                            drawCircle(palette.accent.copy(alpha = detailAlpha), radius = 4.5.dp.toPx(), center = Offset(cx, cy))
+                        } else {
+                            drawCircle(palette.accent.copy(alpha = detailAlpha), radius = 2.5.dp.toPx(), center = Offset(cx, cy))
+                        }
+                        val dateText = WeatherTime.formatter("d").format(java.util.Date(day.dayMillis))
+                        val layout = measurer.measure(dateText, if (i == selectedIndex) selectedStyle else labelStyle)
+                        drawText(layout, topLeft = Offset(cx - layout.size.width / 2f, size.height - layout.size.height), alpha = detailAlpha)
                     }
-                    val dateText = WeatherTime.formatter("d").format(java.util.Date(day.dayMillis))
-                    val layout = measurer.measure(dateText, if (i == selectedIndex) selectedStyle else labelStyle)
-                    drawText(layout, topLeft = Offset(cx - layout.size.width / 2f, size.height - layout.size.height))
                 }
             }
             }
 
             // Pinned Y-axis temperature ticks floating over the blurred left edge
-            Canvas(Modifier.align(Alignment.CenterStart).width(44.dp).fillMaxHeight()) {
-                val topPad = 14.dp.toPx()
-                val bottomPad = 24.dp.toPx()
-                val plotBottom = size.height - bottomPad
-                val ticks = 5
-                for (t in 0..ticks) {
-                    val frac = t / ticks.toFloat()
-                    val temp = minTemp + span * frac
-                    val py = plotBottom - frac * (plotBottom - topPad)
-                    val text = WeatherFormat.temperature(temp, units.temperature)
-                    val layout = measurer.measure(text, labelStyle)
-                    drawText(layout, topLeft = Offset((size.width - layout.size.width - 4.dp.toPx()).coerceAtLeast(0f), py - layout.size.height / 2f))
+            if (detailAlpha > 0f) {
+                Canvas(Modifier.align(Alignment.CenterStart).width(44.dp).fillMaxHeight().graphicsLayer { alpha = detailAlpha }) {
+                    val topPad = 14.dp.toPx()
+                    val bottomPad = 24.dp.toPx()
+                    val plotBottom = size.height - bottomPad
+                    val ticks = 5
+                    for (t in 0..ticks) {
+                        val frac = t / ticks.toFloat()
+                        val temp = minTemp + span * frac
+                        val py = plotBottom - frac * (plotBottom - topPad)
+                        val text = WeatherFormat.temperature(temp, units.temperature)
+                        val layout = measurer.measure(text, labelStyle)
+                        drawText(layout, topLeft = Offset((size.width - layout.size.width - 4.dp.toPx()).coerceAtLeast(0f), py - layout.size.height / 2f))
+                    }
                 }
             }
         }

@@ -119,10 +119,12 @@ import com.sameerasw.overcast.weather.Nowcast
 import com.sameerasw.overcast.weather.Nowcast.RAIN_THRESHOLD_MM
 import com.sameerasw.overcast.weather.WeatherDetailSlot
 import com.sameerasw.overcast.weather.WeatherFormat
+import com.sameerasw.overcast.weather.WeatherIconStyle
 import com.sameerasw.overcast.weather.WeatherUnits
 import com.sameerasw.overcast.weather.model.DailyForecast
 import com.sameerasw.overcast.weather.model.HourlyForecast
 import com.sameerasw.overcast.weather.model.MinutelyPrecipitation
+import com.sameerasw.overcast.weather.model.WeatherCondition
 import com.sameerasw.overcast.weather.model.WeatherError
 import com.sameerasw.overcast.weather.model.WeatherSnapshot
 import kotlinx.coroutines.delay
@@ -366,6 +368,8 @@ internal sealed interface ForecastSheetTarget {
 @Composable
 internal fun BoxScope.WeatherFloatingButtons(
     visible: Boolean,
+    condition: WeatherCondition,
+    isDay: Boolean,
     advice: String?,
     palette: WeatherPalette,
     host: ForecastSheetHost,
@@ -405,10 +409,12 @@ internal fun BoxScope.WeatherFloatingButtons(
                     contentPadding = PaddingValues(horizontal = 24.dp),
                     modifier = morphModifier.size(width = FLOATING_BUTTON_WIDTH, height = FLOATING_BUTTONS_HEIGHT),
                 ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_launcher_monochrome),
-                        contentDescription = stringResource(R.string.weather_open_settings),
-                        modifier = Modifier.size(40.dp),
+                    WeatherIcon(
+                        condition = condition,
+                        isDay = isDay,
+                        tint = Color.Black,
+                        modifier = Modifier.size(iconSize),
+                        style = WeatherIconStyle.FILLED,
                     )
                 }
             }
@@ -430,10 +436,12 @@ internal fun BoxScope.WeatherFloatingButtons(
                     colors = buttonColors,
                     modifier = morphModifier.size(width = FLOATING_BUTTON_WIDTH, height = FLOATING_BUTTONS_HEIGHT),
                 ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_launcher_monochrome),
-                        contentDescription = stringResource(R.string.weather_open_settings),
-                        modifier = Modifier.size(40.dp),
+                    WeatherIcon(
+                        condition = condition,
+                        isDay = isDay,
+                        tint = Color.Black,
+                        modifier = Modifier.size(iconSize),
+                        style = WeatherIconStyle.FILLED,
                     )
                 }
             }
@@ -453,7 +461,7 @@ internal fun BoxScope.WeatherFloatingButtons(
                     modifier = morphModifier.size(width = FLOATING_BUTTON_WIDTH, height = FLOATING_BUTTONS_HEIGHT),
                 ) {
                     Icon(
-                        painter = painterResource(R.drawable.rounded_auto_awesome_24),
+                        painter = painterResource(R.drawable.filled_auto_awesome_24),
                         contentDescription = stringResource(R.string.ai_section_title),
                         modifier = Modifier.size(iconSize),
                     )

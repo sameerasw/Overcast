@@ -174,6 +174,7 @@ import com.sameerasw.overcast.weather.effects.SunAnchor
 import com.sameerasw.overcast.weather.effects.WeatherEffects
 import com.sameerasw.overcast.weather.effects.WeatherSimulation
 import com.sameerasw.overcast.weather.model.DailyForecast
+import com.sameerasw.overcast.weather.model.WeatherCondition
 import com.sameerasw.overcast.ui.components.LocalWeatherIconStyle
 import com.sameerasw.overcast.ui.components.WeatherDetailIcon
 import com.sameerasw.overcast.ui.components.WeatherIcon
@@ -865,6 +866,8 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                 }
             WeatherFloatingButtons(
                 visible = snapshot != null && !immersive && !sheetOpen && !mapHost.active,
+                condition = snapshot?.condition ?: WeatherCondition.UNKNOWN,
+                isDay = snapshot?.isDay ?: true,
                 advice = advice,
                 palette = palette,
                 host = forecastSheetHost,

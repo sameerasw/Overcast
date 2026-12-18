@@ -341,7 +341,7 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
     val requestLocation = rememberLocationPermissionRequest { granted ->
         if (granted) scope.launch { WeatherRepository.refresh(context, force = true) }
     }
-    var showLocations by remember { mutableStateOf(false) }
+    var showLocations by rememberSaveable { mutableStateOf(false) }
     val sheetTop = remember { mutableFloatStateOf(Float.NaN) }
     val sheetOpen = showLocations
     val screenWidthPx = with(LocalDensity.current) { LocalConfiguration.current.screenWidthDp.dp.toPx() }
@@ -391,10 +391,73 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
         shapes = Shapes,
     ) {
         val mapHost = remember { MapFullscreenHost() }
-        var showShare by remember { mutableStateOf(false) }
+        var savedRadarFullscreen by rememberSaveable { mutableStateOf(false) }
+        var savedHistoryFullscreen by rememberSaveable { mutableStateOf(false) }
+        LaunchedEffect(Unit) {
+            mapHost.radarFullscreen = savedRadarFullscreen
+            mapHost.historyFullscreen = savedHistoryFullscreen
+        }
+        LaunchedEffect(mapHost.radarFullscreen, mapHost.historyFullscreen) {
+            savedRadarFullscreen = mapHost.radarFullscreen
+            savedHistoryFullscreen = mapHost.historyFullscreen
+        }
+        val historyTransition = updateTransition(mapHost.historyFullscreen, label = "history_fullscreen")
+        mapHost.historyTransition = historyTransition
+        var showShare by rememberSaveable { mutableStateOf(false) }
+        var savedSheetKey by rememberSaveable { mutableStateOf<String?>(null) }
         var forecastSheetTarget by remember { mutableStateOf<ForecastSheetTarget?>(null) }
         var pendingForecastAnchor by remember { mutableStateOf<ForecastSheetTarget?>(null) }
         val forecastSheetTransition = updateTransition(forecastSheetTarget, label = "forecast_sheet")
+        val hourCardShape = MaterialTheme.shapes.extraLarge
+        LaunchedEffect(savedSheetKey, snapshot, advice) {
+            val key = savedSheetKey ?: return@LaunchedEffect
+            if (forecastSheetTarget != null || pendingForecastAnchor != null) return@LaunchedEffect
+            val s = snapshot ?: return@LaunchedEffect
+            val restored: ForecastSheetTarget? = when {
+                key == SHEET_MENU_SURFACE_KEY -> ForecastSheetTarget.Menu
+                key == SHEET_AI_SURFACE_KEY -> advice?.let { ForecastSheetTarget.Ai(it) }
+                key.startsWith("hour_") -> {
+                    val millis = key.removePrefix("hour_").toLongOrNull()
+                    val hour = millis?.let { m -> s.hourly.firstOrNull { it.timeMillis == m } }
+                    hour?.let {
+                        ForecastSheetTarget.Hour(
+                            hour = it,
+                            hourLabel = formatHour(context, it.timeMillis),
+                            tempLabel = WeatherFormat.temperature(it.tempC, units.temperature),
+                            details = hourDetails(context, it, units),
+                            key = key,
+                            shape = hourCardShape,
+                        )
+                    }
+                }
+                key.startsWith("day_") -> {
+                    val millis = key.removePrefix("day_").toLongOrNull()
+                    val days = s.upcomingDays(now)
+                    val index = millis?.let { m -> days.indexOfFirst { it.dayMillis == m } } ?: -1
+                    if (index >= 0) {
+                        val day = days[index]
+                        val dayLabel = if (index == 0) context.getString(R.string.weather_detail_today) else dayName(day.dayMillis)
+                        ForecastSheetTarget.Day(
+                            day = day,
+                            dayLabel = dayLabel,
+                            lowLabel = WeatherFormat.temperature(day.lowC, units.temperature),
+                            highLabel = WeatherFormat.temperature(day.highC, units.temperature),
+                            details = dayDetails(context, day, units),
+                            key = key,
+                            shape = RoundedCornerShape(28.dp),
+                        )
+                    } else {
+                        null
+                    }
+                }
+                else -> null
+            }
+            if (restored != null) {
+                forecastSheetTarget = restored
+            } else {
+                savedSheetKey = null
+            }
+        }
         LaunchedEffect(pendingForecastAnchor) {
             val pending = pendingForecastAnchor ?: return@LaunchedEffect
             if (forecastSheetTarget == null) {
@@ -413,6 +476,7 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                 pendingAnchor = pendingForecastAnchor,
                 open = { target ->
                     if (forecastSheetTransition.currentState == forecastSheetTransition.targetState && forecastSheetTarget == null && pendingForecastAnchor == null) {
+                        savedSheetKey = target.key
                         if (target is ForecastSheetTarget.Day) {
                             forecastSheetTarget = target
                         } else {
@@ -420,7 +484,10 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                         }
                     }
                 },
-                close = { forecastSheetTarget = null },
+                close = {
+                    savedSheetKey = null
+                    forecastSheetTarget = null
+                },
             )
         }
         var overlayOrigin by remember { mutableStateOf(Offset.Zero) }
@@ -442,7 +509,7 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
         val density = LocalDensity.current
         val collapse = rememberSaveable { mutableFloatStateOf(0f) }
         val scrollTick = remember { mutableIntStateOf(0) }
-        val ambient = remember { mutableFloatStateOf(0f) }
+        val ambient = rememberSaveable { mutableFloatStateOf(0f) }
         val immersive by remember { derivedStateOf { ambient.floatValue > 0.5f } }
         val ambientShown by remember { derivedStateOf { ambient.floatValue > 0f } }
         val rootHeightPx = remember { mutableIntStateOf(0) }
@@ -533,7 +600,7 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                     )
                 }
                 val scrollState = rememberScrollState()
-                var floatingExpanded by remember { mutableStateOf(true) }
+                var floatingExpanded by rememberSaveable { mutableStateOf(true) }
                 LaunchedEffect(scrollState) {
                     var previous = scrollState.value
                     snapshotFlow { scrollState.value }.collect { current ->
@@ -934,7 +1001,8 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                 onShare = { showShare = true },
                 onOpenSettings = onOpenSettings,
             )
-            mapHost.content?.invoke()
+            FullscreenMapOverlay(mapHost, palette)
+            FullscreenHistoryOverlay(mapHost, units, palette)
             if (showShare && snapshot != null) {
                 ShareSheet(snapshot, units, palette, effectSpec, onDismiss = { showShare = false })
             }

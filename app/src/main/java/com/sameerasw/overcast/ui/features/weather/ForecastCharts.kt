@@ -48,6 +48,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.BlurredEdgeTreatment
@@ -233,59 +234,15 @@ fun HistorySection(snapshot: WeatherSnapshot, units: WeatherUnits, palette: Weat
         val delta = if (units.temperature == TemperatureUnit.FAHRENHEIT) it * 9 / 5 else it
         "%+.1f°".format(delta)
     }
-    var fullscreen by remember { mutableStateOf(false) }
-    val historyTransition = updateTransition(fullscreen, label = "history_fullscreen")
-    val backProgress = remember { Animatable(0f) }
-    var backFromLeftEdge by remember { mutableStateOf(true) }
-    val latestHistory by rememberUpdatedState(history)
-    val latestUnits by rememberUpdatedState(units)
-    val latestPalette by rememberUpdatedState(palette)
-    val latestAverage by rememberUpdatedState(average)
-
-    LaunchedEffect(historyTransition.currentState, historyTransition.targetState) {
-        if (!historyTransition.currentState && !historyTransition.targetState) {
-            backProgress.snapTo(0f)
-            host?.content = null
-        }
+    LaunchedEffect(host, history, average) {
+        if (host != null) host.historyData = history to average
     }
-
-    fun open() {
-        if (host == null) return
-        fullscreen = true
-        host.content = {
-            FullscreenHistory(
-                transition = historyTransition,
-                backProgress = { backProgress.value },
-                backFromLeftEdge = { backFromLeftEdge },
-                history = latestHistory,
-                averageAnomalyC = latestAverage,
-                units = latestUnits,
-                palette = latestPalette,
-                onExit = { fullscreen = false },
-            )
-        }
-    }
-
-    PredictiveBackHandler(enabled = fullscreen) { events ->
-        try {
-            events.collect { event ->
-                backFromLeftEdge = event.swipeEdge == BackEventCompat.EDGE_LEFT
-                backProgress.snapTo(event.progress)
-            }
-            fullscreen = false
-        } catch (e: CancellationException) {
-            scope.launch { backProgress.animateTo(0f, spring(dampingRatio = Spring.DampingRatioMediumBouncy)) }
-            throw e
-        }
-    }
-    DisposableEffect(host) {
-        onDispose { if (fullscreen) host?.content = null }
-    }
+    val historyTransition = host?.historyTransition
 
     val measurer = rememberTextMeasurer()
     val labelStyle = MaterialTheme.typography.labelSmall.copy(color = palette.onBaseMuted)
     val cardShape = RoundedCornerShape(28.dp)
-    val isInFullscreen = historyTransition.currentState || historyTransition.targetState
+    val isInFullscreen = historyTransition?.let { it.currentState || it.targetState } ?: false
 
     @Composable
     fun HistoryCardContent(cardModifier: Modifier) {
@@ -298,7 +255,8 @@ fun HistorySection(snapshot: WeatherSnapshot, units: WeatherUnits, palette: Weat
                 if (host != null) {
                     Modifier.clickable {
                         HapticUtil.performVirtualKeyHaptic(view)
-                        open()
+                        host.historyData = history to average
+                        host.historyFullscreen = true
                     }
                 } else {
                     Modifier
@@ -364,7 +322,7 @@ fun HistorySection(snapshot: WeatherSnapshot, units: WeatherUnits, palette: Weat
         }
     }
 
-    if (host == null) {
+    if (host == null || historyTransition == null) {
         HistoryCardContent(modifier)
     } else {
         Box(modifier) {
@@ -386,6 +344,63 @@ fun HistorySection(snapshot: WeatherSnapshot, units: WeatherUnits, palette: Weat
     }
 }
 
+@Composable
+internal fun FullscreenHistoryOverlay(
+    host: MapFullscreenHost,
+    units: WeatherUnits,
+    palette: WeatherPalette,
+) {
+    val transition = host.historyTransition ?: return
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val backProgress = remember { Animatable(0f) }
+    var backFromLeftEdge by remember { mutableStateOf(true) }
+
+    LaunchedEffect(transition.currentState, transition.targetState) {
+        if (!transition.currentState && !transition.targetState) {
+            backProgress.snapTo(0f)
+        }
+    }
+
+    LaunchedEffect(host.historyFullscreen) {
+        if (host.historyFullscreen && host.historyData == null) {
+            val loaded = runCatching { ExtraRepository.recentVsNormal(context) }.getOrNull()
+            if (loaded != null) {
+                val avg = loaded.mapNotNull { day -> day.normalHighC?.let { day.highC - it } }
+                    .takeIf { it.isNotEmpty() }
+                    ?.average()
+                host.historyData = loaded to avg
+            }
+        }
+    }
+
+    PredictiveBackHandler(enabled = host.historyFullscreen) { events ->
+        try {
+            events.collect { event ->
+                backFromLeftEdge = event.swipeEdge == BackEventCompat.EDGE_LEFT
+                backProgress.snapTo(event.progress)
+            }
+            host.historyFullscreen = false
+        } catch (e: CancellationException) {
+            scope.launch { backProgress.animateTo(0f, spring(dampingRatio = Spring.DampingRatioMediumBouncy)) }
+            throw e
+        }
+    }
+
+    if (!transition.currentState && !transition.targetState) return
+    val (history, averageAnomalyC) = host.historyData ?: return
+    FullscreenHistory(
+        transition = transition,
+        backProgress = { backProgress.value },
+        backFromLeftEdge = { backFromLeftEdge },
+        history = history,
+        averageAnomalyC = averageAnomalyC,
+        units = units,
+        palette = palette,
+        onExit = { host.historyFullscreen = false },
+    )
+}
+
 private const val HISTORY_CARD_KEY = "history_card"
 private const val HISTORY_GRAPH_KEY = "history_graph"
 private const val HISTORY_LEGEND_KEY = "history_legend"
@@ -404,7 +419,7 @@ private fun FullscreenHistory(
     onExit: () -> Unit,
 ) {
     val view = LocalView.current
-    var selectedIndex by remember(history.size) { mutableIntStateOf(history.lastIndex.coerceAtLeast(0)) }
+    var selectedIndex by rememberSaveable(history.size) { mutableIntStateOf(history.lastIndex.coerceAtLeast(0)) }
     val selectedDay = history.getOrNull(selectedIndex) ?: history.last()
     val warmest = remember(history) { history.maxByOrNull { it.highC } }
     val coolest = remember(history) { history.minByOrNull { it.lowC ?: it.highC } }

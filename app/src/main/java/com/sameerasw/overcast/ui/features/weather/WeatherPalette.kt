@@ -6,17 +6,20 @@ import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.lerp
 import com.sameerasw.overcast.weather.model.WeatherCondition
 import com.sameerasw.overcast.weather.model.WeatherSnapshot
 import java.util.Calendar
+
+private const val CARD_SKY_TINT = 0.35f
 
 class WeatherPalette(
     val glow: Color,
     val glowSecondary: Color,
     val accent: Color,
     val base: Color = Color.Black,
-    val card: Color = Color.White.copy(alpha = 0.09f),
+    val card: Color = Color.White.copy(alpha = 0.09f).compositeOver(lerp(base, glowSecondary, CARD_SKY_TINT)),
     val onBase: Color = Color.White,
     val onBaseMuted: Color = Color.White.copy(alpha = 0.66f),
 ) {
@@ -96,5 +99,5 @@ fun animatedPalette(target: WeatherPalette): WeatherPalette {
     val glow by animateColorAsState(target.glow, tween(900), label = "weatherGlow")
     val secondary by animateColorAsState(target.glowSecondary, tween(900), label = "weatherGlowSecondary")
     val accent by animateColorAsState(target.accent, tween(900), label = "weatherAccent")
-    return WeatherPalette(glow, secondary, accent, target.base, target.card, target.onBase, target.onBaseMuted)
+    return WeatherPalette(glow, secondary, accent, target.base, onBase = target.onBase, onBaseMuted = target.onBaseMuted)
 }

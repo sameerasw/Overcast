@@ -1,5 +1,6 @@
 package com.sameerasw.overcast.ui.features.weather
 
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.draw.scale
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.foundation.pager.rememberPagerState
@@ -602,7 +603,6 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                 }
                 if (effectRamp > 0f) {
                     val surfaceBuffer = remember { ArrayList<RainSurface>(24) }
-                    val coverBuffer = remember { ArrayList<RainSurface>(24) }
                     WeatherEffects(
                         spec = effectSpec,
                         modifier = Modifier.matchParentSize(),
@@ -639,15 +639,6 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                                 surfaceBuffer.add(RainSurface("locations-sheet", Rect(0f, top, screenWidthPx, screenHeightPx), sheetCornerPx, 0f, screenWidthPx))
                             }
                             surfaceBuffer
-                        },
-                        cover = {
-                            coverBuffer.clear()
-                            val isAmbient = ambient.floatValue > 0.3f
-                            for ((key, source) in rainSurfaces) {
-                                if (key.startsWith(AMBIENT_SURFACE_PREFIX) != isAmbient) continue
-                                source.resolve(key)?.let { coverBuffer.add(it) }
-                            }
-                            coverBuffer
                         },
                         scrollTick = { scrollTick.intValue },
                     )
@@ -1559,7 +1550,7 @@ private fun AlertCard(alert: WeatherAlert, palette: WeatherPalette, modifier: Mo
     val alertColor = MaterialTheme.colorScheme.error
     Column(
         modifier
-            .background(alertColor.copy(alpha = 0.22f))
+            .background(alertColor.copy(alpha = 0.22f).compositeOver(palette.card))
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {

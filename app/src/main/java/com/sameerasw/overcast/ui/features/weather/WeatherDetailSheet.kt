@@ -886,8 +886,7 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                                         when (page) {
                                             WeatherTab.CONDITIONS -> DetailsSection(snapshot, units, palette, sectionModifier)
                                             WeatherTab.ACTIVITIES -> {
-                                                ActivitySection(snapshot, units, palette, sectionModifier, alwaysExpanded = true)
-                                                ActivityDetails(snapshot, units, palette, sectionModifier)
+                                                ActivitySection(snapshot, units, palette, sectionModifier)
                                             }
                                             else -> {
                                                 if (MainSection.SUN in visibleSections) SunSection(snapshot, palette, sectionModifier)

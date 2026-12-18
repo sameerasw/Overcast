@@ -6,34 +6,14 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.background
 import com.sameerasw.overcast.weather.WeatherTime
 import android.content.Context
-import android.text.format.DateUtils
 import androidx.compose.ui.platform.LocalContext
 import com.sameerasw.overcast.weather.WeatherFormat
 import com.sameerasw.overcast.weather.WeatherUnits
-import androidx.compose.animation.BoundsTransform
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.unit.Dp
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.ExperimentalSharedTransitionApi
-import androidx.compose.animation.animateBounds
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.material3.Surface
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.movableContentOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.LookaheadScope
-import androidx.compose.ui.platform.LocalView
-import com.sameerasw.overcast.utils.HapticUtil
-import kotlinx.coroutines.delay
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -47,7 +27,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -143,7 +122,7 @@ private fun windowScore(activity: Activity, window: List<HourlyForecast>, snapsh
     return score.coerceIn(0.0, 10.0)
 }
 
-private class Guidance(val iconRes: Int, val questionRes: Int, val answer: String, val rating: ActivityRating)
+private class Guidance(val iconRes: Int, val questionRes: Int, val answer: String, val rating: ActivityRating, val activity: Activity? = null)
 
 private const val HOUR_MS = 60 * 60_000L
 
@@ -184,7 +163,7 @@ private fun guidance(context: Context, snapshot: WeatherSnapshot, units: Weather
             isNow(best.first.timeMillis) -> context.getString(R.string.guidance_now_good)
             else -> context.getString(R.string.guidance_best_at, at(best.first.timeMillis), WeatherFormat.temperature(best.first.tempC, units.temperature))
         }
-        result += Guidance(activity.iconRes, question, answer, rating)
+        result += Guidance(activity.iconRes, question, answer, rating, activity)
     }
 
     val laundryNow = activityScore(Activity.LAUNDRY, snapshot, now)
@@ -196,6 +175,7 @@ private fun guidance(context: Context, snapshot: WeatherSnapshot, units: Weather
                 R.string.guidance_laundry,
                 until?.let { context.getString(R.string.guidance_laundry_until, at(it)) } ?: context.getString(R.string.guidance_laundry_yes),
                 ActivityRating.from(laundryNow),
+                Activity.LAUNDRY,
             )
         } else {
             val later = bestStart(Activity.LAUNDRY, 30) { it.isDay && it.timeMillis > now }?.takeIf { it.second >= 6 }
@@ -204,6 +184,7 @@ private fun guidance(context: Context, snapshot: WeatherSnapshot, units: Weather
                 R.string.guidance_laundry,
                 later?.let { context.getString(R.string.guidance_wait_until, at(it.first.timeMillis)) } ?: context.getString(R.string.guidance_not_today),
                 ActivityRating.from(laundryNow),
+                Activity.LAUNDRY,
             )
         }
     }
@@ -215,7 +196,7 @@ private fun guidance(context: Context, snapshot: WeatherSnapshot, units: Weather
         } else {
             context.getString(R.string.guidance_stars_at, at(hour.timeMillis))
         }
-        result += Guidance(Activity.STARGAZING.iconRes, R.string.guidance_stars, answer, rating)
+        result += Guidance(Activity.STARGAZING.iconRes, R.string.guidance_stars, answer, rating, Activity.STARGAZING)
     }
 
     val uv = uvProtectionWindow(snapshot, now)?.takeIf { it.second > now }
@@ -227,212 +208,79 @@ private fun guidance(context: Context, snapshot: WeatherSnapshot, units: Weather
     return result
 }
 
-@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
-fun ActivitySection(snapshot: WeatherSnapshot, units: WeatherUnits, palette: WeatherPalette, modifier: Modifier = Modifier, alwaysExpanded: Boolean = false) {
+fun ActivitySection(snapshot: WeatherSnapshot, units: WeatherUnits, palette: WeatherPalette, modifier: Modifier = Modifier) {
     val context = LocalContext.current
-    val view = LocalView.current
     val now by rememberMinuteClock()
     val items = remember(snapshot, units, now / (15 * 60_000L)) { guidance(context, snapshot, units, now) }
     if (items.isEmpty()) return
-    var expanded by rememberSaveable { mutableStateOf(alwaysExpanded) }
-    var listLayout by remember { mutableStateOf(expanded) }
-    var detailsShown by remember { mutableStateOf(expanded) }
-    LaunchedEffect(expanded) {
-        if (expanded) {
-            listLayout = true
-            delay(DETAILS_DELAY_MS)
-            detailsShown = true
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        items.forEach { item -> ActivityCard(item, snapshot, units, palette, now) }
+    }
+}
+
+@Composable
+private fun ActivityCard(item: Guidance, snapshot: WeatherSnapshot, units: WeatherUnits, palette: WeatherPalette, now: Long) {
+    val context = LocalContext.current
+    val hours = snapshot.upcomingHours(now)
+    val activity = item.activity
+    val scores = remember(snapshot, activity, now / (15 * 60_000L)) {
+        if (activity == null) {
+            emptyList()
         } else {
-            detailsShown = false
-            delay(DETAILS_FADE_MS.toLong())
-            listLayout = false
+            hours.take(TIMELINE_HOURS).indices.mapNotNull { i ->
+                val window = hours.subList(i, minOf(i + windowHours(activity), hours.size))
+                windowScore(activity, window, snapshot, hours[i].timeMillis)?.let { hours[i] to it }
+            }
         }
     }
-    val currentPalette by rememberUpdatedState(palette)
-    val toggle = {
-        if (!alwaysExpanded) {
-            HapticUtil.performVirtualKeyHaptic(view)
-            expanded = !expanded
-        }
-    }
-    Box(
-        modifier
-            .rainSurface("activities")
-            .fillMaxWidth()
-            .animateContentSize(spring(dampingRatio = 0.9f, stiffness = Spring.StiffnessMediumLow)),
+    val current = scores.firstOrNull()?.second
+    val rating = current?.let { ActivityRating.from(it) } ?: item.rating
+    Surface(
+        color = palette.card,
+        shape = RoundedCornerShape(CARD_CORNER),
+        modifier = Modifier.rainSurface("activity_${item.questionRes}").fillMaxWidth(),
     ) {
-        LookaheadScope {
-            val tiles = remember(items) {
-                items.mapIndexed { index, item ->
-                    movableContentOf { tileModifier: Modifier, inList: Boolean ->
-                        GuidanceTile(
-                            item = item,
-                            index = index,
-                            count = items.size,
-                            inList = inList,
-                            detailsShown = detailsShown,
-                            palette = currentPalette,
-                            lookahead = this@LookaheadScope,
-                            onClick = toggle,
-                            modifier = tileModifier.animateBounds(this@LookaheadScope, boundsTransform = GuidanceBounds),
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Icon(painterResource(item.iconRes), contentDescription = null, tint = lerp(rating.color, Color.White, 0.35f), modifier = Modifier.size(26.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(item.questionRes), color = palette.onBaseMuted, style = MaterialTheme.typography.labelMedium)
+                    Text(item.answer, color = palette.onBase, style = MaterialTheme.typography.titleMedium)
+                }
+                current?.let { Text("${it.roundToInt()}/10", color = rating.color, style = MaterialTheme.typography.headlineMedium) }
+            }
+            if (activity != null && current != null) {
+                Row(Modifier.fillMaxWidth().height(56.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    scores.forEach { (_, score) ->
+                        Box(
+                            Modifier
+                                .weight(1f)
+                                .fillMaxHeight((score / 10).toFloat().coerceAtLeast(0.12f))
+                                .clip(CircleShape)
+                                .background(ActivityRating.from(score).color),
                         )
                     }
                 }
-            }
-            if (listLayout) {
-                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(SEGMENT_GAP)) {
-                    tiles.forEach { it(Modifier.fillMaxWidth(), true) }
-                }
-            } else {
-                Row(Modifier.fillMaxWidth().height(COLLAPSED_HEIGHT), horizontalArrangement = Arrangement.spacedBy(SEGMENT_GAP)) {
-                    tiles.forEach { it(Modifier.weight(1f).fillMaxHeight(), false) }
-                }
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalSharedTransitionApi::class)
-@Composable
-private fun GuidanceTile(
-    item: Guidance,
-    index: Int,
-    count: Int,
-    inList: Boolean,
-    detailsShown: Boolean,
-    palette: WeatherPalette,
-    lookahead: LookaheadScope,
-    onClick: () -> Unit,
-    modifier: Modifier,
-) {
-    val first = index == 0
-    val last = index == count - 1
-    fun corner(outer: Boolean) = if (outer) OUTER_CORNER else INNER_CORNER
-    val spec = spring<Dp>(dampingRatio = 0.9f, stiffness = Spring.StiffnessMediumLow)
-    val topStart by animateDpAsState(corner(first), spec, label = "topStart")
-    val topEnd by animateDpAsState(corner(if (inList) first else last), spec, label = "topEnd")
-    val bottomStart by animateDpAsState(corner(if (inList) last else first), spec, label = "bottomStart")
-    val bottomEnd by animateDpAsState(corner(last), spec, label = "bottomEnd")
-    val reveal by animateFloatAsState(
-        if (detailsShown && inList) 1f else 0f,
-        tween(DETAILS_FADE_MS, delayMillis = if (detailsShown) index * DETAILS_STAGGER_MS else 0),
-        label = "guidanceRow",
-    )
-    Surface(
-        onClick = onClick,
-        color = palette.card,
-        shape = RoundedCornerShape(topStart, topEnd, bottomEnd, bottomStart),
-        modifier = modifier,
-    ) {
-        Row(
-            Modifier.padding(horizontal = if (inList) 20.dp else 0.dp, vertical = if (inList) 16.dp else 0.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = if (inList) Arrangement.spacedBy(16.dp) else Arrangement.Center,
-        ) {
-            GuidanceIcon(item, Modifier.animateBounds(lookahead, boundsTransform = GuidanceBounds))
-            if (inList) {
-                Column(
-                    Modifier.weight(1f).graphicsLayer {
-                        alpha = reveal
-                        translationX = (1f - reveal) * 12.dp.toPx()
-                    },
-                ) {
-                    Text(stringResource(item.questionRes), color = palette.onBaseMuted, style = MaterialTheme.typography.labelMedium)
-                    Text(item.answer, color = palette.onBase, style = MaterialTheme.typography.bodyLarge)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun GuidanceIcon(item: Guidance, modifier: Modifier) {
-    Icon(
-        painterResource(item.iconRes),
-        contentDescription = null,
-        tint = lerp(item.rating.color, Color.White, 0.35f),
-        modifier = modifier.size(26.dp),
-    )
-}
-
-@Composable
-fun ActivityDetails(snapshot: WeatherSnapshot, units: WeatherUnits, palette: WeatherPalette, modifier: Modifier = Modifier) {
-    val context = LocalContext.current
-    val now by rememberMinuteClock()
-    val hours = snapshot.upcomingHours(now)
-    if (hours.isEmpty()) return
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Activity.entries.forEach { activity ->
-            val scores = remember(snapshot, activity, now / (15 * 60_000L)) {
-                hours.take(TIMELINE_HOURS).indices.mapNotNull { i ->
-                    val window = hours.subList(i, minOf(i + windowHours(activity), hours.size))
-                    windowScore(activity, window, snapshot, hours[i].timeMillis)?.let { hours[i] to it }
-                }
-            }
-            val current = scores.firstOrNull()?.second ?: return@forEach
-            val rating = ActivityRating.from(current)
-            val best = scores.maxBy { it.second }.first
-            val window = hours.take(windowHours(activity))
-            Surface(
-                color = palette.card,
-                shape = RoundedCornerShape(OUTER_CORNER),
-                modifier = Modifier.rainSurface("activity_${activity.name}").fillMaxWidth(),
-            ) {
-                Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Icon(painterResource(activity.iconRes), contentDescription = null, tint = rating.color, modifier = Modifier.size(26.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(stringResource(activity.titleRes), color = palette.onBase, style = MaterialTheme.typography.titleMedium)
-                            Text(stringResource(rating.labelRes), color = rating.color, style = MaterialTheme.typography.labelLarge)
-                        }
-                        Text("${current.roundToInt()}/10", color = palette.onBase, style = MaterialTheme.typography.headlineMedium)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    scores.filterIndexed { index, _ -> index % 3 == 0 }.forEach { (hour, _) ->
+                        Text(formatHour(context, hour.timeMillis), color = palette.onBaseMuted, style = MaterialTheme.typography.labelSmall)
                     }
-                    Row(Modifier.fillMaxWidth().height(56.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        scores.forEach { (_, score) ->
-                            Box(
-                                Modifier
-                                    .weight(1f)
-                                    .fillMaxHeight((score / 10).toFloat().coerceAtLeast(0.12f))
-                                    .clip(CircleShape)
-                                    .background(ActivityRating.from(score).color),
-                            )
-                        }
-                    }
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        scores.filterIndexed { index, _ -> index % 3 == 0 }.forEach { (hour, _) ->
-                            Text(formatHour(context, hour.timeMillis), color = palette.onBaseMuted, style = MaterialTheme.typography.labelSmall)
-                        }
-                    }
-                    Text(
-                        context.getString(R.string.activity_best_time, formatHour(context, best.timeMillis)),
-                        color = palette.onBase,
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                    Text(
-                        listOf(
-                            WeatherFormat.temperature(window.map { it.tempC }.average(), units.temperature),
-                            context.getString(R.string.activity_rain_chance, window.maxOf { it.chanceOfRain }),
-                            WeatherFormat.wind(window.mapNotNull { it.windKph }.ifEmpty { listOf(snapshot.windKph) }.average(), units.wind),
-                        ).joinToString(" · "),
-                        color = palette.onBaseMuted,
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
                 }
+                val window = hours.take(windowHours(activity))
+                Text(
+                    listOf(
+                        WeatherFormat.temperature(window.map { it.tempC }.average(), units.temperature),
+                        context.getString(R.string.activity_rain_chance, window.maxOf { it.chanceOfRain }),
+                        WeatherFormat.wind(window.mapNotNull { it.windKph }.ifEmpty { listOf(snapshot.windKph) }.average(), units.wind),
+                    ).joinToString(" · "),
+                    color = palette.onBaseMuted,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
             }
         }
     }
 }
 
 private const val TIMELINE_HOURS = 12
-private val OUTER_CORNER = 28.dp
-private val INNER_CORNER = 4.dp
-private val SEGMENT_GAP = 2.dp
-private val COLLAPSED_HEIGHT = 64.dp
-
-@OptIn(ExperimentalSharedTransitionApi::class)
-private val GuidanceBounds = BoundsTransform { _, _ -> spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow) }
-
-private const val DETAILS_DELAY_MS = 320L
-private const val DETAILS_FADE_MS = 220
-private const val DETAILS_STAGGER_MS = 60
+private val CARD_CORNER = 28.dp

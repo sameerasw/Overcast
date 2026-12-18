@@ -407,6 +407,5 @@
     <string name="shaped_details_title">以 Material You 形状显示天气详情</string>
     <string name="tab_weather">天气</string>
     <string name="tab_sky">天空</string>
-    <string name="activity_best_time">最佳时间约 %1$s</string>
     <string name="activity_rain_chance">降雨 %1$d%%</string>
 </resources>

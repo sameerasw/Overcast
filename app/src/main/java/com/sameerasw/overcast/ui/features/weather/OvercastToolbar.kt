@@ -309,6 +309,6 @@ private fun TabIcon(tab: WeatherTab, selected: Boolean, tint: Color, condition: 
         WeatherTab.HOME -> WeatherIcon(condition, isDay, tint, icon, style = WeatherIconStyle.FILLED)
         WeatherTab.CONDITIONS -> Box(icon.padding(1.dp).clip(MaterialShapes.Cookie9Sided.toShape()).background(tint))
         WeatherTab.ACTIVITIES -> Icon(painterResource(R.drawable.rounded_directions_run_24), label, icon, tint)
-        WeatherTab.SKY -> Icon(painterResource(R.drawable.round_star_24), label, icon, tint)
+        WeatherTab.SKY -> Icon(painterResource(R.drawable.rounded_auto_awesome_24), label, icon, tint)
     }
 }

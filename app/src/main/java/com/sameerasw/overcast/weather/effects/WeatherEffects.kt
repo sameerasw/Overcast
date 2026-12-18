@@ -218,7 +218,15 @@ fun WeatherEffects(
         var windowFrames = 0
         var slowWindows = 0
         var lastTick = currentScrollTick()
-        val fps = { if (states.any { it.falling && it.layer !is WeatherEffectLayer.Snow }) FPS_PRECIPITATION else FPS_CALM }
+        val fps = {
+            when {
+                states.any { it.falling && it.layer !is WeatherEffectLayer.Snow } -> FPS_MAX
+                snowState.falling.isNotEmpty() -> FPS_MAX
+                states.any { it.layer is WeatherEffectLayer.Stars } && meteorProgress(clock[0]) != null -> FPS_MAX
+                states.any { it.falling } -> FPS_CALM
+                else -> FPS_SKY
+            }
+        }
         val active = { motion() || states.any { it.level != it.targetLevel } }
         ambientTicks(fps, active, previous) { now, dt, frame ->
             if (frame - lastFrame > QUALITY_GAP_NS) {
@@ -1064,12 +1072,17 @@ private fun DrawScope.drawMilkyWay(state: LayerState, fade: Float) {
 private fun DrawScope.horizonFade(y: Float): Float =
     1f - ((y / size.height - HORIZON_FADE_START) / (HORIZON_FADE_END - HORIZON_FADE_START)).coerceIn(0f, 1f)
 
-private fun DrawScope.drawShootingStar(t: Float, fade: Float, w: Float, h: Float) {
+private fun meteorProgress(t: Float): Float? {
     val cycle = floor(t / METEOR_CYCLE_S).toInt()
-    if (hash(cycle * 31 + 7) >= METEOR_CHANCE) return
+    if (hash(cycle * 31 + 7) >= METEOR_CHANCE) return null
     val startAt = cycle * METEOR_CYCLE_S + hash(cycle * 17 + 3) * (METEOR_CYCLE_S - METEOR_S)
     val local = (t - startAt) / METEOR_S
-    if (local !in 0f..1f) return
+    return local.takeIf { it in 0f..1f }
+}
+
+private fun DrawScope.drawShootingStar(t: Float, fade: Float, w: Float, h: Float) {
+    val local = meteorProgress(t) ?: return
+    val cycle = floor(t / METEOR_CYCLE_S).toInt()
     val direction = if (hash(cycle * 23 + 9) < 0.5f) -1f else 1f
     val angle = Math.toRadians(20.0 + 20.0 * hash(cycle * 29 + 4)).toFloat()
     val dx = cos(angle) * direction

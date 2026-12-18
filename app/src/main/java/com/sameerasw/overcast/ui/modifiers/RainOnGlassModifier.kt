@@ -5,7 +5,7 @@ import android.graphics.RuntimeShader
 import android.os.Build
 import com.sameerasw.overcast.utils.CompatibilityMode
 import com.sameerasw.overcast.weather.effects.EffectQuality
-import com.sameerasw.overcast.weather.effects.FPS_CALM
+import com.sameerasw.overcast.weather.effects.FPS_MAX
 import com.sameerasw.overcast.weather.effects.LocalMotionActive
 import com.sameerasw.overcast.weather.effects.ambientTicks
 import androidx.annotation.RequiresApi
@@ -42,7 +42,7 @@ private object RainOnGlassApi33 {
         val time = remember { mutableFloatStateOf(0f) }
         val motion = LocalMotionActive.current
         LaunchedEffect(motion) {
-            ambientTicks({ FPS_CALM }, motion, time.floatValue) { now, _, _ -> time.floatValue = now }
+            ambientTicks({ FPS_MAX }, motion, time.floatValue) { now, _, _ -> time.floatValue = now }
         }
         return modifier.graphicsLayer {
             shader.setFloatUniform("resolution", size.width, size.height)

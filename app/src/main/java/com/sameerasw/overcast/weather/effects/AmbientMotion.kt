@@ -3,19 +3,21 @@ package com.sameerasw.overcast.weather.effects
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
 
 val LocalMotionActive = staticCompositionLocalOf<() -> Boolean> { { true } }
 
-internal const val FPS_PRECIPITATION = 60
+internal const val FPS_MAX = Int.MAX_VALUE
 internal const val FPS_CALM = 30
+internal const val FPS_SKY = 20
 const val MOTION_IDLE_MS = 30_000L
 
 private const val VSYNC_SLACK_MS = 5L
 private const val MOTION_EASE_S = 1.5f
 
-// Sleeps between frames so the display is only woken at the requested rate, and not at all once motion has eased out.
 internal suspend fun ambientTicks(
     fps: () -> Int,
     active: () -> Boolean,
@@ -30,7 +32,8 @@ internal suspend fun ambientTicks(
             snapshotFlow(active).first { it }
             last = withFrameNanos { it }
         }
-        delay(1000L / fps() - VSYNC_SLACK_MS)
+        val wait = 1000L / fps() - VSYNC_SLACK_MS
+        if (wait > 0) withContext(Dispatchers.Main) { delay(wait) }
         val frame = withFrameNanos { it }
         val elapsed = ((frame - last) / 1_000_000_000f).coerceIn(0f, 0.1f)
         last = frame

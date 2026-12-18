@@ -2,7 +2,7 @@ package com.sameerasw.overcast.ui.features.weather
 
 import com.sameerasw.overcast.weather.effects.ambientTicks
 import com.sameerasw.overcast.weather.effects.LocalMotionActive
-import com.sameerasw.overcast.weather.effects.FPS_CALM
+import com.sameerasw.overcast.weather.effects.FPS_MAX
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.ui.layout.boundsInWindow
 import com.sameerasw.overcast.weather.WeatherTime
@@ -911,7 +911,7 @@ private fun WindParticles(directionDeg: Double, windKph: Double, rotation: () ->
     var visible by remember { mutableStateOf(false) }
     val motion = LocalMotionActive.current
     LaunchedEffect(motion) {
-        ambientTicks({ FPS_CALM }, { visible && motion() }, time) { now, _, _ -> time = now }
+        ambientTicks({ FPS_MAX }, { visible && motion() }, time) { now, _, _ -> time = now }
     }
     // Meteorological direction is where the wind comes from; particles travel the other way.
     val speed = (windKph.toFloat() / 30f).coerceIn(0.25f, 2.5f)

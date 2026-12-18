@@ -23,7 +23,13 @@ data class RiverData(val todayM3s: Double, val peakM3s: Double, val peakDayMilli
 
 enum class ForecastConfidence { HIGH, MEDIUM, LOW }
 
-data class HistoryDay(val dayMillis: Long, val highC: Double, val normalHighC: Double?)
+data class HistoryDay(
+    val dayMillis: Long,
+    val highC: Double,
+    val normalHighC: Double?,
+    val lowC: Double? = null,
+    val precipitationMm: Double? = null,
+)
 
 data class InsightData(val normalHighC: Double?, val confidence: ForecastConfidence?)
 
@@ -141,11 +147,13 @@ object ExtraRepository {
         val daily = JSONObject(
             ProviderHttp.get(
                 "https://api.open-meteo.com/v1/forecast?latitude=${loc.latitude}&longitude=${loc.longitude}" +
-                    "&daily=temperature_2m_max&past_days=$HISTORY_DAYS&forecast_days=1&timeformat=unixtime&timezone=auto",
+                    "&daily=temperature_2m_max,temperature_2m_min,precipitation_sum&past_days=$HISTORY_DAYS&forecast_days=1&timeformat=unixtime&timezone=auto",
             ),
         ).optJSONObject("daily")
         val times = daily?.optJSONArray("time")
         val highs = daily?.optJSONArray("temperature_2m_max")
+        val lows = daily?.optJSONArray("temperature_2m_min")
+        val rains = daily?.optJSONArray("precipitation_sum")
         val cal = WeatherTime.calendar()
         val days = if (times == null || highs == null) {
             emptyList()
@@ -153,7 +161,13 @@ object ExtraRepository {
             (0 until times.length()).filter { !highs.isNull(it) }.map { i ->
                 val millis = times.getLong(i) * 1000L
                 cal.timeInMillis = millis
-                HistoryDay(millis, highs.getDouble(i), normals[cal.get(Calendar.DAY_OF_YEAR)])
+                HistoryDay(
+                    dayMillis = millis,
+                    highC = highs.getDouble(i),
+                    normalHighC = normals[cal.get(Calendar.DAY_OF_YEAR)],
+                    lowC = lows?.takeIf { !it.isNull(i) }?.getDouble(i),
+                    precipitationMm = rains?.takeIf { !it.isNull(i) }?.getDouble(i),
+                )
             }
         }
         val result = days.takeIf { it.size >= 7 }

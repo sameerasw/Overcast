@@ -392,6 +392,12 @@
     <string name="history_title">Last 30 days</string>
     <string name="history_actual">Daily high</string>
     <string name="history_usual">Usual</string>
+    <string name="history_low">Daily low</string>
+    <string name="history_anomaly">Anomaly</string>
+    <string name="history_warmest">Warmest day</string>
+    <string name="history_coolest">Coolest day</string>
+    <string name="history_avg_anomaly">Avg anomaly</string>
+    <string name="history_total_rain">Total rain</string>
     <string name="nowcast_now">Now</string>
     <string name="nowcast_hour">1 h</string>
     <string name="nowcast_two_hours">2 h</string>

@@ -281,7 +281,7 @@ private val HEADING_MARKER = Regex("^#+\\s*")
 private val LIST_MARKER = Regex("^(?:[*\\-•+]|\\d+[.)])\\s+")
 private val BOLD = Regex("\\*\\*(.+?)\\*\\*|__(.+?)__")
 
-private fun adviceLines(text: String): List<AnnotatedString> =
+internal fun adviceLines(text: String): List<AnnotatedString> =
     text.lines()
         .map { it.trim().replace(HEADING_MARKER, "").replace(LIST_MARKER, "").trim() }
         .filter { it.isNotBlank() }

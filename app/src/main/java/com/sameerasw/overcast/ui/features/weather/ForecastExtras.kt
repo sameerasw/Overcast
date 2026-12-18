@@ -1,6 +1,7 @@
 package com.sameerasw.overcast.ui.features.weather
 
 import android.content.Context
+import android.text.format.DateUtils
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -24,6 +25,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -39,76 +41,91 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SplitButtonDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import com.sameerasw.overcast.R
 import com.sameerasw.overcast.ui.components.WeatherIcon
-import com.sameerasw.overcast.weather.Nowcast
-import com.sameerasw.overcast.weather.Nowcast.RAIN_THRESHOLD_MM
-import com.sameerasw.overcast.weather.ForecastChangeTracker
-import com.sameerasw.overcast.weather.ForecastChange
-import com.sameerasw.overcast.utils.HapticUtil
-import androidx.compose.ui.platform.LocalView
-import androidx.compose.runtime.collectAsState
-import androidx.compose.material3.IconButton
+import com.sameerasw.overcast.ui.core.containers.RoundedCardContainer
 import com.sameerasw.overcast.ui.core.sheets.LocalSheetAnimatedVisibilityScope
 import com.sameerasw.overcast.ui.core.sheets.sheetSharedBounds
 import com.sameerasw.overcast.ui.core.sheets.sheetSharedContainer
 import com.sameerasw.overcast.ui.core.sheets.sheetSharedText
-import kotlinx.coroutines.launch
+import com.sameerasw.overcast.utils.HapticUtil
+import com.sameerasw.overcast.weather.ForecastChange
+import com.sameerasw.overcast.weather.ForecastChangeTracker
+import com.sameerasw.overcast.weather.Nowcast
+import com.sameerasw.overcast.weather.Nowcast.RAIN_THRESHOLD_MM
 import com.sameerasw.overcast.weather.WeatherDetailSlot
 import com.sameerasw.overcast.weather.WeatherFormat
 import com.sameerasw.overcast.weather.WeatherUnits
 import com.sameerasw.overcast.weather.model.DailyForecast
 import com.sameerasw.overcast.weather.model.HourlyForecast
 import com.sameerasw.overcast.weather.model.MinutelyPrecipitation
+import com.sameerasw.overcast.weather.model.WeatherError
 import com.sameerasw.overcast.weather.model.WeatherSnapshot
-import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlin.math.max
+import kotlin.math.roundToInt
 
 
 enum class StormRisk { LOW, MODERATE, HIGH, VERY_HIGH }
@@ -296,6 +313,12 @@ internal fun dayDetails(context: Context, day: DailyForecast, units: WeatherUnit
     day.sunsetMillis?.let { add(Detail(WeatherDetailSlot.UV, R.string.weather_detail_sunset, formatHour(context, it))) }
 }
 
+internal const val SHEET_MENU_SURFACE_KEY = "surface_menu"
+internal const val SHEET_AI_SURFACE_KEY = "surface_ai"
+private val FLOATING_BUTTONS_HEIGHT = 64.dp
+private val FLOATING_BUTTON_WIDTH = 88.dp
+private val FLOATING_BUTTONS_BOTTOM_MARGIN = 24.dp
+
 internal sealed interface ForecastSheetTarget {
     val key: String
     val shape: Shape
@@ -320,6 +343,143 @@ internal sealed interface ForecastSheetTarget {
         override val key: String,
         override val shape: Shape,
     ) : ForecastSheetTarget
+
+    data object Menu : ForecastSheetTarget {
+        override val key: String = SHEET_MENU_SURFACE_KEY
+        override val shape: Shape = RoundedCornerShape(28.dp)
+        override val details: List<Detail> = emptyList()
+    }
+
+    data class Ai(val advice: String) : ForecastSheetTarget {
+        override val key: String = SHEET_AI_SURFACE_KEY
+        override val shape: Shape = RoundedCornerShape(28.dp)
+        override val details: List<Detail> = emptyList()
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+internal fun BoxScope.WeatherFloatingButtons(
+    visible: Boolean,
+    advice: String?,
+    palette: WeatherPalette,
+    host: ForecastSheetHost,
+    onOpenMenu: () -> Unit,
+    onOpenAi: (String) -> Unit,
+) {
+    if (!visible) return
+    val view = LocalView.current
+    val buttonColors = ButtonDefaults.buttonColors(
+        containerColor = palette.accent,
+        contentColor = Color.Black,
+    )
+    val iconSize = SplitButtonDefaults.leadingButtonIconSizeFor(FLOATING_BUTTONS_HEIGHT)
+
+    Row(
+        modifier = Modifier
+            .align(Alignment.BottomCenter)
+            .windowInsetsPadding(WindowInsets.navigationBars)
+            .padding(bottom = FLOATING_BUTTONS_BOTTOM_MARGIN),
+        horizontalArrangement = Arrangement.spacedBy(SplitButtonDefaults.Spacing),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (advice == null) {
+            MorphSource(
+                transition = host.transition,
+                sharedKey = SHEET_MENU_SURFACE_KEY,
+                shape = CircleShape,
+                isOpen = { it is ForecastSheetTarget.Menu },
+            ) { morphModifier ->
+                Button(
+                    onClick = {
+                        HapticUtil.performVirtualKeyHaptic(view)
+                        onOpenMenu()
+                    },
+                    shape = CircleShape,
+                    colors = buttonColors,
+                    contentPadding = PaddingValues(horizontal = 24.dp),
+                    modifier = morphModifier.size(width = FLOATING_BUTTON_WIDTH, height = FLOATING_BUTTONS_HEIGHT),
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_launcher_monochrome),
+                        contentDescription = stringResource(R.string.weather_open_settings),
+                        modifier = Modifier.size(40.dp),
+                    )
+                }
+            }
+        } else {
+            val leadingShape = SplitButtonDefaults.leadingButtonShapesFor(FLOATING_BUTTONS_HEIGHT).shape
+            val trailingShape = SplitButtonDefaults.trailingButtonShapesFor(FLOATING_BUTTONS_HEIGHT).shape
+            MorphSource(
+                transition = host.transition,
+                sharedKey = SHEET_MENU_SURFACE_KEY,
+                shape = leadingShape,
+                isOpen = { it is ForecastSheetTarget.Menu },
+            ) { morphModifier ->
+                SplitButtonDefaults.LeadingButton(
+                    onClick = {
+                        HapticUtil.performVirtualKeyHaptic(view)
+                        onOpenMenu()
+                    },
+                    shapes = SplitButtonDefaults.leadingButtonShapesFor(FLOATING_BUTTONS_HEIGHT),
+                    colors = buttonColors,
+                    modifier = morphModifier.size(width = FLOATING_BUTTON_WIDTH, height = FLOATING_BUTTONS_HEIGHT),
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_launcher_monochrome),
+                        contentDescription = stringResource(R.string.weather_open_settings),
+                        modifier = Modifier.size(40.dp),
+                    )
+                }
+            }
+            MorphSource(
+                transition = host.transition,
+                sharedKey = SHEET_AI_SURFACE_KEY,
+                shape = trailingShape,
+                isOpen = { it is ForecastSheetTarget.Ai },
+            ) { morphModifier ->
+                SplitButtonDefaults.TrailingButton(
+                    onClick = {
+                        HapticUtil.performVirtualKeyHaptic(view)
+                        onOpenAi(advice)
+                    },
+                    shapes = SplitButtonDefaults.trailingButtonShapesFor(FLOATING_BUTTONS_HEIGHT),
+                    colors = buttonColors,
+                    modifier = morphModifier.size(width = FLOATING_BUTTON_WIDTH, height = FLOATING_BUTTONS_HEIGHT),
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.rounded_auto_awesome_24),
+                        contentDescription = stringResource(R.string.ai_section_title),
+                        modifier = Modifier.size(iconSize),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MorphSource(
+    transition: Transition<ForecastSheetTarget?>,
+    sharedKey: String,
+    shape: Shape,
+    isOpen: (ForecastSheetTarget?) -> Boolean,
+    content: @Composable (Modifier) -> Unit,
+) {
+    Box {
+        CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
+            if (isOpen(transition.currentState) || isOpen(transition.targetState)) {
+                CompositionLocalProvider(LocalSheetAnimatedVisibilityScope provides null) {
+                    content(Modifier.alpha(0f))
+                }
+            }
+            transition.AnimatedVisibility(visible = { !isOpen(it) }, enter = fadeIn(), exit = fadeOut()) {
+                CompositionLocalProvider(LocalSheetAnimatedVisibilityScope provides this) {
+                    content(Modifier.sheetSharedContainer(sharedKey, shape))
+                }
+            }
+        }
+    }
 }
 
 internal class ForecastSheetHost(
@@ -337,6 +497,12 @@ internal fun BoxScope.ForecastDetailSheetOverlay(
     host: ForecastSheetHost,
     palette: WeatherPalette,
     overlayOrigin: Offset,
+    snapshot: WeatherSnapshot?,
+    error: WeatherError?,
+    refreshing: Boolean,
+    onRefresh: () -> Unit,
+    onShare: () -> Unit,
+    onOpenSettings: () -> Unit,
 ) {
     val transition = host.transition
     val isOpen = transition.targetState != null || transition.currentState != null || host.pendingAnchor != null
@@ -536,21 +702,195 @@ internal fun BoxScope.ForecastDetailSheetOverlay(
                     ) { state ->
                         if (state == null) return@AnimatedContent
                         CompositionLocalProvider(LocalSheetAnimatedVisibilityScope provides this) {
-                            Column {
-                                ForecastSheetHeader(state, palette)
-                                Spacer(Modifier.height(8.dp))
-                                state.details.chunked(2).forEach { row ->
-                                    Row(Modifier.fillMaxWidth()) {
-                                        row.forEach { DetailTile(it, palette, Modifier.weight(1f)) }
-                                        if (row.size == 1) Spacer(Modifier.weight(1f))
+                            when (state) {
+                                is ForecastSheetTarget.Menu -> {
+                                    if (snapshot != null) {
+                                        MenuSheetContent(
+                                            snapshot = snapshot,
+                                            error = error,
+                                            palette = palette,
+                                            refreshing = refreshing,
+                                            onRefresh = onRefresh,
+                                            onShare = {
+                                                host.close()
+                                                onShare()
+                                            },
+                                            onOpenSettings = {
+                                                host.close()
+                                                onOpenSettings()
+                                            },
+                                        )
                                     }
                                 }
-                                Spacer(Modifier.height(16.dp))
+                                is ForecastSheetTarget.Ai -> {
+                                    AiSheetContent(advice = state.advice, palette = palette)
+                                }
+                                is ForecastSheetTarget.Hour,
+                                is ForecastSheetTarget.Day,
+                                -> {
+                                    Column {
+                                        ForecastSheetHeader(state, palette)
+                                        Spacer(Modifier.height(8.dp))
+                                        state.details.chunked(2).forEach { row ->
+                                            Row(Modifier.fillMaxWidth()) {
+                                                row.forEach { DetailTile(it, palette, Modifier.weight(1f)) }
+                                                if (row.size == 1) Spacer(Modifier.weight(1f))
+                                            }
+                                        }
+                                        Spacer(Modifier.height(16.dp))
+                                    }
+                                }
                             }
                         }
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun MenuSheetContent(
+    snapshot: WeatherSnapshot,
+    error: WeatherError?,
+    palette: WeatherPalette,
+    refreshing: Boolean,
+    onRefresh: () -> Unit,
+    onShare: () -> Unit,
+    onOpenSettings: () -> Unit,
+) {
+    val context = LocalContext.current
+    val view = LocalView.current
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(snapshot.updatedAt) {
+        while (true) {
+            now = System.currentTimeMillis()
+            delay(30_000L)
+        }
+    }
+    val age = DateUtils.getRelativeTimeSpanString(
+        snapshot.updatedAt,
+        maxOf(now, snapshot.updatedAt),
+        DateUtils.MINUTE_IN_MILLIS,
+        DateUtils.FORMAT_ABBREV_RELATIVE,
+    ).toString()
+
+    Column(
+        modifier = Modifier
+            .padding(horizontal = 8.dp)
+            .padding(bottom = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        RoundedCardContainer(cornerRadius = 24.dp, spacing = 2.dp) {
+            ListItem(
+                headlineContent = {
+                    Text(
+                        text = error?.let { errorLabel(context, it) } ?: providerLabel(snapshot.providerId),
+                        color = palette.accent,
+                        style = MaterialTheme.typography.titleSmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
+                supportingContent = {
+                    Text(
+                        text = stringResource(R.string.weather_updated_at, age),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = palette.onBaseMuted,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
+                trailingContent = { RefreshIcon(refreshing, palette.accent) },
+                colors = ListItemDefaults.colors(containerColor = palette.card),
+                modifier = Modifier
+                    .clip(MaterialTheme.shapes.extraSmall)
+                    .clickable {
+                        HapticUtil.performVirtualKeyHaptic(view)
+                        onRefresh()
+                    },
+            )
+        }
+
+        RoundedCardContainer(cornerRadius = 24.dp, spacing = 2.dp) {
+            MenuRow(
+                iconRes = R.drawable.rounded_share_24,
+                title = stringResource(R.string.share_action),
+                palette = palette,
+                onClick = {
+                    HapticUtil.performVirtualKeyHaptic(view)
+                    onShare()
+                },
+            )
+            MenuRow(
+                iconRes = R.drawable.rounded_settings_24,
+                title = stringResource(R.string.weather_open_settings),
+                palette = palette,
+                onClick = {
+                    HapticUtil.performVirtualKeyHaptic(view)
+                    onOpenSettings()
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun MenuRow(
+    iconRes: Int,
+    title: String,
+    palette: WeatherPalette,
+    onClick: () -> Unit,
+) {
+    ListItem(
+        leadingContent = {
+            Icon(
+                painter = painterResource(id = iconRes),
+                contentDescription = null,
+                tint = palette.accent,
+                modifier = Modifier.size(24.dp),
+            )
+        },
+        headlineContent = {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyLarge,
+                color = palette.onBase,
+            )
+        },
+        colors = ListItemDefaults.colors(containerColor = palette.card),
+        modifier = Modifier
+            .clip(MaterialTheme.shapes.extraSmall)
+            .clickable(onClick = onClick),
+    )
+}
+
+@Composable
+private fun AiSheetContent(advice: String, palette: WeatherPalette) {
+    Column(
+        modifier = Modifier
+            .padding(horizontal = 8.dp)
+            .padding(bottom = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.rounded_auto_awesome_24),
+                contentDescription = null,
+                tint = palette.accent,
+                modifier = Modifier.size(24.dp),
+            )
+            Text(
+                text = stringResource(R.string.ai_section_title),
+                color = palette.onBase,
+                style = MaterialTheme.typography.headlineSmall,
+            )
+        }
+        adviceLines(advice).forEach { line ->
+            Text(line, color = palette.onBase, style = MaterialTheme.typography.bodyMedium)
         }
     }
 }
@@ -624,6 +964,9 @@ private fun ForecastSheetHeader(target: ForecastSheetTarget, palette: WeatherPal
                     )
                 }
             }
+            ForecastSheetTarget.Menu,
+            is ForecastSheetTarget.Ai,
+            -> Unit
         }
     }
 }

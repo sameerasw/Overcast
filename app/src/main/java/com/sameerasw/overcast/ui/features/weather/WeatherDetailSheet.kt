@@ -334,7 +334,6 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
     val sectionHeights = remember { mutableStateMapOf<MainSection, Int>() }
     val leftFixedBottom = remember { mutableIntStateOf(0) }
     val rightFixedBottom = remember { mutableIntStateOf(0) }
-    val footerHeight = remember { mutableIntStateOf(0) }
     val placesHeight = remember { mutableIntStateOf(0) }
 
     val requestLocation = rememberLocationPermissionRequest { granted ->
@@ -668,7 +667,7 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                                             .verticalScroll(scrollState)
                                             .dynamicTopPadding(contentTopPx)
                                             .navigationBarsPadding()
-                                            .padding(bottom = if (advice != null) 96.dp else 40.dp),
+                                            .padding(bottom = 104.dp),
                                         verticalArrangement = Arrangement.spacedBy(20.dp),
                                     ) {
                                         AlertsSection(snapshot.activeAlerts().sortedByDescending { it.severity.ordinal }, palette)
@@ -689,19 +688,6 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                                         if (MainSection.SKY_EVENTS in visibleSections) SkyEventsSection(snapshot, palette, Modifier.padding(horizontal = SIDE_PADDING))
                                         if (MainSection.PLACES in visibleSections) PlacesSection(snapshot, units, palette, ::selectPlace, Modifier.padding(horizontal = SIDE_PADDING))
                                         ConfidencePill(state.snapshot ?: snapshot, palette, Modifier.padding(horizontal = SIDE_PADDING))
-                                        Footer(
-                                            modifier = Modifier.padding(horizontal = SIDE_PADDING).rainSurface("footer"),
-                                            snapshot = snapshot,
-                                            error = state.error,
-                                            palette = palette,
-                                            refreshing = state.loading,
-                                            onRefresh = {
-                                                HapticUtil.performVirtualKeyHaptic(view)
-                                                scope.launch { WeatherRepository.refresh(context, force = true) }
-                                            },
-                                            onOpenSettings = onOpenSettings,
-                                            onShare = { showShare = true },
-                                        )
                                     }
                                 } else {
                                     Column(
@@ -709,14 +695,14 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                                             .fillMaxSize()
                                             .verticalScroll(scrollState)
                                             .navigationBarsPadding()
-                                            .padding(bottom = if (advice != null) 96.dp else 40.dp),
+                                            .padding(bottom = 104.dp),
                                     ) {
                                         val gapPx = with(density) { 20.dp.roundToPx() }
                                         val slackPx = with(density) { 48.dp.roundToPx() }
                                         val placedLeft = remember { HashMap<MainSection, Boolean>() }
                                         val floatingSections = BALANCED_SECTIONS.filter { it in visibleSections }
                                         var left = leftFixedBottom.intValue
-                                        var right = rightFixedBottom.intValue + footerHeight.intValue + gapPx +
+                                        var right = rightFixedBottom.intValue + gapPx +
                                             (if (MainSection.PLACES in visibleSections) placesHeight.intValue else 0)
                                         val leftSections = mutableListOf<MainSection>()
                                         val rightSections = mutableListOf<MainSection>()
@@ -789,23 +775,6 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                                                     PlacesSection(snapshot, units, palette, ::selectPlace, Modifier.onSizeChanged { placesHeight.intValue = it.height }.padding(top = 20.dp).padding(horizontal = SIDE_PADDING))
                                                 }
                                                 ConfidencePill(state.snapshot ?: snapshot, palette, Modifier.padding(top = 20.dp).padding(horizontal = SIDE_PADDING))
-                                                Footer(
-                                                    modifier = Modifier
-                                                        .padding(top = 20.dp)
-                                                        .onSizeChanged { footerHeight.intValue = it.height }
-                                                        .padding(horizontal = SIDE_PADDING)
-                                                        .rainSurface("footer"),
-                                                    snapshot = snapshot,
-                                                    error = state.error,
-                                                    palette = palette,
-                                                    refreshing = state.loading,
-                                                    onRefresh = {
-                                                        HapticUtil.performVirtualKeyHaptic(view)
-                                                        scope.launch { WeatherRepository.refresh(context, force = true) }
-                                                    },
-                                                    onOpenSettings = onOpenSettings,
-                                                    onShare = { showShare = true },
-                                                )
                                             }
                                         }
                                     }
@@ -894,8 +863,25 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                         }
                     }
                 }
-            AiAdviceFab(advice, visible = snapshot != null && !immersive && !sheetOpen && !mapHost.active && forecastSheetTarget == null && pendingForecastAnchor == null, palette = palette)
-            ForecastDetailSheetOverlay(forecastSheetHost, palette, overlayOrigin)
+            WeatherFloatingButtons(
+                visible = snapshot != null && !immersive && !sheetOpen && !mapHost.active,
+                advice = advice,
+                palette = palette,
+                host = forecastSheetHost,
+                onOpenMenu = { forecastSheetHost.open(ForecastSheetTarget.Menu) },
+                onOpenAi = { text -> forecastSheetHost.open(ForecastSheetTarget.Ai(text)) },
+            )
+            ForecastDetailSheetOverlay(
+                host = forecastSheetHost,
+                palette = palette,
+                overlayOrigin = overlayOrigin,
+                snapshot = snapshot,
+                error = state.error,
+                refreshing = state.loading,
+                onRefresh = { scope.launch { WeatherRepository.refresh(context, force = true) } },
+                onShare = { showShare = true },
+                onOpenSettings = onOpenSettings,
+            )
             mapHost.content?.invoke()
             if (showShare && snapshot != null) {
                 ShareSheet(snapshot, units, palette, effectSpec, onDismiss = { showShare = false })
@@ -1832,108 +1818,6 @@ private fun SunTile(label: Int, time: String, palette: WeatherPalette, modifier:
 }
 
 @Composable
-private fun Footer(
-    modifier: Modifier,
-    snapshot: WeatherSnapshot,
-    error: WeatherError?,
-    palette: WeatherPalette,
-    refreshing: Boolean,
-    onRefresh: () -> Unit,
-    onOpenSettings: () -> Unit,
-    onShare: () -> Unit,
-) {
-    val context = LocalContext.current
-    val view = LocalView.current
-    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(snapshot.updatedAt) {
-        while (true) {
-            now = System.currentTimeMillis()
-            delay(30_000L)
-        }
-    }
-    val age = DateUtils.getRelativeTimeSpanString(
-        snapshot.updatedAt,
-        maxOf(now, snapshot.updatedAt),
-        DateUtils.MINUTE_IN_MILLIS,
-        DateUtils.FORMAT_ABBREV_RELATIVE,
-    ).toString()
-    val colors = ButtonDefaults.buttonColors(containerColor = palette.card, contentColor = palette.onBase)
-    val height = SplitButtonDefaults.MediumContainerHeight
-    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        SplitButtonLayout(
-            modifier = Modifier.weight(1f),
-            leadingButton = {
-                Surface(
-                    onClick = onRefresh,
-                    modifier = Modifier.fillMaxWidth().height(height),
-                    shape = SplitButtonDefaults.leadingButtonShapesFor(height).shape,
-                    color = palette.card,
-                    contentColor = palette.onBase,
-                ) {
-                    Row(
-                        modifier = Modifier.padding(start = 20.dp, end = 20.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.Center,
-                        ) {
-                            Text(
-                                text = error?.let { errorLabel(context, it) } ?: providerLabel(snapshot.providerId),
-                                color = palette.accent,
-                                style = MaterialTheme.typography.titleSmall,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            Text(
-                                text = stringResource(R.string.weather_updated_at, age),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = palette.onBaseMuted,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                        RefreshIcon(refreshing, palette.accent)
-                    }
-                }
-            },
-            trailingButton = {
-                SplitButtonDefaults.TrailingButton(
-                    onClick = {
-                        HapticUtil.performVirtualKeyHaptic(view)
-                        onOpenSettings()
-                    },
-                    shapes = SplitButtonDefaults.trailingButtonShapesFor(height),
-                    colors = colors,
-                    contentPadding = SplitButtonDefaults.trailingButtonContentPaddingFor(height),
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.rounded_settings_24),
-                        contentDescription = stringResource(R.string.weather_open_settings),
-                        tint = palette.accent,
-                        modifier = Modifier.size(SplitButtonDefaults.trailingButtonIconSizeFor(height)),
-                    )
-                }
-            },
-        )
-        Surface(
-            onClick = {
-                HapticUtil.performVirtualKeyHaptic(view)
-                onShare()
-            },
-            shape = CircleShape,
-            color = palette.card,
-            contentColor = palette.accent,
-            modifier = Modifier.size(height),
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(painterResource(R.drawable.rounded_share_24), contentDescription = stringResource(R.string.share_action), modifier = Modifier.size(22.dp))
-            }
-        }
-    }
-}
-
-@Composable
 private fun SettingsButton(palette: WeatherPalette, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val view = LocalView.current
     Button(
@@ -1950,7 +1834,7 @@ private fun SettingsButton(palette: WeatherPalette, onClick: () -> Unit, modifie
     }
 }
 
-private fun errorLabel(context: Context, error: WeatherError?): String {
+internal fun errorLabel(context: Context, error: WeatherError?): String {
     val base = context.getString(
         when (error) {
             WeatherError.MissingApiKey -> R.string.weather_error_missing_key
@@ -1984,7 +1868,7 @@ internal fun formatHour(context: Context, millis: Long): String {
 }
 
 @Composable
-private fun RefreshIcon(refreshing: Boolean, tint: Color) {
+internal fun RefreshIcon(refreshing: Boolean, tint: Color) {
     if (refreshing) {
         val angle by rememberInfiniteTransition(label = "refreshSpin").animateFloat(
             initialValue = 0f,

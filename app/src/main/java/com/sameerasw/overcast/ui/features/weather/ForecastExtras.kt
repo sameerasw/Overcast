@@ -17,6 +17,10 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -381,7 +385,6 @@ internal fun BoxScope.WeatherFloatingButtons(
     onOpenMenu: () -> Unit,
     onOpenAi: (String) -> Unit,
 ) {
-    if (!visible) return
     val view = LocalView.current
     val buttonColors = ButtonDefaults.buttonColors(
         containerColor = palette.accent,
@@ -407,14 +410,19 @@ internal fun BoxScope.WeatherFloatingButtons(
         bottomEnd = endCorner,
     )
 
-    Row(
+    AnimatedVisibility(
+        visible = visible,
         modifier = Modifier
             .align(Alignment.BottomCenter)
             .windowInsetsPadding(WindowInsets.navigationBars)
-            .padding(bottom = FLOATING_BUTTONS_BOTTOM_MARGIN)
-            .height(FLOATING_BUTTONS_HEIGHT),
-        verticalAlignment = Alignment.CenterVertically,
+            .padding(bottom = FLOATING_BUTTONS_BOTTOM_MARGIN),
+        enter = fadeIn(tween(200)) + slideInVertically(tween(220)) { it / 2 } + scaleIn(tween(200), initialScale = 0.85f),
+        exit = fadeOut(tween(160)) + slideOutVertically(tween(180)) { it / 2 } + scaleOut(tween(160), targetScale = 0.85f),
     ) {
+        Row(
+            modifier = Modifier.height(FLOATING_BUTTONS_HEIGHT),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
         MorphSource(
             host = host,
             sharedKey = SHEET_MENU_SURFACE_KEY,
@@ -478,6 +486,7 @@ internal fun BoxScope.WeatherFloatingButtons(
                     }
                 }
             }
+        }
         }
     }
 }

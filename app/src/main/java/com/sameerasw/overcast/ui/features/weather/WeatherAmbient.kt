@@ -162,7 +162,7 @@ private const val SCENE_ALPHA = 0.85f
 private val SCENE_DROP = 150.dp
 
 internal fun sceneTint(palette: WeatherPalette): Color =
-    if (palette.glow.luminance() < 0.03f) lerp(palette.glow, palette.accent, 0.2f) else palette.base
+    if (palette.isLight) lerp(palette.glow, palette.accent, 0.35f) else if (palette.glow.luminance() < 0.03f) lerp(palette.glow, palette.accent, 0.2f) else palette.base
 
 internal val SceneType.drawableRes: Int
     get() = when (this) {

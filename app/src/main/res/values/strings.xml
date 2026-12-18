@@ -422,4 +422,8 @@
     <string name="location_at_top_title">Show location at top</string>
     <string name="locations_expanded_title">Keep locations list expanded</string>
     <string name="action_menu">Menu</string>
+    <string name="theme_title">Theme</string>
+    <string name="theme_system">System</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
 </resources>

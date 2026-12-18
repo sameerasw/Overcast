@@ -57,7 +57,7 @@ class WeatherActivity : ComponentActivity() {
                     enter = fadeIn() + slideInVertically { it },
                     exit = fadeOut() + slideOutVertically { it },
                 ) {
-                    OvercastTheme(darkTheme = true) {
+                    OvercastTheme {
                         OnboardingScreen(
                             onFinished = {
                                 settings.setOnboardingCompleted(true)

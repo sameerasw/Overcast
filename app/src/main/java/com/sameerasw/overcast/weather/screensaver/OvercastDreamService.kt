@@ -51,7 +51,7 @@ class OvercastDreamService : DreamService(), LifecycleOwner, SavedStateRegistryO
         decor.setViewTreeLifecycleOwner(this)
         decor.setViewTreeSavedStateRegistryOwner(this)
         decor.setViewTreeViewModelStoreOwner(this)
-        setContentView(ComposeView(this).apply { setContent { OvercastTheme { DreamContent(onDismiss = { this@OvercastDreamService.finish() }) } } })
+        setContentView(ComposeView(this).apply { setContent { OvercastTheme(darkTheme = true) { DreamContent(onDismiss = { this@OvercastDreamService.finish() }) } } })
         lifecycleRegistry.currentState = Lifecycle.State.STARTED
     }
 

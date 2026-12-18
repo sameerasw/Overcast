@@ -53,6 +53,10 @@ class SettingsRepository(
         const val KEY_WEATHER_HAPTICS = "weather_haptics"
         const val KEY_LOCATION_SCENE = "location_scene"
         const val KEY_SHAPED_DETAILS = "shaped_details"
+        const val KEY_THEME_MODE = "theme_mode"
+        const val THEME_SYSTEM = "system"
+        const val THEME_LIGHT = "light"
+        const val THEME_DARK = "dark"
         const val KEY_LOCATION_AT_TOP = "location_at_top"
         const val KEY_LOCATIONS_EXPANDED = "locations_expanded"
         const val KEY_AI_PROVIDER = "ai_provider"
@@ -126,6 +130,8 @@ class SettingsRepository(
     fun setLocationAtTopEnabled(enabled: Boolean) = putBoolean(KEY_LOCATION_AT_TOP, enabled)
     fun isLocationsExpandedByDefault(): Boolean = getBoolean(KEY_LOCATIONS_EXPANDED, false)
     fun setLocationsExpandedByDefault(enabled: Boolean) = putBoolean(KEY_LOCATIONS_EXPANDED, enabled)
+    fun getThemeMode(): String = getString(KEY_THEME_MODE, THEME_SYSTEM) ?: THEME_SYSTEM
+    fun setThemeMode(mode: String) = putString(KEY_THEME_MODE, mode)
     fun isShapedDetailsEnabled(): Boolean = getBoolean(KEY_SHAPED_DETAILS, false)
     fun setShapedDetailsEnabled(enabled: Boolean) = putBoolean(KEY_SHAPED_DETAILS, enabled)
     fun isLocationSceneEnabled(): Boolean = getBoolean(KEY_LOCATION_SCENE, false)

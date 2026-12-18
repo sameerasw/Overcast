@@ -180,6 +180,7 @@ fun WeatherEffects(
     sunAnchor: DrawScope.() -> SunAnchor? = { null },
     surfaces: () -> List<RainSurface> = { emptyList() },
     scrollTick: () -> Int = { 0 },
+    ink: Color = Color.White,
 ) {
     if (CompatibilityMode.stillEffects) {
         if (!spec.isEmpty) StillWeatherEffects(spec, modifier, strength, clearTop)
@@ -273,6 +274,7 @@ fun WeatherEffects(
             .clearTopMask(clearTop),
     ) {
         val t = time.floatValue
+        precipitationInk = ink
         currentScrollTick()
         val anchor = sunAnchor()
         val needsSurfaces = states.any { it.falling }
@@ -327,6 +329,7 @@ class WeatherEffectsRenderer {
 
     fun draw(scope: DrawScope, t: Float, dt: Float, strength: Float, anchor: SunAnchor? = null) {
         clock = t
+        precipitationInk = Color.White
         advance(states, dt)
         with(scope) {
             states.forEach { state ->
@@ -395,6 +398,7 @@ private fun StillWeatherEffects(
 }
 
 internal fun DrawScope.drawWeatherEffectsStill(spec: WeatherEffectSpec, strength: Float, areaScale: Float) {
+    precipitationInk = Color.White
     val snowState = SnowState()
     spec.layers.forEachIndexed { index, layer ->
         val count = when (layer) {
@@ -516,6 +520,12 @@ private fun emitHaptics(
     }
 }
 
+private var precipitationInk = Color.White
+
+val LIGHT_EFFECT_INK = Color(0xFF4A6785)
+
+fun WeatherEffectSpec.withoutStars(): WeatherEffectSpec = WeatherEffectSpec(layers.filterNot { it is WeatherEffectLayer.Stars })
+
 class RainSurface(val key: String, val rect: Rect, val cornerRadius: Float, val anchorLeft: Float = rect.left, val anchorWidth: Float = rect.width) {
     fun topAt(x: Float): Float {
         if (x < rect.left || x > rect.right) return Float.MAX_VALUE
@@ -613,7 +623,7 @@ private fun DrawScope.drawDrop(path: Path, tailX: Float, tailY: Float, headX: Fl
     val ux = dx / length
     val uy = dy / length
     if (length <= radius * 2f) {
-        drawCircle(Color.White.copy(alpha = alpha), min(radius, length / 2f), Offset(headX - ux * length / 2f, headY - uy * length / 2f))
+        drawCircle(precipitationInk.copy(alpha = alpha), min(radius, length / 2f), Offset(headX - ux * length / 2f, headY - uy * length / 2f))
         return
     }
     val nx = -uy
@@ -633,7 +643,7 @@ private fun DrawScope.drawDrop(path: Path, tailX: Float, tailY: Float, headX: Fl
     )
     path.quadraticTo(mx - nx * radius * 0.3f, my - ny * radius * 0.3f, tailX, tailY)
     path.close()
-    drawPath(path, Color.White.copy(alpha = alpha * 0.7f))
+    drawPath(path, precipitationInk.copy(alpha = alpha * 0.7f))
 }
 
 private fun surfaceDepth(i: Int, cycle: Int): Int {
@@ -667,7 +677,7 @@ private fun DrawScope.drawHail(state: LayerState, intensity: Float, t: Float, st
         val p = progress(field, i, fall, t)
         val cycle = cycleOf(field, i, fall, t)
         val y = p * fall.span - radius
-        drawCircle(Color.White.copy(alpha = (0.3f + 0.3f * intensity) * strength), radius, Offset(cycleX(i, cycle) * w, y))
+        drawCircle(precipitationInk.copy(alpha = (0.3f + 0.3f * intensity) * strength), radius, Offset(cycleX(i, cycle) * w, y))
         for (c in cycle downTo cycle - 1) {
             val since = ((cycle - c) + p - fall.impact) / fall.cyclesPerSecond
             if (since < 0f || since > SPLASH_S || roll(i, c, SPLASH_SALT) >= HAIL_SPLASH_SHARE) continue
@@ -693,7 +703,7 @@ private fun DrawScope.drawSplash(sinceImpact: Float, x: Float, y: Float, alpha: 
         val px = x + sideways * sinceImpact
         val py = y - up * sinceImpact + 0.5f * gravity * sinceImpact * sinceImpact
         if (py > y) continue
-        drawCircle(Color.White.copy(alpha = alpha * 0.9f * fade), 0.9.dp.toPx(), Offset(px, py))
+        drawCircle(precipitationInk.copy(alpha = alpha * 0.9f * fade), 0.9.dp.toPx(), Offset(px, py))
     }
 }
 
@@ -816,7 +826,7 @@ private fun DrawScope.drawPile(surface: RainSurface, pile: FloatArray, alpha: Fl
         }
         for (k in xs.indices.reversed()) path.lineTo(xs[k], surface.topAt(xs[k]))
         path.close()
-        drawPath(path, Color.White.copy(alpha = alpha))
+        drawPath(path, precipitationInk.copy(alpha = alpha))
         b = end + 1
     }
 }
@@ -838,7 +848,7 @@ private fun DrawScope.drawSnow(
             val ledge = ledgeFor(surfaces, flake.x, surfaceDepth(i, flake.cycle))
             if (ledge != Float.MAX_VALUE && flake.y + flake.radius > ledge) continue
         }
-        drawCircle(Color.White.copy(alpha = (0.25f + 0.35f * intensity) * strength), flake.radius, Offset(flake.x, flake.y))
+        drawCircle(precipitationInk.copy(alpha = (0.25f + 0.35f * intensity) * strength), flake.radius, Offset(flake.x, flake.y))
     }
     for (surface in surfaces) {
         val pile = state.piles[surface.key] ?: continue
@@ -850,7 +860,7 @@ private fun DrawScope.drawSnow(
         val life = 1f - dt / FALL_S
         val cx = chunk.x + chunk.vx * dt
         val cy = chunk.y0 + 0.5f * FALL_GRAVITY_DP * density * dt * dt
-        drawCircle(Color.White.copy(alpha = 0.9f * life * strength.coerceAtMost(1f)), chunk.r, Offset(cx, cy))
+        drawCircle(precipitationInk.copy(alpha = 0.9f * life * strength.coerceAtMost(1f)), chunk.r, Offset(cx, cy))
     }
     drawSnowBokeh(layer, t, intensity, strength)
 }
@@ -859,7 +869,7 @@ private fun DrawScope.drawSnow(
 private fun DrawScope.drawSnowBokeh(state: LayerState, t: Float, intensity: Float, strength: Float) {
     val base = BOKEH_RADIUS_DP.dp.toPx()
     if (state.glow == null || state.glowWidth != base) {
-        state.glow = Brush.radialGradient(listOf(Color.White, Color.White.copy(alpha = 0.55f), Color.Transparent), center = Offset.Zero, radius = base)
+        state.glow = Brush.radialGradient(listOf(precipitationInk, precipitationInk.copy(alpha = 0.55f), Color.Transparent), center = Offset.Zero, radius = base)
         state.glowWidth = base
     }
     val brush = state.glow!!
@@ -884,7 +894,7 @@ private fun DrawScope.drawGroundHaze(state: LayerState, alpha: Float) {
     if (alpha <= 0.002f) return
     val h = size.height
     if (state.rays == null || state.raysWidth != h) {
-        state.rays = Brush.verticalGradient(0f to Color.Transparent, 1f to Color.White, startY = h * HAZE_START, endY = h)
+        state.rays = Brush.verticalGradient(0f to Color.Transparent, 1f to precipitationInk, startY = h * HAZE_START, endY = h)
         state.raysWidth = h
     }
     drawRect(state.rays!!, topLeft = Offset(0f, h * HAZE_START), alpha = alpha.coerceAtMost(1f))
@@ -898,7 +908,7 @@ private fun DrawScope.drawFarRain(field: ParticleField, intensity: Float, slant:
     if (count == 0) return
     val length = (5.dp.toPx() + 6.dp.toPx() * intensity)
     val stroke = 0.8.dp.toPx()
-    val color = Color.White.copy(alpha = ((0.05f + 0.09f * intensity) * strength).coerceAtMost(1f))
+    val color = precipitationInk.copy(alpha = ((0.05f + 0.09f * intensity) * strength).coerceAtMost(1f))
     for (i in 0 until count) {
         val rate = RAIN_SPEED * 0.75f * (1f + 0.6f * hash(i * 307 + 1))
         val raw = hash(i * 311 + 4) + t * rate
@@ -1122,7 +1132,7 @@ private fun DrawScope.drawLightningBolt(t: Float, intensity: Float, strength: Fl
         Offset(startX, 0f),
     )
     drawPath(path, BOLT_GLOW.copy(alpha = 0.25f * alpha), style = Stroke(width = 7.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
-    drawPath(path, Color.White.copy(alpha = 0.9f * alpha), style = Stroke(width = 1.6.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+    drawPath(path, precipitationInk.copy(alpha = 0.9f * alpha), style = Stroke(width = 1.6.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
 }
 
 private fun wrap(value: Float, max: Float): Float = ((value % max) + max) % max

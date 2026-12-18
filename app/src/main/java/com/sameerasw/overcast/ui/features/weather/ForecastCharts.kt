@@ -489,7 +489,7 @@ private fun FullscreenHistory(
                                 HapticUtil.performVirtualKeyHaptic(view)
                                 onExit()
                             },
-                            color = Color.Black.copy(alpha = 0.35f),
+                            color = palette.onBase.copy(alpha = 0.1f),
                             contentColor = palette.onBase,
                             shape = CircleShape,
                         ) {

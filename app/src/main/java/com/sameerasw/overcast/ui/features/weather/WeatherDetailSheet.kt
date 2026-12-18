@@ -1,5 +1,10 @@
 package com.sameerasw.overcast.ui.features.weather
 
+import com.sameerasw.overcast.weather.effects.withoutStars
+import com.sameerasw.overcast.weather.effects.LIGHT_EFFECT_INK
+import com.sameerasw.overcast.ui.theme.SystemBarsAppearance
+import com.sameerasw.overcast.ui.theme.isAppInDarkTheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.compositeOver
@@ -250,7 +255,7 @@ internal class WeatherPresentation(
 )
 
 @Composable
-internal fun rememberWeatherPresentation(real: WeatherSnapshot?, timeline: WeatherTimeline? = null): WeatherPresentation {
+internal fun rememberWeatherPresentation(real: WeatherSnapshot?, timeline: WeatherTimeline? = null, light: Boolean = false): WeatherPresentation {
     val context = LocalContext.current
     val settings = remember { SettingsRepository(context) }
     var settingsVersion by remember { mutableIntStateOf(0) }
@@ -303,7 +308,7 @@ internal fun rememberWeatherPresentation(real: WeatherSnapshot?, timeline: Weath
     val paletteNow = if (timelineActive && !atNow) virtualQuarterHour * QUARTER_HOUR_MS else now
     val palette = animatedPalette(
         remember(snapshot?.condition, snapshot?.isDay, snapshot?.extras?.sunriseMillis, snapshot?.extras?.sunsetMillis, paletteNow / 60_000L, timeOverride) {
-            WeatherPalette.from(snapshot, paletteNow, timeOverride)
+            WeatherPalette.from(snapshot, paletteNow, timeOverride, light)
         },
     )
     val effects = remember(settingsVersion) { settings.isWeatherEffectsEnabled() && !DeviceUtils.isPowerSaveMode(context) }
@@ -328,7 +333,9 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
     val settings = remember { SettingsRepository(context) }
     val state by WeatherRepository.state.collectAsState()
     val timeline = remember { WeatherTimeline() }
-    val presentation = rememberWeatherPresentation(state.snapshot, timeline)
+    val darkTheme = isAppInDarkTheme()
+    SystemBarsAppearance(darkTheme)
+    val presentation = rememberWeatherPresentation(state.snapshot, timeline, light = !darkTheme)
     val snapshot = presentation.snapshot
     val units = presentation.units
     val now = presentation.now
@@ -389,9 +396,9 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
     val headerBottom = remember { mutableFloatStateOf(0f) }
 
     MaterialTheme(
-        colorScheme = darkColorScheme(
+        colorScheme = (if (palette.isLight) lightColorScheme() else darkColorScheme()).copy(
             primary = palette.accent,
-            onPrimary = Color.Black,
+            onPrimary = palette.base,
             surface = palette.base,
             onSurface = palette.onBase,
             onSurfaceVariant = palette.onBaseMuted,
@@ -629,7 +636,8 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                     if (effectRamp > 0f) {
                         val surfaceBuffer = remember { ArrayList<RainSurface>(24) }
                         WeatherEffects(
-                            spec = effectSpec,
+                            ink = if (palette.isLight) LIGHT_EFFECT_INK else Color.White,
+                            spec = if (palette.isLight) effectSpec.withoutStars() else effectSpec,
                             modifier = Modifier.matchParentSize(),
                             strength = 1.7f * effectRamp,
                             sunAnchor = {
@@ -1139,7 +1147,7 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
             FullscreenMapOverlay(mapHost, palette)
             FullscreenHistoryOverlay(mapHost, units, palette)
             if (showShare && snapshot != null) {
-                ShareSheet(snapshot, units, palette, effectSpec, onDismiss = { showShare = false })
+                ShareSheet(snapshot, units, WeatherPalette.from(snapshot, now), effectSpec, onDismiss = { showShare = false })
             }
         }
         }
@@ -1796,7 +1804,7 @@ private fun DailySection(days: List<DailyForecast>, units: WeatherUnits, palette
                                     .sheetSharedText("day_low_${day.dayMillis}"),
                                 textAlign = TextAlign.End,
                             )
-                            Box(Modifier.weight(1f).height(8.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.12f))) {
+                            Box(Modifier.weight(1f).height(8.dp).clip(CircleShape).background(palette.onBase.copy(alpha = 0.12f))) {
                                 val start = ((day.lowC - low) / span).toFloat().coerceIn(0f, 1f)
                                 val end = ((day.highC - low) / span).toFloat().coerceIn(start, 1f)
                                 Row(Modifier.matchParentSize()) {

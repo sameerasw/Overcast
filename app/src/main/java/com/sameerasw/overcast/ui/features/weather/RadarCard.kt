@@ -241,7 +241,7 @@ fun RadarSection(snapshot: WeatherSnapshot, units: WeatherUnits, palette: Weathe
                             HapticUtil.performVirtualKeyHaptic(view)
                             open()
                         },
-                        color = Color.Black.copy(alpha = 0.32f),
+                        color = palette.base.copy(alpha = if (palette.isLight) 0.7f else 0.32f),
                         contentColor = palette.onBase,
                         shape = MaterialTheme.shapes.extraLarge,
                         modifier = Modifier.padding(vertical = 6.dp),
@@ -462,8 +462,8 @@ private fun ModeCarousel(
         val option = layers[index]
         val active = option == selected
         Surface(
-            color = if (active) palette.accent else Color.Black.copy(alpha = 0.32f),
-            contentColor = if (active) Color.Black else palette.onBase,
+            color = if (active) palette.accent else palette.base.copy(alpha = if (palette.isLight) 0.7f else 0.32f),
+            contentColor = if (active) palette.base else palette.onBase,
             modifier = Modifier
                 .fillMaxSize()
                 .maskClip(MaterialTheme.shapes.extraLarge)

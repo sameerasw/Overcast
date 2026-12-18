@@ -9,6 +9,7 @@
 
 package com.sameerasw.overcast.ui.features.weather
 
+import com.sameerasw.overcast.ui.core.pickers.SegmentedPicker
 import android.app.WallpaperManager
 import android.content.ComponentName
 import com.sameerasw.overcast.weather.wallpaper.OvercastWallpaperService
@@ -131,6 +132,7 @@ fun WeatherSettingsUI(
     var effects by remember { mutableStateOf(settings.isWeatherEffectsEnabled()) }
     var locationScene by remember { mutableStateOf(settings.isLocationSceneEnabled()) }
     var shapedDetails by remember { mutableStateOf(settings.isShapedDetailsEnabled()) }
+    var themeMode by remember { mutableStateOf(settings.getThemeMode()) }
     var locationAtTop by remember { mutableStateOf(settings.isLocationAtTopEnabled()) }
     var locationsExpanded by remember { mutableStateOf(settings.isLocationsExpandedByDefault()) }
     var weatherHaptics by remember { mutableStateOf(settings.isWeatherHapticsEnabled()) }
@@ -523,6 +525,37 @@ fun WeatherSettingsUI(
 
             SectionTitle(R.string.weather_section_display)
             RoundedCardContainer(spacing = 2.dp, cornerRadius = 24.dp) {
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceBright,
+                    shape = MaterialTheme.shapes.extraSmall,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column {
+                        Text(
+                            stringResource(R.string.theme_title),
+                            style = MaterialTheme.typography.bodyLarge,
+                            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp),
+                        )
+                        SegmentedPicker(
+                            items = listOf(SettingsRepository.THEME_SYSTEM, SettingsRepository.THEME_LIGHT, SettingsRepository.THEME_DARK),
+                            selectedItem = themeMode,
+                            onItemSelected = {
+                                themeMode = it
+                                settings.setThemeMode(it)
+                            },
+                            labelProvider = {
+                                context.getString(
+                                    when (it) {
+                                        SettingsRepository.THEME_LIGHT -> R.string.theme_light
+                                        SettingsRepository.THEME_DARK -> R.string.theme_dark
+                                        else -> R.string.theme_system
+                                    },
+                                )
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
                 var iconStyle by remember { mutableStateOf(WeatherIconStyle.fromId(settings.getWeatherIconStyle())) }
                 Surface(color = MaterialTheme.colorScheme.surfaceBright, shape = MaterialTheme.shapes.extraSmall, modifier = Modifier.fillMaxWidth()) {
                     WeatherIconStyleCarousel(

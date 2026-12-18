@@ -1,6 +1,17 @@
 package com.sameerasw.overcast.ui.features.weather
 
 import com.sameerasw.overcast.weather.WeatherTime
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.animation.core.updateTransition
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.ui.draw.alpha
+import com.sameerasw.overcast.ui.core.sheets.LocalSheetAnimatedVisibilityScope
+import com.sameerasw.overcast.ui.core.sheets.LocalSheetSharedTransitionScope
+import com.sameerasw.overcast.ui.core.sheets.sheetSharedBounds
+import com.sameerasw.overcast.ui.core.sheets.sheetSharedContainer
+import com.sameerasw.overcast.ui.core.sheets.sheetSharedText
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import android.content.Intent
 import android.net.Uri
@@ -16,6 +27,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
@@ -56,6 +68,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -378,7 +391,46 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
     ) {
         val mapHost = remember { MapFullscreenHost() }
         var showShare by remember { mutableStateOf(false) }
-        CompositionLocalProvider(LocalRainSurfaces provides rainSurfaces, LocalWeatherIconStyle provides presentation.iconStyle, LocalMapFullscreenHost provides mapHost) {
+        var forecastSheetTarget by remember { mutableStateOf<ForecastSheetTarget?>(null) }
+        var pendingForecastAnchor by remember { mutableStateOf<ForecastSheetTarget?>(null) }
+        val forecastSheetTransition = updateTransition(forecastSheetTarget, label = "forecast_sheet")
+        LaunchedEffect(pendingForecastAnchor) {
+            val pending = pendingForecastAnchor ?: return@LaunchedEffect
+            if (forecastSheetTarget == null) {
+                withFrameNanos { }
+                forecastSheetTarget = pending
+            }
+        }
+        LaunchedEffect(forecastSheetTransition.currentState, forecastSheetTransition.targetState) {
+            if (forecastSheetTransition.currentState == null && forecastSheetTransition.targetState == null && pendingForecastAnchor != null && forecastSheetTarget == null) {
+                pendingForecastAnchor = null
+            }
+        }
+        val forecastSheetHost = remember(forecastSheetTransition, pendingForecastAnchor) {
+            ForecastSheetHost(
+                transition = forecastSheetTransition,
+                pendingAnchor = pendingForecastAnchor,
+                open = { target ->
+                    if (forecastSheetTransition.currentState == forecastSheetTransition.targetState && forecastSheetTarget == null && pendingForecastAnchor == null) {
+                        if (target is ForecastSheetTarget.Hour && target.anchorRect != null) {
+                            pendingForecastAnchor = target
+                        } else {
+                            forecastSheetTarget = target
+                        }
+                    }
+                },
+                close = { forecastSheetTarget = null },
+            )
+        }
+        var overlayOrigin by remember { mutableStateOf(Offset.Zero) }
+        SharedTransitionLayout {
+        CompositionLocalProvider(
+            LocalRainSurfaces provides rainSurfaces,
+            LocalWeatherIconStyle provides presentation.iconStyle,
+            LocalMapFullscreenHost provides mapHost,
+            LocalSheetSharedTransitionScope provides this,
+            LocalForecastSheetHost provides forecastSheetHost,
+        ) {
         if (showLocations) {
             LocationPickerSheet(
                 scope = scope,
@@ -417,7 +469,7 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
         DisposableEffect(Unit) {
             onDispose { window?.let { WindowCompat.getInsetsController(it, view).show(WindowInsetsCompat.Type.systemBars()) } }
         }
-        Box(Modifier.fillMaxSize().onSizeChanged { rootHeightPx.intValue = it.height; rootWidthPx.intValue = it.width }.weatherGlass(effectSpec, snapshot, presentation.clock, { collapse.floatValue }, effectRamp, !sheetOpen && !mapHost.active)) {
+        Box(Modifier.fillMaxSize().onGloballyPositioned { overlayOrigin = it.positionInRoot() }.onSizeChanged { rootHeightPx.intValue = it.height; rootWidthPx.intValue = it.width }.weatherGlass(effectSpec, snapshot, presentation.clock, { collapse.floatValue }, effectRamp, !sheetOpen && !mapHost.active)) {
                 WeatherSkyBackground(snapshot, presentation.clock, palette, collapse = { collapse.floatValue })
                 val expandedFadePx = with(density) { 36.dp.toPx() }
                 val collapsedFadeExtraPx = with(density) { 40.dp.toPx() }
@@ -842,11 +894,13 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                         }
                     }
                 }
-            AiAdviceFab(advice, visible = snapshot != null && !immersive && !sheetOpen && !mapHost.active, palette = palette)
+            AiAdviceFab(advice, visible = snapshot != null && !immersive && !sheetOpen && !mapHost.active && forecastSheetTarget == null && pendingForecastAnchor == null, palette = palette)
+            ForecastDetailSheetOverlay(forecastSheetHost, palette, overlayOrigin)
             mapHost.content?.invoke()
             if (showShare && snapshot != null) {
                 ShareSheet(snapshot, units, palette, effectSpec, onDismiss = { showShare = false })
             }
+        }
         }
         }
     }
@@ -1337,11 +1391,13 @@ internal fun HourlySection(
     units: WeatherUnits? = null,
 ) {
     val context = LocalContext.current
-    var selectedHour by remember { mutableStateOf<HourlyForecast?>(null) }
+    val view = LocalView.current
+    val sheetHost = LocalForecastSheetHost.current
     val now by rememberMinuteClock()
     val hours = remember(snapshot, now) { snapshot.upcomingHours(now) }
     if (hours.isEmpty()) return
     val carouselState = key(hours.size) { rememberCarouselState { hours.size } }
+    val cardShape = MaterialTheme.shapes.extraLarge
     Column {
         HorizontalMultiBrowseCarousel(
             state = carouselState,
@@ -1351,20 +1407,78 @@ internal fun HourlySection(
             modifier = Modifier.fillMaxWidth().height(176.dp),
         ) { index ->
             val hour = hours[index]
+            val itemKey = "hour_${hour.timeMillis}"
+            val hourLabel = formatHour(context, hour.timeMillis)
+            val tempLabel = WeatherFormat.temperature(hour.tempC, unit)
+            val isInSheet = sheetHost?.transition?.targetState?.key == itemKey ||
+                sheetHost?.transition?.currentState?.key == itemKey ||
+                sheetHost?.pendingAnchor?.key == itemKey
+            var itemCoords by remember { mutableStateOf<LayoutCoordinates?>(null) }
+
             Column(
                 Modifier
                     .rainSurface("$surfacePrefix:$index", mask = { carouselItemDrawInfo.maskRect })
+                    .onGloballyPositioned { itemCoords = it }
                     .fillMaxSize()
-                    .maskClip(MaterialTheme.shapes.extraLarge)
+                    .maskClip(cardShape)
+                    .alpha(if (isInSheet) 0f else 1f)
                     .background(palette.card)
-                    .then(if (units != null) Modifier.clickable { selectedHour = hour } else Modifier)
+                    .then(
+                        if (units != null && sheetHost != null) {
+                            Modifier.clickable {
+                                HapticUtil.performVirtualKeyHaptic(view)
+                                val coords = itemCoords
+                                val anchorRect = if (coords != null && coords.isAttached) {
+                                    val pos = coords.positionInRoot()
+                                    val mask = carouselItemDrawInfo.maskRect
+                                    if (mask.width > 0.5f && mask.height > 0.5f) {
+                                        Rect(pos.x + mask.left, pos.y + mask.top, pos.x + mask.right, pos.y + mask.bottom)
+                                    } else {
+                                        Rect(pos.x, pos.y, pos.x + coords.size.width, pos.y + coords.size.height)
+                                    }
+                                } else {
+                                    null
+                                }
+                                sheetHost.open(
+                                    ForecastSheetTarget.Hour(
+                                        hour = hour,
+                                        hourLabel = hourLabel,
+                                        tempLabel = tempLabel,
+                                        details = hourDetails(context, hour, units),
+                                        key = itemKey,
+                                        shape = cardShape,
+                                        anchorRect = anchorRect,
+                                    ),
+                                )
+                            }
+                        } else {
+                            Modifier
+                        },
+                    )
                     .padding(vertical = 16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.SpaceBetween,
             ) {
-                Text(formatHour(context, hour.timeMillis), color = palette.onBaseMuted, style = MaterialTheme.typography.labelLarge, maxLines = 1, softWrap = false)
-                WeatherIcon(hour.condition, hour.isDay, palette.accent, Modifier.size(32.dp))
-                Text(WeatherFormat.temperature(hour.tempC, unit), color = palette.onBase, style = MaterialTheme.typography.titleLarge, maxLines = 1, softWrap = false)
+                Text(
+                    hourLabel,
+                    color = palette.onBaseMuted,
+                    style = MaterialTheme.typography.labelLarge,
+                    maxLines = 1,
+                    softWrap = false,
+                )
+                WeatherIcon(
+                    hour.condition,
+                    hour.isDay,
+                    palette.accent,
+                    Modifier.size(32.dp),
+                )
+                Text(
+                    tempLabel,
+                    color = palette.onBase,
+                    style = MaterialTheme.typography.titleLarge,
+                    maxLines = 1,
+                    softWrap = false,
+                )
                 Text(
                     if (hour.chanceOfRain > 0) "${hour.chanceOfRain}%" else " ",
                     color = palette.accent,
@@ -1375,77 +1489,139 @@ internal fun HourlySection(
             }
         }
     }
-    val hourForSheet = selectedHour
-    if (hourForSheet != null && units != null) {
-        ForecastDetailSheet(
-            title = formatHour(context, hourForSheet.timeMillis),
-            details = remember(hourForSheet, units) { hourDetails(context, hourForSheet, units) },
-            palette = palette,
-            onDismiss = { selectedHour = null },
-        )
-    }
 }
 
 @Composable
 private fun DailySection(days: List<DailyForecast>, units: WeatherUnits, palette: WeatherPalette, modifier: Modifier) {
     val context = LocalContext.current
+    val view = LocalView.current
+    val sheetHost = LocalForecastSheetHost.current
     val unit = units.temperature
-    var selectedDay by remember { mutableStateOf<Pair<String, DailyForecast>?>(null) }
     val todayLabel = stringResource(R.string.weather_detail_today)
     val low = days.minOf { it.lowC }
     val high = days.maxOf { it.highC }
     val span = (high - low).coerceAtLeast(1.0)
+    val outerCorner = 28.dp
+    val innerCorner = 4.dp
     Column(modifier) {
-        RoundedCardContainer(modifier = Modifier.rainSurface("daily"), spacing = 2.dp, cornerRadius = 28.dp) {
+        RoundedCardContainer(modifier = Modifier.rainSurface("daily"), spacing = 2.dp, cornerRadius = outerCorner) {
             days.forEachIndexed { index, day ->
-                Surface(
-                    onClick = { selectedDay = (if (index == 0) todayLabel else dayName(day.dayMillis)) to day },
-                    color = palette.card,
-                    shape = MaterialTheme.shapes.extraSmall,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Row(
-                        Modifier.padding(horizontal = 20.dp, vertical = 18.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                val rowShape = when {
+                    days.size == 1 -> RoundedCornerShape(outerCorner)
+                    index == 0 -> RoundedCornerShape(topStart = outerCorner, topEnd = outerCorner, bottomStart = innerCorner, bottomEnd = innerCorner)
+                    index == days.lastIndex -> RoundedCornerShape(topStart = innerCorner, topEnd = innerCorner, bottomStart = outerCorner, bottomEnd = outerCorner)
+                    else -> RoundedCornerShape(innerCorner)
+                }
+                val itemKey = "day_${day.dayMillis}"
+                val dayLabel = if (index == 0) todayLabel else dayName(day.dayMillis)
+                val lowLabel = WeatherFormat.temperature(day.lowC, unit)
+                val highLabel = WeatherFormat.temperature(day.highC, unit)
+                val isInSheet = sheetHost?.transition?.targetState?.key == itemKey ||
+                sheetHost?.transition?.currentState?.key == itemKey ||
+                sheetHost?.pendingAnchor?.key == itemKey
+
+                @Composable
+                fun DayRow(rowModifier: Modifier) {
+                    Surface(
+                        onClick = {
+                            HapticUtil.performVirtualKeyHaptic(view)
+                            sheetHost?.open(
+                                ForecastSheetTarget.Day(
+                                    day = day,
+                                    dayLabel = dayLabel,
+                                    lowLabel = lowLabel,
+                                    highLabel = highLabel,
+                                    details = dayDetails(context, day, units),
+                                    key = itemKey,
+                                    shape = rowShape,
+                                ),
+                            )
+                        },
+                        color = palette.card,
+                        shape = rowShape,
+                        modifier = rowModifier.fillMaxWidth(),
                     ) {
-                        Text(
-                            if (index == 0) stringResource(R.string.weather_detail_today) else dayName(day.dayMillis),
-                            color = palette.onBase,
-                            style = MaterialTheme.typography.titleMedium,
-                            modifier = Modifier.width(64.dp),
-                            maxLines = 1,
-                        )
-                        WeatherIcon(day.condition, true, palette.accent, Modifier.size(26.dp))
-                        Text(
-                            if (day.chanceOfRain > 0) "${day.chanceOfRain}%" else "",
-                            color = palette.accent,
-                            style = MaterialTheme.typography.labelMedium,
-                            modifier = Modifier.width(36.dp),
-                        )
-                        Text(WeatherFormat.temperature(day.lowC, unit), color = palette.onBaseMuted, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.width(38.dp), textAlign = TextAlign.End)
-                        Box(Modifier.weight(1f).height(8.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.12f))) {
-                            val start = ((day.lowC - low) / span).toFloat().coerceIn(0f, 1f)
-                            val end = ((day.highC - low) / span).toFloat().coerceIn(start, 1f)
-                            Row(Modifier.matchParentSize()) {
-                                if (start > 0f) Spacer(Modifier.weight(start))
-                                Box(Modifier.weight((end - start).coerceAtLeast(0.05f)).fillMaxHeight().clip(CircleShape).background(palette.accent))
-                                if (end < 1f) Spacer(Modifier.weight(1f - end))
+                        Row(
+                            Modifier.padding(horizontal = 20.dp, vertical = 18.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Text(
+                                dayLabel,
+                                color = palette.onBase,
+                                style = MaterialTheme.typography.titleMedium,
+                                modifier = Modifier
+                                    .width(64.dp)
+                                    .sheetSharedText("day_title_${day.dayMillis}"),
+                                maxLines = 1,
+                            )
+                            WeatherIcon(
+                                day.condition,
+                                true,
+                                palette.accent,
+                                Modifier
+                                    .size(26.dp)
+                                    .sheetSharedBounds("day_icon_${day.dayMillis}"),
+                            )
+                            Text(
+                                if (day.chanceOfRain > 0) "${day.chanceOfRain}%" else "",
+                                color = palette.accent,
+                                style = MaterialTheme.typography.labelMedium,
+                                modifier = Modifier.width(36.dp),
+                            )
+                            Text(
+                                lowLabel,
+                                color = palette.onBaseMuted,
+                                style = MaterialTheme.typography.bodyLarge,
+                                modifier = Modifier
+                                    .width(38.dp)
+                                    .sheetSharedText("day_low_${day.dayMillis}"),
+                                textAlign = TextAlign.End,
+                            )
+                            Box(Modifier.weight(1f).height(8.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.12f))) {
+                                val start = ((day.lowC - low) / span).toFloat().coerceIn(0f, 1f)
+                                val end = ((day.highC - low) / span).toFloat().coerceIn(start, 1f)
+                                Row(Modifier.matchParentSize()) {
+                                    if (start > 0f) Spacer(Modifier.weight(start))
+                                    Box(Modifier.weight((end - start).coerceAtLeast(0.05f)).fillMaxHeight().clip(CircleShape).background(palette.accent))
+                                    if (end < 1f) Spacer(Modifier.weight(1f - end))
+                                }
+                            }
+                            Text(
+                                highLabel,
+                                color = palette.onBase,
+                                style = MaterialTheme.typography.bodyLarge,
+                                modifier = Modifier
+                                    .width(38.dp)
+                                    .sheetSharedText("day_high_${day.dayMillis}"),
+                            )
+                        }
+                    }
+                }
+
+                if (sheetHost == null) {
+                    DayRow(Modifier)
+                } else {
+                    Box(Modifier.fillMaxWidth()) {
+                        if (isInSheet) {
+                            CompositionLocalProvider(LocalSheetAnimatedVisibilityScope provides null) {
+                                DayRow(Modifier.alpha(0f))
                             }
                         }
-                        Text(WeatherFormat.temperature(day.highC, unit), color = palette.onBase, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.width(38.dp))
+                        sheetHost.transition.AnimatedVisibility(
+                            visible = { it?.key != itemKey },
+                            enter = fadeIn(),
+                            exit = fadeOut(),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            CompositionLocalProvider(LocalSheetAnimatedVisibilityScope provides this) {
+                                DayRow(Modifier.sheetSharedContainer(itemKey, rowShape))
+                            }
+                        }
                     }
                 }
             }
         }
-    }
-    selectedDay?.let { (title, day) ->
-        ForecastDetailSheet(
-            title = title,
-            details = remember(day, units) { dayDetails(context, day, units) },
-            palette = palette,
-            onDismiss = { selectedDay = null },
-        )
     }
 }
 

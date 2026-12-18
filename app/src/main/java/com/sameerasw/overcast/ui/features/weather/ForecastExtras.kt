@@ -1,39 +1,92 @@
 package com.sameerasw.overcast.ui.features.weather
 
 import android.content.Context
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.Transition
+import androidx.compose.animation.core.VisibilityThreshold
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import com.sameerasw.overcast.R
+import com.sameerasw.overcast.ui.components.WeatherIcon
 import com.sameerasw.overcast.weather.Nowcast
 import com.sameerasw.overcast.weather.Nowcast.RAIN_THRESHOLD_MM
 import com.sameerasw.overcast.weather.ForecastChangeTracker
@@ -42,7 +95,11 @@ import com.sameerasw.overcast.utils.HapticUtil
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.runtime.collectAsState
 import androidx.compose.material3.IconButton
-import com.sameerasw.overcast.ui.core.sheets.OvercastBottomSheet
+import com.sameerasw.overcast.ui.core.sheets.LocalSheetAnimatedVisibilityScope
+import com.sameerasw.overcast.ui.core.sheets.sheetSharedBounds
+import com.sameerasw.overcast.ui.core.sheets.sheetSharedContainer
+import com.sameerasw.overcast.ui.core.sheets.sheetSharedText
+import kotlinx.coroutines.launch
 import com.sameerasw.overcast.weather.WeatherDetailSlot
 import com.sameerasw.overcast.weather.WeatherFormat
 import com.sameerasw.overcast.weather.WeatherUnits
@@ -239,23 +296,334 @@ internal fun dayDetails(context: Context, day: DailyForecast, units: WeatherUnit
     day.sunsetMillis?.let { add(Detail(WeatherDetailSlot.UV, R.string.weather_detail_sunset, formatHour(context, it))) }
 }
 
+internal sealed interface ForecastSheetTarget {
+    val key: String
+    val shape: Shape
+    val details: List<Detail>
+
+    data class Hour(
+        val hour: HourlyForecast,
+        val hourLabel: String,
+        val tempLabel: String,
+        override val details: List<Detail>,
+        override val key: String,
+        override val shape: Shape,
+        val anchorRect: Rect? = null,
+    ) : ForecastSheetTarget
+
+    data class Day(
+        val day: DailyForecast,
+        val dayLabel: String,
+        val lowLabel: String,
+        val highLabel: String,
+        override val details: List<Detail>,
+        override val key: String,
+        override val shape: Shape,
+    ) : ForecastSheetTarget
+}
+
+internal class ForecastSheetHost(
+    val transition: Transition<ForecastSheetTarget?>,
+    val pendingAnchor: ForecastSheetTarget?,
+    val open: (ForecastSheetTarget) -> Unit,
+    val close: () -> Unit,
+)
+
+internal val LocalForecastSheetHost = compositionLocalOf<ForecastSheetHost?> { null }
+
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun ForecastDetailSheet(title: String, details: List<Detail>, palette: WeatherPalette, onDismiss: () -> Unit) {
-    OvercastBottomSheet(onDismissRequest = onDismiss, containerColor = palette.card.compositeOver(palette.base)) {
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
-            Text(
-                title,
-                color = palette.onBase,
-                style = MaterialTheme.typography.headlineSmall,
-                modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
-            )
-            details.chunked(2).forEach { row ->
-                Row(Modifier.fillMaxWidth()) {
-                    row.forEach { DetailTile(it, palette, Modifier.weight(1f)) }
-                    if (row.size == 1) Spacer(Modifier.weight(1f))
+internal fun BoxScope.ForecastDetailSheetOverlay(
+    host: ForecastSheetHost,
+    palette: WeatherPalette,
+    overlayOrigin: Offset,
+) {
+    val transition = host.transition
+    val isOpen = transition.targetState != null || transition.currentState != null || host.pendingAnchor != null
+    if (!isOpen) return
+
+    BackHandler(enabled = transition.targetState != null) {
+        host.close()
+    }
+
+    transition.AnimatedVisibility(
+        visible = { it != null },
+        enter = fadeIn(),
+        exit = fadeOut(),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(BottomSheetDefaults.ScrimColor)
+                .clickable(interactionSource = null, indication = null, onClick = host.close),
+        )
+    }
+
+    val maxHeight = (LocalConfiguration.current.screenHeightDp * 0.82f).dp
+    val sheetShape = RoundedCornerShape(28.dp)
+    val shown = transition.targetState ?: transition.currentState ?: host.pendingAnchor
+    val density = LocalDensity.current
+
+    if (shown is ForecastSheetTarget.Hour && shown.anchorRect != null) {
+        val rect = shown.anchorRect
+        val localX = (rect.left - overlayOrigin.x).roundToInt()
+        val localY = (rect.top - overlayOrigin.y).roundToInt()
+        val widthDp = with(density) { rect.width.toDp() }
+        val heightDp = with(density) { rect.height.toDp() }
+        transition.AnimatedVisibility(
+            visible = { it == null },
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier
+                .offset { IntOffset(localX, localY) }
+                .size(widthDp, heightDp),
+        ) {
+            CompositionLocalProvider(LocalSheetAnimatedVisibilityScope provides this) {
+                Column(
+                    Modifier
+                        .fillMaxSize()
+                        .sheetSharedContainer(shown.key, shown.shape)
+                        .clip(shown.shape)
+                        .background(palette.card)
+                        .padding(vertical = 16.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(
+                        shown.hourLabel,
+                        color = palette.onBaseMuted,
+                        style = MaterialTheme.typography.labelLarge,
+                        maxLines = 1,
+                        softWrap = false,
+                        modifier = Modifier.sheetSharedText("hour_title_${shown.hour.timeMillis}"),
+                    )
+                    WeatherIcon(
+                        shown.hour.condition,
+                        shown.hour.isDay,
+                        palette.accent,
+                        Modifier
+                            .size(32.dp)
+                            .sheetSharedBounds("hour_icon_${shown.hour.timeMillis}"),
+                    )
+                    Text(
+                        shown.tempLabel,
+                        color = palette.onBase,
+                        style = MaterialTheme.typography.titleLarge,
+                        maxLines = 1,
+                        softWrap = false,
+                        modifier = Modifier.sheetSharedText("hour_temp_${shown.hour.timeMillis}"),
+                    )
+                    Text(
+                        if (shown.hour.chanceOfRain > 0) "${shown.hour.chanceOfRain}%" else " ",
+                        color = palette.accent,
+                        style = MaterialTheme.typography.labelMedium,
+                        maxLines = 1,
+                        softWrap = false,
+                    )
                 }
             }
-            Spacer(Modifier.height(16.dp))
+        }
+    }
+
+    transition.AnimatedVisibility(
+        visible = { it != null },
+        modifier = Modifier
+            .align(Alignment.BottomCenter)
+            .statusBarsPadding()
+            .windowInsetsPadding(WindowInsets.navigationBars)
+            .padding(horizontal = 12.dp, vertical = 12.dp),
+        enter = fadeIn(),
+        exit = fadeOut(),
+    ) {
+        val currentShown = transition.targetState ?: transition.currentState ?: return@AnimatedVisibility
+        val isMorphing = transition.currentState != transition.targetState
+        val scope = rememberCoroutineScope()
+        val dismissDistancePx = with(density) { 120.dp.toPx() }
+        var dragOffset by remember(currentShown.key) { mutableFloatStateOf(0f) }
+        val scrollState = rememberScrollState()
+
+        fun settle(velocity: Float) {
+            if (dragOffset > dismissDistancePx || velocity > 1800f) {
+                host.close()
+            } else if (dragOffset > 0f) {
+                scope.launch {
+                    val anim = Animatable(dragOffset)
+                    anim.animateTo(0f, spring(stiffness = Spring.StiffnessMediumLow)) {
+                        dragOffset = value
+                    }
+                }
+            }
+        }
+
+        val nestedScroll = remember(isMorphing) {
+            object : NestedScrollConnection {
+                override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                    if (isMorphing || available.y >= 0f || dragOffset <= 0f) return Offset.Zero
+                    val next = (dragOffset + available.y).coerceAtLeast(0f)
+                    val consumed = next - dragOffset
+                    dragOffset = next
+                    return Offset(0f, consumed)
+                }
+
+                override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                    if (isMorphing || source != NestedScrollSource.UserInput || available.y <= 0f) return Offset.Zero
+                    if (scrollState.value == 0) {
+                        dragOffset = (dragOffset + available.y).coerceAtLeast(0f)
+                        return Offset(0f, available.y)
+                    }
+                    return Offset.Zero
+                }
+
+                override suspend fun onPreFling(available: Velocity): Velocity {
+                    if (dragOffset > 0f) {
+                        settle(available.y)
+                        return available
+                    }
+                    return Velocity.Zero
+                }
+            }
+        }
+
+        CompositionLocalProvider(LocalSheetAnimatedVisibilityScope provides this) {
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .offset { IntOffset(0, dragOffset.roundToInt()) }
+                    .sheetSharedContainer(currentShown.key, sheetShape)
+                    .heightIn(max = maxHeight),
+                shape = sheetShape,
+                color = palette.card.compositeOver(palette.base),
+            ) {
+                Column(
+                    modifier = Modifier
+                        .nestedScroll(nestedScroll)
+                        .verticalScroll(scrollState)
+                        .padding(horizontal = 16.dp),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .draggable(
+                                enabled = !isMorphing,
+                                state = rememberDraggableState { delta -> dragOffset = (dragOffset + delta).coerceAtLeast(0f) },
+                                orientation = Orientation.Vertical,
+                                onDragStopped = { velocity -> settle(velocity) },
+                            )
+                            .padding(vertical = 14.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(width = 32.dp, height = 4.dp)
+                                .background(palette.onBaseMuted.copy(alpha = 0.4f), RoundedCornerShape(2.dp)),
+                        )
+                    }
+
+                    transition.AnimatedContent(
+                        transitionSpec = {
+                            (fadeIn(tween(durationMillis = 220, delayMillis = 90)) togetherWith fadeOut(tween(durationMillis = 90)))
+                                .using(
+                                    SizeTransform(clip = false) { _, _ ->
+                                        spring(
+                                            dampingRatio = Spring.DampingRatioLowBouncy,
+                                            stiffness = Spring.StiffnessMediumLow,
+                                            visibilityThreshold = IntSize.VisibilityThreshold,
+                                        )
+                                    },
+                                )
+                        },
+                        contentKey = { it?.key },
+                    ) { state ->
+                        if (state == null) return@AnimatedContent
+                        CompositionLocalProvider(LocalSheetAnimatedVisibilityScope provides this) {
+                            Column {
+                                ForecastSheetHeader(state, palette)
+                                Spacer(Modifier.height(8.dp))
+                                state.details.chunked(2).forEach { row ->
+                                    Row(Modifier.fillMaxWidth()) {
+                                        row.forEach { DetailTile(it, palette, Modifier.weight(1f)) }
+                                        if (row.size == 1) Spacer(Modifier.weight(1f))
+                                    }
+                                }
+                                Spacer(Modifier.height(16.dp))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ForecastSheetHeader(target: ForecastSheetTarget, palette: WeatherPalette) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 8.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        when (target) {
+            is ForecastSheetTarget.Hour -> {
+                WeatherIcon(
+                    target.hour.condition,
+                    target.hour.isDay,
+                    palette.accent,
+                    Modifier
+                        .size(34.dp)
+                        .sheetSharedBounds("hour_icon_${target.hour.timeMillis}"),
+                )
+                Text(
+                    target.hourLabel,
+                    color = palette.onBase,
+                    style = MaterialTheme.typography.headlineSmall,
+                    modifier = Modifier
+                        .weight(1f)
+                        .sheetSharedText("hour_title_${target.hour.timeMillis}"),
+                )
+                Text(
+                    target.tempLabel,
+                    color = palette.onBase,
+                    style = MaterialTheme.typography.headlineSmall,
+                    modifier = Modifier.sheetSharedText("hour_temp_${target.hour.timeMillis}"),
+                )
+            }
+            is ForecastSheetTarget.Day -> {
+                WeatherIcon(
+                    target.day.condition,
+                    true,
+                    palette.accent,
+                    Modifier
+                        .size(32.dp)
+                        .sheetSharedBounds("day_icon_${target.day.dayMillis}"),
+                )
+                Text(
+                    target.dayLabel,
+                    color = palette.onBase,
+                    style = MaterialTheme.typography.headlineSmall,
+                    modifier = Modifier
+                        .weight(1f)
+                        .sheetSharedText("day_title_${target.day.dayMillis}"),
+                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(
+                        target.lowLabel,
+                        color = palette.onBaseMuted,
+                        style = MaterialTheme.typography.titleLarge,
+                        modifier = Modifier.sheetSharedText("day_low_${target.day.dayMillis}"),
+                    )
+                    Text(
+                        target.highLabel,
+                        color = palette.onBase,
+                        style = MaterialTheme.typography.titleLarge,
+                        modifier = Modifier.sheetSharedText("day_high_${target.day.dayMillis}"),
+                    )
+                }
+            }
         }
     }
 }

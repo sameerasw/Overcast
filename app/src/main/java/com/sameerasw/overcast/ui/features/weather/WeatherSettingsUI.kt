@@ -133,6 +133,7 @@ fun WeatherSettingsUI(
     var locationScene by remember { mutableStateOf(settings.isLocationSceneEnabled()) }
     var shapedDetails by remember { mutableStateOf(settings.isShapedDetailsEnabled()) }
     var themeMode by remember { mutableStateOf(settings.getThemeMode()) }
+    var fullLight by remember { mutableStateOf(settings.isFullLightModeEnabled()) }
     var locationAtTop by remember { mutableStateOf(settings.isLocationAtTopEnabled()) }
     var locationsExpanded by remember { mutableStateOf(settings.isLocationsExpandedByDefault()) }
     var weatherHaptics by remember { mutableStateOf(settings.isWeatherHapticsEnabled()) }
@@ -555,6 +556,18 @@ fun WeatherSettingsUI(
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }
+                }
+                AnimatedVisibility(visible = themeMode != SettingsRepository.THEME_DARK) {
+                    IconToggleItem(
+                        iconRes = R.drawable.rounded_wb_sunny_24,
+                        title = stringResource(R.string.full_light_title),
+                        isChecked = fullLight,
+                        onCheckedChange = {
+                            HapticUtil.performVirtualKeyHaptic(view)
+                            fullLight = it
+                            settings.setFullLightModeEnabled(it)
+                        },
+                    )
                 }
                 var iconStyle by remember { mutableStateOf(WeatherIconStyle.fromId(settings.getWeatherIconStyle())) }
                 Surface(color = MaterialTheme.colorScheme.surfaceBright, shape = MaterialTheme.shapes.extraSmall, modifier = Modifier.fillMaxWidth()) {

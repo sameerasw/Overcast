@@ -35,6 +35,19 @@ fun isAppInDarkTheme(): Boolean {
 }
 
 @Composable
+fun isFullLightMode(): Boolean {
+    val context = LocalContext.current
+    val settings = remember { SettingsRepository(context) }
+    var enabled by remember { mutableStateOf(settings.isFullLightModeEnabled()) }
+    DisposableEffect(settings) {
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> enabled = settings.isFullLightModeEnabled() }
+        settings.registerChangeListener(listener)
+        onDispose { settings.unregisterChangeListener(listener) }
+    }
+    return enabled
+}
+
+@Composable
 fun SystemBarsAppearance(dark: Boolean) {
     val view = LocalView.current
     SideEffect {

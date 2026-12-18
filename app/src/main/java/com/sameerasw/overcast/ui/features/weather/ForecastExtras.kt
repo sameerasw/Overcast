@@ -12,10 +12,15 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.Transition
 import androidx.compose.animation.core.VisibilityThreshold
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -368,6 +373,7 @@ internal sealed interface ForecastSheetTarget {
 @Composable
 internal fun BoxScope.WeatherFloatingButtons(
     visible: Boolean,
+    compact: Boolean,
     condition: WeatherCondition,
     isDay: Boolean,
     advice: String?,
@@ -382,69 +388,71 @@ internal fun BoxScope.WeatherFloatingButtons(
         containerColor = palette.accent,
         contentColor = Color.Black,
     )
-    val iconSize = SplitButtonDefaults.leadingButtonIconSizeFor(FLOATING_BUTTONS_HEIGHT)
+    val showAi = advice != null && !compact
+    val morphSpring = spring<Dp>(
+        dampingRatio = Spring.DampingRatioLowBouncy,
+        stiffness = Spring.StiffnessMediumLow,
+    )
+    val buttonHeight by animateDpAsState(if (compact) 48.dp else FLOATING_BUTTONS_HEIGHT, morphSpring, label = "fabHeight")
+    val menuWidth by animateDpAsState(if (compact) 48.dp else FLOATING_BUTTON_WIDTH, morphSpring, label = "fabWidth")
+    val iconSize by animateDpAsState(if (compact) 22.dp else 28.dp, morphSpring, label = "fabIcon")
+    val endCorner by animateDpAsState(if (showAi) 6.dp else buttonHeight / 2, morphSpring, label = "fabCorner")
+    val splitGap by animateDpAsState(if (showAi) SplitButtonDefaults.Spacing else 0.dp, morphSpring, label = "fabGap")
+    val menuShape = RoundedCornerShape(
+        topStart = buttonHeight / 2,
+        bottomStart = buttonHeight / 2,
+        topEnd = endCorner,
+        bottomEnd = endCorner,
+    )
 
     Row(
         modifier = Modifier
             .align(Alignment.BottomCenter)
             .windowInsetsPadding(WindowInsets.navigationBars)
-            .padding(bottom = FLOATING_BUTTONS_BOTTOM_MARGIN),
-        horizontalArrangement = Arrangement.spacedBy(SplitButtonDefaults.Spacing),
+            .padding(bottom = FLOATING_BUTTONS_BOTTOM_MARGIN)
+            .height(FLOATING_BUTTONS_HEIGHT),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (advice == null) {
-            MorphSource(
-                transition = host.transition,
-                sharedKey = SHEET_MENU_SURFACE_KEY,
-                shape = CircleShape,
-                isOpen = { it is ForecastSheetTarget.Menu },
-            ) { morphModifier ->
-                Button(
-                    onClick = {
-                        HapticUtil.performVirtualKeyHaptic(view)
-                        onOpenMenu()
-                    },
-                    shape = CircleShape,
-                    colors = buttonColors,
-                    contentPadding = PaddingValues(horizontal = 24.dp),
-                    modifier = morphModifier.size(width = FLOATING_BUTTON_WIDTH, height = FLOATING_BUTTONS_HEIGHT),
-                ) {
-                    WeatherIcon(
-                        condition = condition,
-                        isDay = isDay,
-                        tint = Color.Black,
-                        modifier = Modifier.size(iconSize),
-                        style = WeatherIconStyle.FILLED,
-                    )
-                }
+        MorphSource(
+            transition = host.transition,
+            sharedKey = SHEET_MENU_SURFACE_KEY,
+            shape = menuShape,
+            isOpen = { it is ForecastSheetTarget.Menu },
+        ) { morphModifier ->
+            Button(
+                onClick = {
+                    HapticUtil.performVirtualKeyHaptic(view)
+                    onOpenMenu()
+                },
+                shape = menuShape,
+                colors = buttonColors,
+                contentPadding = PaddingValues(0.dp),
+                modifier = morphModifier.size(width = menuWidth, height = buttonHeight),
+            ) {
+                WeatherIcon(
+                    condition = condition,
+                    isDay = isDay,
+                    tint = Color.Black,
+                    modifier = Modifier.size(iconSize),
+                    style = WeatherIconStyle.FILLED,
+                )
             }
-        } else {
-            val leadingShape = SplitButtonDefaults.leadingButtonShapesFor(FLOATING_BUTTONS_HEIGHT).shape
+        }
+        Spacer(Modifier.width(splitGap))
+        AnimatedVisibility(
+            visible = showAi,
+            enter = fadeIn(tween(200)) + expandHorizontally(
+                animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow),
+                expandFrom = Alignment.Start,
+                clip = false,
+            ) + scaleIn(tween(200), initialScale = 0.75f),
+            exit = fadeOut(tween(160)) + shrinkHorizontally(
+                animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow),
+                shrinkTowards = Alignment.Start,
+                clip = false,
+            ) + scaleOut(tween(160), targetScale = 0.75f),
+        ) {
             val trailingShape = SplitButtonDefaults.trailingButtonShapesFor(FLOATING_BUTTONS_HEIGHT).shape
-            MorphSource(
-                transition = host.transition,
-                sharedKey = SHEET_MENU_SURFACE_KEY,
-                shape = leadingShape,
-                isOpen = { it is ForecastSheetTarget.Menu },
-            ) { morphModifier ->
-                SplitButtonDefaults.LeadingButton(
-                    onClick = {
-                        HapticUtil.performVirtualKeyHaptic(view)
-                        onOpenMenu()
-                    },
-                    shapes = SplitButtonDefaults.leadingButtonShapesFor(FLOATING_BUTTONS_HEIGHT),
-                    colors = buttonColors,
-                    modifier = morphModifier.size(width = FLOATING_BUTTON_WIDTH, height = FLOATING_BUTTONS_HEIGHT),
-                ) {
-                    WeatherIcon(
-                        condition = condition,
-                        isDay = isDay,
-                        tint = Color.Black,
-                        modifier = Modifier.size(iconSize),
-                        style = WeatherIconStyle.FILLED,
-                    )
-                }
-            }
             MorphSource(
                 transition = host.transition,
                 sharedKey = SHEET_AI_SURFACE_KEY,
@@ -454,7 +462,7 @@ internal fun BoxScope.WeatherFloatingButtons(
                 SplitButtonDefaults.TrailingButton(
                     onClick = {
                         HapticUtil.performVirtualKeyHaptic(view)
-                        onOpenAi(advice)
+                        advice?.let(onOpenAi)
                     },
                     shapes = SplitButtonDefaults.trailingButtonShapesFor(FLOATING_BUTTONS_HEIGHT),
                     colors = buttonColors,
@@ -463,7 +471,7 @@ internal fun BoxScope.WeatherFloatingButtons(
                     Icon(
                         painter = painterResource(R.drawable.filled_auto_awesome_24),
                         contentDescription = stringResource(R.string.ai_section_title),
-                        modifier = Modifier.size(iconSize),
+                        modifier = Modifier.size(SplitButtonDefaults.leadingButtonIconSizeFor(FLOATING_BUTTONS_HEIGHT)),
                     )
                 }
             }

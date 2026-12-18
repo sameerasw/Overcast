@@ -524,6 +524,23 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                     }
                 }
                 val scrollState = rememberScrollState()
+                var floatingExpanded by remember { mutableStateOf(true) }
+                LaunchedEffect(scrollState) {
+                    var previous = scrollState.value
+                    snapshotFlow { scrollState.value }.collect { current ->
+                        val delta = current - previous
+                        if (current <= 8) {
+                            floatingExpanded = true
+                            previous = current
+                        } else if (delta > 12) {
+                            floatingExpanded = false
+                            previous = current
+                        } else if (delta < -12) {
+                            floatingExpanded = true
+                            previous = current
+                        }
+                    }
+                }
                 val wide = LocalConfiguration.current.screenWidthDp >= TWO_PANE_MIN_WIDTH_DP
                 LaunchedEffect(wide) {
                     if (wide) collapse.floatValue = 0f else if (scrollState.value > 0) collapse.floatValue = 1f
@@ -866,6 +883,7 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                 }
             WeatherFloatingButtons(
                 visible = snapshot != null && !immersive && !sheetOpen && !mapHost.active,
+                compact = !floatingExpanded,
                 condition = snapshot?.condition ?: WeatherCondition.UNKNOWN,
                 isDay = snapshot?.isDay ?: true,
                 advice = advice,

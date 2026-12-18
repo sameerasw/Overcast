@@ -155,7 +155,7 @@ internal fun BoxScope.OvercastToolbar(
                     shape = MaterialTheme.shapes.large,
                     elevation = FloatingActionButtonDefaults.elevation(0.dp, 0.dp, 0.dp, 0.dp),
                 ) {
-                    Icon(painterResource(R.drawable.rounded_settings_24), stringResource(R.string.weather_open_settings), Modifier.size(ICON_SIZE))
+                    Icon(painterResource(R.drawable.rounded_menu_24), stringResource(R.string.action_menu), Modifier.size(ICON_SIZE))
                 }
             }
         }

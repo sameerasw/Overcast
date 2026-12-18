@@ -2,7 +2,9 @@ package com.sameerasw.overcast.ui.features.weather
 
 import android.content.Context
 import android.text.format.DateUtils
-import androidx.activity.compose.BackHandler
+import androidx.activity.BackEventCompat
+import androidx.activity.compose.PredictiveBackHandler
+import kotlinx.coroutines.CancellationException
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SizeTransform
@@ -87,6 +89,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalConfiguration
@@ -318,6 +321,8 @@ internal const val SHEET_AI_SURFACE_KEY = "surface_ai"
 private val FLOATING_BUTTONS_HEIGHT = 64.dp
 private val FLOATING_BUTTON_WIDTH = 88.dp
 private val FLOATING_BUTTONS_BOTTOM_MARGIN = 24.dp
+private const val BACK_WIDTH_DROP = 0.1f
+private val BACK_LEAN = 16.dp
 
 internal sealed interface ForecastSheetTarget {
     val key: String
@@ -508,8 +513,24 @@ internal fun BoxScope.ForecastDetailSheetOverlay(
     val isOpen = transition.targetState != null || transition.currentState != null || host.pendingAnchor != null
     if (!isOpen) return
 
-    BackHandler(enabled = transition.targetState != null) {
-        host.close()
+    val backProgress = remember { Animatable(0f) }
+    var backFromLeftEdge by remember { mutableStateOf(true) }
+    val backScope = rememberCoroutineScope()
+    val isFullyClosed = transition.currentState == null && transition.targetState == null
+    LaunchedEffect(isFullyClosed) {
+        if (isFullyClosed) backProgress.snapTo(0f)
+    }
+    PredictiveBackHandler(enabled = transition.targetState != null) { events ->
+        try {
+            events.collect { event ->
+                backFromLeftEdge = event.swipeEdge == BackEventCompat.EDGE_LEFT
+                backProgress.snapTo(event.progress)
+            }
+            host.close()
+        } catch (e: CancellationException) {
+            backScope.launch { backProgress.animateTo(0f, spring(dampingRatio = Spring.DampingRatioMediumBouncy)) }
+            throw e
+        }
     }
 
     transition.AnimatedVisibility(
@@ -653,6 +674,20 @@ internal fun BoxScope.ForecastDetailSheetOverlay(
         CompositionLocalProvider(LocalSheetAnimatedVisibilityScope provides this) {
             Surface(
                 modifier = Modifier
+                    .layout { measurable, constraints ->
+                        val progress = backProgress.value
+                        val narrowPx = (constraints.maxWidth * BACK_WIDTH_DROP * progress).roundToInt()
+                        val placeable = measurable.measure(
+                            constraints.copy(
+                                minWidth = (constraints.minWidth - narrowPx).coerceAtLeast(0),
+                                maxWidth = constraints.maxWidth - narrowPx,
+                            ),
+                        )
+                        val leanPx = (if (backFromLeftEdge) 1f else -1f) * BACK_LEAN.toPx() * progress
+                        layout(placeable.width + narrowPx, placeable.height) {
+                            placeable.place(x = narrowPx / 2 + leanPx.roundToInt(), y = 0)
+                        }
+                    }
                     .fillMaxWidth()
                     .offset { IntOffset(0, dragOffset.roundToInt()) }
                     .sheetSharedContainer(currentShown.key, sheetShape)

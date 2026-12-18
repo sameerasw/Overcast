@@ -247,6 +247,10 @@
     <string name="aqi_very_unhealthy">非常不健康</string>
     <string name="aqi_hazardous">危险</string>
     <string name="ai_section_title">AI 天气建议</string>
+    <string name="ai_summary_placement_title">摘要显示位置</string>
+    <string name="ai_summary_button">按钮</string>
+    <string name="ai_summary_card">卡片</string>
+    <string name="ai_brief_title">天气简报</string>
     <string name="ai_provider_title">AI 服务商</string>
     <string name="ai_model_title">模型</string>
     <string name="ai_base_url_title">API 基础 URL</string>

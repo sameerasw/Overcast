@@ -323,7 +323,8 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
     val palette = presentation.palette
     val effectSpec = presentation.effectSpec
     val effectHaptics = presentation.haptics
-    val advice = rememberAiAdvice(state.snapshot, units)
+    val summary = rememberAiAdvice(state.snapshot, units)
+    val advice = summary.buttonText
     val visibleSections = rememberVisibleSections()
     fun selectPlace(place: WeatherPlace) {
         settings.setWeatherManualLocation(place.latitude, place.longitude, place.name)
@@ -786,6 +787,7 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                                             .padding(bottom = 104.dp),
                                         verticalArrangement = Arrangement.spacedBy(20.dp),
                                     ) {
+                                        WeatherBriefCard(summary, palette, Modifier.padding(horizontal = SIDE_PADDING))
                                         AlertsSection(snapshot.activeAlerts().sortedByDescending { it.severity.ordinal }, palette)
                                         NowcastBanner(snapshot, palette, units, Modifier.padding(horizontal = SIDE_PADDING))
                                         ChangesBanner(units, palette, Modifier.padding(horizontal = SIDE_PADDING))
@@ -863,6 +865,7 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                                                     Modifier.onGloballyPositioned { leftFixedBottom.intValue = (it.positionInRoot().y + it.size.height).roundToInt() },
                                                     verticalArrangement = Arrangement.spacedBy(20.dp),
                                                 ) {
+                                                    WeatherBriefCard(summary, palette, Modifier.padding(horizontal = SIDE_PADDING))
                                                     AlertsSection(snapshot.activeAlerts().sortedByDescending { it.severity.ordinal }, palette)
                                                     NowcastBanner(snapshot, palette, units, Modifier.padding(horizontal = SIDE_PADDING))
                                                     ChangesBanner(units, palette, Modifier.padding(horizontal = SIDE_PADDING))

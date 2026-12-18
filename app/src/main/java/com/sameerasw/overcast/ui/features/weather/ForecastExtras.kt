@@ -390,17 +390,21 @@ internal fun BoxScope.WeatherFloatingButtons(
         containerColor = palette.accent,
         contentColor = Color.Black,
     )
-    val isCompact = compact || advice == null
     val compactProgress by animateFloatAsState(
-        targetValue = if (isCompact) 1f else 0f,
+        targetValue = if (compact) 1f else 0f,
         animationSpec = tween(durationMillis = 220),
         label = "floatingCompact",
     )
-    val aiProgress = if (advice == null) 0f else (1f - compactProgress * 1.6f).coerceIn(0f, 1f)
+    val aiPresence by animateFloatAsState(
+        targetValue = if (advice == null) 0f else 1f,
+        animationSpec = tween(durationMillis = 220),
+        label = "floatingAi",
+    )
+    val aiProgress = if (advice == null) 0f else aiPresence * (1f - compactProgress * 1.6f).coerceIn(0f, 1f)
     val buttonHeight = lerp(FLOATING_BUTTONS_HEIGHT, 48.dp, compactProgress)
     val menuWidth = lerp(FLOATING_BUTTON_WIDTH, 48.dp, compactProgress)
     val iconSize = lerp(28.dp, 22.dp, compactProgress)
-    val endCorner = lerp(6.dp, buttonHeight / 2, compactProgress)
+    val endCorner = lerp(6.dp, buttonHeight / 2, if (advice == null) 1f else maxOf(compactProgress, 1f - aiPresence))
     val splitGap = lerp(0.dp, SplitButtonDefaults.Spacing, aiProgress)
     val aiWidth = lerp(0.dp, FLOATING_BUTTON_WIDTH, aiProgress)
     val menuShape = RoundedCornerShape(

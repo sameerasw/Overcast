@@ -252,6 +252,10 @@
     <string name="aqi_very_unhealthy">Very unhealthy</string>
     <string name="aqi_hazardous">Hazardous</string>
     <string name="ai_section_title">Weather advice</string>
+    <string name="ai_summary_placement_title">Show summary in</string>
+    <string name="ai_summary_button">Button</string>
+    <string name="ai_summary_card">Card</string>
+    <string name="ai_brief_title">Weather Brief</string>
     <string name="ai_provider_title">AI provider</string>
     <string name="ai_model_title">Model</string>
     <string name="ai_base_url_title">API base URL</string>

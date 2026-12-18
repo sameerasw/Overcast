@@ -1,5 +1,6 @@
 package com.sameerasw.overcast.ui.features.weather
 
+import androidx.compose.ui.draw.clip
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.activity.compose.PredictiveBackHandler
@@ -93,8 +94,12 @@ private val AdviceBoundsTransform = BoundsTransform { _, _ ->
 private val adviceEnter = fadeIn(tween(220, delayMillis = 90, easing = LinearOutSlowInEasing))
 private val adviceExit = fadeOut(tween(90, easing = FastOutLinearInEasing))
 
+data class AiSummary(val text: String?, val inCard: Boolean) {
+    val buttonText: String? get() = text.takeUnless { inCard }
+}
+
 @Composable
-fun rememberAiAdvice(snapshot: WeatherSnapshot?, units: WeatherUnits): String? {
+fun rememberAiAdvice(snapshot: WeatherSnapshot?, units: WeatherUnits): AiSummary {
     val context = LocalContext.current
     val settings = remember { SettingsRepository(context) }
     var configVersion by remember { mutableIntStateOf(0) }
@@ -108,11 +113,12 @@ fun rememberAiAdvice(snapshot: WeatherSnapshot?, units: WeatherUnits): String? {
     }
     val adviceVersion by AiAdvisor.version.collectAsState()
     val available = remember(configVersion) { settings.isAiAdviceAvailable() }
-    var advice by remember {
+    val inCard = remember(configVersion) { settings.isAiSummaryInCard() }
+    var advice by remember(inCard) {
         mutableStateOf(snapshot?.takeIf { available }?.let { AiAdvisor.cached(context, it, units) })
     }
 
-    LaunchedEffect(available, configVersion, snapshot?.updatedAt, snapshot?.locationName, units, adviceVersion) {
+    LaunchedEffect(available, inCard, configVersion, snapshot?.updatedAt, snapshot?.locationName, units, adviceVersion) {
         if (!available || snapshot == null) {
             advice = null
             return@LaunchedEffect
@@ -128,7 +134,27 @@ fun rememberAiAdvice(snapshot: WeatherSnapshot?, units: WeatherUnits): String? {
         } catch (_: Exception) {
         }
     }
-    return advice
+    return AiSummary(advice, inCard)
+}
+
+@Composable
+internal fun WeatherBriefCard(summary: AiSummary, palette: WeatherPalette, modifier: Modifier = Modifier) {
+    val text = summary.text?.takeIf { summary.inCard } ?: return
+    Column(
+        modifier
+            .rainSurface("brief")
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.extraLarge)
+            .background(palette.card)
+            .padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Icon(painterResource(R.drawable.rounded_auto_awesome_24), contentDescription = null, tint = palette.onBase, modifier = Modifier.size(20.dp))
+            Text(stringResource(R.string.ai_brief_title), color = palette.onBase, style = MaterialTheme.typography.titleMedium)
+        }
+        Text(adviceLines(text).joinToString(" "), color = palette.onBase, style = MaterialTheme.typography.bodyLarge)
+    }
 }
 
 @OptIn(ExperimentalSharedTransitionApi::class)

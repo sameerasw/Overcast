@@ -642,7 +642,7 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                 } else {
                     var topPx by headerBottom
                     val contentTopPx = remember(density) { { (headerBottom.floatValue + with(density) { 28.dp.toPx() }).roundToInt() } }
-                    val bottomFadePx = WindowInsets.navigationBars.getBottom(density) + with(density) { 20.dp.toPx() }
+                    val bottomFadePx = WindowInsets.navigationBars.getBottom(density) + with(density) { 120.dp.toPx() }
                     Box(Modifier.fillMaxSize()) {
                         Box(Modifier.fillMaxSize().graphicsLayer { alpha = contentAlpha }.nestedScroll(connection)) {
                             Box(
@@ -1119,7 +1119,7 @@ private fun EdgeBlurBox(topFade: () -> Float, bottomFadePx: Float, modifier: Mod
     Box(
         modifier
             .progressiveBlur(blurRadius = 40f, height = topFade(), direction = BlurDirection.TOP, showGradientOverlay = false)
-            .progressiveBlur(blurRadius = 14f, height = bottomFadePx, direction = BlurDirection.BOTTOM, showGradientOverlay = false),
+            .progressiveBlur(blurRadius = 40f, height = bottomFadePx, direction = BlurDirection.BOTTOM, showGradientOverlay = false),
         content = content,
     )
 }

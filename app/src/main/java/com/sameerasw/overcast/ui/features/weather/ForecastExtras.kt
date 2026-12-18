@@ -566,7 +566,7 @@ internal fun BoxScope.ForecastDetailSheetOverlay(
                                         MenuSheetContent(
                                             snapshot = snapshot,
                                             error = error,
-                                            palette = palette,
+                                            palette = palette.raised(),
                                             refreshing = refreshing,
                                             onRefresh = onRefresh,
                                             onShare = {

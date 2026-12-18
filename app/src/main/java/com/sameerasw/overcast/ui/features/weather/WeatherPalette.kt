@@ -23,6 +23,9 @@ class WeatherPalette(
     val onBase: Color = Color.White,
     val onBaseMuted: Color = Color.White.copy(alpha = 0.66f),
 ) {
+    fun raised(): WeatherPalette =
+        WeatherPalette(glow, glowSecondary, accent, base, Color.White.copy(alpha = 0.09f).compositeOver(card), onBase, onBaseMuted)
+
     private enum class Phase(val sky: Color, val skyLow: Color, val accent: Color) {
         NIGHT(Color(0xFF0B1230), Color(0xFF070B1C), Color(0xFFB8C4FF)),
         DAWN(Color(0xFF4A3470), Color(0xFF8A4B5E), Color(0xFFFFB38A)),

@@ -536,8 +536,8 @@ private fun FullscreenHistory(
                                     .verticalScroll(rememberScrollState()),
                                 verticalArrangement = Arrangement.spacedBy(12.dp),
                             ) {
-                                HistorySelectedDayCard(selectedDay, units, palette)
-                                HistorySummaryCard(warmest, coolest, totalRainMm, units, palette)
+                                HistorySelectedDayCard(selectedDay, units, palette.raised())
+                                HistorySummaryCard(warmest, coolest, totalRainMm, units, palette.raised())
                             }
                         }
                     } else {
@@ -559,8 +559,8 @@ private fun FullscreenHistory(
                             },
                         )
                         HistoryLegendRow(palette, Modifier.sheetSharedBounds(HISTORY_LEGEND_KEY))
-                        HistorySelectedDayCard(selectedDay, units, palette)
-                        HistorySummaryCard(warmest, coolest, totalRainMm, units, palette)
+                        HistorySelectedDayCard(selectedDay, units, palette.raised())
+                        HistorySummaryCard(warmest, coolest, totalRainMm, units, palette.raised())
                     }
                 }
             }

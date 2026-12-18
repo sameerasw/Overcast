@@ -35,6 +35,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -68,6 +69,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
@@ -408,6 +410,8 @@ private fun FullscreenHistory(
     val coolest = remember(history) { history.minByOrNull { it.lowC ?: it.highC } }
     val totalRainMm = remember(history) { history.mapNotNull { it.precipitationMm }.sum() }
     val fullShape = RoundedCornerShape(0.dp)
+    val config = LocalConfiguration.current
+    val landscape = config.screenWidthDp > config.screenHeightDp
 
     transition.AnimatedVisibility(
         visible = { it },
@@ -482,118 +486,175 @@ private fun FullscreenHistory(
                         }
                     }
 
-                    HistoryScrollableChart(
-                        transition = transition,
-                        history = history,
-                        selectedIndex = selectedIndex,
-                        units = units,
-                        palette = palette,
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxWidth()
-                            .sheetSharedElement(HISTORY_GRAPH_KEY),
-                        onSelect = { index ->
-                            if (index != selectedIndex) {
-                                HapticUtil.performVirtualKeyHaptic(view)
-                                selectedIndex = index
+                    if (landscape) {
+                        Row(
+                            modifier = Modifier.weight(1f).fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        ) {
+                            Column(
+                                modifier = Modifier.weight(1.35f).fillMaxHeight(),
+                                verticalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                HistoryScrollableChart(
+                                    transition = transition,
+                                    history = history,
+                                    selectedIndex = selectedIndex,
+                                    units = units,
+                                    palette = palette,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxWidth()
+                                        .sheetSharedElement(HISTORY_GRAPH_KEY),
+                                    onSelect = { index ->
+                                        if (index != selectedIndex) {
+                                            HapticUtil.performVirtualKeyHaptic(view)
+                                            selectedIndex = index
+                                        }
+                                    },
+                                )
+                                HistoryLegendRow(palette, Modifier.sheetSharedBounds(HISTORY_LEGEND_KEY))
                             }
-                        },
-                    )
-
-                    Row(
-                        modifier = Modifier.sheetSharedBounds(HISTORY_LEGEND_KEY),
-                        horizontalArrangement = Arrangement.spacedBy(16.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Legend(palette.accent, stringResource(R.string.history_actual), palette)
-                        Legend(palette.onBaseMuted.copy(alpha = 0.7f), stringResource(R.string.history_low), palette)
-                        Legend(palette.onBaseMuted, stringResource(R.string.history_usual), palette)
-                    }
-
-                    // Selected day detailed breakdown
-                    val dateLabel = remember(selectedDay.dayMillis) { WeatherTime.formatter("EEEE, d MMM").format(java.util.Date(selectedDay.dayMillis)) }
-                    val dayAnomaly = selectedDay.normalHighC?.let { selectedDay.highC - it }
-                    RoundedCardContainer(spacing = 2.dp, cornerRadius = 24.dp) {
-                        Surface(color = palette.card, shape = MaterialTheme.shapes.extraSmall, modifier = Modifier.fillMaxWidth()) {
-                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Text(dateLabel, color = palette.onBase, style = MaterialTheme.typography.titleMedium)
-                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                    HistoryStatCell(
-                                        stringResource(R.string.history_actual),
-                                        WeatherFormat.temperature(selectedDay.highC, units.temperature),
-                                        palette,
-                                        Modifier.weight(1f),
-                                        valueColor = palette.accent,
-                                    )
-                                    HistoryStatCell(
-                                        stringResource(R.string.history_low),
-                                        selectedDay.lowC?.let { WeatherFormat.temperature(it, units.temperature) } ?: "—",
-                                        palette,
-                                        Modifier.weight(1f),
-                                    )
-                                    HistoryStatCell(
-                                        stringResource(R.string.history_usual),
-                                        selectedDay.normalHighC?.let { WeatherFormat.temperature(it, units.temperature) } ?: "—",
-                                        palette,
-                                        Modifier.weight(1f),
-                                    )
-                                }
-                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                    val anomalyText = dayAnomaly?.let {
-                                        val delta = if (units.temperature == TemperatureUnit.FAHRENHEIT) it * 9 / 5 else it
-                                        "%+.1f°".format(delta)
-                                    } ?: "—"
-                                    HistoryStatCell(stringResource(R.string.history_anomaly), anomalyText, palette, Modifier.weight(1f))
-                                    HistoryStatCell(
-                                        stringResource(R.string.weather_detail_precipitation),
-                                        selectedDay.precipitationMm?.let { WeatherFormat.precipitation(it, units.precipitation) } ?: "—",
-                                        palette,
-                                        Modifier.weight(1f),
-                                    )
-                                    Spacer(Modifier.weight(1f))
-                                }
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                                    .verticalScroll(rememberScrollState()),
+                                verticalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                HistorySelectedDayCard(selectedDay, units, palette)
+                                HistorySummaryCard(warmest, coolest, totalRainMm, units, palette)
                             }
                         }
-                    }
-
-                    // 30-day summary
-                    RoundedCardContainer(spacing = 2.dp, cornerRadius = 24.dp) {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Surface(color = palette.card, shape = MaterialTheme.shapes.extraSmall, modifier = Modifier.weight(1f)) {
-                                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    Text(stringResource(R.string.history_warmest), color = palette.onBaseMuted, style = MaterialTheme.typography.labelMedium)
-                                    Text(
-                                        warmest?.let { WeatherFormat.temperature(it.highC, units.temperature) } ?: "—",
-                                        color = palette.onBase,
-                                        style = MaterialTheme.typography.titleLarge,
-                                    )
-                                    warmest?.let {
-                                        Text(WeatherTime.formatter("d MMM").format(java.util.Date(it.dayMillis)), color = palette.onBaseMuted, style = MaterialTheme.typography.labelSmall)
-                                    }
+                    } else {
+                        HistoryScrollableChart(
+                            transition = transition,
+                            history = history,
+                            selectedIndex = selectedIndex,
+                            units = units,
+                            palette = palette,
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxWidth()
+                                .sheetSharedElement(HISTORY_GRAPH_KEY),
+                            onSelect = { index ->
+                                if (index != selectedIndex) {
+                                    HapticUtil.performVirtualKeyHaptic(view)
+                                    selectedIndex = index
                                 }
-                            }
-                            Surface(color = palette.card, shape = MaterialTheme.shapes.extraSmall, modifier = Modifier.weight(1f)) {
-                                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    Text(stringResource(R.string.history_coolest), color = palette.onBaseMuted, style = MaterialTheme.typography.labelMedium)
-                                    Text(
-                                        coolest?.let { WeatherFormat.temperature(it.lowC ?: it.highC, units.temperature) } ?: "—",
-                                        color = palette.onBase,
-                                        style = MaterialTheme.typography.titleLarge,
-                                    )
-                                    coolest?.let {
-                                        Text(WeatherTime.formatter("d MMM").format(java.util.Date(it.dayMillis)), color = palette.onBaseMuted, style = MaterialTheme.typography.labelSmall)
-                                    }
-                                }
-                            }
-                        }
-                        Surface(color = palette.card, shape = MaterialTheme.shapes.extraSmall, modifier = Modifier.fillMaxWidth()) {
-                            Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                Text(stringResource(R.string.history_total_rain), color = palette.onBaseMuted, style = MaterialTheme.typography.labelLarge)
-                                Text(WeatherFormat.precipitation(totalRainMm, units.precipitation), color = palette.onBase, style = MaterialTheme.typography.titleMedium)
-                            }
-                        }
+                            },
+                        )
+                        HistoryLegendRow(palette, Modifier.sheetSharedBounds(HISTORY_LEGEND_KEY))
+                        HistorySelectedDayCard(selectedDay, units, palette)
+                        HistorySummaryCard(warmest, coolest, totalRainMm, units, palette)
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HistoryLegendRow(palette: WeatherPalette, modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Legend(palette.accent, stringResource(R.string.history_actual), palette)
+        Legend(palette.onBaseMuted.copy(alpha = 0.7f), stringResource(R.string.history_low), palette)
+        Legend(palette.onBaseMuted, stringResource(R.string.history_usual), palette)
+    }
+}
+
+@Composable
+private fun HistorySelectedDayCard(selectedDay: HistoryDay, units: WeatherUnits, palette: WeatherPalette) {
+    val dateLabel = remember(selectedDay.dayMillis) { WeatherTime.formatter("EEEE, d MMM").format(java.util.Date(selectedDay.dayMillis)) }
+    val dayAnomaly = selectedDay.normalHighC?.let { selectedDay.highC - it }
+    RoundedCardContainer(spacing = 2.dp, cornerRadius = 24.dp) {
+        Surface(color = palette.card, shape = MaterialTheme.shapes.extraSmall, modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(dateLabel, color = palette.onBase, style = MaterialTheme.typography.titleMedium)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    HistoryStatCell(
+                        stringResource(R.string.history_actual),
+                        WeatherFormat.temperature(selectedDay.highC, units.temperature),
+                        palette,
+                        Modifier.weight(1f),
+                        valueColor = palette.accent,
+                    )
+                    HistoryStatCell(
+                        stringResource(R.string.history_low),
+                        selectedDay.lowC?.let { WeatherFormat.temperature(it, units.temperature) } ?: "—",
+                        palette,
+                        Modifier.weight(1f),
+                    )
+                    HistoryStatCell(
+                        stringResource(R.string.history_usual),
+                        selectedDay.normalHighC?.let { WeatherFormat.temperature(it, units.temperature) } ?: "—",
+                        palette,
+                        Modifier.weight(1f),
+                    )
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    val anomalyText = dayAnomaly?.let {
+                        val delta = if (units.temperature == TemperatureUnit.FAHRENHEIT) it * 9 / 5 else it
+                        "%+.1f°".format(delta)
+                    } ?: "—"
+                    HistoryStatCell(stringResource(R.string.history_anomaly), anomalyText, palette, Modifier.weight(1f))
+                    HistoryStatCell(
+                        stringResource(R.string.weather_detail_precipitation),
+                        selectedDay.precipitationMm?.let { WeatherFormat.precipitation(it, units.precipitation) } ?: "—",
+                        palette,
+                        Modifier.weight(1f),
+                    )
+                    Spacer(Modifier.weight(1f))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HistorySummaryCard(
+    warmest: HistoryDay?,
+    coolest: HistoryDay?,
+    totalRainMm: Double,
+    units: WeatherUnits,
+    palette: WeatherPalette,
+) {
+    RoundedCardContainer(spacing = 2.dp, cornerRadius = 24.dp) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            Surface(color = palette.card, shape = MaterialTheme.shapes.extraSmall, modifier = Modifier.weight(1f)) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(stringResource(R.string.history_warmest), color = palette.onBaseMuted, style = MaterialTheme.typography.labelMedium)
+                    Text(
+                        warmest?.let { WeatherFormat.temperature(it.highC, units.temperature) } ?: "—",
+                        color = palette.onBase,
+                        style = MaterialTheme.typography.titleLarge,
+                    )
+                    warmest?.let {
+                        Text(WeatherTime.formatter("d MMM").format(java.util.Date(it.dayMillis)), color = palette.onBaseMuted, style = MaterialTheme.typography.labelSmall)
+                    }
+                }
+            }
+            Surface(color = palette.card, shape = MaterialTheme.shapes.extraSmall, modifier = Modifier.weight(1f)) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(stringResource(R.string.history_coolest), color = palette.onBaseMuted, style = MaterialTheme.typography.labelMedium)
+                    Text(
+                        coolest?.let { WeatherFormat.temperature(it.lowC ?: it.highC, units.temperature) } ?: "—",
+                        color = palette.onBase,
+                        style = MaterialTheme.typography.titleLarge,
+                    )
+                    coolest?.let {
+                        Text(WeatherTime.formatter("d MMM").format(java.util.Date(it.dayMillis)), color = palette.onBaseMuted, style = MaterialTheme.typography.labelSmall)
+                    }
+                }
+            }
+        }
+        Surface(color = palette.card, shape = MaterialTheme.shapes.extraSmall, modifier = Modifier.fillMaxWidth()) {
+            Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.history_total_rain), color = palette.onBaseMuted, style = MaterialTheme.typography.labelLarge)
+                Text(WeatherFormat.precipitation(totalRainMm, units.precipitation), color = palette.onBase, style = MaterialTheme.typography.titleMedium)
             }
         }
     }

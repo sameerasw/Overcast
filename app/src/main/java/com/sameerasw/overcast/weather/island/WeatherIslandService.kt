@@ -1,5 +1,7 @@
 package com.sameerasw.overcast.weather.island
 
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.delay
 import android.content.SharedPreferences
 import android.os.Build
 import androidx.compose.material3.MaterialTheme
@@ -26,6 +28,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+
+private const val INSIGHT_REFRESH_MS = 5 * 60_000L
 
 class WeatherIslandService : ComposeIslandProviderService() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
@@ -55,11 +59,18 @@ class WeatherIslandService : ComposeIslandProviderService() {
                     WeatherRepository.refresh(applicationContext, force = true, fallbackToSaved = true)
                 }
             }
-            combine(WeatherRepository.state, settingsTick) { state, _ -> state }.collect {
+            val clock = flow {
+                while (true) {
+                    emit(Unit)
+                    delay(INSIGHT_REFRESH_MS)
+                }
+            }
+            combine(WeatherRepository.state, settingsTick, clock) { state, _, _ -> state }.collect {
                 val weather = loadWidgetWeather(applicationContext)
                 WeatherIslandState.set(weather)
                 val snapshot = weather.snapshot
-                val content = WeatherIslandPayload.build(applicationContext, settings, snapshot)
+                val latitude = WeatherRepository.lastKnownLocation(applicationContext)?.latitude
+                val content = WeatherIslandPayload.build(applicationContext, settings, snapshot, latitude)
                 host.publish(content.payload, content.assets)
                 announceAlerts(host, snapshot)
             }
@@ -68,6 +79,7 @@ class WeatherIslandService : ComposeIslandProviderService() {
 
     override fun onOptionChanged(key: String, checked: Boolean) {
         when (key) {
+            WeatherIslandPayload.OPTION_DYNAMIC -> settings.setIslandDynamicInfo(checked)
             WeatherIslandPayload.OPTION_ICON -> settings.setIslandShowIcon(checked)
             WeatherIslandPayload.OPTION_TEMP -> settings.setIslandShowTemp(checked)
             WeatherIslandPayload.OPTION_FEELS -> settings.setIslandShowFeelsLike(checked)

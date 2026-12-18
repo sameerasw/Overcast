@@ -429,4 +429,5 @@
     <string name="full_light_title">Full light mode</string>
     <string name="reorder_tabs_title">Reorder tabs</string>
     <string name="content_desc_drag_reorder">Drag to reorder</string>
+    <string name="island_dynamic_info">Dynamic info display</string>
 </resources>

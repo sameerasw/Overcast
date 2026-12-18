@@ -10,7 +10,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
@@ -58,9 +57,6 @@ interface WeatherEffectHaptics {
 
 object EffectQuality {
     var level by mutableIntStateOf(2)
-
-    // High refresh panels would otherwise redraw the full-screen effects twice as often as they need.
-    const val MIN_FRAME_NS = 9_000_000L
 
     val glassEnabled: Boolean get() = level >= 1
     val blurEnabled: Boolean get() = level >= 1
@@ -214,25 +210,27 @@ fun WeatherEffects(
     layerTick
     if (states.isEmpty()) return
 
-    LaunchedEffect(Unit) {
-        val start = withFrameNanos { it }
-        var previousFrame = start
-        var previous = 0f
-        var windowStart = start
+    val motion = LocalMotionActive.current
+    LaunchedEffect(spec, motion) {
+        var previous = clock[0]
+        var windowStart = 0L
+        var lastFrame = 0L
         var windowFrames = 0
         var slowWindows = 0
         var lastTick = currentScrollTick()
-        while (true) {
-            val frame = withFrameNanos { it }
-            val scrolling = currentScrollTick() != lastTick
-            if (!scrolling && frame - previousFrame < EffectQuality.MIN_FRAME_NS) continue
-            val now = (frame - start) / 1_000_000_000f
-            val dt = ((frame - previousFrame) / 1_000_000_000f).coerceIn(0f, 0.1f)
-            previousFrame = frame
+        val fps = { if (states.any { it.falling && it.layer !is WeatherEffectLayer.Snow }) FPS_PRECIPITATION else FPS_CALM }
+        val active = { motion() || states.any { it.level != it.targetLevel } }
+        ambientTicks(fps, active, previous) { now, dt, frame ->
+            if (frame - lastFrame > QUALITY_GAP_NS) {
+                windowStart = frame
+                windowFrames = 0
+            }
+            lastFrame = frame
             windowFrames++
             if (frame - windowStart >= QUALITY_WINDOW_NS) {
                 val averageMs = (frame - windowStart) / 1_000_000f / windowFrames
-                slowWindows = if (averageMs > SLOW_FRAME_MS && now > QUALITY_GRACE_S) slowWindows + 1 else 0
+                val slowMs = maxOf(SLOW_FRAME_MS, 1000f / fps() * SLOW_FRAME_RATIO)
+                slowWindows = if (averageMs > slowMs && now > QUALITY_GRACE_S) slowWindows + 1 else 0
                 if (slowWindows >= SLOW_WINDOWS_TO_DOWNGRADE && EffectQuality.level > 0) {
                     EffectQuality.level--
                     slowWindows = 0
@@ -276,6 +274,7 @@ fun WeatherEffects(
             .clearTopMask(clearTop),
     ) {
         val t = time.floatValue
+        currentScrollTick()
         val anchor = sunAnchor()
         val needsSurfaces = states.any { it.falling }
         val all = if (needsSurfaces) currentSurfaces() else emptyList()
@@ -445,6 +444,8 @@ private const val FADE_S = 1.4f
 private const val INTENSITY_EASE = 2.5f
 private const val QUALITY_WINDOW_NS = 1_500_000_000L
 private const val SLOW_FRAME_MS = 21f
+private const val SLOW_FRAME_RATIO = 1.35f
+private const val QUALITY_GAP_NS = 500_000_000L
 private const val QUALITY_GRACE_S = 4f
 private const val SLOW_WINDOWS_TO_DOWNGRADE = 3
 

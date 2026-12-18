@@ -1,5 +1,10 @@
 package com.sameerasw.overcast.ui.features.weather
 
+import com.sameerasw.overcast.weather.effects.ambientTicks
+import com.sameerasw.overcast.weather.effects.LocalMotionActive
+import com.sameerasw.overcast.weather.effects.FPS_CALM
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.ui.layout.boundsInWindow
 import com.sameerasw.overcast.weather.WeatherTime
 import android.content.Context
 import android.content.SharedPreferences
@@ -557,8 +562,11 @@ private fun MapView(
             rotation = if (abs(delta) < 0.05f) target else rotation + delta * 0.12f
         }
     }
-    LaunchedEffect(frames, ui.playing) {
-        if (!ui.playing || frames.size < 2) return@LaunchedEffect
+    var mapVisible by remember { mutableStateOf(false) }
+    val motion = LocalMotionActive.current
+    val playing by remember(motion) { derivedStateOf { ui.playing && mapVisible && motion() } }
+    LaunchedEffect(frames, playing) {
+        if (!playing || frames.size < 2) return@LaunchedEffect
         while (true) {
             val current = ui.frameIndex
             delay(if (current == frames.lastIndex || (current == nowIndex && nowIndex > 0)) LOOP_HOLD_MS else LOOP_FRAME_MS)
@@ -577,6 +585,7 @@ private fun MapView(
     }
     BoxWithConstraints(
         modifier
+            .onGloballyPositioned { mapVisible = !it.boundsInWindow().isEmpty }
             .background(MAP_BACKGROUND)
             .pointerInput(layer) {
                 detectTapGestures(
@@ -899,13 +908,14 @@ private const val WIND_PARTICLES = 24
 private fun WindParticles(directionDeg: Double, windKph: Double, rotation: () -> Float, modifier: Modifier) {
     val seeds = remember { Random(7).let { r -> FloatArray(WIND_PARTICLES * 3) { r.nextFloat() } } }
     var time by remember { mutableFloatStateOf(0f) }
-    LaunchedEffect(Unit) {
-        val start = withFrameNanos { it }
-        while (true) withFrameNanos { time = (it - start) / 1_000_000_000f }
+    var visible by remember { mutableStateOf(false) }
+    val motion = LocalMotionActive.current
+    LaunchedEffect(motion) {
+        ambientTicks({ FPS_CALM }, { visible && motion() }, time) { now, _, _ -> time = now }
     }
     // Meteorological direction is where the wind comes from; particles travel the other way.
     val speed = (windKph.toFloat() / 30f).coerceIn(0.25f, 2.5f)
-    Canvas(modifier) {
+    Canvas(modifier.onGloballyPositioned { visible = !it.boundsInWindow().isEmpty }) {
         val heading = Math.toRadians(directionDeg + 180.0 + rotation())
         val dx = sin(heading).toFloat()
         val dy = -cos(heading).toFloat()

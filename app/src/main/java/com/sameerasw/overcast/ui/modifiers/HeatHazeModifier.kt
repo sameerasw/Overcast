@@ -4,13 +4,14 @@ import android.graphics.RenderEffect
 import android.graphics.RuntimeShader
 import android.os.Build
 import com.sameerasw.overcast.utils.CompatibilityMode
-import com.sameerasw.overcast.weather.effects.EffectQuality
+import com.sameerasw.overcast.weather.effects.FPS_CALM
+import com.sameerasw.overcast.weather.effects.LocalMotionActive
+import com.sameerasw.overcast.weather.effects.ambientTicks
 import androidx.annotation.RequiresApi
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.graphicsLayer
@@ -28,15 +29,9 @@ private object HeatHazeApi33 {
     fun apply(modifier: Modifier, strength: Float, density: Float): Modifier {
         val shader = remember { runCatching { RuntimeShader(SOURCE) }.getOrNull() } ?: return modifier
         val time = remember { mutableFloatStateOf(0f) }
-        LaunchedEffect(Unit) {
-            val start = withFrameNanos { it }
-            var last = start
-            while (true) {
-                val frame = withFrameNanos { it }
-                if (frame - last < EffectQuality.MIN_FRAME_NS) continue
-                last = frame
-                time.floatValue = (frame - start) / 1_000_000_000f
-            }
+        val motion = LocalMotionActive.current
+        LaunchedEffect(motion) {
+            ambientTicks({ FPS_CALM }, motion, time.floatValue) { now, _, _ -> time.floatValue = now }
         }
         return modifier.graphicsLayer {
             shader.setFloatUniform("resolution", size.width, size.height)

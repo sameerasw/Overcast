@@ -3,6 +3,8 @@ package com.sameerasw.overcast.ui.features.weather
 import com.sameerasw.overcast.weather.WeatherTime
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.updateTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -481,7 +483,7 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                 }
                 if (effectRamp > 0f) {
                     val effectsBottomFadePx = WindowInsets.navigationBars.getBottom(density) + with(density) { 20.dp.toPx() }
-                    EdgeBlurBox(topFade, effectsBottomFadePx, Modifier.matchParentSize()) {
+                    EdgeBlurBox(topFade, { effectsBottomFadePx }, Modifier.matchParentSize()) {
                     WeatherEffects(
                         spec = effectSpec,
                         modifier = Modifier.matchParentSize(),
@@ -642,7 +644,12 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                 } else {
                     var topPx by headerBottom
                     val contentTopPx = remember(density) { { (headerBottom.floatValue + with(density) { 28.dp.toPx() }).roundToInt() } }
-                    val bottomFadePx = WindowInsets.navigationBars.getBottom(density) + with(density) { 120.dp.toPx() }
+                    val bottomFadeExtra by animateDpAsState(
+                        targetValue = if (floatingExpanded) 120.dp else 92.dp,
+                        animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessMediumLow),
+                        label = "bottomFadeExtra",
+                    )
+                    val bottomFadePx = WindowInsets.navigationBars.getBottom(density) + with(density) { bottomFadeExtra.toPx() }
                     Box(Modifier.fillMaxSize()) {
                         Box(Modifier.fillMaxSize().graphicsLayer { alpha = contentAlpha }.nestedScroll(connection)) {
                             Box(
@@ -677,7 +684,7 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                                         )
                                     },
                             ) {
-                                EdgeBlurBox(topFade, bottomFadePx, Modifier.fillMaxSize()) {
+                                EdgeBlurBox(topFade, { bottomFadePx }, Modifier.fillMaxSize()) {
                                 if (!wide) {
                                     Column(
                                         Modifier
@@ -1115,11 +1122,11 @@ private fun Modifier.fillMaxWidthFraction(fraction: () -> Float): Modifier = lay
 }
 
 @Composable
-private fun EdgeBlurBox(topFade: () -> Float, bottomFadePx: Float, modifier: Modifier, content: @Composable BoxScope.() -> Unit) {
+private fun EdgeBlurBox(topFade: () -> Float, bottomFade: () -> Float, modifier: Modifier, content: @Composable BoxScope.() -> Unit) {
     Box(
         modifier
             .progressiveBlur(blurRadius = 40f, height = topFade(), direction = BlurDirection.TOP, showGradientOverlay = false)
-            .progressiveBlur(blurRadius = 40f, height = bottomFadePx, direction = BlurDirection.BOTTOM, showGradientOverlay = false),
+            .progressiveBlur(blurRadius = 40f, height = bottomFade(), direction = BlurDirection.BOTTOM, showGradientOverlay = false),
         content = content,
     )
 }

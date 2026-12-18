@@ -54,6 +54,7 @@ class SettingsRepository(
         const val KEY_LOCATION_SCENE = "location_scene"
         const val KEY_SHAPED_DETAILS = "shaped_details"
         const val KEY_LOCATION_AT_TOP = "location_at_top"
+        const val KEY_LOCATIONS_EXPANDED = "locations_expanded"
         const val KEY_AI_PROVIDER = "ai_provider"
         const val KEY_AI_API_KEY = "ai_api_key"
         const val KEY_AI_MODEL = "ai_model"
@@ -123,6 +124,8 @@ class SettingsRepository(
 
     fun isLocationAtTopEnabled(): Boolean = getBoolean(KEY_LOCATION_AT_TOP, false)
     fun setLocationAtTopEnabled(enabled: Boolean) = putBoolean(KEY_LOCATION_AT_TOP, enabled)
+    fun isLocationsExpandedByDefault(): Boolean = getBoolean(KEY_LOCATIONS_EXPANDED, false)
+    fun setLocationsExpandedByDefault(enabled: Boolean) = putBoolean(KEY_LOCATIONS_EXPANDED, enabled)
     fun isShapedDetailsEnabled(): Boolean = getBoolean(KEY_SHAPED_DETAILS, false)
     fun setShapedDetailsEnabled(enabled: Boolean) = putBoolean(KEY_SHAPED_DETAILS, enabled)
     fun isLocationSceneEnabled(): Boolean = getBoolean(KEY_LOCATION_SCENE, false)

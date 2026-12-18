@@ -1,5 +1,6 @@
 package com.sameerasw.overcast.ui.features.weather
 
+import com.sameerasw.overcast.data.repository.SettingsRepository
 import com.sameerasw.overcast.ui.core.containers.RoundedCardContainer
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.foundation.layout.width
@@ -69,7 +70,11 @@ internal fun MenuLocationCard(
             places
         }
     }
-    var expanded by rememberSaveable { mutableStateOf(false) }
+    val expandedByDefault = remember {
+        val settings = SettingsRepository(context)
+        !settings.isLocationAtTopEnabled() && settings.isLocationsExpandedByDefault()
+    }
+    var expanded by rememberSaveable { mutableStateOf(expandedByDefault) }
     RoundedCardContainer(cornerRadius = 24.dp, spacing = 2.dp) {
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
             Surface(

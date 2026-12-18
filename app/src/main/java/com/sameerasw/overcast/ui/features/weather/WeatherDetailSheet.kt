@@ -309,7 +309,7 @@ internal fun rememberWeatherPresentation(real: WeatherSnapshot?, timeline: Weath
     }
     val paletteNow = if (timelineActive && !atNow) virtualQuarterHour * QUARTER_HOUR_MS else now
     val palette = animatedPalette(
-        remember(snapshot?.condition, snapshot?.isDay, snapshot?.extras?.sunriseMillis, snapshot?.extras?.sunsetMillis, paletteNow / 60_000L, timeOverride) {
+        remember(snapshot?.condition, snapshot?.isDay, snapshot?.extras?.sunriseMillis, snapshot?.extras?.sunsetMillis, paletteNow / 60_000L, timeOverride, light) {
             WeatherPalette.from(snapshot, paletteNow, timeOverride, light)
         },
     )

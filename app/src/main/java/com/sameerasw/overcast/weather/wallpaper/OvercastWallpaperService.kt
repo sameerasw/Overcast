@@ -25,6 +25,7 @@ import androidx.core.content.ContextCompat
 import com.sameerasw.overcast.data.repository.SettingsRepository
 import com.sameerasw.overcast.ui.features.weather.WeatherPalette
 import com.sameerasw.overcast.ui.features.weather.drawSkyBody
+import com.sameerasw.overcast.ui.features.weather.skySunAnchor
 import com.sameerasw.overcast.ui.features.weather.drawableRes
 import com.sameerasw.overcast.ui.features.weather.sceneTint
 import com.sameerasw.overcast.utils.DeviceUtils
@@ -254,7 +255,10 @@ class OvercastWallpaperService : WallpaperService() {
             renderer.update(presentation.spec)
             canvas.save()
             lerp(EFFECTS_START_SCALE, 1f, intro).let { canvas.scale(it, it, width / 2f, height / 2f) }
-            drawScope.draw(density, LayoutDirection.Ltr, composeCanvas, Size(width, height)) { renderer.draw(this, t, dt, EFFECT_STRENGTH) }
+            drawScope.draw(density, LayoutDirection.Ltr, composeCanvas, Size(width, height)) {
+                val anchor = presentation.snapshot?.let { skySunAnchor(it, presentation.clock, Size(width, height * SKY_FRACTION)) }
+                renderer.draw(this, t, dt, EFFECT_STRENGTH, anchor)
+            }
             canvas.restore()
         }
 

@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import com.sameerasw.overcast.ui.theme.Typography
 import androidx.compose.ui.platform.LocalContext
 import com.sameerasw.island.sdk.HostInfo
+import com.sameerasw.island.sdk.IslandCardShape
 import com.sameerasw.island.sdk.IslandHostHandle
 import com.sameerasw.island.sdk.IslandSurfaceKey
 import com.sameerasw.island.sdk.compose.ComposeIslandProviderService
@@ -81,13 +82,22 @@ class WeatherIslandService : ComposeIslandProviderService() {
     }
 
     override fun hasExpandedContent(itemKey: String): Boolean =
-        itemKey == WeatherIslandPayload.ITEM_KEY || itemKey == IslandSurfaceKey.brief(WeatherIslandPayload.ITEM_KEY)
+        itemKey == WeatherIslandPayload.ITEM_KEY || itemKey == IslandSurfaceKey.brief(WeatherIslandPayload.ITEM_KEY) ||
+            IslandSurfaceKey.isCard(itemKey)
 
     @Composable
     override fun ExpandedContent(itemKey: String) {
         val context = LocalContext.current
         val colors = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) dynamicDarkColorScheme(context) else darkColorScheme()
         MaterialTheme(colorScheme = colors, typography = Typography) {
+            if (IslandSurfaceKey.isCard(itemKey)) {
+                WeatherIslandCard(
+                    host = hostInfoState.value,
+                    square = IslandSurfaceKey.cardShape(itemKey) == IslandCardShape.SQUARE,
+                    onSnapshot = { host?.snapshot(itemKey, it) },
+                )
+                return@MaterialTheme
+            }
             WeatherIslandExpanded(
                 host = hostInfoState.value,
                 onOpenApp = { host?.openApp(itemKey) },

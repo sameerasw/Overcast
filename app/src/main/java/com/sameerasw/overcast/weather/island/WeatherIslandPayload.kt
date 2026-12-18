@@ -104,6 +104,7 @@ object WeatherIslandPayload {
             trailingText = snapshot.chanceOfRain?.let { "$it%" }.takeIf { alert == null && trailingId != null },
             trailingTone = if (alert != null) IslandTone.ALERT else IslandTone.ACCENT,
             pageHeightDp = if (alert != null) HEIGHT_ALERT_DP else HEIGHT_DP,
+            drawsContent = true,
         )
         return WeatherIslandContent(IslandPayload(items = listOf(item), briefCards = listOf(card), options = options(context, settings)), assets)
     }

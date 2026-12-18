@@ -3,6 +3,7 @@ package com.sameerasw.overcast.weather.sky
 import android.content.Context
 import com.sameerasw.overcast.R
 import com.sameerasw.overcast.weather.MoonPhase
+import com.sameerasw.overcast.weather.WeatherTime
 import com.sameerasw.overcast.weather.model.WeatherCondition
 import com.sameerasw.overcast.weather.model.WeatherSnapshot
 import com.sameerasw.overcast.weather.provider.ProviderHttp
@@ -74,10 +75,10 @@ object SkyEvents {
         val events = mutableListOf<SkyEvent>()
         val horizon = now + WINDOW_DAYS * DAY_MS
         val since = now - PAST_DAYS * DAY_MS
-        val year = Calendar.getInstance().apply { timeInMillis = now }.get(Calendar.YEAR)
+        val year = WeatherTime.calendar(now).get(Calendar.YEAR)
 
         for (y in year - 1..year + 1) for (shower in showers) {
-            val peak = Calendar.getInstance().apply {
+            val peak = WeatherTime.calendar().apply {
                 clear()
                 set(y, shower.month - 1, shower.day, 22, 0)
             }.timeInMillis
@@ -154,7 +155,7 @@ object SkyEvents {
     }
 
     private fun snowSeason(millis: Long, latitude: Double?): Int {
-        val cal = Calendar.getInstance().apply { timeInMillis = millis }
+        val cal = WeatherTime.calendar(millis)
         val year = cal.get(Calendar.YEAR)
         return if ((latitude ?: 1.0) >= 0) (if (cal.get(Calendar.MONTH) >= Calendar.JULY) year else year - 1) else year
     }

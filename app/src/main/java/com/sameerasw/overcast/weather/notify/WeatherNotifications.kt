@@ -1,10 +1,11 @@
 package com.sameerasw.overcast.weather.notify
 
-import com.sameerasw.overcast.weather.WeatherTime
 import android.Manifest
+import android.app.AlarmManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -13,8 +14,8 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.work.CoroutineWorker
-import androidx.work.ExistingPeriodicWorkPolicy
-import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.ExistingWorkPolicy
+import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.sameerasw.overcast.R
@@ -22,6 +23,7 @@ import com.sameerasw.overcast.data.repository.SettingsRepository
 import com.sameerasw.overcast.ui.activities.WeatherActivity
 import com.sameerasw.overcast.weather.WeatherFormat
 import com.sameerasw.overcast.weather.WeatherRepository
+import com.sameerasw.overcast.weather.WeatherTime
 import com.sameerasw.overcast.weather.WeatherUnits
 import com.sameerasw.overcast.weather.model.WeatherSnapshot
 import com.sameerasw.overcast.weather.sky.AuroraForecast
@@ -30,7 +32,6 @@ import com.sameerasw.overcast.weather.sky.SkyEvents
 import java.text.DateFormat
 import java.util.Calendar
 import java.util.Date
-import java.util.concurrent.TimeUnit
 import kotlin.math.abs
 
 object WeatherNotifications {
@@ -44,6 +45,9 @@ object WeatherNotifications {
     private const val ID_SUMMARY = 3101
     private const val ID_RAIN = 3102
     private const val SUMMARY_WORK = "morning_summary"
+    private const val SUMMARY_RUN_WORK = "morning_summary_run"
+    private const val SUMMARY_ALARM_REQUEST_CODE = 3101
+    internal const val ACTION_MORNING_SUMMARY = "com.sameerasw.overcast.action.MORNING_SUMMARY"
     private const val RAIN_THRESHOLD_MM = 0.1
     private const val RAIN_CHANCE = 60
     private const val RAIN_LOOK_AHEAD_MS = 45 * 60_000L
@@ -99,25 +103,53 @@ object WeatherNotifications {
     }
 
     fun scheduleSummary(context: Context) {
-        val settings = SettingsRepository(context)
-        val work = WorkManager.getInstance(context)
+        val app = context.applicationContext
+        val settings = SettingsRepository(app)
+        val work = WorkManager.getInstance(app)
+        // Cancel any legacy periodic work so daily alerts are driven by local wall-clock alarms.
+        work.cancelUniqueWork(SUMMARY_WORK)
+        val alarmManager = app.getSystemService(AlarmManager::class.java)
+        val pendingIntent = summaryPendingIntent(app)
         if (!settings.isMorningSummaryEnabled()) {
-            work.cancelUniqueWork(SUMMARY_WORK)
+            alarmManager?.cancel(pendingIntent)
+            work.cancelUniqueWork(SUMMARY_RUN_WORK)
             return
         }
-        val now = Calendar.getInstance()
+        val triggerAtMillis = nextSummaryMillis(settings.getMorningSummaryHour())
+        if (alarmManager != null) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !alarmManager.canScheduleExactAlarms()) {
+                alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMillis, pendingIntent)
+            } else {
+                alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMillis, pendingIntent)
+            }
+        }
+    }
+
+    internal fun nextSummaryMillis(hour: Int, nowMillis: Long = System.currentTimeMillis()): Long {
+        val now = Calendar.getInstance().apply { timeInMillis = nowMillis }
         val next = (now.clone() as Calendar).apply {
-            set(Calendar.HOUR_OF_DAY, settings.getMorningSummaryHour())
+            set(Calendar.HOUR_OF_DAY, hour)
             set(Calendar.MINUTE, 0)
             set(Calendar.SECOND, 0)
             set(Calendar.MILLISECOND, 0)
             if (!after(now)) add(Calendar.DAY_OF_YEAR, 1)
         }
-        val request = PeriodicWorkRequestBuilder<MorningSummaryWorker>(1, TimeUnit.DAYS)
-            .setInitialDelay(next.timeInMillis - now.timeInMillis, TimeUnit.MILLISECONDS)
-            .build()
-        work.enqueueUniquePeriodicWork(SUMMARY_WORK, ExistingPeriodicWorkPolicy.UPDATE, request)
+        return next.timeInMillis
     }
+
+    internal fun enqueueSummaryRun(context: Context) {
+        val request = OneTimeWorkRequestBuilder<MorningSummaryWorker>().build()
+        WorkManager.getInstance(context.applicationContext)
+            .enqueueUniqueWork(SUMMARY_RUN_WORK, ExistingWorkPolicy.REPLACE, request)
+    }
+
+    private fun summaryPendingIntent(context: Context): PendingIntent =
+        PendingIntent.getBroadcast(
+            context,
+            SUMMARY_ALARM_REQUEST_CODE,
+            Intent(context, MorningSummaryReceiver::class.java).setAction(ACTION_MORNING_SUMMARY),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
 
     fun postSummary(context: Context, snapshot: WeatherSnapshot): Boolean {
         val units = WeatherUnits.from(SettingsRepository(context))
@@ -205,6 +237,23 @@ object WeatherNotifications {
 
     private fun isToday(millis: Long, now: Long): Boolean {
         return WeatherTime.isToday(millis, now)
+    }
+}
+
+class MorningSummaryReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent?) {
+        when (intent?.action) {
+            WeatherNotifications.ACTION_MORNING_SUMMARY -> {
+                if (!SettingsRepository(context).isMorningSummaryEnabled()) return
+                WeatherNotifications.enqueueSummaryRun(context)
+                WeatherNotifications.scheduleSummary(context)
+            }
+            Intent.ACTION_TIMEZONE_CHANGED,
+            Intent.ACTION_TIME_CHANGED,
+            Intent.ACTION_BOOT_COMPLETED,
+            Intent.ACTION_MY_PACKAGE_REPLACED,
+            -> WeatherNotifications.scheduleSummary(context)
+        }
     }
 }
 

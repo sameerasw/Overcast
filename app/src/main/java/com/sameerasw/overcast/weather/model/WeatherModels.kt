@@ -152,6 +152,9 @@ data class WeatherSnapshot(
 
     fun upcomingHours(now: Long = System.currentTimeMillis()): List<HourlyForecast> = hourly.filter { it.timeMillis + HOUR_MS > now }
 
+    private fun currentHourAt(now: Long): HourlyForecast? =
+        hourly.firstOrNull { it.timeMillis <= now && now < it.timeMillis + HOUR_MS }
+
     fun todayHighC(now: Long = System.currentTimeMillis()): Double = todayEntry(now)?.highC ?: highC
 
     fun todayLowC(now: Long = System.currentTimeMillis()): Double = todayEntry(now)?.lowC ?: lowC
@@ -160,6 +163,69 @@ data class WeatherSnapshot(
         upcomingDays(now).firstOrNull()?.takeIf { it.dayMillis <= now && updatedAt < it.dayMillis }
 
     fun upcomingDays(now: Long = System.currentTimeMillis()): List<DailyForecast> = daily.orEmpty().filter { it.dayMillis + DAY_MS > now }
+
+    fun isDayAt(now: Long = System.currentTimeMillis()): Boolean {
+        val todayDaily = daily?.firstOrNull { it.dayMillis <= now && it.dayMillis + DAY_MS > now }
+        val sunrise = todayDaily?.sunriseMillis ?: extras?.sunriseMillis
+        val sunset = todayDaily?.sunsetMillis ?: extras?.sunsetMillis
+        if (sunrise != null && sunset != null) {
+            val shift = Math.floorDiv(now - sunrise, DAY_MS) * DAY_MS
+            val r = sunrise + shift
+            val s = sunset + shift
+            return now in r..s
+        }
+        val currentHour = currentHourAt(now)
+        if (currentHour != null) {
+            return currentHour.isDay
+        }
+        val zone = zoneId?.let { java.util.TimeZone.getTimeZone(it) } ?: java.util.TimeZone.getDefault()
+        val hour = java.util.Calendar.getInstance(zone).apply { timeInMillis = now }.get(java.util.Calendar.HOUR_OF_DAY)
+        return hour in 6..18
+    }
+
+    fun atTime(now: Long = System.currentTimeMillis(), context: android.content.Context? = null): WeatherSnapshot {
+        val isDayNow = isDayAt(now)
+        val ageMs = now - updatedAt
+        val currentHour = currentHourAt(now)
+        if (currentHour == null || kotlin.math.abs(ageMs) < 30 * 60_000L) {
+            return copy(isDay = isDayNow, highC = todayHighC(now), lowC = todayLowC(now))
+        }
+        val nextHour = hourly.firstOrNull { it.timeMillis > currentHour.timeMillis }
+
+        val tempNow = if (nextHour != null && nextHour.timeMillis > currentHour.timeMillis && now >= currentHour.timeMillis) {
+            val progress = ((now - currentHour.timeMillis).toDouble() / (nextHour.timeMillis - currentHour.timeMillis)).coerceIn(0.0, 1.0)
+            currentHour.tempC + (nextHour.tempC - currentHour.tempC) * progress
+        } else {
+            currentHour.tempC
+        }
+
+        val feelsLikeNow = if (nextHour != null && currentHour.feelsLikeC != null && nextHour.feelsLikeC != null && nextHour.timeMillis > currentHour.timeMillis && now >= currentHour.timeMillis) {
+            val progress = ((now - currentHour.timeMillis).toDouble() / (nextHour.timeMillis - currentHour.timeMillis)).coerceIn(0.0, 1.0)
+            currentHour.feelsLikeC + (nextHour.feelsLikeC - currentHour.feelsLikeC) * progress
+        } else {
+            currentHour.feelsLikeC ?: tempNow
+        }
+
+        val conditionNow = currentHour.condition
+        val conditionTextNow = if (context != null) {
+            com.sameerasw.overcast.weather.WeatherFormat.conditionLabel(context, conditionNow)
+        } else {
+            if (conditionNow == condition) conditionText else conditionNow.name.lowercase().replaceFirstChar(Char::uppercase)
+        }
+
+        return copy(
+            tempC = tempNow,
+            feelsLikeC = feelsLikeNow,
+            condition = conditionNow,
+            conditionText = conditionTextNow,
+            isDay = isDayNow,
+            humidity = currentHour.humidity ?: humidity,
+            windKph = currentHour.windKph ?: windKph,
+            chanceOfRain = currentHour.chanceOfRain,
+            highC = todayHighC(now),
+            lowC = todayLowC(now),
+        )
+    }
 }
 
 sealed interface WeatherError {

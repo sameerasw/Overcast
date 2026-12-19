@@ -33,6 +33,7 @@ import com.sameerasw.overcast.ui.navigation.TwoPaneSceneStrategy
 import com.sameerasw.overcast.ui.navigation.UnderlayBlur
 import com.sameerasw.overcast.ui.navigation.rememberPaneLayout
 import com.sameerasw.overcast.ui.theme.OvercastTheme
+import com.sameerasw.overcast.utils.DeviceUtils
 import com.sameerasw.overcast.weather.WeatherRepository
 
 class MainActivity : ComponentActivity() {
@@ -56,6 +57,7 @@ class MainActivity : ComponentActivity() {
             layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
         }
         navViewModel.ensureInitialized(onboarding)
+        if (!onboarding) promptBatteryOptimizationOnce(settings)
 
         setContent {
             val backStack = navViewModel.backStack
@@ -99,6 +101,7 @@ class MainActivity : ComponentActivity() {
                                     onFinished = {
                                         settings.setOnboardingCompleted(true)
                                         navViewModel.finishOnboarding()
+                                        promptBatteryOptimizationOnce(settings)
                                     },
                                 )
                             }
@@ -131,6 +134,12 @@ class MainActivity : ComponentActivity() {
                 )
             }
         }
+    }
+
+    private fun promptBatteryOptimizationOnce(settings: SettingsRepository) {
+        if (DeviceUtils.isIgnoringBatteryOptimizations(this) || settings.hasPromptedBatteryOptimization()) return
+        settings.setPromptedBatteryOptimization(true)
+        DeviceUtils.requestIgnoreBatteryOptimizations(this)
     }
 }
 

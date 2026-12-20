@@ -1,5 +1,8 @@
 # Overcast ☁️
+<p align="center">
 <img width="100" height="100" alt="ic_playstore" src="https://github.com/user-attachments/assets/2f3e9b3f-6d22-48f4-af5c-91d9a1723258" />
+<a href="https://play.google.com/store/apps/details?id=com.sameerasw.overcast&pcampaignid=web_share"> <img width="350" alt="image" src="https://github.com/user-attachments/assets/babf6b39-5634-406b-9ecd-1cab2e61276b" /> </a>
+</p>p>
 
 Weather is also Essential.
 An immersive weather app for Android built with Material 3 Expressive. Further integrate with [Essentials](https://github.com/sameerasw/essentials) island and brief.

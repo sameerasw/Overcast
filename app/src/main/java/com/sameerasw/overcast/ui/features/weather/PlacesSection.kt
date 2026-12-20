@@ -2,6 +2,7 @@ package com.sameerasw.overcast.ui.features.weather
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,30 +16,34 @@ import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.carousel.HorizontalMultiBrowseCarousel
+import androidx.compose.material3.carousel.rememberCarouselState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.sameerasw.overcast.R
 import com.sameerasw.overcast.ui.components.WeatherIcon
-import com.sameerasw.overcast.ui.core.containers.RoundedCardContainer
 import com.sameerasw.overcast.utils.HapticUtil
 import com.sameerasw.overcast.weather.WeatherFormat
 import com.sameerasw.overcast.weather.WeatherUnits
@@ -47,7 +52,9 @@ import com.sameerasw.overcast.weather.location.WeatherPlace
 import com.sameerasw.overcast.weather.model.WeatherSnapshot
 
 private val DRAWER_APP_ICON_SIZE = 44.dp
+private val CAROUSEL_ITEM_HEIGHT = 64.dp
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun LocationsRevealDrawer(
     snapshot: WeatherSnapshot?,
@@ -130,54 +137,101 @@ internal fun LocationsRevealDrawer(
             }
 
             Box(
-                modifier = Modifier.weight(1f),
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
                 contentAlignment = Alignment.BottomStart,
             ) {
                 if (places.isNotEmpty()) {
-                    Column(
-                        modifier = Modifier.verticalScroll(rememberScrollState(Int.MAX_VALUE)),
+                    val carouselState = key(places.size) { rememberCarouselState { places.size } }
+                    val itemShape = RoundedCornerShape(24.dp)
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .layout { measurable, constraints ->
+                                val rotatedConstraints = Constraints(
+                                    minWidth = constraints.minHeight,
+                                    maxWidth = constraints.maxHeight,
+                                    minHeight = constraints.minWidth,
+                                    maxHeight = constraints.maxWidth,
+                                )
+                                val placeable = measurable.measure(rotatedConstraints)
+                                layout(placeable.height, placeable.width) {
+                                    placeable.placeWithLayer(
+                                        x = -(placeable.width - placeable.height) / 2,
+                                        y = (placeable.width - placeable.height) / 2,
+                                    ) {
+                                        rotationZ = -90f
+                                    }
+                                }
+                            },
                     ) {
-                        RoundedCardContainer(cornerRadius = 24.dp, spacing = 2.dp) {
-                            places.forEach { item ->
-                                val current = snapshot?.locationName == item.place.name
-                                Surface(
-                                    onClick = {
+                        HorizontalMultiBrowseCarousel(
+                            state = carouselState,
+                            preferredItemWidth = CAROUSEL_ITEM_HEIGHT,
+                            itemSpacing = 4.dp,
+                            modifier = Modifier.fillMaxSize(),
+                        ) { index ->
+                            val item = places[index]
+                            val current = snapshot?.locationName == item.place.name
+                            val cardColor = if (current) {
+                                palette.accent.copy(alpha = 0.18f).compositeOver(palette.card)
+                            } else {
+                                palette.card
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .maskClip(itemShape)
+                                    .background(cardColor)
+                                    .clickable {
                                         HapticUtil.performVirtualKeyHaptic(view)
                                         onSelectPlace(item.place)
                                     },
-                                    color = if (current) {
-                                        palette.accent.copy(alpha = 0.18f).compositeOver(palette.card)
-                                    } else {
-                                        palette.card
-                                    },
-                                    shape = MaterialTheme.shapes.extraSmall,
-                                    modifier = Modifier.fillMaxWidth(),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .layout { measurable, constraints ->
+                                            val rotatedConstraints = Constraints(
+                                                minWidth = constraints.minHeight,
+                                                maxWidth = constraints.maxHeight,
+                                                minHeight = constraints.minWidth,
+                                                maxHeight = constraints.maxWidth,
+                                            )
+                                            val placeable = measurable.measure(rotatedConstraints)
+                                            layout(placeable.height, placeable.width) {
+                                                placeable.placeWithLayer(
+                                                    x = -(placeable.width - placeable.height) / 2,
+                                                    y = (placeable.width - placeable.height) / 2,
+                                                ) {
+                                                    rotationZ = 90f
+                                                }
+                                            }
+                                        }
+                                        .padding(horizontal = 16.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                                 ) {
-                                    Row(
-                                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                    ) {
-                                        Text(
-                                            text = item.place.name,
-                                            color = palette.onBase,
-                                            style = MaterialTheme.typography.bodyLarge,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                            modifier = Modifier.weight(1f),
-                                        )
-                                        WeatherIcon(
-                                            condition = item.condition,
-                                            isDay = item.isDay,
-                                            tint = palette.accent,
-                                            modifier = Modifier.size(26.dp),
-                                        )
-                                        Text(
-                                            text = WeatherFormat.temperature(item.tempC, units.temperature),
-                                            color = palette.onBase,
-                                            style = MaterialTheme.typography.titleMedium,
-                                        )
-                                    }
+                                    Text(
+                                        text = item.place.name,
+                                        color = palette.onBase,
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    WeatherIcon(
+                                        condition = item.condition,
+                                        isDay = item.isDay,
+                                        tint = palette.accent,
+                                        modifier = Modifier.size(26.dp),
+                                    )
+                                    Text(
+                                        text = WeatherFormat.temperature(item.tempC, units.temperature),
+                                        color = palette.onBase,
+                                        style = MaterialTheme.typography.titleMedium,
+                                    )
                                 }
                             }
                         }

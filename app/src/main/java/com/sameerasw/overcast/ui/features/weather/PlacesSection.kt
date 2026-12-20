@@ -1,5 +1,6 @@
 package com.sameerasw.overcast.ui.features.weather
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,20 +11,25 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -40,6 +46,8 @@ import com.sameerasw.overcast.weather.extra.PlaceConditions
 import com.sameerasw.overcast.weather.location.WeatherPlace
 import com.sameerasw.overcast.weather.model.WeatherSnapshot
 
+private val DRAWER_APP_ICON_SIZE = 44.dp
+
 @Composable
 internal fun LocationsRevealDrawer(
     snapshot: WeatherSnapshot?,
@@ -50,7 +58,15 @@ internal fun LocationsRevealDrawer(
     onOpenPicker: () -> Unit,
     onSelectPlace: (WeatherPlace) -> Unit,
 ) {
+    val context = LocalContext.current
     val view = LocalView.current
+    val versionName = remember(context) {
+        try {
+            context.packageManager.getPackageInfo(context.packageName, 0).versionName
+        } catch (_: Exception) {
+            null
+        }
+    }
     val drawerBackground = lerp(
         palette.base,
         palette.glowSecondary,
@@ -69,75 +85,99 @@ internal fun LocationsRevealDrawer(
                 .statusBarsPadding()
                 .navigationBarsPadding()
                 .padding(horizontal = 16.dp, vertical = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
             ) {
-                Icon(
-                    painter = painterResource(R.drawable.rounded_location_on_24),
-                    contentDescription = null,
-                    tint = palette.accent,
-                    modifier = Modifier.size(24.dp),
-                )
-                Text(
-                    text = stringResource(R.string.places_title),
-                    color = palette.onBase,
-                    style = MaterialTheme.typography.titleLarge,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                Box(
+                    modifier = Modifier
+                        .size(DRAWER_APP_ICON_SIZE)
+                        .clip(CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Image(
+                        painterResource(R.drawable.ic_launcher_background),
+                        contentDescription = null,
+                        modifier = Modifier.requiredSize(DRAWER_APP_ICON_SIZE * 1.5f),
+                    )
+                    Image(
+                        painterResource(R.drawable.ic_launcher_foreground),
+                        contentDescription = null,
+                        modifier = Modifier.requiredSize(DRAWER_APP_ICON_SIZE * 1.5f),
+                    )
+                }
+                Column {
+                    Text(
+                        text = stringResource(R.string.app_name),
+                        color = palette.onBase,
+                        style = MaterialTheme.typography.titleLarge,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (!versionName.isNullOrBlank()) {
+                        Text(
+                            text = "v$versionName",
+                            color = palette.onBaseMuted,
+                            style = MaterialTheme.typography.labelMedium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
             }
 
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+            Box(
+                modifier = Modifier.weight(1f),
+                contentAlignment = Alignment.BottomStart,
             ) {
                 if (places.isNotEmpty()) {
-                    RoundedCardContainer(cornerRadius = 24.dp, spacing = 2.dp) {
-                        places.forEach { item ->
-                            val current = snapshot?.locationName == item.place.name
-                            Surface(
-                                onClick = {
-                                    HapticUtil.performVirtualKeyHaptic(view)
-                                    onSelectPlace(item.place)
-                                },
-                                color = if (current) {
-                                    palette.accent.copy(alpha = 0.18f).compositeOver(palette.card)
-                                } else {
-                                    palette.card
-                                },
-                                shape = MaterialTheme.shapes.extraSmall,
-                                modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    Column(
+                        modifier = Modifier.verticalScroll(rememberScrollState(Int.MAX_VALUE)),
+                    ) {
+                        RoundedCardContainer(cornerRadius = 24.dp, spacing = 2.dp) {
+                            places.forEach { item ->
+                                val current = snapshot?.locationName == item.place.name
+                                Surface(
+                                    onClick = {
+                                        HapticUtil.performVirtualKeyHaptic(view)
+                                        onSelectPlace(item.place)
+                                    },
+                                    color = if (current) {
+                                        palette.accent.copy(alpha = 0.18f).compositeOver(palette.card)
+                                    } else {
+                                        palette.card
+                                    },
+                                    shape = MaterialTheme.shapes.extraSmall,
+                                    modifier = Modifier.fillMaxWidth(),
                                 ) {
-                                    Text(
-                                        text = item.place.name,
-                                        color = palette.onBase,
-                                        style = MaterialTheme.typography.bodyLarge,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.weight(1f),
-                                    )
-                                    WeatherIcon(
-                                        condition = item.condition,
-                                        isDay = item.isDay,
-                                        tint = palette.accent,
-                                        modifier = Modifier.size(26.dp),
-                                    )
-                                    Text(
-                                        text = WeatherFormat.temperature(item.tempC, units.temperature),
-                                        color = palette.onBase,
-                                        style = MaterialTheme.typography.titleMedium,
-                                    )
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                    ) {
+                                        Text(
+                                            text = item.place.name,
+                                            color = palette.onBase,
+                                            style = MaterialTheme.typography.bodyLarge,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                        WeatherIcon(
+                                            condition = item.condition,
+                                            isDay = item.isDay,
+                                            tint = palette.accent,
+                                            modifier = Modifier.size(26.dp),
+                                        )
+                                        Text(
+                                            text = WeatherFormat.temperature(item.tempC, units.temperature),
+                                            color = palette.onBase,
+                                            style = MaterialTheme.typography.titleMedium,
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -145,37 +185,40 @@ internal fun LocationsRevealDrawer(
                 }
             }
 
-            RoundedCardContainer(cornerRadius = 24.dp, spacing = 2.dp) {
-                Surface(
-                    onClick = {
-                        HapticUtil.performVirtualKeyHaptic(view)
-                        onOpenPicker()
-                    },
-                    color = palette.card,
-                    shape = MaterialTheme.shapes.extraSmall,
-                    modifier = Modifier.fillMaxWidth(),
+            Surface(
+                onClick = {
+                    HapticUtil.performVirtualKeyHaptic(view)
+                    onOpenPicker()
+                },
+                color = palette.card,
+                shape = CircleShape,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.rounded_search_24),
-                            contentDescription = null,
-                            tint = palette.accent,
-                            modifier = Modifier.size(22.dp),
-                        )
-                        Text(
-                            text = stringResource(
-                                if (places.isEmpty()) R.string.weather_choose_location else R.string.action_search,
-                            ),
-                            color = palette.onBase,
-                            style = MaterialTheme.typography.bodyLarge,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
+                    Icon(
+                        painter = painterResource(R.drawable.rounded_location_on_24),
+                        contentDescription = null,
+                        tint = palette.accent,
+                        modifier = Modifier.size(20.dp),
+                    )
+                    Text(
+                        text = stringResource(R.string.action_more),
+                        color = palette.onBase,
+                        style = MaterialTheme.typography.titleSmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Icon(
+                        painter = painterResource(R.drawable.rounded_arrow_forward_24),
+                        contentDescription = null,
+                        tint = palette.onBaseMuted,
+                        modifier = Modifier.size(20.dp),
+                    )
                 }
             }
         }

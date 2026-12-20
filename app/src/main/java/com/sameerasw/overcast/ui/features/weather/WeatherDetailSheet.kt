@@ -1402,6 +1402,30 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                     onOpenMenu = { forecastSheetHost.open(ForecastSheetTarget.Menu) },
                     leftPaneFraction = leftFraction.takeIf { hasFold },
                 )
+            } else {
+                var showPagination by remember { mutableStateOf(false) }
+                var pagerInitialized by remember { mutableStateOf(false) }
+                LaunchedEffect(pagerState.isScrollInProgress, pagerState.currentPage) {
+                    if (!pagerInitialized) {
+                        pagerInitialized = true
+                        return@LaunchedEffect
+                    }
+                    if (pagerState.isScrollInProgress) {
+                        showPagination = true
+                    } else {
+                        showPagination = true
+                        delay(900L)
+                        showPagination = false
+                    }
+                }
+                ImmersivePageIndicator(
+                    visible = showPagination && snapshot != null && !immersive && !sheetOpen && !mapHost.active && !drawerVisible,
+                    pageCount = tabs.size,
+                    currentPage = pagerState.currentPage,
+                    pageOffsetFraction = pagerState.currentPageOffsetFraction,
+                    palette = palette,
+                    leftPaneFraction = leftFraction.takeIf { hasFold },
+                )
             }
             if (drawerVisible && !pagerState.isScrollInProgress) {
                 Box(

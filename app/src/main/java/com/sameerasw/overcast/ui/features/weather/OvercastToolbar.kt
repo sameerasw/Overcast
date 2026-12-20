@@ -37,6 +37,8 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
@@ -81,6 +83,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.lerp
+import kotlin.math.abs
 import com.sameerasw.overcast.R
 import com.sameerasw.overcast.ui.components.WeatherIcon
 import com.sameerasw.overcast.utils.HapticUtil
@@ -112,6 +116,58 @@ private fun pillCoverage(bounds: Pair<Float, Float>?, pillLeft: Float, pillRight
     if (width <= 0f) return 0f
     val overlap = (minOf(bounds.second, pillRight) - maxOf(bounds.first, pillLeft)).coerceAtLeast(0f)
     return (overlap / width).coerceIn(0f, 1f)
+}
+
+@Composable
+internal fun BoxScope.ImmersivePageIndicator(
+    visible: Boolean,
+    pageCount: Int,
+    currentPage: Int,
+    pageOffsetFraction: Float,
+    palette: WeatherPalette,
+    leftPaneFraction: Float? = null,
+) {
+    if (pageCount <= 1) return
+    val pagePos = (currentPage + pageOffsetFraction).coerceIn(0f, (pageCount - 1).toFloat())
+    Box(
+        modifier = if (leftPaneFraction != null) {
+            Modifier
+                .align(Alignment.BottomStart)
+                .fillMaxWidth(leftPaneFraction)
+        } else {
+            Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+        },
+        contentAlignment = Alignment.BottomCenter,
+    ) {
+        AnimatedVisibility(
+            visible = visible,
+            enter = fadeIn(tween(160)) + scaleIn(tween(180), initialScale = 0.88f),
+            exit = fadeOut(tween(280)) + scaleOut(tween(280), targetScale = 0.88f),
+        ) {
+            Row(
+                modifier = Modifier
+                    .windowInsetsPadding(WindowInsets.navigationBars)
+                    .padding(bottom = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                repeat(pageCount) { index ->
+                    val active = 1f - abs(index - pagePos).coerceIn(0f, 1f)
+                    val dotWidth = lerp(6.dp, 18.dp, active)
+                    val dotColor = lerp(palette.onBase.copy(alpha = 0.35f), palette.onBase, active)
+                    Box(
+                        modifier = Modifier
+                            .width(dotWidth)
+                            .height(6.dp)
+                            .clip(CircleShape)
+                            .background(dotColor),
+                    )
+                }
+            }
+        }
+    }
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)

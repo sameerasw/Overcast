@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -209,13 +210,59 @@ private fun guidance(context: Context, snapshot: WeatherSnapshot, units: Weather
 }
 
 @Composable
-fun ActivitySection(snapshot: WeatherSnapshot, units: WeatherUnits, palette: WeatherPalette, modifier: Modifier = Modifier) {
+fun ActivitySection(
+    snapshot: WeatherSnapshot,
+    units: WeatherUnits,
+    palette: WeatherPalette,
+    modifier: Modifier = Modifier,
+    wide: Boolean = false,
+    hasFold: Boolean = false,
+    leftFraction: Float = 0.5f,
+    hingeFraction: Float = 0f,
+) {
     val context = LocalContext.current
     val now by rememberMinuteClock()
     val items = remember(snapshot, units, now / (15 * 60_000L)) { guidance(context, snapshot, units, now) }
     if (items.isEmpty()) return
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        items.forEach { item -> ActivityCard(item, snapshot, units, palette, now) }
+    if (!wide) {
+        Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            items.forEach { item -> ActivityCard(item, snapshot, units, palette, now) }
+        }
+        return
+    }
+    val leftItems = items.filterIndexed { index, _ -> index % 2 == 0 }
+    val rightItems = items.filterIndexed { index, _ -> index % 2 == 1 }
+    if (hasFold) {
+        val rightFraction = (1f - leftFraction - hingeFraction).coerceAtLeast(0.05f)
+        val innerPad = if (hingeFraction > 0f) 10.dp else 8.dp
+        Row(Modifier.fillMaxWidth()) {
+            Column(
+                Modifier
+                    .weight(leftFraction)
+                    .padding(start = SIDE_PADDING, end = innerPad),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                leftItems.forEach { item -> ActivityCard(item, snapshot, units, palette, now) }
+            }
+            if (hingeFraction > 0f) Spacer(Modifier.weight(hingeFraction))
+            Column(
+                Modifier
+                    .weight(rightFraction)
+                    .padding(start = innerPad, end = SIDE_PADDING),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                rightItems.forEach { item -> ActivityCard(item, snapshot, units, palette, now) }
+            }
+        }
+    } else {
+        Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                leftItems.forEach { item -> ActivityCard(item, snapshot, units, palette, now) }
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                rightItems.forEach { item -> ActivityCard(item, snapshot, units, palette, now) }
+            }
+        }
     }
 }
 

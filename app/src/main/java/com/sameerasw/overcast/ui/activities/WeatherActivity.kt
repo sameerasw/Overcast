@@ -1,6 +1,5 @@
 package com.sameerasw.overcast.ui.activities
 
-import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import android.os.SystemClock
@@ -9,26 +8,36 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.layout.Box
+import androidx.activity.viewModels
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.ui.Modifier
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
+import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
+import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
+import androidx.navigation3.ui.NavDisplay
 import com.sameerasw.overcast.data.repository.SettingsRepository
 import com.sameerasw.overcast.ui.features.onboarding.OnboardingScreen
 import com.sameerasw.overcast.ui.features.weather.WeatherScreen
+import com.sameerasw.overcast.ui.navigation.AppNavTransitions
+import com.sameerasw.overcast.ui.navigation.LocalPaneNavigation
+import com.sameerasw.overcast.ui.navigation.OvercastNavigationViewModel
+import com.sameerasw.overcast.ui.navigation.OvercastRoute
+import com.sameerasw.overcast.ui.navigation.PaneNavigation
+import com.sameerasw.overcast.ui.navigation.ROUTE_METADATA_KEY
+import com.sameerasw.overcast.ui.navigation.TwoPaneScene
+import com.sameerasw.overcast.ui.navigation.TwoPaneSceneStrategy
+import com.sameerasw.overcast.ui.navigation.UnderlayBlur
+import com.sameerasw.overcast.ui.navigation.rememberPaneLayout
 import com.sameerasw.overcast.ui.theme.OvercastTheme
 import com.sameerasw.overcast.weather.WeatherRepository
 
 class WeatherActivity : ComponentActivity() {
+    private val navViewModel: OvercastNavigationViewModel by viewModels()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         val splash = installSplashScreen()
         val startedAt = SystemClock.uptimeMillis()
@@ -46,26 +55,80 @@ class WeatherActivity : ComponentActivity() {
         window.attributes = window.attributes.apply {
             layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
         }
+        navViewModel.ensureInitialized(onboarding)
+
         setContent {
-            var onboarded by remember { mutableStateOf(!onboarding) }
-            Box(Modifier.fillMaxSize()) {
-                if (onboarded) {
-                    WeatherScreen(onOpenSettings = { startActivity(Intent(this@WeatherActivity, SettingsActivity::class.java)) })
-                }
-                AnimatedVisibility(
-                    visible = !onboarded,
-                    enter = fadeIn() + slideInVertically { it },
-                    exit = fadeOut() + slideOutVertically { it },
-                ) {
-                    OvercastTheme {
-                        OnboardingScreen(
-                            onFinished = {
-                                settings.setOnboardingCompleted(true)
-                                onboarded = true
-                            },
-                        )
-                    }
-                }
+            val backStack = navViewModel.backStack
+            val paneLayout = rememberPaneLayout()
+            navViewModel.isTwoPane = paneLayout != null
+            val paneStrategy = remember(paneLayout) { TwoPaneSceneStrategy(paneLayout) }
+            val paneNavigation = remember(navViewModel) {
+                PaneNavigation(
+                    pop = { navViewModel.pop() },
+                    lastNavWasPop = { navViewModel.lastNavWasPop },
+                )
+            }
+
+            CompositionLocalProvider(
+                LocalPaneNavigation provides paneNavigation,
+            ) {
+                AppNavTransitions.TrackPredictiveBackRelease()
+                NavDisplay(
+                    backStack = backStack,
+                    modifier = Modifier.fillMaxSize(),
+                    onBack = { navViewModel.pop() },
+                    sceneStrategies = listOf(paneStrategy),
+                    entryDecorators = listOf(
+                        rememberSaveableStateHolderNavEntryDecorator(),
+                        rememberViewModelStoreNavEntryDecorator(),
+                        remember { AppNavTransitions.predictiveBackDecorator<OvercastRoute>() },
+                    ),
+                    transitionSpec = {
+                        if (initialState is TwoPaneScene || targetState is TwoPaneScene) AppNavTransitions.paneFade() else AppNavTransitions.push()
+                    },
+                    popTransitionSpec = {
+                        if (initialState is TwoPaneScene || targetState is TwoPaneScene) AppNavTransitions.paneFade() else AppNavTransitions.pop()
+                    },
+                    predictivePopTransitionSpec = { swipeEdge ->
+                        if (initialState is TwoPaneScene || targetState is TwoPaneScene) AppNavTransitions.paneFade() else AppNavTransitions.predictivePop(swipeEdge)
+                    },
+                    entryProvider = entryProvider<OvercastRoute> {
+                        entry<OvercastRoute.Onboarding>(metadata = mapOf(ROUTE_METADATA_KEY to OvercastRoute.Onboarding)) {
+                            OvercastTheme {
+                                OnboardingScreen(
+                                    onFinished = {
+                                        settings.setOnboardingCompleted(true)
+                                        navViewModel.finishOnboarding()
+                                    },
+                                )
+                            }
+                        }
+                        entry<OvercastRoute.Weather>(metadata = mapOf(ROUTE_METADATA_KEY to OvercastRoute.Weather)) {
+                            UnderlayBlur(
+                                route = OvercastRoute.Weather,
+                                backStack = backStack,
+                                lastNavWasPop = navViewModel.lastNavWasPop,
+                            ) {
+                                CompositionLocalProvider(LocalViewModelStoreOwner provides this@WeatherActivity) {
+                                    WeatherScreen(
+                                        onOpenSettings = { navViewModel.navigate(OvercastRoute.Settings) },
+                                    )
+                                }
+                            }
+                        }
+                        entry<OvercastRoute.Settings>(metadata = mapOf(ROUTE_METADATA_KEY to OvercastRoute.Settings)) {
+                            UnderlayBlur(
+                                route = OvercastRoute.Settings,
+                                backStack = backStack,
+                                lastNavWasPop = navViewModel.lastNavWasPop,
+                            ) {
+                                SettingsScreen(
+                                    onBack = { navViewModel.pop() },
+                                )
+                            }
+                        }
+                    },
+                )
             }
         }
     }

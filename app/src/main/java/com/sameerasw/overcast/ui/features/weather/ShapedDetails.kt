@@ -77,15 +77,67 @@ internal fun rememberShapedDetails(): Boolean {
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-internal fun ShapedDetails(details: List<Detail>, snapshot: WeatherSnapshot, palette: WeatherPalette, modifier: Modifier = Modifier) {
+internal fun ShapedDetails(
+    details: List<Detail>,
+    snapshot: WeatherSnapshot,
+    palette: WeatherPalette,
+    modifier: Modifier = Modifier,
+    wide: Boolean = false,
+    hasFold: Boolean = false,
+    leftFraction: Float = 0.5f,
+    hingeFraction: Float = 0f,
+) {
     val dewPoint = details.firstOrNull { it.label == R.string.weather_detail_dew_point }
     val hasHumidity = details.any { it.label == R.string.weather_detail_humidity }
     val tiles = details.filterNot { hasHumidity && it === dewPoint }
+    val columns = if (wide) 4 else 2
+    if (wide && hasFold) {
+        val rightFraction = (1f - leftFraction - hingeFraction).coerceAtLeast(0.05f)
+        val innerPad = if (hingeFraction > 0f) 10.dp else 6.dp
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            tiles.chunked(4).forEach { row ->
+                Row(Modifier.fillMaxWidth()) {
+                    Row(
+                        Modifier
+                            .weight(leftFraction)
+                            .padding(start = SIDE_PADDING, end = innerPad),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        for (i in 0 until 2) {
+                            val tile = row.getOrNull(i)
+                            if (tile != null) {
+                                ShapedTile(tile, dewPoint, snapshot, palette, Modifier.weight(1f).aspectRatio(1f))
+                            } else {
+                                Spacer(Modifier.weight(1f))
+                            }
+                        }
+                    }
+                    if (hingeFraction > 0f) Spacer(Modifier.weight(hingeFraction))
+                    Row(
+                        Modifier
+                            .weight(rightFraction)
+                            .padding(start = innerPad, end = SIDE_PADDING),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        for (i in 2 until 4) {
+                            val tile = row.getOrNull(i)
+                            if (tile != null) {
+                                ShapedTile(tile, dewPoint, snapshot, palette, Modifier.weight(1f).aspectRatio(1f))
+                            } else {
+                                Spacer(Modifier.weight(1f))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        return
+    }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        tiles.chunked(2).forEach { row ->
+        tiles.chunked(columns).forEach { row ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 row.forEach { ShapedTile(it, dewPoint, snapshot, palette, Modifier.weight(1f).aspectRatio(1f)) }
-                if (row.size == 1) Spacer(Modifier.weight(1f))
+                repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }

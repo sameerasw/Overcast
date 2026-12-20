@@ -45,6 +45,7 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
@@ -126,45 +127,58 @@ internal fun BoxScope.OvercastToolbar(
     palette: WeatherPalette,
     host: ForecastSheetHost,
     onOpenMenu: () -> Unit,
+    leftPaneFraction: Float? = null,
 ) {
     val view = LocalView.current
-    AnimatedVisibility(
-        visible = visible,
-        modifier = Modifier.align(Alignment.BottomCenter),
-        enter = fadeIn(tween(200)) + slideInVertically(tween(220)) { it / 2 },
-        exit = fadeOut(tween(160)) + slideOutVertically(tween(180)) { it / 2 },
+    Box(
+        modifier = if (leftPaneFraction != null) {
+            Modifier
+                .align(Alignment.BottomStart)
+                .fillMaxWidth(leftPaneFraction)
+        } else {
+            Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+        },
+        contentAlignment = Alignment.BottomCenter,
     ) {
-        Row(
-            modifier = Modifier
-                .windowInsetsPadding(WindowInsets.navigationBars)
-                .padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        AnimatedVisibility(
+            visible = visible,
+            enter = fadeIn(tween(200)) + slideInVertically(tween(220)) { it / 2 },
+            exit = fadeOut(tween(160)) + slideOutVertically(tween(180)) { it / 2 },
         ) {
-            HorizontalFloatingToolbar(
-                expanded = true,
-                modifier = Modifier.height(TOOLBAR_HEIGHT),
-                contentPadding = PaddingValues(4.dp),
-                colors = FloatingToolbarDefaults.vibrantFloatingToolbarColors(
-                    toolbarContentColor = palette.base,
-                    toolbarContainerColor = palette.accent,
-                ),
+            Row(
+                modifier = Modifier
+                    .windowInsetsPadding(WindowInsets.navigationBars)
+                    .padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                ToolbarTabs(tabs, selectedIndex, onSelect, onReorder, condition, isDay, palette)
-            }
-            MorphSource(host, SHEET_MENU_SURFACE_KEY, MaterialTheme.shapes.large, { it is ForecastSheetTarget.Menu }) { morph ->
-                FloatingActionButton(
-                    onClick = {
-                        HapticUtil.performUIHaptic(view)
-                        onOpenMenu()
-                    },
-                    modifier = morph.size(TOOLBAR_HEIGHT),
-                    containerColor = lerp(palette.base, palette.accent, 0.35f),
-                    contentColor = palette.onBase,
-                    shape = MaterialTheme.shapes.large,
-                    elevation = FloatingActionButtonDefaults.elevation(0.dp, 0.dp, 0.dp, 0.dp),
+                HorizontalFloatingToolbar(
+                    expanded = true,
+                    modifier = Modifier.height(TOOLBAR_HEIGHT),
+                    contentPadding = PaddingValues(4.dp),
+                    colors = FloatingToolbarDefaults.vibrantFloatingToolbarColors(
+                        toolbarContentColor = palette.base,
+                        toolbarContainerColor = palette.accent,
+                    ),
                 ) {
-                    Icon(painterResource(R.drawable.rounded_menu_24), stringResource(R.string.action_menu), Modifier.size(ICON_SIZE))
+                    ToolbarTabs(tabs, selectedIndex, onSelect, onReorder, condition, isDay, palette)
+                }
+                MorphSource(host, SHEET_MENU_SURFACE_KEY, MaterialTheme.shapes.large, { it is ForecastSheetTarget.Menu }) { morph ->
+                    FloatingActionButton(
+                        onClick = {
+                            HapticUtil.performUIHaptic(view)
+                            onOpenMenu()
+                        },
+                        modifier = morph.size(TOOLBAR_HEIGHT),
+                        containerColor = lerp(palette.base, palette.accent, 0.35f),
+                        contentColor = palette.onBase,
+                        shape = MaterialTheme.shapes.large,
+                        elevation = FloatingActionButtonDefaults.elevation(0.dp, 0.dp, 0.dp, 0.dp),
+                    ) {
+                        Icon(painterResource(R.drawable.rounded_menu_24), stringResource(R.string.action_menu), Modifier.size(ICON_SIZE))
+                    }
                 }
             }
         }

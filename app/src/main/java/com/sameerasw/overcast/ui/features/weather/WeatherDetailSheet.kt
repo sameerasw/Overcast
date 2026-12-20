@@ -144,7 +144,15 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowCompat
 import androidx.compose.ui.unit.Velocity
+import android.os.Build
+import android.view.RoundedCorner
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.ui.input.pointer.pointerInput
+import com.sameerasw.overcast.weather.extra.PlaceConditions
+import com.sameerasw.overcast.weather.extra.PlacesRepository
+import kotlinx.coroutines.CoroutineStart
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.animation.core.animateFloat
@@ -606,6 +614,46 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
         val ambientForecastPx = remember { mutableIntStateOf(0) }
         val timelineActive = presentation.timeline != null
         val showTimelineReturn by remember { derivedStateOf { timeline.value > 0.05f } }
+        val drawerWidthDp = (LocalConfiguration.current.screenWidthDp * 0.78f).coerceAtMost(320f).dp
+        val drawerWidthPx = with(density) { drawerWidthDp.toPx() }.coerceAtLeast(1f)
+        val drawerAnim = remember { Animatable(0f) }
+        val drawerOpen by remember { derivedStateOf { drawerAnim.value > 0.5f } }
+        val drawerVisible by remember { derivedStateOf { drawerAnim.value > 0.001f } }
+        fun settleDrawer(target: Float) {
+            scope.launch {
+                drawerAnim.animateTo(
+                    target,
+                    if (compatibility) snap() else spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow),
+                )
+            }
+        }
+        var places by remember { mutableStateOf<List<PlaceConditions>>(emptyList()) }
+        LaunchedEffect(snapshot?.updatedAt, showLocations) {
+            if (!showLocations) {
+                places = try {
+                    PlacesRepository.saved(context)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    places
+                }
+            }
+        }
+        LaunchedEffect(drawerAnim) {
+            var lastBucket = 0
+            snapshotFlow { drawerAnim.value }.collect { progress ->
+                val bucket = (progress * 8).toInt()
+                if (bucket != lastBucket) {
+                    if (progress > 0f && progress < 1f) HapticUtil.performSliderHaptic(view)
+                    lastBucket = bucket
+                }
+            }
+        }
+        LaunchedEffect(pagerState.isScrollInProgress) {
+            if (!pagerState.isScrollInProgress && !drawerAnim.isRunning && drawerAnim.value > 0f && drawerAnim.value < 1f) {
+                settleDrawer(if (drawerAnim.value > 0.35f) 1f else 0f)
+            }
+        }
         LaunchedEffect(immersive) {
             if (!immersive) timeline.animateTo(scope, 0f)
         }
@@ -625,7 +673,80 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
         DisposableEffect(Unit) {
             onDispose { window?.let { WindowCompat.getInsetsController(it, view).show(WindowInsetsCompat.Type.systemBars()) } }
         }
-        Box(Modifier.fillMaxSize().onGloballyPositioned { overlayOrigin = it.positionInRoot() }.onSizeChanged { rootHeightPx.intValue = it.height; rootWidthPx.intValue = it.width }.weatherGlass(effectSpec, snapshot, presentation.clock, { collapse.floatValue }, effectRamp, !sheetOpen && !mapHost.active)) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .onGloballyPositioned { overlayOrigin = it.positionInRoot() }
+                .onSizeChanged { rootHeightPx.intValue = it.height; rootWidthPx.intValue = it.width }
+                .draggable(
+                    orientation = Orientation.Horizontal,
+                    enabled = drawerVisible && !pagerState.isScrollInProgress,
+                    state = rememberDraggableState { delta ->
+                        val next = (drawerAnim.value + delta / drawerWidthPx).coerceIn(0f, 1f)
+                        scope.launch(start = CoroutineStart.UNDISPATCHED) { drawerAnim.snapTo(next) }
+                    },
+                    onDragStopped = { velocity ->
+                        val target = when {
+                            velocity < -400f -> 0f
+                            velocity > 400f -> 1f
+                            drawerAnim.value > 0.5f -> 1f
+                            else -> 0f
+                        }
+                        if (target == 0f) HapticUtil.performLightHaptic(view)
+                        settleDrawer(target)
+                    },
+                ),
+        ) {
+            if (drawerVisible) {
+                LocationsRevealDrawer(
+                    snapshot = snapshot,
+                    places = places,
+                    units = units,
+                    palette = palette,
+                    drawerWidth = drawerWidthDp,
+                    onOpenPicker = {
+                        settleDrawer(0f)
+                        showLocations = true
+                    },
+                    onSelectPlace = { place ->
+                        settleDrawer(0f)
+                        if (snapshot?.locationName != place.name) {
+                            selectPlace(place)
+                        }
+                    },
+                )
+            }
+            val drawerP = drawerAnim.value
+            val drawerScale = 1f - drawerP * 0.08f
+            val fallbackCornerPx = with(density) { 28.dp.toPx() }
+            val deviceCornerShape = remember(view, density) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    val insets = view.rootWindowInsets
+                    val tl = insets?.getRoundedCorner(RoundedCorner.POSITION_TOP_LEFT)?.radius?.toFloat()?.takeIf { it > 0f } ?: fallbackCornerPx
+                    val tr = insets?.getRoundedCorner(RoundedCorner.POSITION_TOP_RIGHT)?.radius?.toFloat()?.takeIf { it > 0f } ?: fallbackCornerPx
+                    val br = insets?.getRoundedCorner(RoundedCorner.POSITION_BOTTOM_RIGHT)?.radius?.toFloat()?.takeIf { it > 0f } ?: fallbackCornerPx
+                    val bl = insets?.getRoundedCorner(RoundedCorner.POSITION_BOTTOM_LEFT)?.radius?.toFloat()?.takeIf { it > 0f } ?: fallbackCornerPx
+                    RoundedCornerShape(topStart = tl, topEnd = tr, bottomEnd = br, bottomStart = bl)
+                } else {
+                    RoundedCornerShape(28.dp)
+                }
+            }
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        translationX = drawerP * drawerWidthPx
+                        scaleX = drawerScale
+                        scaleY = drawerScale
+                        if (drawerP > 0f) {
+                            shape = deviceCornerShape
+                            clip = true
+                            shadowElevation = drawerP * 24.dp.toPx()
+                        }
+                    }
+                    .background(palette.base)
+                    .weatherGlass(effectSpec, snapshot, presentation.clock, { collapse.floatValue }, effectRamp, !sheetOpen && !mapHost.active),
+            ) {
                 val expandedFadePx = with(density) { 36.dp.toPx() }
                 val collapsedFadeExtraPx = with(density) { 40.dp.toPx() }
                 val topFade = remember(expandedFadePx, collapsedFadeExtraPx) {
@@ -693,7 +814,20 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                 }
                 val scrollStates = WeatherTab.entries.map { key(it) { rememberScrollState() } }
                 val scrollState = scrollStates[tab.ordinal]
-                PredictiveBackHandler(enabled = pagerState.currentPage != 0 && !immersive && !sheetOpen && !mapHost.active && forecastSheetTarget == null) { progress ->
+                PredictiveBackHandler(enabled = drawerOpen && !immersive && !sheetOpen && !mapHost.active && forecastSheetTarget == null) { progress ->
+                    val start = drawerAnim.value
+                    try {
+                        progress.collect { event ->
+                            drawerAnim.snapTo((start * (1f - event.progress)).coerceIn(0f, 1f))
+                        }
+                        HapticUtil.performLightHaptic(view)
+                        settleDrawer(0f)
+                    } catch (e: CancellationException) {
+                        settleDrawer(1f)
+                        throw e
+                    }
+                }
+                PredictiveBackHandler(enabled = !drawerOpen && pagerState.currentPage != 0 && !immersive && !sheetOpen && !mapHost.active && forecastSheetTarget == null) { progress ->
                     try {
                         progress.collect { tabBackProgress.snapTo(it.progress) }
                         scope.launch { jumpToTab(0) }
@@ -739,9 +873,24 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                 val hingeFraction = foldSplit?.let { (it.right - it.left).toFloat() / rootWidth } ?: 0f
                 val maxCollapsePx = with(density) { COLLAPSE_RANGE.toPx() }
                 val ambientRangePx = with(density) { AMBIENT_RANGE_DP.dp.toPx() }
-                val connection = remember(maxCollapsePx, ambientRangePx, compatibility, wide) {
+                val canOpenDrawer by rememberUpdatedState(
+                    snapshot != null &&
+                        pagerState.currentPage == 0 &&
+                        pagerState.currentPageOffsetFraction <= 0.001f &&
+                        !immersive &&
+                        !sheetOpen &&
+                        !mapHost.active &&
+                        forecastSheetTarget == null,
+                )
+                val connection = remember(maxCollapsePx, ambientRangePx, drawerWidthPx, compatibility, wide) {
                     object : NestedScrollConnection {
                         override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                            if (drawerAnim.value > 0f && source == NestedScrollSource.UserInput && available.x != 0f) {
+                                val next = (drawerAnim.value + available.x / drawerWidthPx).coerceIn(0f, 1f)
+                                val usedX = (next - drawerAnim.value) * drawerWidthPx
+                                scope.launch(start = CoroutineStart.UNDISPATCHED) { drawerAnim.snapTo(next) }
+                                return Offset(usedX, 0f)
+                            }
                             if (available.y != 0f) scrollTick.intValue++
                             if (ambient.floatValue > 0f && source == NestedScrollSource.UserInput) {
                                 val next = (ambient.floatValue + available.y / ambientRangePx).coerceIn(0f, 1f)
@@ -757,6 +906,12 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                         }
 
                         override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                            if (canOpenDrawer && source == NestedScrollSource.UserInput && available.x > 0f) {
+                                val next = (drawerAnim.value + available.x / drawerWidthPx).coerceIn(0f, 1f)
+                                val usedX = (next - drawerAnim.value) * drawerWidthPx
+                                scope.launch(start = CoroutineStart.UNDISPATCHED) { drawerAnim.snapTo(next) }
+                                return Offset(usedX, 0f)
+                            }
                             if (onHome && available.y > 0f && collapse.floatValue <= 0f && source == NestedScrollSource.UserInput) {
                                 val next = (ambient.floatValue + available.y / ambientRangePx).coerceIn(0f, 1f)
                                 val used = (next - ambient.floatValue) * ambientRangePx
@@ -771,6 +926,17 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                         }
 
                         override suspend fun onPreFling(available: Velocity): Velocity {
+                            if (drawerAnim.value > 0f && drawerAnim.value < 1f) {
+                                val target = when {
+                                    available.x > 400f -> 1f
+                                    available.x < -400f -> 0f
+                                    drawerAnim.value > 0.35f -> 1f
+                                    else -> 0f
+                                }
+                                if (target == 1f) HapticUtil.performHeavyHaptic(view) else HapticUtil.performLightHaptic(view)
+                                settleDrawer(target)
+                                return Velocity(available.x, 0f)
+                            }
                             val current = ambient.floatValue
                             if (current <= 0f || current >= 1f) return Velocity.Zero
                             val target = when {
@@ -1145,6 +1311,19 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                 host = forecastSheetHost,
                 onOpenMenu = { forecastSheetHost.open(ForecastSheetTarget.Menu) },
             )
+            if (drawerVisible && !pagerState.isScrollInProgress) {
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .pointerInput(Unit) {
+                            detectTapGestures {
+                                HapticUtil.performVirtualKeyHaptic(view)
+                                settleDrawer(0f)
+                            }
+                        },
+                )
+            }
+            }
             ForecastDetailSheetOverlay(
                 host = forecastSheetHost,
                 palette = palette,
@@ -1154,9 +1333,6 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                 refreshing = state.loading,
                 onRefresh = { scope.launch { WeatherRepository.refresh(context, force = true) } },
                 onShare = { showShare = true },
-                units = units,
-                onOpenLocations = { showLocations = true },
-                onSelectPlace = ::selectPlace,
                 onOpenSettings = onOpenSettings,
             )
             FullscreenMapOverlay(mapHost, palette)

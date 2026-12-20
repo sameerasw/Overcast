@@ -39,6 +39,7 @@ import com.sameerasw.overcast.weather.sky.SkyEvents
 import kotlinx.coroutines.CancellationException
 import androidx.compose.runtime.mutableStateMapOf
 import android.content.Context
+import android.content.res.Configuration
 import com.sameerasw.overcast.weather.effects.WeatherEffectHaptics
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.layout.positionInRoot
@@ -626,7 +627,10 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
         val leftFraction = foldSplit?.let { it.left.toFloat() / rootWidth } ?: TWO_PANE_LEFT_WEIGHT
         val hingeFraction = foldSplit?.let { (it.right - it.left).toFloat() / rootWidth } ?: 0f
         val awayFromHome by remember { derivedStateOf { (pagerState.currentPage + pagerState.currentPageOffsetFraction).coerceIn(0f, 1f) } }
-        val drawerWidthDp = foldSplit?.let { with(density) { it.left.toDp() } } ?: (effectiveWidthDp.value * 0.78f).coerceAtMost(320f).dp
+        val immersiveMode = rememberImmersiveMode()
+        val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+        val maxDrawerDp = if (immersiveMode && isLandscape) 384f else 320f
+        val drawerWidthDp = foldSplit?.let { with(density) { it.left.toDp() } } ?: (effectiveWidthDp.value * 0.78f).coerceAtMost(maxDrawerDp).dp
         val drawerWidthPx = with(density) { drawerWidthDp.toPx() }.coerceAtLeast(1f)
         val drawerSlidePx = foldSplit?.right?.toFloat()?.coerceAtLeast(1f) ?: drawerWidthPx
         val drawerAnim = remember { Animatable(0f) }
@@ -717,6 +721,19 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                     units = units,
                     palette = palette,
                     drawerWidth = drawerWidthDp,
+                    immersiveMode = immersiveMode,
+                    isLandscape = isLandscape,
+                    error = state.error,
+                    refreshing = state.loading,
+                    onRefresh = { scope.launch { WeatherRepository.refresh(context, force = true) } },
+                    onShare = {
+                        settleDrawer(0f)
+                        showShare = true
+                    },
+                    onOpenSettings = {
+                        settleDrawer(0f)
+                        onOpenSettings()
+                    },
                     onOpenPicker = {
                         settleDrawer(0f)
                         showLocations = true
@@ -1006,7 +1023,11 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                     var topPx by headerBottom
                     val contentTopPx = remember(density) { { (headerBottom.floatValue + with(density) { 28.dp.toPx() }).roundToInt() } }
                     val bottomFadeExtra = animateDpAsState(
-                        targetValue = if (floatingExpanded) 120.dp else 92.dp,
+                        targetValue = when {
+                            immersiveMode -> 14.dp
+                            floatingExpanded -> 120.dp
+                            else -> 92.dp
+                        },
                         animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessMediumLow),
                         label = "bottomFadeExtra",
                     )
@@ -1367,19 +1388,21 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                         }
                     }
                 }
-            OvercastToolbar(
-                visible = snapshot != null && !immersive && !sheetOpen && !mapHost.active,
-                tabs = tabs,
-                selectedIndex = pagerState.currentPage,
-                onSelect = { scope.launch { jumpToTab(it) } },
-                onReorder = { showTabOrder = true },
-                condition = snapshot?.condition ?: WeatherCondition.UNKNOWN,
-                isDay = snapshot?.isDay ?: true,
-                palette = palette,
-                host = forecastSheetHost,
-                onOpenMenu = { forecastSheetHost.open(ForecastSheetTarget.Menu) },
-                leftPaneFraction = leftFraction.takeIf { hasFold },
-            )
+            if (!immersiveMode) {
+                OvercastToolbar(
+                    visible = snapshot != null && !immersive && !sheetOpen && !mapHost.active,
+                    tabs = tabs,
+                    selectedIndex = pagerState.currentPage,
+                    onSelect = { scope.launch { jumpToTab(it) } },
+                    onReorder = { showTabOrder = true },
+                    condition = snapshot?.condition ?: WeatherCondition.UNKNOWN,
+                    isDay = snapshot?.isDay ?: true,
+                    palette = palette,
+                    host = forecastSheetHost,
+                    onOpenMenu = { forecastSheetHost.open(ForecastSheetTarget.Menu) },
+                    leftPaneFraction = leftFraction.takeIf { hasFold },
+                )
+            }
             if (drawerVisible && !pagerState.isScrollInProgress) {
                 Box(
                     Modifier

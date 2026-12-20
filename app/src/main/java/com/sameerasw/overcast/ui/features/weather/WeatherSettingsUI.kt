@@ -136,6 +136,7 @@ fun WeatherSettingsUI(
     var shapedDetails by remember { mutableStateOf(settings.isShapedDetailsEnabled()) }
     var themeMode by remember { mutableStateOf(settings.getThemeMode()) }
     var fullLight by remember { mutableStateOf(settings.isFullLightModeEnabled()) }
+    var immersiveMode by remember { mutableStateOf(settings.isImmersiveModeEnabled()) }
     var locationAtTop by remember { mutableStateOf(settings.isLocationAtTopEnabled()) }
     var locationsExpanded by remember { mutableStateOf(settings.isLocationsExpandedByDefault()) }
     var weatherHaptics by remember { mutableStateOf(settings.isWeatherHapticsEnabled()) }
@@ -571,6 +572,16 @@ fun WeatherSettingsUI(
                         },
                     )
                 }
+                IconToggleItem(
+                    iconRes = R.drawable.rounded_fullscreen_24,
+                    title = stringResource(R.string.immersive_mode_title),
+                    isChecked = immersiveMode,
+                    onCheckedChange = {
+                        HapticUtil.performVirtualKeyHaptic(view)
+                        immersiveMode = it
+                        settings.setImmersiveModeEnabled(it)
+                    },
+                )
                 IconToggleItem(
                     iconRes = R.drawable.rounded_drag_handle_24,
                     title = stringResource(R.string.reorder_tabs_title),

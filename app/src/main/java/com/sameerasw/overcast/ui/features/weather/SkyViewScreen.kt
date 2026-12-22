@@ -210,7 +210,7 @@ internal fun SkyViewScreen(
             }
         }
 
-        var cameraOn by remember { mutableStateOf(false) }
+        var cameraOn by remember(event) { mutableStateOf(false) }
         val requestCamera = rememberCameraAccess { cameraOn = true }
         val toggleCamera = { if (cameraOn) cameraOn = false else requestCamera() }
 
@@ -253,10 +253,12 @@ internal fun SkyViewScreen(
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 }
-                if (onSearch != null) {
-                    CameraSearchButtons(cameraOn, toggleCamera, onSearch)
-                } else {
-                    RoundButton(R.drawable.rounded_photo_camera_24, R.string.sky_view_camera, toggleCamera)
+                // Aiming a camera at the sun can damage its sensor.
+                val cameraAllowed = event.kind != SkyEventKind.SOLAR_ECLIPSE
+                when {
+                    cameraAllowed && onSearch != null -> CameraSearchButtons(cameraOn, toggleCamera, onSearch)
+                    cameraAllowed -> RoundButton(R.drawable.rounded_photo_camera_24, R.string.sky_view_camera, toggleCamera)
+                    onSearch != null -> RoundButton(R.drawable.rounded_search_24, R.string.sky_dome_search, onSearch)
                 }
             }
 

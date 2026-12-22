@@ -46,7 +46,19 @@ fun WeatherExperimentsUI(modifier: Modifier = Modifier) {
 
     var simulatedRain by remember { mutableStateOf(settings.getString(SettingsRepository.KEY_DEBUG_SIMULATED_RAIN, WeatherSimulation.OFF) ?: WeatherSimulation.OFF) }
 
+    var apiFrozen by remember { mutableStateOf(settings.getBoolean(SettingsRepository.KEY_DEBUG_FREEZE_API, false)) }
+
     RoundedCardContainer(modifier = modifier, spacing = 2.dp, cornerRadius = 24.dp) {
+        IconToggleItem(
+            iconRes = R.drawable.rounded_pause_24,
+            title = stringResource(R.string.dev_freeze_api_title),
+            isChecked = apiFrozen,
+            onCheckedChange = {
+                HapticUtil.performVirtualKeyHaptic(view)
+                apiFrozen = it
+                settings.putBoolean(SettingsRepository.KEY_DEBUG_FREEZE_API, it)
+            },
+        )
         ConfigPickerItem(
             title = stringResource(R.string.dev_simulate_weather_title),
             iconRes = R.drawable.rounded_partly_cloudy_day_24,

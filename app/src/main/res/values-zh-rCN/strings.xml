@@ -227,6 +227,7 @@
     <string name="onboarding_search_action">搜索</string>
     <string name="onboarding_allow">允许</string>
     <string name="onboarding_finish">完成</string>
+    <string name="dev_freeze_api_title">冻结 API 数据</string>
     <string name="dev_reset_welcome_title">重置欢迎页</string>
     <string name="dev_reset_welcome_done">下次启动时将再次显示欢迎页</string>
     <!-- Yandex Weather terms (point 2.4) require this wording to be kept -->

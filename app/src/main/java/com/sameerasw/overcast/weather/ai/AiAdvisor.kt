@@ -61,8 +61,9 @@ object AiAdvisor {
 
     fun cached(context: Context, snapshot: WeatherSnapshot, units: WeatherUnits): String? {
         val prefs = cachePrefs(context)
-        val signature = signature(SettingsRepository(context), snapshot, units) ?: return null
-        if (System.currentTimeMillis() - prefs.getLong(KEY_TIME + signature, 0L) >= MAX_AGE_MS) return null
+        val settings = SettingsRepository(context)
+        val signature = signature(settings, snapshot, units) ?: return null
+        if (!settings.isApiFrozen() && System.currentTimeMillis() - prefs.getLong(KEY_TIME + signature, 0L) >= MAX_AGE_MS) return null
         return prefs.getString(KEY_TEXT + signature, null)
     }
 
@@ -105,8 +106,9 @@ object AiAdvisor {
         val prefs = cachePrefs(context)
         val now = System.currentTimeMillis()
         val editor = prefs.edit()
+        val frozen = SettingsRepository(context).isApiFrozen()
         prefs.all.forEach { (key, value) ->
-            if (key.startsWith(KEY_TIME) && now - (value as Long) >= MAX_AGE_MS) {
+            if (!frozen && key.startsWith(KEY_TIME) && now - (value as Long) >= MAX_AGE_MS) {
                 editor.remove(key).remove(KEY_TEXT + key.removePrefix(KEY_TIME))
             }
         }

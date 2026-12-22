@@ -1,6 +1,7 @@
 package com.sameerasw.overcast.weather.provider
 
 import com.sameerasw.overcast.OvercastApp
+import com.sameerasw.overcast.data.repository.SettingsRepository
 import java.io.File
 import java.net.URL
 import java.security.MessageDigest
@@ -26,7 +27,8 @@ internal object HttpCache {
         val key = hash(url + headers.entries.joinToString { "${it.key}=${it.value}" })
         return locks.getOrPut(key) { Mutex() }.withLock {
             val file = withContext(Dispatchers.IO) { File(directory(), key) }
-            if (!fresh) read(file, maxAge(url))?.let { return@withLock it }
+            val frozen = SettingsRepository(OvercastApp.context).isApiFrozen()
+            if (frozen || !fresh) read(file, if (frozen) Long.MAX_VALUE else maxAge(url))?.let { return@withLock it }
             val host = URL(url).host
             if (System.currentTimeMillis() < (blockedHosts[host] ?: 0L)) {
                 throw WeatherProviderException(WeatherProviderException.Reason.RATE_LIMITED)
@@ -68,7 +70,7 @@ internal object HttpCache {
     }
 
     private fun prune(directory: File?) {
-        if (pruned) return
+        if (pruned || SettingsRepository(OvercastApp.context).isApiFrozen()) return
         pruned = true
         val cutoff = System.currentTimeMillis() - DAY_MS
         directory?.listFiles()?.forEach { if (it.lastModified() < cutoff) it.delete() }

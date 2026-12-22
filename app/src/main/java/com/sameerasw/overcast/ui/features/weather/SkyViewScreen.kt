@@ -7,7 +7,6 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
-import android.os.SystemClock
 import android.text.format.DateUtils
 import android.view.Surface as DisplaySurface
 import androidx.compose.animation.AnimatedVisibility
@@ -44,7 +43,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
@@ -73,9 +71,13 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import com.sameerasw.overcast.R
 import com.sameerasw.overcast.utils.HapticUtil
 import com.sameerasw.overcast.weather.WeatherTime
+import com.sameerasw.overcast.weather.effects.DeviceWeatherHaptics
 import com.sameerasw.overcast.weather.model.WeatherLocation
 import com.sameerasw.overcast.weather.sky.SkyBody
 import com.sameerasw.overcast.weather.sky.SkyEvent
@@ -93,9 +95,7 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.math.tan
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 
 private const val HOUR_MS = 60 * 60_000L
 private const val STEP_MS = 10 * 60_000L
@@ -104,12 +104,9 @@ private const val VERTICAL_FOV = 68.0
 private const val FIELD_WIDTH = 48
 private const val SENSOR_SMOOTHING = 0.2f
 private const val AIM_RANGE = 90.0
-private const val AIM_DEAD_ZONE = 1.0
 private const val FLOOR_AIM = 0.9f
 private const val FLOOR_DELAY_MS = 2000L
-private const val RUMBLE_UPDATE_MS = 40L
-private const val RUMBLE_IDLE_MS = 110L
-private const val RUMBLE_PULSE_MS = 160L
+private const val AIM_TICK_MS = 500L
 private const val AURORA_HALF_SPAN = 40.0
 private val SUN_COLOR = Color(0xFFFFC400)
 private val MOON_COLOR = Color(0xFFFFFFFF)
@@ -254,45 +251,27 @@ private fun PeakSlider(index: Int, last: Int, peak: Int, color: Color, onChange:
     )
 }
 
-// The drawer pull's rumble, driven by how close the phone is aimed at the target.
+// A soft, evenly paced tick that strengthens as the phone turns towards the target.
 @Composable
 private fun AimHaptics(orientation: State<Orientation?>, position: SkyPosition, declination: Double) {
     val context = LocalContext.current.applicationContext
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
     val centre = rememberUpdatedState(direction(position.azimuth - declination, position.altitude))
-    LaunchedEffect(Unit) {
-        var felt: FloatArray? = null
-        var lastRumble = 0L
-        var idle: Job? = null
 
-        fun stopRumble() {
-            idle?.cancel()
-            lastRumble = 0L
-            HapticUtil.stopHoldHaptic(context)
-        }
+    DisposableEffect(Unit) {
+        DeviceWeatherHaptics.muted = true
+        onDispose { DeviceWeatherHaptics.muted = false }
+    }
 
-        try {
-            snapshotFlow { orientation.value?.matrix }.collect { matrix ->
-                if (matrix == null) return@collect
+    LaunchedEffect(lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (true) {
+                delay(AIM_TICK_MS)
+                val matrix = orientation.value?.matrix ?: continue
                 val forward = floatArrayOf(-matrix[2], -matrix[5], -matrix[8])
-                val angle = angleBetween(forward, centre.value)
-                val now = SystemClock.uptimeMillis()
-                val previous = felt
-                if (previous == null) {
-                    felt = forward
-                } else if (angleBetween(forward, previous) >= AIM_DEAD_ZONE && now - lastRumble >= RUMBLE_UPDATE_MS) {
-                    felt = forward
-                    val closeness = (1.0 - angle / AIM_RANGE).coerceIn(0.0, 1.0).toFloat()
-                    lastRumble = now
-                    HapticUtil.performRumblePulse(context, 0.04f + 0.4f * closeness * closeness, RUMBLE_PULSE_MS)
-                    idle?.cancel()
-                    idle = launch {
-                        delay(RUMBLE_IDLE_MS)
-                        stopRumble()
-                    }
-                }
+                val closeness = (1.0 - angleBetween(forward, centre.value) / AIM_RANGE).toFloat()
+                if (closeness > 0f) HapticUtil.performCustomHaptic(context, 0.4f + 0.6f * closeness)
             }
-        } finally {
-            HapticUtil.stopHoldHaptic(context)
         }
     }
 }

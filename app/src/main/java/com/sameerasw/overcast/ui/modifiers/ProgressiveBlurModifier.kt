@@ -239,7 +239,7 @@ fun Modifier.progressiveSideBlur(maxRadius: Dp, fraction: Float): Modifier =
     composed {
         val context = LocalContext.current
         val isPowerSave = remember(context) { DeviceUtils.isPowerSaveMode(context) }
-        if (!isPowerSave && !CompatibilityMode.noBlur && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        if (maxRadius > 0.dp && !isPowerSave && !CompatibilityMode.noBlur && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             blur {
                 edgeTreatment = BlurredEdgeTreatment.Rectangle
                 radius = BlurRadiusSpec.horizontalGradient(

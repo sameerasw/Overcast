@@ -442,13 +442,16 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
         val mapHost = remember { MapFullscreenHost() }
         var savedRadarFullscreen by rememberSaveable { mutableStateOf(false) }
         var savedHistoryFullscreen by rememberSaveable { mutableStateOf(false) }
+        var savedDialFullscreen by rememberSaveable { mutableStateOf(false) }
         LaunchedEffect(Unit) {
             mapHost.radarFullscreen = savedRadarFullscreen
             mapHost.historyFullscreen = savedHistoryFullscreen
+            mapHost.dialFullscreen = savedDialFullscreen
         }
-        LaunchedEffect(mapHost.radarFullscreen, mapHost.historyFullscreen) {
+        LaunchedEffect(mapHost.radarFullscreen, mapHost.historyFullscreen, mapHost.dialFullscreen) {
             savedRadarFullscreen = mapHost.radarFullscreen
             savedHistoryFullscreen = mapHost.historyFullscreen
+            savedDialFullscreen = mapHost.dialFullscreen
         }
         val historyTransition = updateTransition(mapHost.historyFullscreen, label = "history_fullscreen")
         mapHost.historyTransition = historyTransition
@@ -1476,6 +1479,7 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
             )
             FullscreenMapOverlay(mapHost, palette)
             FullscreenHistoryOverlay(mapHost, units, palette)
+            FullscreenDialOverlay(mapHost, palette)
             if (showTabOrder) {
                 TabOrderSheet(tabs, onDismissRequest = { showTabOrder = false })
             }

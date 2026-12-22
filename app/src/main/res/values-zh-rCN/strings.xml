@@ -342,6 +342,10 @@
     <string name="uv_protection">防晒指数</string>
     <string name="day_dial_day">白天</string>
     <string name="day_dial_night">夜晚</string>
+    <string name="day_dial_fullscreen">全屏</string>
+    <string name="day_dial_exit_fullscreen">退出全屏</string>
+    <string name="day_dial_zoom_out">显示全天</string>
+    <string name="day_dial_zoom_in">放大</string>
     <string name="golden_hour">黄金时刻</string>
     <string name="blue_hour">蓝调时刻</string>
     <string name="moon_full_tonight">今晚满月</string>

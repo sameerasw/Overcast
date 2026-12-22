@@ -1,7 +1,9 @@
 package com.sameerasw.overcast.ui.features.weather
 
 import android.text.format.DateUtils
+import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.exponentialDecay
 import androidx.compose.animation.core.spring
@@ -9,27 +11,39 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -37,17 +51,22 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -56,6 +75,7 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -65,13 +85,22 @@ import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.toSize
+import androidx.compose.ui.util.lerp
+import androidx.compose.ui.zIndex
 import com.sameerasw.overcast.R
 import com.sameerasw.overcast.ui.modifiers.progressiveSideBlur
 import com.sameerasw.overcast.utils.HapticUtil
@@ -91,8 +120,11 @@ import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.floor
+import kotlin.math.hypot
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
@@ -119,6 +151,24 @@ private const val MIN_SEGMENT = 0.5f
 private val SUNSET_COLOR = Color(0xFFE8552D)
 private const val RADIUS_RATIO = 0.66f
 private const val EDGE_FRACTION = 0.24f
+private val EDGE_BLUR = 14.dp
+private val READOUT_TOP = ARC_TOP + 76.dp
+private val READOUT_WIDTH = 320.dp
+private val CIRCLE_MARGIN = 44.dp
+private val TOP_BAR = 64.dp
+private val CARD_CORNER = 28.dp
+private val WIDE_CONTROLS = 80.dp
+private val WIDE_ARC_TOP = 48.dp
+private val READOUT_GAP = 84.dp
+private val WIDE_READOUT_GAP = 40.dp
+private val TICK_ROOM = 14.dp
+private const val MIN_READOUT_SCALE = 0.4f
+private const val ANCHOR_STAGE = "stage"
+private const val ANCHOR_NOW = "now"
+private const val ANCHOR_EXPAND = "expand"
+private const val ANCHOR_BUTTONS = "buttons"
+private const val WIDE_PANEL_FRACTION = 0.45f
+private const val BACK_SHRINK = 0.3f
 
 private class Span(val start: Float, val sweep: Float) {
     operator fun contains(degrees: Float) = wrap(degrees - start) <= sweep
@@ -140,12 +190,35 @@ private class Dial(
 
 private class SunDay(val rise: Long?, val set: Long?, val solar: SolarTimes.Day?)
 
+private class DialModel(
+    val dial: Dial,
+    val now: Long,
+    val midnight: Long,
+    val rise: Long?,
+    val set: Long?,
+    val morningGolden: SolarTimes.Window?,
+    val morningBlue: SolarTimes.Window?,
+    val eveningGolden: SolarTimes.Window?,
+    val eveningBlue: SolarTimes.Window?,
+) {
+    fun degrees(millis: Long) = wrap((millis - midnight) * 360f / DAY_MS)
+    val nowDegrees get() = degrees(now)
+}
+
+private class DialGeometry(val centre: Offset, val radius: Float)
+
+private typealias DialShape = Density.(Size) -> DialGeometry
+
+private fun Density.cardGeometry(size: Size): DialGeometry {
+    val radius = size.width * RADIUS_RATIO
+    return DialGeometry(Offset(size.width / 2f, ARC_TOP.toPx() + radius), radius)
+}
+
 private fun wrap(degrees: Float) = ((degrees % 360f) + 360f) % 360f
 
 @Composable
-internal fun DayDialCard(snapshot: WeatherSnapshot, now: Long, palette: WeatherPalette) {
+private fun rememberDialModel(snapshot: WeatherSnapshot, now: Long): DialModel? {
     val context = LocalContext.current
-    val view = LocalView.current
     val location = remember(snapshot.updatedAt) { WeatherRepository.lastFetchLocation() }
     val midnight = remember(now / (60 * 60_000L)) {
         WeatherTime.calendar(now).apply {
@@ -169,7 +242,7 @@ internal fun DayDialCard(snapshot: WeatherSnapshot, now: Long, palette: WeatherP
     val blue = upcoming(days.flatMap { listOfNotNull(it.solar?.morningBlue, it.solar?.eveningBlue) })
     val rise = days.mapNotNull { it.rise }.firstOrNull { it in now until end }
     val set = days.mapNotNull { it.set }.firstOrNull { it in now until end }
-    if (days.all { it.rise == null && it.set == null && it.solar == null }) return
+    if (days.all { it.rise == null && it.set == null && it.solar == null }) return null
 
     fun degrees(millis: Long) = wrap((millis - midnight) * 360f / DAY_MS)
     // Only the coming 24 hours are painted, so the ring never shows times that have passed.
@@ -202,116 +275,464 @@ internal fun DayDialCard(snapshot: WeatherSnapshot, now: Long, palette: WeatherP
     }
     val dial = Dial(spans(daylight), spans(golden), spans(blue), markers, eventArcs)
 
-    val nowDegrees = degrees(now)
-    val turn = remember { Animatable(0f) }
+    return DialModel(
+        dial = dial,
+        now = now,
+        midnight = midnight,
+        rise = rise,
+        set = set,
+        morningGolden = upcoming(days.mapNotNull { it.solar?.morningGolden }).firstOrNull(),
+        morningBlue = upcoming(days.mapNotNull { it.solar?.morningBlue }).firstOrNull(),
+        eveningGolden = upcoming(days.mapNotNull { it.solar?.eveningGolden }).firstOrNull(),
+        eveningBlue = upcoming(days.mapNotNull { it.solar?.eveningBlue }).firstOrNull(),
+    )
+}
+
+@Composable
+internal fun DayDialCard(snapshot: WeatherSnapshot, now: Long, palette: WeatherPalette) {
+    val model = rememberDialModel(snapshot, now) ?: return
+    val view = LocalView.current
+    val host = LocalMapFullscreenHost.current
+    val localTurn = remember { Animatable(0f) }
+    val turn = host?.dialTurn ?: localTurn
     val scope = rememberCoroutineScope()
-    val moved by remember { derivedStateOf { minutesAhead(turn.value) != 0 } }
     var forward by remember { mutableStateOf(true) }
-    LaunchedEffect(turn) {
-        snapshotFlow { floor(turn.value / TICK_DEGREES).toInt() }.drop(1).collect {
-            HapticUtil.performSliderHaptic(view)
-            delay(TICK_GAP_MS)
+    val away = host?.dialShown == true
+
+    LaunchedEffect(host, snapshot, now) {
+        host?.dialData = snapshot to now
+    }
+    DialHaptics(turn) { host?.dialFullscreen != true }
+
+    Surface(color = palette.card, shape = MaterialTheme.shapes.extraSmall, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(Modifier.fillMaxWidth().graphicsLayer { alpha = if (away) 0f else 1f }, contentAlignment = Alignment.TopCenter) {
+                Box(
+                    Modifier
+                        .widthIn(max = 440.dp)
+                        .fillMaxWidth()
+                        .dialAnchor(host, ANCHOR_STAGE),
+                ) {
+                    DialCanvas(
+                        dial = model.dial,
+                        nowDegrees = model.nowDegrees,
+                        turn = { turn.value },
+                        geometry = { cardGeometry(it) },
+                        palette = palette,
+                        modifier = Modifier
+                            .matchParentSize()
+                            .rotatesDial(turn, scope, { cardGeometry(it) }) { forward = it }
+                            .fadeSides(EDGE_FRACTION) { 1f }
+                            .progressiveSideBlur(EDGE_BLUR, EDGE_FRACTION),
+                    )
+
+                    DialReadout(
+                        model,
+                        { turn.value },
+                        { forward },
+                        palette,
+                        Modifier.fillMaxWidth().padding(start = 16.dp, top = READOUT_TOP, end = 16.dp, bottom = 40.dp),
+                    )
+                }
+
+                NowButton(turn, palette, Modifier.align(Alignment.TopStart).padding(8.dp).dialAnchor(host, ANCHOR_NOW)) { forward = false }
+                IconButton(
+                    onClick = {
+                        HapticUtil.performVirtualKeyHaptic(view)
+                        host?.dialFullscreen = true
+                    },
+                    enabled = host != null,
+                    modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).dialAnchor(host, ANCHOR_EXPAND),
+                ) {
+                    Icon(
+                        painterResource(R.drawable.rounded_fullscreen_24),
+                        contentDescription = stringResource(R.string.day_dial_fullscreen),
+                        tint = palette.accent,
+                    )
+                }
+            }
+
+            DialButtons(
+                model,
+                turn,
+                palette,
+                Modifier
+                    .graphicsLayer { alpha = if (away) 0f else 1f }
+                    .padding(start = 14.dp, end = 14.dp, bottom = 18.dp)
+                    .dialAnchor(host, ANCHOR_BUTTONS),
+            ) { forward = it }
+        }
+    }
+}
+
+@Composable
+internal fun FullscreenDialOverlay(host: MapFullscreenHost, palette: WeatherPalette) {
+    val view = LocalView.current
+    val scope = rememberCoroutineScope()
+    val progress = remember { Animatable(if (host.dialFullscreen) 1f else 0f) }
+    var zoomedOut by rememberSaveable { mutableStateOf(false) }
+    val zoom = remember { Animatable(if (zoomedOut) 1f else 0f) }
+    var forward by remember { mutableStateOf(true) }
+
+    LaunchedEffect(host.dialFullscreen) {
+        if (host.dialFullscreen) {
+            host.dialShown = true
+            progress.animateTo(1f, spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow))
+        } else if (host.dialShown) {
+            progress.animateTo(0f, spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow))
+            host.dialShown = false
+            zoomedOut = false
+            zoom.snapTo(0f)
+        }
+    }
+    LaunchedEffect(zoomedOut) {
+        zoom.animateTo(if (zoomedOut) 1f else 0f, spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessLow))
+    }
+
+    PredictiveBackHandler(enabled = host.dialFullscreen) { events ->
+        try {
+            events.collect { event -> progress.snapTo(1f - event.progress * BACK_SHRINK) }
+            host.dialFullscreen = false
+        } catch (e: CancellationException) {
+            scope.launch { progress.animateTo(1f) }
+            throw e
         }
     }
 
+    if (!host.dialShown) return
+    val (snapshot, now) = host.dialData ?: return
+    val model = rememberDialModel(snapshot, now) ?: return
+    val turn = host.dialTurn
+    DialHaptics(turn) { true }
+
+    val origin = remember { mutableStateOf(Offset.Zero) }
+    var controlsHeight by remember { mutableIntStateOf(0) }
+
+    BoxWithConstraints(Modifier.fillMaxSize().onGloballyPositioned { origin.value = it.positionInRoot() }) {
+        val fullWidth = constraints.maxWidth.toFloat()
+        val fullHeight = constraints.maxHeight.toFloat()
+        val wide = fullWidth > fullHeight
+        val widthDp = maxWidth
+        val side = if (wide) widthDp * WIDE_PANEL_FRACTION else 0.dp
+        val statusTop = WindowInsets.statusBars.getTop(LocalDensity.current)
+
+        // Where the dial sits once expanded: a large arc, or the whole circle when zoomed out.
+        fun Density.fullGeometry(): Pair<DialGeometry, DialGeometry> {
+            val width = fullWidth - side.toPx()
+            val height = fullHeight - if (wide) WIDE_CONTROLS.toPx() else controlsHeight.toFloat()
+            val arcRadius = minOf(width * 0.95f, height * 1.1f)
+            val arcTop = statusTop + if (wide) WIDE_ARC_TOP.toPx() else maxOf(ARC_TOP.toPx(), (height - statusTop) * 0.22f)
+            val arc = DialGeometry(Offset(width / 2f, arcTop + arcRadius), arcRadius)
+            val margin = CIRCLE_MARGIN.toPx()
+            val top = statusTop + if (wide) 0f else TOP_BAR.toPx()
+            val circleRadius = maxOf(minOf(width / 2f, (height - top) / 2f) - margin, margin)
+            val circle = DialGeometry(Offset(width / 2f, top + (height - top) / 2f), circleRadius)
+            return arc to circle
+        }
+
+        val geometry: DialShape = { size ->
+            val from = cardGeometry(size)
+            val (arc, circle) = fullGeometry()
+            val z = zoom.value
+            val p = progress.value
+            DialGeometry(
+                lerp(from.centre, lerp(arc.centre, circle.centre, z), p),
+                lerp(from.radius, lerp(arc.radius, circle.radius, z), p),
+            )
+        }
+        val latestGeometry by rememberUpdatedState(geometry)
+        val edges = (1f - zoom.value * progress.value).coerceIn(0f, 1f)
+        val background = palette.card.compositeOver(palette.base)
+
+        Box(
+            Modifier
+                .layout { measurable, limits ->
+                    val p = progress.value.coerceIn(0f, 1f)
+                    val from = host.dialAnchors[ANCHOR_STAGE] ?: Rect.Zero
+                    val left = lerp(from.left - origin.value.x, 0f, p)
+                    val top = lerp(from.top - origin.value.y, 0f, p)
+                    val width = lerp(from.width, limits.maxWidth.toFloat(), p).roundToInt().coerceAtLeast(1)
+                    val height = lerp(from.height, limits.maxHeight.toFloat(), p).roundToInt().coerceAtLeast(1)
+                    val placeable = measurable.measure(Constraints.fixed(width, height))
+                    layout(limits.maxWidth, limits.maxHeight) { placeable.place(left.roundToInt(), top.roundToInt()) }
+                }
+                .graphicsLayer {
+                    val corner = lerp(CARD_CORNER.toPx(), 0f, progress.value.coerceIn(0f, 1f))
+                    shape = RoundedCornerShape(topStart = corner, topEnd = corner)
+                    clip = true
+                }
+                .background(background)
+                .pointerInput(Unit) { detectTapGestures { } },
+        ) {
+            DialCanvas(
+                dial = model.dial,
+                nowDegrees = model.nowDegrees,
+                turn = { turn.value },
+                geometry = geometry,
+                palette = palette,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .rotatesDial(turn, scope, { latestGeometry(it) }) { forward = it }
+                    .fadeSides(EDGE_FRACTION) { edges }
+                    .progressiveSideBlur(EDGE_BLUR * edges, EDGE_FRACTION),
+            )
+
+            DialReadout(
+                model,
+                { turn.value },
+                { forward },
+                palette,
+                Modifier.layout { measurable, limits ->
+                    val placeable = measurable.measure(Constraints(maxWidth = minOf(limits.maxWidth, READOUT_WIDTH.roundToPx())))
+                    val size = Size(limits.maxWidth.toFloat(), limits.maxHeight.toFloat())
+                    val centre = geometry(size).centre
+                    val (arc, circle) = fullGeometry()
+                    val width = placeable.width.toFloat()
+                    val height = placeable.height.toFloat()
+
+                    // Shrinks to whatever room the dial leaves, so large text never runs into the ring or off screen.
+                    val arcY = arc.centre.y - arc.radius + (if (wide) WIDE_READOUT_GAP else READOUT_GAP).toPx()
+                    val arcRoom = fullHeight - (if (wide) WIDE_CONTROLS.toPx() else controlsHeight.toFloat()) - arcY
+                    val arcScale = minOf(1.2f, arcRoom / height).coerceAtLeast(MIN_READOUT_SCALE)
+                    val inner = circle.radius - (RING_WIDTH / 2 + TICK_ROOM).toPx()
+                    val circleScale = minOf(1f, inner * 2f / hypot(width, height)).coerceAtLeast(MIN_READOUT_SCALE)
+
+                    val z = zoom.value
+                    val p = progress.value
+                    val y = lerp(READOUT_TOP.toPx(), lerp(arcY, circle.centre.y - height / 2f, z), p)
+                    layout(limits.maxWidth, limits.maxHeight) {
+                        placeable.placeWithLayer((centre.x - width / 2f).roundToInt(), y.roundToInt()) {
+                            val scale = lerp(1f, lerp(arcScale, circleScale, z), p)
+                            scaleX = scale
+                            scaleY = scale
+                            transformOrigin = TransformOrigin(0.5f, 0.5f * (z * p).coerceIn(0f, 1f))
+                        }
+                    }
+                },
+            )
+        }
+
+        // Kept outside the dial's clip, so the pieces shared with the card can travel from where they sit there.
+        val fade = { (progress.value * 2f - 1f).coerceIn(0f, 1f) }
+        val settled by remember { derivedStateOf { progress.value >= 0.999f } }
+        Box(Modifier.fillMaxSize().zIndex(1f)) {
+            NowButton(
+                turn,
+                palette,
+                Modifier
+                    .align(Alignment.TopStart)
+                    .statusBarsPadding()
+                    .padding(12.dp)
+                    .travelsFrom({ host.dialAnchors[ANCHOR_NOW] }, { progress.value }),
+            ) { forward = false }
+            IconButton(
+                onClick = {
+                    HapticUtil.performVirtualKeyHaptic(view)
+                    host.dialFullscreen = false
+                },
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .statusBarsPadding()
+                    .padding(12.dp)
+                    .travelsFrom({ host.dialAnchors[ANCHOR_EXPAND] }, { progress.value }),
+            ) {
+                Icon(
+                    painterResource(R.drawable.rounded_fullscreen_24),
+                    contentDescription = null,
+                    tint = palette.accent,
+                    modifier = Modifier.graphicsLayer { alpha = 1f - progress.value.coerceIn(0f, 1f) },
+                )
+                Icon(
+                    painterResource(R.drawable.rounded_fullscreen_exit_24),
+                    contentDescription = stringResource(R.string.day_dial_exit_fullscreen),
+                    tint = palette.accent,
+                    modifier = Modifier.graphicsLayer { alpha = progress.value.coerceIn(0f, 1f) },
+                )
+            }
+
+            val zoomButton = @Composable {
+                FilledTonalIconButton(
+                    onClick = {
+                        HapticUtil.performVirtualKeyHaptic(view)
+                        zoomedOut = !zoomedOut
+                    },
+                    colors = IconButtonDefaults.filledTonalIconButtonColors(
+                        containerColor = palette.onBase.copy(alpha = 0.1f),
+                        contentColor = palette.onBase,
+                    ),
+                    modifier = Modifier.graphicsLayer { alpha = fade() }.size(width = 72.dp, height = 56.dp),
+                ) {
+                    Icon(
+                        painterResource(if (zoomedOut) R.drawable.rounded_zoom_in_24 else R.drawable.rounded_zoom_out_24),
+                        contentDescription = stringResource(if (zoomedOut) R.string.day_dial_zoom_in else R.string.day_dial_zoom_out),
+                    )
+                }
+            }
+            val buttons = Modifier.travelsFrom({ host.dialAnchors[ANCHOR_BUTTONS] }, { progress.value })
+
+            if (wide) {
+                Box(Modifier.align(Alignment.BottomStart).width(widthDp - side).navigationBarsPadding().padding(bottom = 12.dp), contentAlignment = Alignment.Center) {
+                    zoomButton()
+                }
+                Column(
+                    Modifier
+                        .align(Alignment.CenterEnd)
+                        .width(side)
+                        .fillMaxHeight()
+                        .drawBehind { drawRect(background, alpha = fade()) }
+                        .statusBarsPadding()
+                        .navigationBarsPadding()
+                        .padding(top = TOP_BAR, end = 16.dp, bottom = 16.dp)
+                        // Scrolling clips, so it waits until the buttons have arrived.
+                        .then(if (settled) Modifier.verticalScroll(rememberScrollState()) else Modifier),
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    DialButtons(model, turn, palette, buttons) { forward = it }
+                }
+            } else {
+                Column(
+                    Modifier
+                        .align(Alignment.BottomCenter)
+                        .widthIn(max = 480.dp)
+                        .fillMaxWidth()
+                        .onSizeChanged { controlsHeight = it.height }
+                        .navigationBarsPadding()
+                        .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(20.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    DialButtons(model, turn, palette, buttons) { forward = it }
+                    zoomButton()
+                }
+            }
+        }
+    }
+}
+
+private fun Modifier.dialAnchor(host: MapFullscreenHost?, key: String): Modifier = onGloballyPositioned {
+    host?.dialAnchors?.set(key, Rect(it.positionInRoot(), it.size.toSize()))
+}
+
+// Starts over the matching piece on the card and settles into its own place as progress reaches 1. Only the layer
+// moves, so layout is untouched and the control is always drawn and clickable.
+@Composable
+private fun Modifier.travelsFrom(from: () -> Rect?, progress: () -> Float): Modifier {
+    var slot by remember { mutableStateOf(Rect.Zero) }
+    return onGloballyPositioned { slot = Rect(it.positionInRoot(), it.size.toSize()) }.graphicsLayer {
+        val start = from()
+        if (start != null && slot.width > 0f) {
+            val away = 1f - progress().coerceIn(0f, 1f)
+            translationX = (start.left - slot.left) * away
+            translationY = (start.top - slot.top) * away
+            val scale = lerp(1f, start.width / slot.width, away)
+            scaleX = scale
+            scaleY = scale
+            transformOrigin = TransformOrigin(0f, 0f)
+        }
+    }
+}
+
+@Composable
+private fun DialHaptics(turn: Animatable<Float, AnimationVector1D>, enabled: () -> Boolean) {
+    val view = LocalView.current
+    val active by rememberUpdatedState(enabled)
+    LaunchedEffect(turn) {
+        snapshotFlow { floor(turn.value / TICK_DEGREES).toInt() }.drop(1).collect {
+            if (active()) HapticUtil.performSliderHaptic(view)
+            delay(TICK_GAP_MS)
+        }
+    }
+}
+
+private fun Modifier.rotatesDial(
+    turn: Animatable<Float, AnimationVector1D>,
+    scope: CoroutineScope,
+    geometry: DialShape,
+    onDirection: (Boolean) -> Unit,
+): Modifier = pointerInput(turn) {
+    detectRotation(
+        geometry = geometry,
+        onStart = { scope.launch { turn.stop() } },
+        onTurn = { delta ->
+            if (delta != 0f) onDirection(delta < 0f)
+            scope.launch { turn.snapTo(turn.value - delta) }
+        },
+        onFling = { velocity -> scope.launch { turn.animateDecay(-velocity, exponentialDecay(frictionMultiplier = 1.5f)) } },
+    )
+}
+
+@Composable
+private fun NowButton(turn: Animatable<Float, AnimationVector1D>, palette: WeatherPalette, modifier: Modifier, onReturn: () -> Unit) {
+    val view = LocalView.current
+    val scope = rememberCoroutineScope()
+    val moved by remember(turn) { derivedStateOf { minutesAhead(turn.value) != 0 } }
+    IconButton(
+        onClick = {
+            HapticUtil.performVirtualKeyHaptic(view)
+            onReturn()
+            scope.launch { turn.animateTo((turn.value / 360f).roundToInt() * 360f, spring(stiffness = Spring.StiffnessMediumLow)) }
+        },
+        enabled = moved,
+        modifier = modifier,
+    ) {
+        Icon(
+            painterResource(R.drawable.rounded_schedule_24),
+            contentDescription = stringResource(R.string.sky_now),
+            tint = if (moved) palette.accent else palette.onBaseMuted.copy(alpha = 0.35f),
+        )
+    }
+}
+
+@Composable
+private fun DialButtons(
+    model: DialModel,
+    turn: Animatable<Float, AnimationVector1D>,
+    palette: WeatherPalette,
+    modifier: Modifier,
+    onDirection: (Boolean) -> Unit,
+) {
+    val context = LocalContext.current
+    val view = LocalView.current
+    val scope = rememberCoroutineScope()
+
     fun show(millis: Long) {
         HapticUtil.performVirtualKeyHaptic(view)
-        val target = wrap(degrees(maxOf(millis, now)) - nowDegrees)
+        val target = wrap(model.degrees(maxOf(millis, model.now)) - model.nowDegrees)
         val shortest = wrap(target - turn.value + 180f) - 180f
-        forward = shortest > 0f
+        onDirection(shortest > 0f)
         scope.launch { turn.animateTo(turn.value + shortest, spring(stiffness = Spring.StiffnessLow)) }
     }
 
     fun range(window: SolarTimes.Window) = "${formatTime(context, window.startMillis)} – ${formatTime(context, window.endMillis)}"
 
-    Surface(color = palette.card, shape = MaterialTheme.shapes.extraSmall, modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-                Box(Modifier.widthIn(max = 440.dp).fillMaxWidth()) {
-                    DialCanvas(
-                        dial = dial,
-                        nowDegrees = nowDegrees,
-                        turn = { turn.value },
-                        palette = palette,
-                        modifier = Modifier
-                            .matchParentSize()
-                            .fadeSides(EDGE_FRACTION)
-                            .progressiveSideBlur(14.dp, EDGE_FRACTION)
-                            .pointerInput(Unit) {
-                                detectRotation(
-                                    onStart = { scope.launch { turn.stop() } },
-                                    onTurn = { delta ->
-                                        if (delta != 0f) forward = delta < 0f
-                                        scope.launch { turn.snapTo(turn.value - delta) }
-                                    },
-                                    onFling = { velocity -> scope.launch { turn.animateDecay(-velocity, exponentialDecay(frictionMultiplier = 1.5f)) } },
-                                )
-                            },
-                    )
-
-                    DialReadout(dial, now, midnight, { turn.value }, { forward }, palette)
-                }
-
-                IconButton(
-                    onClick = {
-                        HapticUtil.performVirtualKeyHaptic(view)
-                        forward = false
-                        scope.launch {
-                            turn.animateTo((turn.value / 360f).roundToInt() * 360f, spring(stiffness = Spring.StiffnessMediumLow))
-                        }
-                    },
-                    enabled = moved,
-                    modifier = Modifier.align(Alignment.TopStart).padding(8.dp),
-                ) {
-                    Icon(
-                        painterResource(R.drawable.rounded_schedule_24),
-                        contentDescription = stringResource(R.string.sky_now),
-                        tint = if (moved) palette.accent else palette.onBaseMuted.copy(alpha = 0.35f),
-                    )
-                }
-                // Placeholder until the full screen view exists.
-                IconButton(onClick = {}, enabled = false, modifier = Modifier.align(Alignment.TopEnd).padding(8.dp)) {
-                    Icon(painterResource(R.drawable.rounded_fullscreen_24), contentDescription = null, tint = palette.onBaseMuted.copy(alpha = 0.35f))
-                }
-            }
-
-            val morningGolden = upcoming(days.mapNotNull { it.solar?.morningGolden }).firstOrNull()
-            val morningBlue = upcoming(days.mapNotNull { it.solar?.morningBlue }).firstOrNull()
-            val eveningGolden = upcoming(days.mapNotNull { it.solar?.eveningGolden }).firstOrNull()
-            val eveningBlue = upcoming(days.mapNotNull { it.solar?.eveningBlue }).firstOrNull()
-            Row(
-                Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 18.dp).height(IntrinsicSize.Min),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                SunColumn(palette, Modifier.weight(1f).fillMaxHeight()) {
-                    TimeButton(
-                        R.string.weather_detail_sunrise, rise?.let { formatTime(context, it) }, R.drawable.rounded_sunrise_24, DAY_COLOR, palette,
-                        rise?.let { { show(it) } },
-                    )
-                    TimeButton(
-                        R.string.golden_hour, morningGolden?.let { range(it) }, null, GOLDEN_COLOR, palette,
-                        morningGolden?.let { { show(it.startMillis) } },
-                    )
-                    TimeButton(
-                        R.string.blue_hour, morningBlue?.let { range(it) }, null, BLUE_COLOR, palette,
-                        morningBlue?.let { { show(it.startMillis) } },
-                    )
-                }
-                SunColumn(palette, Modifier.weight(1f).fillMaxHeight()) {
-                    TimeButton(
-                        R.string.weather_detail_sunset, set?.let { formatTime(context, it) }, R.drawable.rounded_sunset_24, SUNSET_COLOR, palette,
-                        set?.let { { show(it) } },
-                    )
-                    TimeButton(
-                        R.string.golden_hour, eveningGolden?.let { range(it) }, null, GOLDEN_COLOR, palette,
-                        eveningGolden?.let { { show(it.startMillis) } },
-                    )
-                    TimeButton(
-                        R.string.blue_hour, eveningBlue?.let { range(it) }, null, BLUE_COLOR, palette,
-                        eveningBlue?.let { { show(it.startMillis) } },
-                    )
-                }
-            }
+    Row(modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        SunColumn(palette, Modifier.weight(1f).fillMaxHeight()) {
+            TimeButton(
+                R.string.weather_detail_sunrise, model.rise?.let { formatTime(context, it) }, R.drawable.rounded_sunrise_24, DAY_COLOR, palette,
+                model.rise?.let { { show(it) } },
+            )
+            TimeButton(
+                R.string.golden_hour, model.morningGolden?.let { range(it) }, null, GOLDEN_COLOR, palette,
+                model.morningGolden?.let { { show(it.startMillis) } },
+            )
+            TimeButton(
+                R.string.blue_hour, model.morningBlue?.let { range(it) }, null, BLUE_COLOR, palette,
+                model.morningBlue?.let { { show(it.startMillis) } },
+            )
+        }
+        SunColumn(palette, Modifier.weight(1f).fillMaxHeight()) {
+            TimeButton(
+                R.string.weather_detail_sunset, model.set?.let { formatTime(context, it) }, R.drawable.rounded_sunset_24, SUNSET_COLOR, palette,
+                model.set?.let { { show(it) } },
+            )
+            TimeButton(
+                R.string.golden_hour, model.eveningGolden?.let { range(it) }, null, GOLDEN_COLOR, palette,
+                model.eveningGolden?.let { { show(it.startMillis) } },
+            )
+            TimeButton(
+                R.string.blue_hour, model.eveningBlue?.let { range(it) }, null, BLUE_COLOR, palette,
+                model.eveningBlue?.let { { show(it.startMillis) } },
+            )
         }
     }
 }
@@ -356,12 +777,14 @@ private fun relativeDay(millis: Long, now: Long): String =
     DateUtils.getRelativeTimeSpanString(millis, now, DateUtils.DAY_IN_MILLIS).toString()
 
 @Composable
-private fun DialReadout(dial: Dial, now: Long, midnight: Long, turn: () -> Float, forward: () -> Boolean, palette: WeatherPalette) {
+private fun DialReadout(model: DialModel, turn: () -> Float, forward: () -> Boolean, palette: WeatherPalette, modifier: Modifier) {
+    val dial = model.dial
+    val now = model.now
     val context = LocalContext.current
     // Turning backwards wraps to the far end of the window, so every position is still ahead of now.
     val minutes by remember { derivedStateOf { minutesAhead(turn()) } }
     val pointed = now + minutes * 60_000L
-    val degrees = wrap((pointed - midnight) * 360f / DAY_MS)
+    val degrees = model.degrees(pointed)
     val phase = when {
         dial.blue.any { degrees in it } -> R.string.blue_hour
         dial.golden.any { degrees in it } -> R.string.golden_hour
@@ -371,10 +794,7 @@ private fun DialReadout(dial: Dial, now: Long, midnight: Long, turn: () -> Float
     val nearLabel = dial.markers.firstOrNull { abs(it.millis - pointed) <= MARKER_REACH_MS }?.label
         ?: dial.events.firstOrNull { pointed in it.start..it.end || abs(it.peak - pointed) <= MARKER_REACH_MS }?.label
 
-    Column(
-        Modifier.fillMaxWidth().padding(start = 16.dp, top = ARC_TOP + 76.dp, end = 16.dp, bottom = 40.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         val timeSize = with(LocalDensity.current) { 34.dp.toSp() }
         RollingClock(
             formatTime(context, pointed),
@@ -429,12 +849,13 @@ private fun TimeButton(label: Int, time: String?, iconRes: Int?, color: Color, p
 }
 
 // Fades the ends of the arc out into the card.
-private fun Modifier.fadeSides(fraction: Float): Modifier = this
+private fun Modifier.fadeSides(fraction: Float, strength: () -> Float): Modifier = this
     .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
     .drawWithContent {
         drawContent()
+        val edge = Color.Black.copy(alpha = 1f - strength())
         drawRect(
-            Brush.horizontalGradient(0f to Color.Transparent, fraction to Color.Black, 1f - fraction to Color.Black, 1f to Color.Transparent),
+            Brush.horizontalGradient(0f to edge, fraction to Color.Black, 1f - fraction to Color.Black, 1f to edge),
             blendMode = BlendMode.DstIn,
         )
     }
@@ -476,11 +897,12 @@ private fun DrawScope.segment(centre: Offset, radius: Float, band: Float, start:
 }
 
 // Claims a drag only when it runs along the ring, so swipes across it still scroll the page.
-private suspend fun PointerInputScope.detectRotation(onStart: () -> Unit, onTurn: (Float) -> Unit, onFling: (Float) -> Unit) {
+private suspend fun PointerInputScope.detectRotation(geometry: DialShape, onStart: () -> Unit, onTurn: (Float) -> Unit, onFling: (Float) -> Unit) {
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false)
-        val radius = size.width * RADIUS_RATIO
-        val centre = Offset(size.width / 2f, ARC_TOP.toPx() + radius)
+        val dial = geometry(size.toSize())
+        val radius = dial.radius
+        val centre = dial.centre
         val arm = down.position - centre
         val distance = arm.getDistance()
         if (distance < radius - TOUCH_BELOW.toPx() || distance > radius + TOUCH_ABOVE.toPx()) return@awaitEachGesture
@@ -518,14 +940,15 @@ private suspend fun PointerInputScope.detectRotation(onStart: () -> Unit, onTurn
 }
 
 @Composable
-private fun DialCanvas(dial: Dial, nowDegrees: Float, turn: () -> Float, palette: WeatherPalette, modifier: Modifier) {
+private fun DialCanvas(dial: Dial, nowDegrees: Float, turn: () -> Float, geometry: DialShape, palette: WeatherPalette, modifier: Modifier) {
     val painters = (dial.markers.map { it.iconRes } + dial.events.map { it.iconRes }).distinct().associateWith { painterResource(it) }
 
     Canvas(modifier) {
         val rotation = nowDegrees + turn()
         val band = RING_WIDTH.toPx()
-        val radius = size.width * RADIUS_RATIO
-        val center = Offset(size.width / 2f, ARC_TOP.toPx() + radius)
+        val shape = geometry(size)
+        val radius = shape.radius
+        val center = shape.centre
 
         fun polar(degrees: Float, distance: Float): Offset {
             val radians = Math.toRadians((degrees - rotation - 90f).toDouble())

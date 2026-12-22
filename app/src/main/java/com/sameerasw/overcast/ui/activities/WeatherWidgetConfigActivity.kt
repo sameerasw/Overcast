@@ -100,7 +100,7 @@ class WeatherWidgetConfigActivity : ComponentActivity() {
                                         if (isPill) store.setTheme(appWidgetId, theme) else store.setBackground(appWidgetId, selected)
                                         if (supportsForecast) store.setForecast(appWidgetId, forecast)
                                         spacing?.let { store.setSpacing(appWidgetId, it) }
-                                        WeatherWidgetUpdater.updateAll(context)
+                                        WeatherWidgetUpdater.applyConfiguration(context, appWidgetId)
                                         setResult(Activity.RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId))
                                         finish()
                                     },

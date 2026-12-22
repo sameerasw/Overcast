@@ -2,12 +2,24 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/widget_preview_surface_blue"
     android:gravity="center"
-    android:orientation="vertical">
-    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="21°" android:textColor="#FFFFFFFF" android:textSize="56sp" android:fontFamily="sans-serif-light" />
-    <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
-        <ImageView android:layout_width="18dp" android:layout_height="18dp" android:src="@drawable/rounded_partly_cloudy_day_24" android:tint="#FFFFFFFF" />
-        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Partly cloudy" android:textColor="#FFFFFFFF" android:textSize="13sp" android:fontFamily="sans-serif" android:layout_marginStart="6dp"/>
-    </LinearLayout>
+    android:orientation="horizontal"
+    android:paddingHorizontal="6dp">
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginEnd="8dp"
+        android:fontFamily="sans-serif-thin"
+        android:includeFontPadding="false"
+        android:singleLine="true"
+        android:text="5°"
+        android:textColor="@android:color/white"
+        android:textSize="26sp" />
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:singleLine="true"
+        android:text="Partly cloudy"
+        android:textColor="@android:color/white"
+        android:textSize="11sp" />
 </LinearLayout>

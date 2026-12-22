@@ -21,7 +21,6 @@ import androidx.glance.action.ActionParameters
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetManager
-import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.action.ActionCallback
 import androidx.glance.appwidget.action.actionRunCallback
@@ -46,7 +45,7 @@ import com.sameerasw.overcast.weather.WeatherIconStyle
 import com.sameerasw.overcast.weather.WeatherRepository
 import androidx.core.graphics.ColorUtils
 
-private const val HOURLY_MIN_HEIGHT_DP = 110f
+private const val HOURLY_MIN_HEIGHT_DP = 120f
 private const val SIDE_ART_MIN_WIDTH_DP = 210f
 private const val HOUR_MIN_WIDTH_DP = 46f
 private const val MAX_HOURS = 8
@@ -55,12 +54,14 @@ val CARD_DEFAULT_BACKGROUND = WidgetBackground.MATERIAL
 
 class CardWidget : GlanceAppWidget() {
     override val sizeMode = SizeMode.Exact
+    override val previewSizeMode = widePreview
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         if (!id.isHostedBy(context, CardWidgetReceiver::class.java)) return
-        WidgetHub.refresh(context)
+        WidgetHub.ensureLoaded(context)
         provideContent {
             GlanceTheme {
+                WeatherWidgetUpdater.ConfirmResize()
                 CardRoot()
             }
         }
@@ -91,14 +92,8 @@ class CardWidget : GlanceAppWidget() {
     }
 }
 
-class CardWidgetReceiver : GlanceAppWidgetReceiver() {
+class CardWidgetReceiver : WeatherWidgetProvider() {
     override val glanceAppWidget: GlanceAppWidget = CardWidget()
-
-    override fun onDeleted(context: Context, appWidgetIds: IntArray) {
-        super.onDeleted(context, appWidgetIds)
-        val store = WidgetConfigStore(context)
-        appWidgetIds.forEach { store.remove(it) }
-    }
 }
 
 class RefreshWeatherCallback : ActionCallback {
@@ -187,11 +182,11 @@ private fun CardContent(
     val muted = mutedTint(mode)
     val textColor = widgetTextColor(mode)
 
-    val padding = spacing
+    val padding = size.fitSpacing(spacing)
     val innerWidth = size.width - padding * 2
     val innerHeight = size.height - padding * 2
-    val showHourly = size.height.value >= HOURLY_MIN_HEIGHT_DP && data.hours.isNotEmpty()
-    val showSideArt = size.width.value >= SIDE_ART_MIN_WIDTH_DP
+    val showHourly = innerHeight.value >= HOURLY_MIN_HEIGHT_DP && data.hours.isNotEmpty()
+    val showSideArt = innerWidth.value >= SIDE_ART_MIN_WIDTH_DP
     val headerHeight = (innerHeight * 0.15f).coerceIn(18.dp, 28.dp)
     val hourlyHeight = if (showHourly) (innerHeight * 0.38f).coerceIn(44.dp, 100.dp) else 0.dp
     val gap = (innerHeight * 0.03f).coerceIn(2.dp, 8.dp)

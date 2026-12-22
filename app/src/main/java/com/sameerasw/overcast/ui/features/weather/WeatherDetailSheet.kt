@@ -1633,11 +1633,6 @@ private fun rememberVerticalFold(): State<android.graphics.Rect?> {
     }
 }
 
-private tailrec fun Context.findActivity(): Activity? = when (this) {
-    is Activity -> this
-    is ContextWrapper -> baseContext.findActivity()
-    else -> null
-}
 private const val TWO_PANE_LEFT_WEIGHT = 0.42f
 private const val COMBINE_AT = 0.9f
 private const val HEADER_EXTRAS_DP = 170f

@@ -25,7 +25,6 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.runtime.DisposableEffect
-import android.provider.Settings
 import android.view.ViewTreeObserver
 import com.sameerasw.overcast.weather.location.DeviceLocationSource
 import androidx.compose.foundation.layout.Arrangement
@@ -905,13 +904,6 @@ private fun SectionsSheet(settings: SettingsRepository, onDismiss: () -> Unit) {
             Spacer(Modifier.size(8.dp))
         }
     }
-}
-
-private fun openAppSettings(context: Context) {
-    context.startActivity(
-        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-    )
 }
 
 @Composable

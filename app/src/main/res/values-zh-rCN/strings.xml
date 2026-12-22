@@ -206,6 +206,7 @@
     <string name="sky_view_calibrate">请以 8 字形移动手机进行校准</string>
     <string name="sky_view_close">关闭</string>
     <string name="sky_view_peak">峰值 %1$s</string>
+    <string name="sky_view_camera">相机</string>
     <string name="sky_view_floor">地板上可没有流星，\n至少现在还没有 ʅ(°_°)ʃ</string>
     <string name="sky_first_snow">本季初雪</string>
     <string name="sky_aurora">可能出现极光</string>
@@ -242,6 +243,8 @@
     <string name="onboarding_perm_background_title">后台位置</string>
     <string name="onboarding_perm_background_usage">可选。在应用关闭时保持小部件和屏保实时更新。</string>
     <string name="onboarding_search_title">选择城市</string>
+    <string name="onboarding_perm_camera_title">相机</string>
+    <string name="onboarding_perm_camera_usage">可选，用于星空视图。</string>
     <string name="onboarding_search_usage">或者，选择一个地点。</string>
     <string name="onboarding_search_action">搜索</string>
     <string name="onboarding_allow">允许</string>

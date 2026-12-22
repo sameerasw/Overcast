@@ -11,22 +11,16 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.onSizeChanged
-import kotlin.math.PI
-import kotlin.math.atan2
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -61,7 +55,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
@@ -75,11 +73,15 @@ import com.sameerasw.overcast.R
 import com.sameerasw.overcast.data.repository.SettingsRepository
 import com.sameerasw.overcast.ui.core.containers.RoundedCardContainer
 import com.sameerasw.overcast.ui.features.weather.LocationsBottomSheet
+import com.sameerasw.overcast.ui.features.weather.hasCameraPermission
+import com.sameerasw.overcast.ui.features.weather.rememberCameraAccess
 import com.sameerasw.overcast.ui.theme.GoogleSansFlexRounded
 import com.sameerasw.overcast.utils.HapticUtil
 import com.sameerasw.overcast.weather.WeatherRepository
 import com.sameerasw.overcast.weather.location.DeviceLocationSource
 import com.sameerasw.overcast.weather.notify.WeatherNotifications
+import kotlin.math.PI
+import kotlin.math.atan2
 import kotlinx.coroutines.launch
 
 private enum class OnboardingStep { WELCOME, LOCATION }
@@ -102,6 +104,8 @@ fun OnboardingScreen(onFinished: () -> Unit) {
     val notificationLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         hasNotifications = WeatherNotifications.canPost(context)
     }
+    var hasCamera by remember { mutableStateOf(hasCameraPermission(context)) }
+    val requestCamera = rememberCameraAccess { hasCamera = true }
     var pickedPlace by remember { mutableStateOf<String?>(null) }
     var showSheet by remember { mutableStateOf(false) }
 
@@ -170,6 +174,7 @@ fun OnboardingScreen(onFinished: () -> Unit) {
                     hasLocation = hasLocation,
                     hasBackground = hasBackground,
                     hasNotifications = hasNotifications,
+                    hasCamera = hasCamera,
                     pickedPlace = pickedPlace,
                     onAllowLocation = { locationLauncher.launch(Manifest.permission.ACCESS_COARSE_LOCATION) },
                     onAllowBackground = {
@@ -178,6 +183,7 @@ fun OnboardingScreen(onFinished: () -> Unit) {
                     onAllowNotifications = {
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                     },
+                    onAllowCamera = requestCamera,
                     onSearch = { showSheet = true },
                     onBack = {
                         HapticUtil.performVirtualKeyHaptic(view)
@@ -330,10 +336,12 @@ private fun LocationStep(
     hasLocation: Boolean,
     hasBackground: Boolean,
     hasNotifications: Boolean,
+    hasCamera: Boolean,
     pickedPlace: String?,
     onAllowLocation: () -> Unit,
     onAllowBackground: () -> Unit,
     onAllowNotifications: () -> Unit,
+    onAllowCamera: () -> Unit,
     onSearch: () -> Unit,
     onBack: () -> Unit,
     onFinish: () -> Unit,
@@ -398,6 +406,17 @@ private fun LocationStep(
                         },
                     )
                 }
+                PermissionCard(
+                    iconRes = R.drawable.rounded_photo_camera_24,
+                    title = stringResource(R.string.onboarding_perm_camera_title),
+                    usage = stringResource(R.string.onboarding_perm_camera_usage),
+                    done = hasCamera,
+                    actionLabel = stringResource(R.string.onboarding_allow),
+                    onAction = {
+                        HapticUtil.performVirtualKeyHaptic(view)
+                        onAllowCamera()
+                    },
+                )
                 PermissionCard(
                     iconRes = R.drawable.rounded_search_24,
                     title = stringResource(R.string.onboarding_search_title),

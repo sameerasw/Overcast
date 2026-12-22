@@ -26,16 +26,22 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.SplitButtonDefaults
+import androidx.compose.material3.SplitButtonLayout
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -204,6 +210,10 @@ internal fun SkyViewScreen(
             }
         }
 
+        var cameraOn by remember { mutableStateOf(false) }
+        val requestCamera = rememberCameraAccess { cameraOn = true }
+        val toggleCamera = { if (cameraOn) cameraOn = false else requestCamera() }
+
         Box(
             Modifier
                 .fillMaxSize()
@@ -220,7 +230,8 @@ internal fun SkyViewScreen(
                 }
                 .background(ZENITH_COLOR),
         ) {
-            SkyCanvas(target, position, if (moves) positions else emptyList(), declination, orientation, color, Modifier.fillMaxSize())
+            if (cameraOn) CameraBackground(onError = { cameraOn = false }, Modifier.fillMaxSize())
+            SkyCanvas(target, position, if (moves) positions else emptyList(), declination, orientation, color, cameraOn, Modifier.fillMaxSize())
 
             FloorEgg(orientation, Modifier.align(Alignment.Center))
 
@@ -242,7 +253,11 @@ internal fun SkyViewScreen(
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 }
-                if (onSearch != null) RoundButton(R.drawable.rounded_search_24, R.string.sky_dome_search, onSearch)
+                if (onSearch != null) {
+                    CameraSearchButtons(cameraOn, toggleCamera, onSearch)
+                } else {
+                    RoundButton(R.drawable.rounded_photo_camera_24, R.string.sky_view_camera, toggleCamera)
+                }
             }
 
             Column(
@@ -370,6 +385,51 @@ private fun FloorEgg(orientation: State<Orientation?>, modifier: Modifier) {
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun CameraSearchButtons(cameraOn: Boolean, onCamera: () -> Unit, onSearch: () -> Unit) {
+    val view = LocalView.current
+    val height = SplitButtonDefaults.SmallContainerHeight
+    SplitButtonLayout(
+        leadingButton = {
+            SplitButtonDefaults.LeadingButton(
+                onClick = {
+                    HapticUtil.performVirtualKeyHaptic(view)
+                    onCamera()
+                },
+                shapes = SplitButtonDefaults.leadingButtonShapesFor(height),
+                colors = if (cameraOn) ButtonDefaults.buttonColors() else ButtonDefaults.filledTonalButtonColors(),
+                contentPadding = SplitButtonDefaults.leadingButtonContentPaddingFor(height),
+                modifier = Modifier.heightIn(min = height),
+            ) {
+                Icon(
+                    painterResource(R.drawable.rounded_photo_camera_24),
+                    contentDescription = stringResource(R.string.sky_view_camera),
+                    modifier = Modifier.size(SplitButtonDefaults.leadingButtonIconSizeFor(height)),
+                )
+            }
+        },
+        trailingButton = {
+            SplitButtonDefaults.TrailingButton(
+                onClick = {
+                    HapticUtil.performVirtualKeyHaptic(view)
+                    onSearch()
+                },
+                shapes = SplitButtonDefaults.trailingButtonShapesFor(height),
+                colors = ButtonDefaults.filledTonalButtonColors(),
+                contentPadding = SplitButtonDefaults.trailingButtonContentPaddingFor(height),
+                modifier = Modifier.heightIn(min = height),
+            ) {
+                Icon(
+                    painterResource(R.drawable.rounded_search_24),
+                    contentDescription = stringResource(R.string.sky_dome_search),
+                    modifier = Modifier.size(SplitButtonDefaults.trailingButtonIconSizeFor(height)),
+                )
+            }
+        },
+    )
+}
+
 @Composable
 private fun RoundButton(icon: Int, description: Int, onClick: () -> Unit) {
     val view = LocalView.current
@@ -446,8 +506,11 @@ private fun SkyCanvas(
     declination: Double,
     orientation: State<Orientation?>,
     color: Color,
+    overCamera: Boolean,
     modifier: Modifier,
 ) {
+    val context = LocalContext.current
+    val cameraHalfTan = remember { cameraLongHalfTan(context) }
     val textMeasurer = rememberTextMeasurer()
     val compass = COMPASS.map { stringResource(it) }
     val labelStyle = MaterialTheme.typography.titleMedium.copy(color = Color.White)
@@ -461,13 +524,17 @@ private fun SkyCanvas(
 
     Canvas(modifier) {
         val matrix = orientation.value?.matrix ?: return@Canvas
-        val focal = (size.height / 2f / tan(Math.toRadians(VERTICAL_FOV / 2.0))).toFloat()
+        val focal = if (overCamera) {
+            cameraFocal(size.width, size.height, cameraHalfTan)
+        } else {
+            (size.height / 2f / tan(Math.toRadians(VERTICAL_FOV / 2.0))).toFloat()
+        }
         val centres = if (target.body == SkyBody.POLE) {
             (-AURORA_HALF_SPAN.toInt()..AURORA_HALF_SPAN.toInt() step 10).map { direction(position.azimuth + it - declination, position.altitude) }
         } else {
             listOf(direction(position.azimuth - declination, position.altitude))
         }
-        field.draw(this, matrix, focal, centres, spread, color)
+        field.draw(this, matrix, focal, centres, spread, color, overCamera)
 
         fun project(vector: FloatArray): Offset? {
             val x = matrix[0] * vector[0] + matrix[3] * vector[1] + matrix[6] * vector[2]
@@ -541,7 +608,7 @@ private class SkyField {
     private var bitmap: Bitmap? = null
     private var pixels = IntArray(0)
 
-    fun draw(scope: DrawScope, matrix: FloatArray, focal: Float, centres: List<FloatArray>, spread: Double, color: Color) = with(scope) {
+    fun draw(scope: DrawScope, matrix: FloatArray, focal: Float, centres: List<FloatArray>, spread: Double, color: Color, overCamera: Boolean) = with(scope) {
         val height = (FIELD_WIDTH * size.height / size.width).roundToInt().coerceIn(1, FIELD_WIDTH * 3)
         val target = bitmap?.takeIf { it.height == height }
             ?: Bitmap.createBitmap(FIELD_WIDTH, height, Bitmap.Config.ARGB_8888).also {
@@ -572,7 +639,11 @@ private class SkyField {
                     strength = sqrt(near * near * (3f - 2f * near)) * GLOW_STRENGTH
                     if (up < 0f) strength *= 0.3f
                 }
-                pixels[row * FIELD_WIDTH + column] = mix(base, glow, strength)
+                pixels[row * FIELD_WIDTH + column] = if (overCamera) {
+                    ((strength * 255).toInt() shl 24) or (glow and 0xFFFFFF)
+                } else {
+                    mix(base, glow, strength)
+                }
             }
         }
         target.setPixels(pixels, 0, FIELD_WIDTH, 0, 0, FIELD_WIDTH, height)

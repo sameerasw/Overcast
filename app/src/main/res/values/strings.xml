@@ -211,6 +211,7 @@
     <string name="sky_view_calibrate">Move your phone in a figure 8 to calibrate</string>
     <string name="sky_view_close">Close</string>
     <string name="sky_view_peak">Peak %1$s</string>
+    <string name="sky_view_camera">Camera</string>
     <string name="sky_view_floor">Ain\'t no meteors on floor ʅ(°_°)ʃ</string>
     <string name="sky_first_snow">First snow of the season</string>
     <string name="sky_aurora">Aurora possible</string>
@@ -247,6 +248,8 @@
     <string name="onboarding_perm_background_title">Background location</string>
     <string name="onboarding_perm_background_usage">Optional. Keeps widgets and the screensaver up to date when the app is closed.</string>
     <string name="onboarding_search_title">Choose a city</string>
+    <string name="onboarding_perm_camera_title">Camera</string>
+    <string name="onboarding_perm_camera_usage">Optional, for the sky view.</string>
     <string name="onboarding_search_usage">Or, pick a place instead.</string>
     <string name="onboarding_search_action">Search</string>
     <string name="onboarding_allow">Allow</string>

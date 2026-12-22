@@ -46,6 +46,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
@@ -54,6 +55,9 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
@@ -76,7 +80,12 @@ import com.sameerasw.overcast.weather.WeatherRepository
 import com.sameerasw.overcast.weather.WeatherTime
 import com.sameerasw.overcast.weather.model.WeatherLocation
 import com.sameerasw.overcast.weather.model.WeatherSnapshot
+import com.sameerasw.overcast.weather.sky.SkyBody
+import com.sameerasw.overcast.weather.sky.SkyEvent
+import com.sameerasw.overcast.weather.sky.SkyEventKind
 import com.sameerasw.overcast.weather.sky.SkyEvents
+import com.sameerasw.overcast.weather.sky.SkyPositions
+import com.sameerasw.overcast.weather.sky.SkyTarget
 import java.util.Calendar
 import kotlin.math.abs
 import kotlin.math.atan2
@@ -92,13 +101,21 @@ private const val DAY_MS = 24 * 60 * 60_000L
 private const val MARKER_REACH_MS = 15 * 60_000L
 private const val TICK_DEGREES = 5f
 private const val TICK_GAP_MS = 35L
+private const val SAMPLE_MS = 10 * 60_000L
+private const val DARK_SUN_ALTITUDE = -6.0
+private const val HOUR_MS = 60 * 60_000L
+private const val SOLAR_ECLIPSE_HALF_MS = 90 * 60_000L
+private const val LUNAR_ECLIPSE_HALF_MS = 105 * 60_000L
 private val DAY_COLOR = Color(0xFFFFC94D)
 private val GOLDEN_COLOR = Color(0xFFFF7A3D)
 private val BLUE_COLOR = Color(0xFF4C8DFF)
 private val RING_WIDTH = 22.dp
-private val ARC_TOP = 60.dp
+private val ARC_TOP = 96.dp
 private val TOUCH_BELOW = 90.dp
 private val TOUCH_ABOVE = 40.dp
+private val EVENT_GAP = 14.dp
+private val SEGMENT_GAP = 3.dp
+private const val MIN_SEGMENT = 0.5f
 private val SUNSET_COLOR = Color(0xFFE8552D)
 private const val RADIUS_RATIO = 0.66f
 private const val EDGE_FRACTION = 0.24f
@@ -107,13 +124,18 @@ private class Span(val start: Float, val sweep: Float) {
     operator fun contains(degrees: Float) = wrap(degrees - start) <= sweep
 }
 
-private class Marker(val millis: Long, val degrees: Float, val label: String, val iconRes: Int, val badge: Color? = null)
+private class Marker(val millis: Long, val degrees: Float, val label: String, val iconRes: Int, val badge: Color)
+
+private class EventWindow(val event: SkyEvent, val start: Long, val end: Long, val peak: Long)
+
+private class EventArc(val start: Long, val end: Long, val peak: Long, val span: Span, val peakDegrees: Float, val label: String, val iconRes: Int)
 
 private class Dial(
     val daylight: List<Span>,
     val golden: List<Span>,
     val blue: List<Span>,
     val markers: List<Marker>,
+    val events: List<EventArc>,
 )
 
 private class SunDay(val rise: Long?, val set: Long?, val solar: SolarTimes.Day?)
@@ -137,9 +159,9 @@ internal fun DayDialCard(snapshot: WeatherSnapshot, now: Long, palette: WeatherP
         (-1..1).map { offset -> sunDay(snapshot, location, midnight + offset * DAY_MS + DAY_MS / 2, offset) }
     }
     val end = now + DAY_MS
-    val events = remember(snapshot, location, now / (60 * 60_000L)) {
-        SkyEvents.upcoming(context, snapshot, location?.latitude, emptyList(), now)
-    }.filter { it.timeMillis in now until end }
+    val windows = remember(snapshot, location, now / HOUR_MS) {
+        SkyEvents.upcoming(context, snapshot, location?.latitude, emptyList(), now).mapNotNull { eventWindow(it, location) }
+    }.filter { it.end >= now && it.start < end }
 
     fun upcoming(windows: List<SolarTimes.Window>) = windows.filter { it.endMillis > now && it.startMillis < end }
     val daylight = upcoming(days.mapNotNull { day -> if (day.rise != null && day.set != null) SolarTimes.Window(day.rise, day.set) else null })
@@ -161,19 +183,29 @@ internal fun DayDialCard(snapshot: WeatherSnapshot, now: Long, palette: WeatherP
     val markers = buildList {
         if (rise != null) add(Marker(rise, degrees(rise), sunriseLabel, R.drawable.rounded_sunrise_24, DAY_COLOR))
         if (set != null) add(Marker(set, degrees(set), sunsetLabel, R.drawable.rounded_sunset_24, SUNSET_COLOR))
-        events.forEach { event ->
-            val title = event.name?.let { stringResource(event.titleRes, it) } ?: stringResource(event.titleRes)
-            add(Marker(event.timeMillis, degrees(event.timeMillis), title, event.kind.iconRes))
-        }
     }
-    val dial = Dial(spans(daylight), spans(golden), spans(blue), markers)
+    val eventArcs = windows.map { window ->
+        val event = window.event
+        val from = maxOf(window.start, now)
+        val to = minOf(window.end, end - 1)
+        // A peak outside the coming day sits at the nearest end of what is visible.
+        val peak = window.peak.coerceIn(from, to)
+        EventArc(
+            start = from,
+            end = to,
+            peak = peak,
+            span = Span(degrees(from), (to - from) * 360f / DAY_MS),
+            peakDegrees = degrees(peak),
+            label = event.name?.let { stringResource(event.titleRes, it) } ?: stringResource(event.titleRes),
+            iconRes = event.kind.iconRes,
+        )
+    }
+    val dial = Dial(spans(daylight), spans(golden), spans(blue), markers, eventArcs)
 
     val nowDegrees = degrees(now)
     val turn = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
-    // Turning backwards wraps to the far end of the window, so every position is still ahead of now.
-    val minutes by remember { derivedStateOf { (wrap(turn.value) * 4f).roundToInt() % (24 * 60) } }
-    val moved by remember { derivedStateOf { minutes != 0 } }
+    val moved by remember { derivedStateOf { minutesAhead(turn.value) != 0 } }
     var forward by remember { mutableStateOf(true) }
     LaunchedEffect(turn) {
         snapshotFlow { floor(turn.value / TICK_DEGREES).toInt() }.drop(1).collect {
@@ -181,16 +213,6 @@ internal fun DayDialCard(snapshot: WeatherSnapshot, now: Long, palette: WeatherP
             delay(TICK_GAP_MS)
         }
     }
-
-    val pointed = now + minutes * 60_000L
-    val pointedDegrees = degrees(pointed)
-    val phase = when {
-        dial.blue.any { pointedDegrees in it } -> R.string.blue_hour
-        dial.golden.any { pointedDegrees in it } -> R.string.golden_hour
-        dial.daylight.any { pointedDegrees in it } -> R.string.day_dial_day
-        else -> R.string.day_dial_night
-    }
-    val near = dial.markers.minByOrNull { abs(it.millis - pointed) }?.takeIf { abs(it.millis - pointed) <= MARKER_REACH_MS }
 
     fun show(millis: Long) {
         HapticUtil.performVirtualKeyHaptic(view)
@@ -227,25 +249,7 @@ internal fun DayDialCard(snapshot: WeatherSnapshot, now: Long, palette: WeatherP
                             },
                     )
 
-                    Column(
-                        Modifier.fillMaxWidth().padding(start = 16.dp, top = ARC_TOP + 48.dp, end = 16.dp, bottom = 12.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        val timeSize = with(LocalDensity.current) { 34.dp.toSp() }
-                        RollingClock(
-                            formatTime(context, pointed),
-                            palette.onBase,
-                            forward,
-                            MaterialTheme.typography.headlineMedium.copy(fontSize = timeSize, lineHeight = timeSize * 1.2f, fontFeatureSettings = "tnum"),
-                            Modifier
-                                .background(palette.onBase.copy(alpha = 0.07f), CircleShape)
-                                .padding(horizontal = 20.dp, vertical = 6.dp),
-                        )
-                        Spacer(Modifier.height(6.dp))
-                        Text(relativeDay(pointed, now), color = palette.onBase, style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center)
-                        Text(stringResource(phase), color = palette.onBaseMuted, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
-                        Text(near?.label.orEmpty(), color = palette.accent, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center, minLines = 1)
-                    }
+                    DialReadout(dial, now, midnight, { turn.value }, { forward }, palette)
                 }
 
                 IconButton(
@@ -276,8 +280,8 @@ internal fun DayDialCard(snapshot: WeatherSnapshot, now: Long, palette: WeatherP
             val eveningGolden = upcoming(days.mapNotNull { it.solar?.eveningGolden }).firstOrNull()
             val eveningBlue = upcoming(days.mapNotNull { it.solar?.eveningBlue }).firstOrNull()
             Row(
-                Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 12.dp).height(IntrinsicSize.Min),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 18.dp).height(IntrinsicSize.Min),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 SunColumn(palette, Modifier.weight(1f).fillMaxHeight()) {
                     TimeButton(
@@ -328,14 +332,75 @@ private fun sunDay(snapshot: WeatherSnapshot, location: WeatherLocation?, noon: 
     )
 }
 
+// When an event can be seen from here; instant ones collapse to their own time.
+private fun eventWindow(event: SkyEvent, location: WeatherLocation?): EventWindow? {
+    val time = event.timeMillis
+    val half = when (event.kind) {
+        SkyEventKind.SOLAR_ECLIPSE -> SOLAR_ECLIPSE_HALF_MS
+        SkyEventKind.LUNAR_ECLIPSE -> LUNAR_ECLIPSE_HALF_MS
+        else -> 0L
+    }
+    val target = event.target
+    if (event.kind != SkyEventKind.METEOR_SHOWER || target == null || location == null) {
+        return EventWindow(event, time - half, time + half, time)
+    }
+    val sun = SkyTarget(SkyBody.SUN)
+    fun altitude(body: SkyTarget, millis: Long) = SkyPositions.of(body, millis, location.latitude, location.longitude).altitude
+    val visible = (time - 6 * HOUR_MS..time + 10 * HOUR_MS step SAMPLE_MS)
+        .filter { altitude(sun, it) < DARK_SUN_ALTITUDE && altitude(target, it) > 0 }
+    if (visible.isEmpty()) return null
+    return EventWindow(event, visible.first(), visible.last(), visible.maxBy { altitude(target, it) })
+}
+
 private fun relativeDay(millis: Long, now: Long): String =
     DateUtils.getRelativeTimeSpanString(millis, now, DateUtils.DAY_IN_MILLIS).toString()
 
 @Composable
+private fun DialReadout(dial: Dial, now: Long, midnight: Long, turn: () -> Float, forward: () -> Boolean, palette: WeatherPalette) {
+    val context = LocalContext.current
+    // Turning backwards wraps to the far end of the window, so every position is still ahead of now.
+    val minutes by remember { derivedStateOf { minutesAhead(turn()) } }
+    val pointed = now + minutes * 60_000L
+    val degrees = wrap((pointed - midnight) * 360f / DAY_MS)
+    val phase = when {
+        dial.blue.any { degrees in it } -> R.string.blue_hour
+        dial.golden.any { degrees in it } -> R.string.golden_hour
+        dial.daylight.any { degrees in it } -> R.string.day_dial_day
+        else -> R.string.day_dial_night
+    }
+    val nearLabel = dial.markers.firstOrNull { abs(it.millis - pointed) <= MARKER_REACH_MS }?.label
+        ?: dial.events.firstOrNull { pointed in it.start..it.end || abs(it.peak - pointed) <= MARKER_REACH_MS }?.label
+
+    Column(
+        Modifier.fillMaxWidth().padding(start = 16.dp, top = ARC_TOP + 76.dp, end = 16.dp, bottom = 40.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        val timeSize = with(LocalDensity.current) { 34.dp.toSp() }
+        RollingClock(
+            formatTime(context, pointed),
+            palette.onBase,
+            forward(),
+            MaterialTheme.typography.headlineMedium.copy(fontSize = timeSize, lineHeight = timeSize * 1.2f, fontFeatureSettings = "tnum"),
+            Modifier
+                .background(palette.onBase.copy(alpha = 0.07f), CircleShape)
+                .padding(horizontal = 20.dp, vertical = 6.dp),
+        )
+        Spacer(Modifier.height(18.dp))
+        Text(relativeDay(pointed, now), color = palette.onBase, style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center)
+        Spacer(Modifier.height(8.dp))
+        Text(stringResource(phase), color = palette.onBaseMuted, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
+        Spacer(Modifier.height(8.dp))
+        Text(nearLabel.orEmpty(), color = palette.accent, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center, minLines = 1)
+    }
+}
+
+private fun minutesAhead(degrees: Float): Int = (wrap(degrees) * 4f).roundToInt() % (24 * 60)
+
+@Composable
 private fun SunColumn(palette: WeatherPalette, modifier: Modifier, content: @Composable ColumnScope.() -> Unit) {
     Column(
-        modifier.background(palette.onBase.copy(alpha = 0.05f), MaterialTheme.shapes.extraLarge).padding(6.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        modifier.background(palette.onBase.copy(alpha = 0.05f), MaterialTheme.shapes.extraLarge).padding(8.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
         content = content,
     )
 }
@@ -346,8 +411,8 @@ private fun TimeButton(label: Int, time: String?, iconRes: Int?, color: Color, p
         onClick = { onClick?.invoke() },
         enabled = onClick != null,
         shape = MaterialTheme.shapes.large,
-        colors = ButtonDefaults.filledTonalButtonColors(containerColor = palette.onBase.copy(alpha = 0.07f), contentColor = palette.onBase),
-        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+        colors = ButtonDefaults.filledTonalButtonColors(containerColor = palette.card, contentColor = palette.onBase, disabledContainerColor = palette.card),
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 14.dp),
         modifier = Modifier.fillMaxWidth(),
     ) {
         if (iconRes != null) {
@@ -373,6 +438,42 @@ private fun Modifier.fadeSides(fraction: Float): Modifier = this
             blendMode = BlendMode.DstIn,
         )
     }
+
+// Splits the ring wherever its colour changes, and at the present moment.
+private fun Dial.segments(nowDegrees: Float): List<Span> {
+    val edges = (daylight + golden + blue)
+        .flatMap { listOf(wrap(it.start), wrap(it.start + it.sweep)) }
+        .plus(wrap(nowDegrees))
+        .sorted()
+        .fold(mutableListOf<Float>()) { kept, edge ->
+            if (kept.isEmpty() || edge - kept.last() > MIN_SEGMENT) kept.add(edge)
+            kept
+        }
+    return edges.indices.map { index ->
+        val start = edges[index]
+        val sweep = wrap(edges[(index + 1) % edges.size] - start)
+        Span(start, if (edges.size == 1) 360f else sweep)
+    }
+}
+
+// A slice of the ring with rounded ends, which stay round however short the slice is.
+private fun DrawScope.segment(centre: Offset, radius: Float, band: Float, start: Float, sweep: Float, gap: Float, color: Color) {
+    val length = Math.toRadians(sweep.toDouble()).toFloat() * radius - gap
+    if (length <= 0f) return
+    val corner = minOf(band, length) / 2f * 0.98f
+    val inset = Math.toDegrees(((gap / 2f + corner) / radius).toDouble()).toFloat()
+    val from = start + inset
+    val span = (sweep - inset * 2f).coerceAtLeast(0.01f)
+    val outer = radius + band / 2f - corner
+    val inner = radius - band / 2f + corner
+    val path = Path().apply {
+        arcTo(Rect(centre, outer), from, span, true)
+        arcTo(Rect(centre, inner), from + span, -span, false)
+        close()
+    }
+    drawPath(path, color)
+    drawPath(path, color, style = Stroke(corner * 2f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+}
 
 // Claims a drag only when it runs along the ring, so swipes across it still scroll the page.
 private suspend fun PointerInputScope.detectRotation(onStart: () -> Unit, onTurn: (Float) -> Unit, onFling: (Float) -> Unit) {
@@ -418,28 +519,30 @@ private suspend fun PointerInputScope.detectRotation(onStart: () -> Unit, onTurn
 
 @Composable
 private fun DialCanvas(dial: Dial, nowDegrees: Float, turn: () -> Float, palette: WeatherPalette, modifier: Modifier) {
-    val painters = dial.markers.map { it.iconRes }.distinct().associateWith { painterResource(it) }
+    val painters = (dial.markers.map { it.iconRes } + dial.events.map { it.iconRes }).distinct().associateWith { painterResource(it) }
 
     Canvas(modifier) {
         val rotation = nowDegrees + turn()
         val band = RING_WIDTH.toPx()
         val radius = size.width * RADIUS_RATIO
         val center = Offset(size.width / 2f, ARC_TOP.toPx() + radius)
-        val box = Size(radius * 2, radius * 2)
-        val corner = center - Offset(radius, radius)
 
         fun polar(degrees: Float, distance: Float): Offset {
             val radians = Math.toRadians((degrees - rotation - 90f).toDouble())
             return center + Offset(cos(radians).toFloat() * distance, sin(radians).toFloat() * distance)
         }
 
-        fun arc(span: Span, color: Color) =
-            drawArc(color, span.start - rotation - 90f, span.sweep, false, corner, box, style = Stroke(band))
-
-        drawCircle(palette.onBase.copy(alpha = 0.14f), radius, center, style = Stroke(band))
-        dial.daylight.forEach { arc(it, DAY_COLOR) }
-        dial.golden.forEach { arc(it, GOLDEN_COLOR) }
-        dial.blue.forEach { arc(it, BLUE_COLOR) }
+        val track = palette.onBase.copy(alpha = 0.14f).compositeOver(palette.card)
+        dial.segments(nowDegrees).forEach { span ->
+            val middle = wrap(span.start + span.sweep / 2f)
+            val color = when {
+                dial.blue.any { middle in it } -> BLUE_COLOR
+                dial.golden.any { middle in it } -> GOLDEN_COLOR
+                dial.daylight.any { middle in it } -> DAY_COLOR
+                else -> track
+            }
+            segment(center, radius, band, span.start - rotation - 90f, span.sweep, SEGMENT_GAP.toPx(), color)
+        }
 
         for (half in 0 until 48) {
             val long = half % 2 == 0
@@ -452,20 +555,32 @@ private fun DialCanvas(dial: Dial, nowDegrees: Float, turn: () -> Float, palette
             )
         }
 
+        fun icon(iconRes: Int, at: Offset, side: Float, tint: Color) = translate(at.x - side / 2f, at.y - side / 2f) {
+            with(painters.getValue(iconRes)) { draw(Size(side, side), colorFilter = ColorFilter.tint(tint)) }
+        }
+
+        val outer = radius + band / 2f + EVENT_GAP.toPx()
+        dial.events.forEach { event ->
+            drawArc(
+                palette.accent,
+                event.span.start - rotation - 90f,
+                event.span.sweep,
+                false,
+                center - Offset(outer, outer),
+                Size(outer * 2, outer * 2),
+                style = Stroke(3.dp.toPx(), cap = StrokeCap.Round),
+            )
+            val at = polar(event.peakDegrees, outer)
+            drawCircle(palette.card, 12.dp.toPx(), at)
+            drawCircle(palette.accent, 12.dp.toPx(), at, style = Stroke(2.dp.toPx()))
+            icon(event.iconRes, at, 14.dp.toPx(), palette.accent)
+        }
+
         dial.markers.forEach { marker ->
             val at = polar(marker.degrees, radius)
-            val large = marker.badge != null
-            drawCircle(marker.badge ?: palette.card, (if (large) 17.dp else 11.dp).toPx(), at)
-            if (large) drawCircle(palette.card, 17.dp.toPx(), at, style = Stroke(2.dp.toPx()))
-            val icon = (if (large) 24.dp else 16.dp).toPx()
-            val tint = when (marker.badge) {
-                null -> palette.accent
-                SUNSET_COLOR -> Color.White
-                else -> Color(0xFF3A2600)
-            }
-            translate(at.x - icon / 2f, at.y - icon / 2f) {
-                with(painters.getValue(marker.iconRes)) { draw(Size(icon, icon), colorFilter = ColorFilter.tint(tint)) }
-            }
+            drawCircle(marker.badge, 17.dp.toPx(), at)
+            drawCircle(palette.card, 17.dp.toPx(), at, style = Stroke(2.dp.toPx()))
+            icon(marker.iconRes, at, 24.dp.toPx(), if (marker.badge == SUNSET_COLOR) Color.White else Color(0xFF3A2600))
         }
 
         val present = polar(nowDegrees, radius)

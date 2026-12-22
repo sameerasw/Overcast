@@ -154,8 +154,8 @@ private val SEGMENT_GAP = 3.dp
 private const val MIN_SEGMENT = 0.5f
 private val SUNSET_COLOR = Color(0xFFE8552D)
 private const val RADIUS_RATIO = 0.66f
-private const val EDGE_FRACTION = 0.24f
-private val EDGE_BLUR = 14.dp
+private const val EDGE_FRACTION = 0.16f
+private val EDGE_BLUR = 8.dp
 private val READOUT_TOP = ARC_TOP + 76.dp
 private val READOUT_WIDTH = 320.dp
 private val CIRCLE_MARGIN = 44.dp
@@ -388,7 +388,7 @@ internal fun FullscreenDialOverlay(host: MapFullscreenHost, units: WeatherUnits,
     val view = LocalView.current
     val scope = rememberCoroutineScope()
     val progress = remember { Animatable(if (host.dialFullscreen) 1f else 0f) }
-    var zoomedOut by rememberSaveable { mutableStateOf(false) }
+    var zoomedOut by rememberSaveable { mutableStateOf(true) }
     val zoom = remember { Animatable(if (zoomedOut) 1f else 0f) }
     var forward by remember { mutableStateOf(true) }
 
@@ -399,8 +399,8 @@ internal fun FullscreenDialOverlay(host: MapFullscreenHost, units: WeatherUnits,
         } else if (host.dialShown) {
             progress.animateTo(0f, spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow, visibilityThreshold = 0.0005f))
             host.dialShown = false
-            zoomedOut = false
-            zoom.snapTo(0f)
+            zoomedOut = true
+            zoom.snapTo(1f)
         }
     }
     LaunchedEffect(zoomedOut) {

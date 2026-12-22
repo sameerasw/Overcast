@@ -1,5 +1,6 @@
 package com.sameerasw.overcast.weather.island
 
+import com.sameerasw.overcast.weather.DemoMode
 import com.sameerasw.overcast.weather.detailIcon
 import com.sameerasw.overcast.weather.WeatherDetailSlot
 import com.sameerasw.overcast.weather.WeatherTime
@@ -93,7 +94,7 @@ object WeatherIslandPayload {
                 compactCells(context, settings, snapshot, iconId, tone, temperature, unit)
             },
             line = IslandLinePayload(
-                start = insight?.title ?: alert?.event ?: snapshot.locationName,
+                start = insight?.title ?: alert?.event ?: DemoMode.name(snapshot.locationName),
                 end = insight?.detail ?: lineEnd,
                 iconId = insightIconId ?: iconId,
                 tone = tone,

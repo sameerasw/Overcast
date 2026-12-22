@@ -19,7 +19,9 @@ import androidx.glance.LocalSize
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.action.actionStartActivity
+import androidx.glance.appwidget.appWidgetBackground
 import androidx.glance.appwidget.cornerRadius
+import androidx.glance.color.ColorProvider as DayNightColorProvider
 import androidx.glance.background
 import androidx.glance.layout.Box
 import androidx.glance.layout.ContentScale
@@ -29,6 +31,8 @@ import com.sameerasw.overcast.ui.activities.WeatherActivity
 import com.sameerasw.overcast.weather.effects.WeatherEffectSpec
 
 internal val WIDGET_CORNER: Dp = 28.dp
+
+private val BLUR_TINT = DayNightColorProvider(day = Color(0x80FFFFFF), night = Color(0x66000000))
 
 const val WIDGET_SPACING_MAX = 32f
 
@@ -42,7 +46,7 @@ internal fun resolveSpacing(context: android.content.Context, appWidgetId: Int, 
 
 @Composable
 internal fun widgetTextColor(mode: WidgetBackground): ColorProvider =
-    if (mode == WidgetBackground.MATERIAL) GlanceTheme.colors.onSurface else ColorProvider(Color.White)
+    if (mode.plated) GlanceTheme.colors.onSurface else ColorProvider(Color.White)
 
 // Text is baked into bitmaps in white; Material mode tints them at render time so the launcher picks the
 // light or dark onSurface itself instead of whatever theme the app process happened to resolve.
@@ -50,7 +54,7 @@ internal const val WIDGET_TEXT_ARGB = android.graphics.Color.WHITE
 
 @Composable
 internal fun widgetTextTint(mode: WidgetBackground): ColorFilter? =
-    if (mode == WidgetBackground.MATERIAL) ColorFilter.tint(GlanceTheme.colors.onSurface) else null
+    if (mode.plated) ColorFilter.tint(GlanceTheme.colors.onSurface) else null
 
 @Composable
 internal fun WidgetSurface(
@@ -78,10 +82,11 @@ internal fun WidgetSurface(
     } else {
         null
     }
-    val plate = if (mode == WidgetBackground.MATERIAL) {
-        background.background(GlanceTheme.colors.widgetBackground).cornerRadius(WIDGET_CORNER)
-    } else {
-        background
+    val plate = when (mode) {
+        WidgetBackground.MATERIAL -> background.background(GlanceTheme.colors.widgetBackground).cornerRadius(WIDGET_CORNER)
+        // One UI looks for the background id and a see-through colour, then blurs the wallpaper underneath.
+        WidgetBackground.BLUR -> background.appWidgetBackground().background(BLUR_TINT).cornerRadius(WIDGET_CORNER)
+        else -> background
     }
     Box(modifier = plate.fillMaxSize().clickable(actionStartActivity(Intent(context, WeatherActivity::class.java)))) {
         if (ambient != null) {

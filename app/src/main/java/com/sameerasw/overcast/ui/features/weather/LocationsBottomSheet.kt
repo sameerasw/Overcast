@@ -43,6 +43,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.sameerasw.overcast.R
+import com.sameerasw.overcast.weather.DemoMode
 import com.sameerasw.overcast.weather.WeatherRepository
 import com.sameerasw.overcast.data.repository.SettingsRepository
 import com.sameerasw.overcast.ui.components.menus.SegmentedDropdownMenuItem
@@ -437,8 +438,8 @@ private fun PlaceRow(
     val parts = place.label.split(", ", limit = 2)
     IconToggleItem(
         iconRes = iconRes,
-        title = place.name,
-        description = parts.getOrNull(1)?.takeIf { it.isNotBlank() },
+        title = DemoMode.name(place.name),
+        description = parts.getOrNull(1)?.let { DemoMode.region(it) }?.takeIf { it.isNotBlank() },
         showToggle = false,
         onClick = onClick,
         trailingContent = if (selected) {

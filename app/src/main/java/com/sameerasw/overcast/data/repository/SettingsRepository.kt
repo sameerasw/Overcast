@@ -83,6 +83,7 @@ class SettingsRepository(
         const val KEY_DEBUG_SIMULATED_TEMP = "debug_simulated_temp"
         const val KEY_DEBUG_SIMULATED_RAIN = "debug_simulated_rain"
         const val KEY_DEBUG_FREEZE_API = "debug_freeze_api"
+        const val KEY_DEBUG_DEMO_MODE = "debug_demo_mode"
 
         const val WEATHER_UNITS_SYSTEM = "system"
         const val WEATHER_UNITS_CELSIUS = "celsius"
@@ -162,6 +163,8 @@ class SettingsRepository(
         } else {
             null
         }
+
+    fun isDemoModeEnabled(): Boolean = isWeatherExperimentalEnabled() && getBoolean(KEY_DEBUG_DEMO_MODE, false)
 
     fun isApiFrozen(): Boolean = isWeatherExperimentalEnabled() && getBoolean(KEY_DEBUG_FREEZE_API, false)
 

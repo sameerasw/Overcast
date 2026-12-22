@@ -122,6 +122,7 @@
     <string name="widget_bg_none">None</string>
     <string name="widget_bg_ambient">Ambient</string>
     <string name="widget_bg_material">Material</string>
+    <string name="widget_bg_blur">Blur</string>
     <string name="widget_weather_empty">Open Overcast</string>
     <string name="compatibility_mode_title">Compatibility mode</string>
     <string name="compatibility_info">Disables animations and blurs. \nSuitable for low-end devices.</string>
@@ -255,6 +256,8 @@
     <string name="onboarding_allow">Allow</string>
     <string name="onboarding_finish">Finish</string>
     <string name="dev_freeze_api_title">Freeze API data</string>
+    <string name="dev_demo_mode_title">Demo mode</string>
+    <string name="demo_location_name">Location hidden %1$d</string>
     <string name="dev_reset_welcome_title">Reset welcome</string>
     <string name="dev_reset_welcome_done">Welcome will show again on next launch</string>
     <!-- Required by the Yandex Weather terms (point 2.4); keep the wording. -->

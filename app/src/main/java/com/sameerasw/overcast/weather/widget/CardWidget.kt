@@ -39,6 +39,7 @@ import androidx.glance.layout.padding
 import androidx.glance.layout.size
 import com.sameerasw.overcast.R
 import com.sameerasw.overcast.data.repository.SettingsRepository
+import com.sameerasw.overcast.weather.DemoMode
 import com.sameerasw.overcast.weather.WeatherFormat
 import com.sameerasw.overcast.weather.WeatherIconSlot
 import com.sameerasw.overcast.weather.WeatherIconStyle
@@ -128,10 +129,11 @@ private fun CardRoot() {
     val spacing = remember(revision, mode) { resolveSpacing(context, appWidgetId, mode) }
     val current = weather ?: return
     val snapshot = current.snapshot
-    val data = remember(current) {
+    val demo = DemoMode.enabled
+    val data = remember(current, demo) {
         CardData(
             location = snapshot?.locationName?.takeIf { it.isNotBlank() }?.let { name ->
-                listOf(name, snapshot.region).filter { it.isNotBlank() }.joinToString(", ")
+                listOf(DemoMode.name(name), DemoMode.region(snapshot.region)).filter { it.isNotBlank() }.joinToString(", ")
             } ?: context.getString(R.string.widget_weather_empty),
             temperature = snapshot?.let { WeatherFormat.temperature(it.tempC, current.units.temperature) } ?: "--°",
             highLow = snapshot?.let {
@@ -152,7 +154,7 @@ private fun CardRoot() {
 
 @Composable
 private fun mutedTint(mode: WidgetBackground): ColorFilter? =
-    if (mode == WidgetBackground.MATERIAL) ColorFilter.tint(GlanceTheme.colors.onSurfaceVariant) else null
+    if (mode.plated) ColorFilter.tint(GlanceTheme.colors.onSurfaceVariant) else null
 
 @Composable
 private fun BitmapImage(bitmap: Bitmap, description: String?, tint: ColorFilter?, density: Float, modifier: GlanceModifier = GlanceModifier) {
@@ -239,7 +241,7 @@ private fun CardContent(
                 Image(
                     provider = ImageProvider(R.drawable.rounded_refresh_24),
                     contentDescription = context.getString(R.string.widget_refresh),
-                    colorFilter = if (mode == WidgetBackground.MATERIAL) ColorFilter.tint(GlanceTheme.colors.onSurfaceVariant) else ColorFilter.tint(widgetTextColor(mode)),
+                    colorFilter = if (mode.plated) ColorFilter.tint(GlanceTheme.colors.onSurfaceVariant) else ColorFilter.tint(widgetTextColor(mode)),
                     modifier = GlanceModifier.size(headerHeight).padding(2.dp).clickable(actionRunCallback<RefreshWeatherCallback>()),
                 )
             }

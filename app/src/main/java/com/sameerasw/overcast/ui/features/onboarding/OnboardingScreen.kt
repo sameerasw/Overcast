@@ -77,6 +77,7 @@ import com.sameerasw.overcast.ui.features.weather.hasCameraPermission
 import com.sameerasw.overcast.ui.features.weather.rememberCameraAccess
 import com.sameerasw.overcast.ui.theme.GoogleSansFlexRounded
 import com.sameerasw.overcast.utils.HapticUtil
+import com.sameerasw.overcast.weather.DemoMode
 import com.sameerasw.overcast.weather.WeatherRepository
 import com.sameerasw.overcast.weather.location.DeviceLocationSource
 import com.sameerasw.overcast.weather.notify.WeatherNotifications
@@ -420,7 +421,7 @@ private fun LocationStep(
                 PermissionCard(
                     iconRes = R.drawable.rounded_search_24,
                     title = stringResource(R.string.onboarding_search_title),
-                    usage = pickedPlace ?: stringResource(R.string.onboarding_search_usage),
+                    usage = pickedPlace?.let { DemoMode.name(it) } ?: stringResource(R.string.onboarding_search_usage),
                     done = pickedPlace != null,
                     actionLabel = stringResource(R.string.onboarding_search_action),
                     onAction = {

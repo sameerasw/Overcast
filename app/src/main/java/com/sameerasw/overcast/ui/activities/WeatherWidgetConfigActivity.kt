@@ -137,7 +137,7 @@ class WeatherWidgetConfigActivity : ComponentActivity() {
                             SectionTitle(R.string.widget_config_section_background)
                             RoundedCardContainer(spacing = 2.dp, cornerRadius = 24.dp) {
                                 SegmentedPicker(
-                                    items = WidgetBackground.entries.toList(),
+                                    items = WidgetBackground.available,
                                     selectedItem = selected,
                                     onItemSelected = { selected = it },
                                     labelProvider = { context.getString(it.labelRes) },

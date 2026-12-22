@@ -1,5 +1,6 @@
 package com.sameerasw.overcast.weather.island
 
+import com.sameerasw.overcast.weather.DemoMode
 import com.sameerasw.overcast.weather.WeatherTime
 import android.content.Context
 import android.graphics.Bitmap
@@ -145,7 +146,7 @@ fun WeatherIslandExpanded(
                     Spacer(Modifier.width(8.dp))
                 }
                 Text(
-                    text = snapshot?.locationName ?: stringResource(R.string.app_name),
+                    text = snapshot?.locationName?.let { DemoMode.name(it) } ?: stringResource(R.string.app_name),
                     style = title,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

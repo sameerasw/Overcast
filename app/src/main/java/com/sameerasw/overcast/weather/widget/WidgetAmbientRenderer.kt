@@ -8,17 +8,22 @@ import android.graphics.Path
 import android.graphics.RadialGradient
 import android.graphics.RectF
 import android.graphics.Shader
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Canvas as ComposeCanvas
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import com.sameerasw.overcast.ui.features.weather.WeatherPalette
+import com.sameerasw.overcast.ui.features.weather.drawMoonPhase
 import com.sameerasw.overcast.ui.features.weather.skyState
+import com.sameerasw.overcast.weather.effects.SunAnchor
 import com.sameerasw.overcast.weather.effects.WeatherEffectSpec
 import com.sameerasw.overcast.weather.effects.drawWeatherEffectsStill
 import com.sameerasw.overcast.weather.model.WeatherSnapshot
+import com.sameerasw.overcast.weather.moonPhaseAt
 import kotlin.math.PI
 import kotlin.math.min
 import kotlin.math.sin
@@ -60,9 +65,11 @@ object WidgetAmbientRenderer {
         }
         canvas.drawRect(0f, 0f, w.toFloat(), h.toFloat(), sky)
 
-        snapshot?.let { skyState(it, now) }?.let { (t, isSun) -> drawBody(canvas, w, h, t, isSun) }
+        val body = snapshot?.let { skyState(it, now) }?.let { (t, isSun) -> SkyPlace.at(w, h, t, isSun) }
+        body?.let { drawBody(canvas, w, h, it, snapshot.moonPhaseAt(now), density * scale) }
 
         if (!spec.isEmpty) {
+            val sun = body?.takeIf { it.isSun }?.let { SunAnchor(Offset(it.x, it.y), it.fade) }
             val areaDp = (widthPx / density) * (heightPx / density)
             val areaScale = (areaDp / REFERENCE_AREA_DP).coerceIn(0.2f, 1f)
             CanvasDrawScope().draw(
@@ -71,26 +78,40 @@ object WidgetAmbientRenderer {
                 ComposeCanvas(canvas),
                 Size(w.toFloat(), h.toFloat()),
             ) {
-                drawWeatherEffectsStill(spec, EFFECT_STRENGTH, areaScale)
+                drawWeatherEffectsStill(spec, EFFECT_STRENGTH, areaScale, sun)
             }
         }
         return bitmap
     }
 
-    private fun drawBody(canvas: Canvas, w: Int, h: Int, t: Float, isSun: Boolean) {
-        val horizonFade = (min(t, 1f - t) / 0.1f).coerceIn(0f, 1f)
-        val alpha = 0.5f * horizonFade
+    private class SkyPlace(val x: Float, val y: Float, val fade: Float, val isSun: Boolean) {
+        companion object {
+            fun at(w: Int, h: Int, t: Float, isSun: Boolean) = SkyPlace(
+                x = w * (0.9f - 0.8f * t),
+                y = h * (0.66f - 0.4f * sin(PI.toFloat() * t)),
+                fade = (min(t, 1f - t) / 0.1f).coerceIn(0f, 1f),
+                isSun = isSun,
+            )
+        }
+    }
+
+    private fun drawBody(canvas: Canvas, w: Int, h: Int, body: SkyPlace, moonPhase: Double, density: Float) {
+        val alpha = 0.5f * body.fade
         if (alpha <= 0f) return
-        val x = w * (0.9f - 0.8f * t)
-        val y = h * (0.66f - 0.4f * sin(PI.toFloat() * t))
-        val color = if (isSun) SUN else MOON
+        val color = if (body.isSun) SUN else MOON
         val glowRadius = min(w, h) * 0.55f
         val glow = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            shader = RadialGradient(x, y, glowRadius, withAlpha(color, alpha * 0.55f), withAlpha(color, 0f), Shader.TileMode.CLAMP)
+            shader = RadialGradient(body.x, body.y, glowRadius, withAlpha(color, alpha * 0.55f), withAlpha(color, 0f), Shader.TileMode.CLAMP)
         }
-        canvas.drawCircle(x, y, glowRadius, glow)
-        val core = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = withAlpha(color, alpha * 0.7f) }
-        canvas.drawCircle(x, y, min(w, h) * (if (isSun) 0.09f else 0.07f), core)
+        canvas.drawCircle(body.x, body.y, glowRadius, glow)
+        if (body.isSun) {
+            val core = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = withAlpha(color, alpha * 0.7f) }
+            canvas.drawCircle(body.x, body.y, min(w, h) * 0.09f, core)
+        } else {
+            CanvasDrawScope().draw(Density(density), LayoutDirection.Ltr, ComposeCanvas(canvas), Size(w.toFloat(), h.toFloat())) {
+                drawMoonPhase(Offset(body.x, body.y), min(w, h) * 0.08f, moonPhase, Color(MOON), litAlpha = alpha * 0.8f, darkAlpha = alpha * 0.16f)
+            }
+        }
     }
 
     private fun withAlpha(color: Int, alpha: Float): Int =

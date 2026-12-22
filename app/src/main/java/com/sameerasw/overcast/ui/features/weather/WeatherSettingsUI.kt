@@ -12,6 +12,7 @@ package com.sameerasw.overcast.ui.features.weather
 import com.sameerasw.overcast.ui.core.pickers.SegmentedPicker
 import android.app.WallpaperManager
 import android.content.ComponentName
+import com.sameerasw.overcast.weather.DemoMode
 import com.sameerasw.overcast.weather.wallpaper.OvercastWallpaperService
 import android.Manifest
 import android.os.Build
@@ -158,7 +159,7 @@ fun WeatherSettingsUI(
             RoundedCardContainer(spacing = 2.dp, cornerRadius = 24.dp) {
                 var locationTick by remember { mutableIntStateOf(0) }
                 val locationLabel = remember(locationTick) {
-                    settings.getWeatherManualLocation()?.third?.takeIf { settings.getWeatherLocationMode() == "manual" }
+                    settings.getWeatherManualLocation()?.third?.takeIf { settings.getWeatherLocationMode() == "manual" }?.let { DemoMode.name(it) }
                 }
                 IconToggleItem(
                     iconRes = R.drawable.rounded_location_on_24,

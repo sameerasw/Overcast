@@ -64,6 +64,7 @@ import com.sameerasw.overcast.ui.components.WeatherIcon
 import com.sameerasw.overcast.ui.core.containers.RoundedCardContainer
 import com.sameerasw.overcast.ui.modifiers.containHorizontalScroll
 import com.sameerasw.overcast.utils.HapticUtil
+import com.sameerasw.overcast.weather.DemoMode
 import com.sameerasw.overcast.weather.WeatherFormat
 import com.sameerasw.overcast.weather.WeatherUnits
 import com.sameerasw.overcast.weather.extra.PlaceConditions
@@ -304,7 +305,7 @@ internal fun MenuLocationCard(
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             Text(
-                                item.place.name,
+                                DemoMode.name(item.place.name),
                                 color = palette.onBase,
                                 style = MaterialTheme.typography.bodyLarge,
                                 maxLines = 1,
@@ -634,7 +635,7 @@ private fun LocationsCarousel(
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             Text(
-                                text = item.place.name,
+                                text = DemoMode.name(item.place.name),
                                 color = palette.onBase,
                                 style = MaterialTheme.typography.bodyLarge,
                                 maxLines = 1,

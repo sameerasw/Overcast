@@ -1508,6 +1508,10 @@ internal fun skyState(snapshot: WeatherSnapshot, now: Long): Pair<Float, Boolean
     return t to isSun
 }
 
+// A cached snapshot keeps the day flag from when it was fetched, which can disagree with the body being drawn.
+internal fun WeatherSnapshot.atSkyTime(time: Long): WeatherSnapshot =
+    skyState(this, time)?.let { (_, isSun) -> copy(isDay = isSun) } ?: this
+
 internal val SKY_HEIGHT = 360.dp
 
 @Composable

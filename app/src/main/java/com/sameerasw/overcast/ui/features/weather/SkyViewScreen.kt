@@ -9,7 +9,12 @@ import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.text.format.DateUtils
 import android.view.Surface as DisplaySurface
+import androidx.activity.BackEventCompat
+import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -24,6 +29,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
@@ -41,12 +47,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.Path
@@ -57,6 +66,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -71,6 +81,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
@@ -87,6 +98,7 @@ import com.sameerasw.overcast.weather.sky.SkyPositions
 import com.sameerasw.overcast.weather.sky.SkyTarget
 import java.util.Calendar
 import java.util.Date
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.abs
 import kotlin.math.acos
 import kotlin.math.atan2
@@ -96,6 +108,7 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.math.tan
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 private const val HOUR_MS = 60 * 60_000L
 private const val STEP_MS = 10 * 60_000L
@@ -108,6 +121,9 @@ private const val FLOOR_AIM = 0.9f
 private const val FLOOR_DELAY_MS = 2000L
 private const val AIM_TICK_MS = 500L
 private const val AURORA_HALF_SPAN = 40.0
+private const val GLOW_STRENGTH = 0.65f
+private const val BACK_SCALE = 0.1f
+private const val ENTER_SCALE = 0.08f
 private val SUN_COLOR = Color(0xFFFFC400)
 private val MOON_COLOR = Color(0xFFFFFFFF)
 private val AURORA_COLOR = Color(0xFF33FF8A)
@@ -157,20 +173,67 @@ internal fun SkyViewScreen(
 
         DisposableEffect(view) {
             view.keepScreenOn = true
+            (view.parent as? DialogWindowProvider)?.window?.apply {
+                setDimAmount(0f)
+                setWindowAnimations(0)
+            }
             onDispose { view.keepScreenOn = false }
         }
 
-        Box(Modifier.fillMaxSize().background(ZENITH_COLOR)) {
+        val scope = rememberCoroutineScope()
+        val presence = remember { Animatable(0f) }
+        val back = remember { Animatable(0f) }
+        var backFromLeftEdge by remember { mutableStateOf(true) }
+        LaunchedEffect(Unit) { presence.animateTo(1f, spring(stiffness = Spring.StiffnessMediumLow)) }
+        val close: () -> Unit = {
+            scope.launch {
+                presence.animateTo(0f, spring(stiffness = Spring.StiffnessMedium))
+                onDismiss()
+            }
+        }
+        PredictiveBackHandler { events ->
+            try {
+                events.collect { backEvent ->
+                    backFromLeftEdge = backEvent.swipeEdge == BackEventCompat.EDGE_LEFT
+                    back.snapTo(backEvent.progress)
+                }
+                close()
+            } catch (e: CancellationException) {
+                scope.launch { back.animateTo(0f, spring(dampingRatio = Spring.DampingRatioMediumBouncy)) }
+                throw e
+            }
+        }
+
+        Box(
+            Modifier
+                .fillMaxSize()
+                .drawBehind { drawRect(Color.Black, alpha = 0.6f * presence.value.coerceIn(0f, 1f) * (1f - 0.5f * back.value)) }
+                .graphicsLayer {
+                    val entered = presence.value.coerceIn(0f, 1f)
+                    val scale = 1f - BACK_SCALE * back.value - ENTER_SCALE * (1f - entered)
+                    scaleX = scale
+                    scaleY = scale
+                    alpha = entered
+                    translationX = (if (backFromLeftEdge) 1 else -1) * back.value * 24.dp.toPx()
+                    shape = RoundedCornerShape(32.dp * maxOf(back.value, 1f - entered))
+                    clip = true
+                }
+                .background(ZENITH_COLOR),
+        ) {
             SkyCanvas(target, position, if (moves) positions else emptyList(), declination, orientation, color, Modifier.fillMaxSize())
 
             FloorEgg(orientation, Modifier.align(Alignment.Center))
 
             Row(
-                Modifier.fillMaxWidth().statusBarsPadding().padding(16.dp),
+                Modifier
+                    .fillMaxWidth()
+                    .background(Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.85f), 0.55f to Color.Black.copy(alpha = 0.55f), 1f to Color.Transparent))
+                    .statusBarsPadding()
+                    .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 48.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                RoundButton(R.drawable.rounded_close_24, R.string.sky_view_close, onDismiss)
+                RoundButton(R.drawable.rounded_close_24, R.string.sky_view_close, close)
                 Column(Modifier.weight(1f)) {
                     Text(title, color = Color.White, style = MaterialTheme.typography.titleLarge)
                     Text(
@@ -183,7 +246,12 @@ internal fun SkyViewScreen(
             }
 
             Column(
-                Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().padding(24.dp),
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .background(Brush.verticalGradient(0f to Color.Transparent, 0.35f to Color.Black.copy(alpha = 0.6f), 1f to Color.Black.copy(alpha = 0.88f)))
+                    .navigationBarsPadding()
+                    .padding(start = 24.dp, top = 72.dp, end = 24.dp, bottom = 24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -501,7 +569,7 @@ private class SkyField {
                 var strength = 0f
                 if (closest > limit) {
                     val near = 1f - (acos(closest.coerceAtMost(1f)) / Math.toRadians(spread).toFloat())
-                    strength = sqrt(near * near * (3f - 2f * near))
+                    strength = sqrt(near * near * (3f - 2f * near)) * GLOW_STRENGTH
                     if (up < 0f) strength *= 0.3f
                 }
                 pixels[row * FIELD_WIDTH + column] = mix(base, glow, strength)

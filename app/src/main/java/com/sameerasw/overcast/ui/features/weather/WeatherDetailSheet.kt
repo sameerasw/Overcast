@@ -1515,7 +1515,7 @@ internal fun WeatherSnapshot.atSkyTime(time: Long): WeatherSnapshot =
 internal val SKY_HEIGHT = 360.dp
 
 @Composable
-internal fun SkyBody(snapshot: WeatherSnapshot, now: () -> Long, collapse: () -> Float, rise: () -> Float = { 1f }, isLight: Boolean = false) {
+internal fun SkyBody(snapshot: WeatherSnapshot, now: () -> Long, collapse: () -> Float, rise: () -> Float = { 1f }) {
     val currentCollapse by rememberUpdatedState(collapse)
     val hidden by remember { derivedStateOf { currentCollapse() * 1.6f >= 1f } }
     if (hidden) return
@@ -1525,7 +1525,7 @@ internal fun SkyBody(snapshot: WeatherSnapshot, now: () -> Long, collapse: () ->
             .height(SKY_HEIGHT)
             .graphicsLayer { translationY = -collapse() * 60.dp.toPx() },
     ) {
-        drawSkyBody(snapshot, now(), (1f - collapse() * 1.6f).coerceIn(0f, 1f), rise(), isLight)
+        drawSkyBody(snapshot, now(), (1f - collapse() * 1.6f).coerceIn(0f, 1f), rise())
     }
 }
 
@@ -1550,7 +1550,7 @@ internal fun DrawScope.skySunAnchor(
     return SunAnchor(Offset(point.x, point.y + offsetY), hide * horizonFade)
 }
 
-internal fun DrawScope.drawSkyBody(snapshot: WeatherSnapshot, time: Long, hide: Float = 1f, rise: Float = 1f, isLight: Boolean = false) {
+internal fun DrawScope.drawSkyBody(snapshot: WeatherSnapshot, time: Long, hide: Float = 1f, rise: Float = 1f) {
     val (t, isSun) = skyState(snapshot, time) ?: return
     val color = if (isSun) Color(0xFFFFE2A8) else Color(0xFFE6ECFF)
     val moonPhase = snapshot.moonPhaseAt(time)
@@ -1570,13 +1570,6 @@ internal fun DrawScope.drawSkyBody(snapshot: WeatherSnapshot, time: Long, hide: 
     )
     if (isSun) {
         drawCircle(color.copy(alpha = alpha * 0.7f), radius = 20.dp.toPx(), center = Offset(x, y))
-    } else if (isLight) {
-        val shownAlpha = hide * horizonFade
-        drawMoonPhase(
-            Offset(x, y), 20.dp.toPx(), moonPhase, MOON_LIGHT_LIT,
-            litAlpha = shownAlpha, darkAlpha = shownAlpha * 0.5f,
-            darkColor = MOON_LIGHT_INK, outline = MOON_LIGHT_INK.copy(alpha = shownAlpha * 0.7f),
-        )
     } else {
         drawMoonPhase(Offset(x, y), 20.dp.toPx(), moonPhase, color, litAlpha = alpha * 0.8f, darkAlpha = alpha * 0.16f)
     }

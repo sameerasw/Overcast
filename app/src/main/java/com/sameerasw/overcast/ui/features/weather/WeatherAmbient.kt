@@ -100,7 +100,7 @@ internal fun BoxScope.WeatherSkyBackground(
                 ),
             ),
     )
-    snapshot?.let { SkyBody(it, now, collapse, rise, palette.isLight) }
+    snapshot?.let { SkyBody(it, now, collapse, rise) }
     LocationScene(snapshot, palette, collapse)
 }
 

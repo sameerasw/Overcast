@@ -12,18 +12,22 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -40,14 +44,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
@@ -60,6 +69,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.sameerasw.overcast.R
+import com.sameerasw.overcast.ui.modifiers.progressiveSideBlur
 import com.sameerasw.overcast.utils.HapticUtil
 import com.sameerasw.overcast.weather.SolarTimes
 import com.sameerasw.overcast.weather.WeatherRepository
@@ -85,15 +95,19 @@ private const val TICK_GAP_MS = 35L
 private val DAY_COLOR = Color(0xFFFFC94D)
 private val GOLDEN_COLOR = Color(0xFFFF7A3D)
 private val BLUE_COLOR = Color(0xFF4C8DFF)
-private val RING_WIDTH = 18.dp
-private val RING_INSET = 4.dp
-private const val TOUCH_INNER = 0.2f
+private val RING_WIDTH = 22.dp
+private val ARC_TOP = 60.dp
+private val TOUCH_BELOW = 90.dp
+private val TOUCH_ABOVE = 40.dp
+private val SUNSET_COLOR = Color(0xFFE8552D)
+private const val RADIUS_RATIO = 0.66f
+private const val EDGE_FRACTION = 0.24f
 
 private class Span(val start: Float, val sweep: Float) {
     operator fun contains(degrees: Float) = wrap(degrees - start) <= sweep
 }
 
-private class Marker(val millis: Long, val degrees: Float, val label: String, val iconRes: Int?)
+private class Marker(val millis: Long, val degrees: Float, val label: String, val iconRes: Int, val badge: Color? = null)
 
 private class Dial(
     val daylight: List<Span>,
@@ -145,8 +159,8 @@ internal fun DayDialCard(snapshot: WeatherSnapshot, now: Long, palette: WeatherP
     val sunriseLabel = stringResource(R.string.weather_detail_sunrise)
     val sunsetLabel = stringResource(R.string.weather_detail_sunset)
     val markers = buildList {
-        if (rise != null) add(Marker(rise, degrees(rise), sunriseLabel, null))
-        if (set != null) add(Marker(set, degrees(set), sunsetLabel, null))
+        if (rise != null) add(Marker(rise, degrees(rise), sunriseLabel, R.drawable.rounded_sunrise_24, DAY_COLOR))
+        if (set != null) add(Marker(set, degrees(set), sunsetLabel, R.drawable.rounded_sunset_24, SUNSET_COLOR))
         events.forEach { event ->
             val title = event.name?.let { stringResource(event.titleRes, it) } ?: stringResource(event.titleRes)
             add(Marker(event.timeMillis, degrees(event.timeMillis), title, event.kind.iconRes))
@@ -178,72 +192,121 @@ internal fun DayDialCard(snapshot: WeatherSnapshot, now: Long, palette: WeatherP
     }
     val near = dial.markers.minByOrNull { abs(it.millis - pointed) }?.takeIf { abs(it.millis - pointed) <= MARKER_REACH_MS }
 
+    fun show(millis: Long) {
+        HapticUtil.performVirtualKeyHaptic(view)
+        val target = wrap(degrees(maxOf(millis, now)) - nowDegrees)
+        val shortest = wrap(target - turn.value + 180f) - 180f
+        forward = shortest > 0f
+        scope.launch { turn.animateTo(turn.value + shortest, spring(stiffness = Spring.StiffnessLow)) }
+    }
+
+    fun range(window: SolarTimes.Window) = "${formatTime(context, window.startMillis)} – ${formatTime(context, window.endMillis)}"
+
     Surface(color = palette.card, shape = MaterialTheme.shapes.extraSmall, modifier = Modifier.fillMaxWidth()) {
-        Box(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                BoxWithConstraints(Modifier.widthIn(max = 340.dp).fillMaxWidth().aspectRatio(1f), contentAlignment = Alignment.Center) {
-                    val inner = maxWidth / 2 - RING_INSET - RING_WIDTH - 10.dp
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                Box(Modifier.widthIn(max = 440.dp).fillMaxWidth()) {
                     DialCanvas(
                         dial = dial,
                         nowDegrees = nowDegrees,
                         turn = { turn.value },
                         palette = palette,
-                        modifier = Modifier.fillMaxSize().pointerInput(Unit) {
-                            detectRotation(
-                                onStart = { scope.launch { turn.stop() } },
-                                onTurn = { delta ->
-                                    if (delta != 0f) forward = delta < 0f
-                                    scope.launch { turn.snapTo(turn.value - delta) }
-                                },
-                                onFling = { velocity -> scope.launch { turn.animateDecay(-velocity, exponentialDecay(frictionMultiplier = 1.5f)) } },
-                            )
-                        },
+                        modifier = Modifier
+                            .matchParentSize()
+                            .fadeSides(EDGE_FRACTION)
+                            .progressiveSideBlur(14.dp, EDGE_FRACTION)
+                            .pointerInput(Unit) {
+                                detectRotation(
+                                    onStart = { scope.launch { turn.stop() } },
+                                    onTurn = { delta ->
+                                        if (delta != 0f) forward = delta < 0f
+                                        scope.launch { turn.snapTo(turn.value - delta) }
+                                    },
+                                    onFling = { velocity -> scope.launch { turn.animateDecay(-velocity, exponentialDecay(frictionMultiplier = 1.5f)) } },
+                                )
+                            },
                     )
 
-                    // Sized from the ring rather than the font scale, so it always fits inside.
-                    val timeSize = with(LocalDensity.current) { (inner * 0.4f).toSp() }
-                    RollingClock(
-                        formatTime(context, pointed),
-                        palette.onBase,
-                        forward,
-                        MaterialTheme.typography.headlineMedium.copy(fontSize = timeSize, lineHeight = timeSize * 1.2f, fontFeatureSettings = "tnum"),
-                    )
-                }
-
-                Spacer(Modifier.height(12.dp))
-                Text(stringResource(phase), color = palette.onBase, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
-                Text(relativeDay(pointed, now), color = palette.onBaseMuted, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
-                // Two lines are always reserved so a long event name never moves what is below.
-                Text(near?.label.orEmpty(), color = palette.accent, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center, minLines = 2)
-
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Legend(R.string.weather_detail_sunrise, DAY_COLOR, listOfNotNull(rise?.let { formatTime(context, it) }), palette, Modifier.weight(1f))
-                    Legend(R.string.weather_detail_sunset, DAY_COLOR, listOfNotNull(set?.let { formatTime(context, it) }), palette, Modifier.weight(1f))
-                }
-                if (golden.isNotEmpty() || blue.isNotEmpty()) {
-                    fun ranges(windows: List<SolarTimes.Window>) = windows.take(2).map { "${formatTime(context, it.startMillis)} – ${formatTime(context, it.endMillis)}" }
-                    Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Legend(R.string.golden_hour, GOLDEN_COLOR, ranges(golden), palette, Modifier.weight(1f))
-                        Legend(R.string.blue_hour, BLUE_COLOR, ranges(blue), palette, Modifier.weight(1f))
+                    Column(
+                        Modifier.fillMaxWidth().padding(start = 16.dp, top = ARC_TOP + 48.dp, end = 16.dp, bottom = 12.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        val timeSize = with(LocalDensity.current) { 34.dp.toSp() }
+                        RollingClock(
+                            formatTime(context, pointed),
+                            palette.onBase,
+                            forward,
+                            MaterialTheme.typography.headlineMedium.copy(fontSize = timeSize, lineHeight = timeSize * 1.2f, fontFeatureSettings = "tnum"),
+                            Modifier
+                                .background(palette.onBase.copy(alpha = 0.07f), CircleShape)
+                                .padding(horizontal = 20.dp, vertical = 6.dp),
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        Text(relativeDay(pointed, now), color = palette.onBase, style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center)
+                        Text(stringResource(phase), color = palette.onBaseMuted, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
+                        Text(near?.label.orEmpty(), color = palette.accent, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center, minLines = 1)
                     }
+                }
+
+                IconButton(
+                    onClick = {
+                        HapticUtil.performVirtualKeyHaptic(view)
+                        forward = false
+                        scope.launch {
+                            turn.animateTo((turn.value / 360f).roundToInt() * 360f, spring(stiffness = Spring.StiffnessMediumLow))
+                        }
+                    },
+                    enabled = moved,
+                    modifier = Modifier.align(Alignment.TopStart).padding(8.dp),
+                ) {
+                    Icon(
+                        painterResource(R.drawable.rounded_schedule_24),
+                        contentDescription = stringResource(R.string.sky_now),
+                        tint = if (moved) palette.accent else palette.onBaseMuted.copy(alpha = 0.35f),
+                    )
+                }
+                // Placeholder until the full screen view exists.
+                IconButton(onClick = {}, enabled = false, modifier = Modifier.align(Alignment.TopEnd).padding(8.dp)) {
+                    Icon(painterResource(R.drawable.rounded_fullscreen_24), contentDescription = null, tint = palette.onBaseMuted.copy(alpha = 0.35f))
                 }
             }
-            IconButton(
-                onClick = {
-                    HapticUtil.performVirtualKeyHaptic(view)
-                    forward = false
-                    scope.launch {
-                        turn.animateTo((turn.value / 360f).roundToInt() * 360f, spring(stiffness = Spring.StiffnessMediumLow))
-                    }
-                },
-                enabled = moved,
-                modifier = Modifier.align(Alignment.TopEnd).padding(8.dp),
+
+            val morningGolden = upcoming(days.mapNotNull { it.solar?.morningGolden }).firstOrNull()
+            val morningBlue = upcoming(days.mapNotNull { it.solar?.morningBlue }).firstOrNull()
+            val eveningGolden = upcoming(days.mapNotNull { it.solar?.eveningGolden }).firstOrNull()
+            val eveningBlue = upcoming(days.mapNotNull { it.solar?.eveningBlue }).firstOrNull()
+            Row(
+                Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 12.dp).height(IntrinsicSize.Min),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Icon(
-                    painterResource(R.drawable.rounded_schedule_24),
-                    contentDescription = stringResource(R.string.sky_now),
-                    tint = if (moved) palette.accent else palette.onBaseMuted.copy(alpha = 0.35f),
-                )
+                SunColumn(palette, Modifier.weight(1f).fillMaxHeight()) {
+                    TimeButton(
+                        R.string.weather_detail_sunrise, rise?.let { formatTime(context, it) }, R.drawable.rounded_sunrise_24, DAY_COLOR, palette,
+                        rise?.let { { show(it) } },
+                    )
+                    TimeButton(
+                        R.string.golden_hour, morningGolden?.let { range(it) }, null, GOLDEN_COLOR, palette,
+                        morningGolden?.let { { show(it.startMillis) } },
+                    )
+                    TimeButton(
+                        R.string.blue_hour, morningBlue?.let { range(it) }, null, BLUE_COLOR, palette,
+                        morningBlue?.let { { show(it.startMillis) } },
+                    )
+                }
+                SunColumn(palette, Modifier.weight(1f).fillMaxHeight()) {
+                    TimeButton(
+                        R.string.weather_detail_sunset, set?.let { formatTime(context, it) }, R.drawable.rounded_sunset_24, SUNSET_COLOR, palette,
+                        set?.let { { show(it) } },
+                    )
+                    TimeButton(
+                        R.string.golden_hour, eveningGolden?.let { range(it) }, null, GOLDEN_COLOR, palette,
+                        eveningGolden?.let { { show(it.startMillis) } },
+                    )
+                    TimeButton(
+                        R.string.blue_hour, eveningBlue?.let { range(it) }, null, BLUE_COLOR, palette,
+                        eveningBlue?.let { { show(it.startMillis) } },
+                    )
+                }
             }
         }
     }
@@ -269,26 +332,57 @@ private fun relativeDay(millis: Long, now: Long): String =
     DateUtils.getRelativeTimeSpanString(millis, now, DateUtils.DAY_IN_MILLIS).toString()
 
 @Composable
-private fun Legend(label: Int, color: Color, values: List<String>, palette: WeatherPalette, modifier: Modifier) {
-    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Box(Modifier.size(8.dp).background(color, CircleShape))
-            Text(stringResource(label), color = palette.onBaseMuted, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center)
+private fun SunColumn(palette: WeatherPalette, modifier: Modifier, content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        modifier.background(palette.onBase.copy(alpha = 0.05f), MaterialTheme.shapes.extraLarge).padding(6.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+        content = content,
+    )
+}
+
+@Composable
+private fun TimeButton(label: Int, time: String?, iconRes: Int?, color: Color, palette: WeatherPalette, onClick: (() -> Unit)?) {
+    FilledTonalButton(
+        onClick = { onClick?.invoke() },
+        enabled = onClick != null,
+        shape = MaterialTheme.shapes.large,
+        colors = ButtonDefaults.filledTonalButtonColors(containerColor = palette.onBase.copy(alpha = 0.07f), contentColor = palette.onBase),
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        if (iconRes != null) {
+            Icon(painterResource(iconRes), contentDescription = null, tint = color, modifier = Modifier.size(22.dp))
+        } else {
+            Box(Modifier.size(12.dp).background(color, CircleShape))
         }
-        values.ifEmpty { listOf("—") }.forEach {
-            Text(it, color = palette.onBase, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
+        Spacer(Modifier.width(8.dp))
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(label), color = palette.onBaseMuted, style = MaterialTheme.typography.labelMedium)
+            Text(time ?: "—", color = palette.onBase, style = MaterialTheme.typography.titleSmall)
         }
     }
 }
+
+// Fades the ends of the arc out into the card.
+private fun Modifier.fadeSides(fraction: Float): Modifier = this
+    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+    .drawWithContent {
+        drawContent()
+        drawRect(
+            Brush.horizontalGradient(0f to Color.Transparent, fraction to Color.Black, 1f - fraction to Color.Black, 1f to Color.Transparent),
+            blendMode = BlendMode.DstIn,
+        )
+    }
 
 // Claims a drag only when it runs along the ring, so swipes across it still scroll the page.
 private suspend fun PointerInputScope.detectRotation(onStart: () -> Unit, onTurn: (Float) -> Unit, onFling: (Float) -> Unit) {
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false)
-        val centre = Offset(size.width / 2f, size.height / 2f)
+        val radius = size.width * RADIUS_RATIO
+        val centre = Offset(size.width / 2f, ARC_TOP.toPx() + radius)
         val arm = down.position - centre
         val distance = arm.getDistance()
-        if (distance < size.width * TOUCH_INNER || distance > size.width / 2f) return@awaitEachGesture
+        if (distance < radius - TOUCH_BELOW.toPx() || distance > radius + TOUCH_ABOVE.toPx()) return@awaitEachGesture
 
         fun angle(position: Offset) = Math.toDegrees(atan2(position.y - centre.y, position.x - centre.x).toDouble()).toFloat()
 
@@ -324,12 +418,13 @@ private suspend fun PointerInputScope.detectRotation(onStart: () -> Unit, onTurn
 
 @Composable
 private fun DialCanvas(dial: Dial, nowDegrees: Float, turn: () -> Float, palette: WeatherPalette, modifier: Modifier) {
-    val painters = dial.markers.mapNotNull { it.iconRes }.distinct().associateWith { painterResource(it) }
+    val painters = dial.markers.map { it.iconRes }.distinct().associateWith { painterResource(it) }
 
     Canvas(modifier) {
         val rotation = nowDegrees + turn()
         val band = RING_WIDTH.toPx()
-        val radius = size.minDimension / 2f - RING_INSET.toPx() - band / 2f
+        val radius = size.width * RADIUS_RATIO
+        val center = Offset(size.width / 2f, ARC_TOP.toPx() + radius)
         val box = Size(radius * 2, radius * 2)
         val corner = center - Offset(radius, radius)
 
@@ -341,17 +436,17 @@ private fun DialCanvas(dial: Dial, nowDegrees: Float, turn: () -> Float, palette
         fun arc(span: Span, color: Color) =
             drawArc(color, span.start - rotation - 90f, span.sweep, false, corner, box, style = Stroke(band))
 
-        drawCircle(palette.onBase.copy(alpha = 0.14f), radius, style = Stroke(band))
+        drawCircle(palette.onBase.copy(alpha = 0.14f), radius, center, style = Stroke(band))
         dial.daylight.forEach { arc(it, DAY_COLOR) }
         dial.golden.forEach { arc(it, GOLDEN_COLOR) }
         dial.blue.forEach { arc(it, BLUE_COLOR) }
 
-        for (hour in 0 until 24) {
-            val long = hour % 6 == 0
+        for (half in 0 until 48) {
+            val long = half % 2 == 0
             drawLine(
-                palette.onBase.copy(alpha = if (long) 0.7f else 0.3f),
-                polar(hour * 15f, radius - band / 2f - 3.dp.toPx()),
-                polar(hour * 15f, radius - band / 2f - (if (long) 9.dp else 6.dp).toPx()),
+                palette.onBase.copy(alpha = if (long) 0.6f else 0.25f),
+                polar(half * 7.5f, radius - band / 2f - 4.dp.toPx()),
+                polar(half * 7.5f, radius - band / 2f - (if (long) 11.dp else 8.dp).toPx()),
                 1.5.dp.toPx(),
                 StrokeCap.Round,
             )
@@ -359,15 +454,17 @@ private fun DialCanvas(dial: Dial, nowDegrees: Float, turn: () -> Float, palette
 
         dial.markers.forEach { marker ->
             val at = polar(marker.degrees, radius)
-            drawCircle(palette.card, 9.dp.toPx(), at)
-            val painter = marker.iconRes?.let { painters[it] }
-            if (painter == null) {
-                drawCircle(palette.onBase, 4.dp.toPx(), at)
-            } else {
-                val icon = 14.dp.toPx()
-                translate(at.x - icon / 2f, at.y - icon / 2f) {
-                    with(painter) { draw(Size(icon, icon), colorFilter = ColorFilter.tint(palette.accent)) }
-                }
+            val large = marker.badge != null
+            drawCircle(marker.badge ?: palette.card, (if (large) 17.dp else 11.dp).toPx(), at)
+            if (large) drawCircle(palette.card, 17.dp.toPx(), at, style = Stroke(2.dp.toPx()))
+            val icon = (if (large) 24.dp else 16.dp).toPx()
+            val tint = when (marker.badge) {
+                null -> palette.accent
+                SUNSET_COLOR -> Color.White
+                else -> Color(0xFF3A2600)
+            }
+            translate(at.x - icon / 2f, at.y - icon / 2f) {
+                with(painters.getValue(marker.iconRes)) { draw(Size(icon, icon), colorFilter = ColorFilter.tint(tint)) }
             }
         }
 

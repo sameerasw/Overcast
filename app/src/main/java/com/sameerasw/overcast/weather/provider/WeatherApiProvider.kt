@@ -56,7 +56,10 @@ class WeatherApiProvider : WeatherProvider {
         }
     }
 
-    private suspend fun get(endpoint: String, query: String): String = withContext(Dispatchers.IO) {
+    private suspend fun get(endpoint: String, query: String): String =
+        HttpCache.get("$BASE_URL/$endpoint?$query") { request(endpoint, query) }
+
+    private suspend fun request(endpoint: String, query: String): String = withContext(Dispatchers.IO) {
         val connection = try {
             URL("$BASE_URL/$endpoint?$query").openConnection() as HttpURLConnection
         } catch (e: IOException) {

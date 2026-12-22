@@ -108,7 +108,7 @@ object AqiRepository {
             PollenType.entries.joinToString(",") { it.field } +
             "&hourly=us_aqi&forecast_hours=$FORECAST_HOURS&timeformat=unixtime&timezone=auto"
         val raw = try {
-            ProviderHttp.get(url)
+            ProviderHttp.get(url, fresh = force)
         } catch (e: Exception) {
             throw AqiException(e.message)
         }

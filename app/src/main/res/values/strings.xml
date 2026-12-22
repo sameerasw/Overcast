@@ -464,4 +464,14 @@
     <string name="island_dynamic_info">Dynamic info display</string>
     <string name="action_more">More</string>
     <string name="immersive_mode_title">Immersive mode</string>
+    <string name="backup_title">Back up data</string>
+    <string name="backup_action">Back up</string>
+    <string name="backup_message">API keys aren\'t included in the backup. You\'ll need to enter them again on a new device.</string>
+    <string name="backup_done">Backup saved</string>
+    <string name="backup_failed">Couldn\'t save the backup</string>
+    <string name="restore_title">Restore data</string>
+    <string name="restore_action">Restore</string>
+    <string name="restore_message">This replaces your current settings and saved places. API keys on this device stay as they are.</string>
+    <string name="restore_done">Data restored</string>
+    <string name="restore_failed">Couldn\'t restore this file</string>
 </resources>

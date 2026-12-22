@@ -35,7 +35,7 @@ import com.sameerasw.overcast.ui.navigation.rememberPaneLayout
 import com.sameerasw.overcast.ui.theme.OvercastTheme
 import com.sameerasw.overcast.weather.WeatherRepository
 
-class WeatherActivity : ComponentActivity() {
+class MainActivity : ComponentActivity() {
     private val navViewModel: OvercastNavigationViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -109,7 +109,7 @@ class WeatherActivity : ComponentActivity() {
                                 backStack = backStack,
                                 lastNavWasPop = navViewModel.lastNavWasPop,
                             ) {
-                                CompositionLocalProvider(LocalViewModelStoreOwner provides this@WeatherActivity) {
+                                CompositionLocalProvider(LocalViewModelStoreOwner provides this@MainActivity) {
                                     WeatherScreen(
                                         onOpenSettings = { navViewModel.navigate(OvercastRoute.Settings) },
                                     )

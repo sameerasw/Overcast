@@ -294,16 +294,14 @@ internal fun MorphSource(
     val active = involved != null && isOpen(involved)
     Box {
         CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
-            if (!active) {
-                content(Modifier)
-            } else {
+            if (active) {
                 CompositionLocalProvider(LocalSheetAnimatedVisibilityScope provides null) {
                     content(Modifier.alpha(0f))
                 }
-                transition.AnimatedVisibility(visible = { !isOpen(it) }, enter = fadeIn(), exit = fadeOut()) {
-                    CompositionLocalProvider(LocalSheetAnimatedVisibilityScope provides this) {
-                        content(Modifier.sheetSharedContainer(sharedKey, shape))
-                    }
+            }
+            transition.AnimatedVisibility(visible = { !isOpen(it) }, enter = fadeIn(), exit = fadeOut()) {
+                CompositionLocalProvider(LocalSheetAnimatedVisibilityScope provides this) {
+                    content(Modifier.sheetSharedContainer(sharedKey, shape))
                 }
             }
         }

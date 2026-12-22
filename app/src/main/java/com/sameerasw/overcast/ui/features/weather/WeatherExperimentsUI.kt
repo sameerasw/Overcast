@@ -195,6 +195,7 @@ fun WeatherExperimentsUI(modifier: Modifier = Modifier) {
                 }
             },
         )
+        BackupSettingsItems()
         IconToggleItem(
             iconRes = R.drawable.rounded_history_24,
             title = stringResource(R.string.dev_reset_welcome_title),

@@ -31,8 +31,8 @@ android {
         applicationId = "com.sameerasw.overcast"
         minSdk = 26
         targetSdk = 37
-        versionCode = 9
-        versionName = "3.1"
+        versionCode = 10
+        versionName = "3.2"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -48,6 +48,7 @@ android {
         create("play") {
             dimension = "distribution"
             buildConfigField("boolean", "PLAY_BUILD", "true")
+            buildConfigField("String", "FREE_LAUNCH_DATE", "\"2026-12-25\"")
         }
     }
 

@@ -451,4 +451,14 @@
     <string name="reorder_tabs_title">调整标签顺序</string>
     <string name="content_desc_drag_reorder">拖动排序</string>
     <string name="island_dynamic_info">动态信息显示</string>
+    <string name="backup_title">备份数据</string>
+    <string name="backup_action">备份</string>
+    <string name="backup_message">备份不包含 API 密钥。在新设备上需要重新输入。</string>
+    <string name="backup_done">备份已保存</string>
+    <string name="backup_failed">无法保存备份</string>
+    <string name="restore_title">恢复数据</string>
+    <string name="restore_action">恢复</string>
+    <string name="restore_message">这将替换当前设置和已保存的地点。此设备上的 API 密钥保持不变。</string>
+    <string name="restore_done">数据已恢复</string>
+    <string name="restore_failed">无法恢复此文件</string>
 </resources>

@@ -1,6 +1,5 @@
 package com.sameerasw.overcast.ui.features.weather
 
-import com.sameerasw.overcast.weather.WeatherTime
 import android.Manifest
 import android.content.ContentValues
 import android.content.Context
@@ -49,6 +48,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -59,6 +59,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -70,6 +72,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -81,6 +86,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.util.lerp
 import androidx.core.content.FileProvider
 import com.sameerasw.overcast.R
 import com.sameerasw.overcast.ui.core.containers.RoundedCardContainer
@@ -89,26 +95,21 @@ import com.sameerasw.overcast.ui.theme.OvercastTheme
 import com.sameerasw.overcast.utils.HapticUtil
 import com.sameerasw.overcast.weather.TemperatureUnit
 import com.sameerasw.overcast.weather.WeatherFormat
+import com.sameerasw.overcast.weather.WeatherTime
 import com.sameerasw.overcast.weather.WeatherUnits
 import com.sameerasw.overcast.weather.effects.WeatherEffectSpec
 import com.sameerasw.overcast.weather.effects.drawWeatherEffectsStill
 import com.sameerasw.overcast.weather.model.HourlyForecast
 import com.sameerasw.overcast.weather.model.WeatherSnapshot
 import com.sameerasw.overcast.weather.scene.SceneType
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.util.lerp
 import kotlin.math.roundToInt
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 private const val CARD_WIDTH_PX = 1080
 private val CARD_WIDTH = 360.dp
@@ -458,7 +459,10 @@ private fun ShareCardContent(moment: ShareMoment, units: WeatherUnits, scene: Sc
             )
         }
         if (ShareExtra.EFFECTS.name in extras) {
-            Canvas(Modifier.fillMaxSize()) { drawWeatherEffectsStill(moment.effectSpec, strength = 1.7f, areaScale = 1f) }
+            Canvas(Modifier.fillMaxSize()) {
+                val sun = skySunAnchor(snapshot, moment.timeMillis, Size(size.width, SKY_HEIGHT.toPx()))
+                drawWeatherEffectsStill(moment.effectSpec, strength = 1.7f, areaScale = 1f, anchor = sun)
+            }
         }
         Column(Modifier.fillMaxSize().padding(28.dp)) {
             Text(

@@ -1,6 +1,7 @@
 package com.sameerasw.overcast.ui.features.weather
 
 import kotlinx.coroutines.delay
+import com.sameerasw.overcast.ui.modifiers.containHorizontalScroll
 import com.sameerasw.overcast.weather.WeatherTime
 import android.os.Build
 import androidx.activity.BackEventCompat
@@ -812,6 +813,7 @@ private fun HistoryScrollableChart(
                         }
                     }
                     .then(leftEdgeBlurModifier)
+                    .containHorizontalScroll()
                     .horizontalScroll(hScroll),
             ) {
                 Canvas(

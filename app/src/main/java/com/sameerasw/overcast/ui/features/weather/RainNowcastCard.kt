@@ -39,6 +39,7 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import com.sameerasw.overcast.R
+import com.sameerasw.overcast.ui.modifiers.containHorizontalScroll
 import com.sameerasw.overcast.weather.Nowcast
 import com.sameerasw.overcast.weather.RainIntensity
 import com.sameerasw.overcast.weather.RainSpell
@@ -138,7 +139,7 @@ private fun RainChart(slots: List<MinutelyPrecipitation>, spell: RainSpell, pale
                 )
             }
         }
-        Box(Modifier.weight(1f).horizontalScroll(rememberScrollState())) {
+        Box(Modifier.weight(1f).containHorizontalScroll().horizontalScroll(rememberScrollState())) {
             Canvas(Modifier.width(SLOT_WIDTH * slots.size + CHART_END_PADDING).height(CHIP_AREA + PLOT_HEIGHT + AXIS_HEIGHT)) {
                 val slotPx = SLOT_WIDTH.toPx()
                 val barPx = BAR_WIDTH.toPx()

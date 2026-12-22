@@ -1,6 +1,15 @@
 package com.sameerasw.overcast.ui.features.weather
 
 import android.content.SharedPreferences
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.EaseInOutSine
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -23,7 +32,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -33,10 +45,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -44,9 +58,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.util.lerp
 import com.sameerasw.overcast.R
 import com.sameerasw.overcast.data.repository.SettingsRepository
 import com.sameerasw.overcast.ui.components.WeatherDetailIcon
+import com.sameerasw.overcast.utils.CompatibilityMode
 import com.sameerasw.overcast.weather.model.WeatherSnapshot
 import kotlin.math.PI
 import kotlin.math.cos
@@ -61,6 +77,7 @@ private const val GAUGE_SWEEP = 270f
 private val UV_COLORS = listOf(Color(0xFF6DD58C), Color(0xFFF2C94C), Color(0xFFF2994A), Color(0xFFEB5757), Color(0xFFBB6BD9))
 private val TILE_CORNER = 40.dp
 private val ROUND_CORNER = 500.dp
+private const val RISE_MILLIS = 1100
 
 @Composable
 internal fun rememberShapedDetails(): Boolean {
@@ -176,9 +193,7 @@ private fun ShapedTile(detail: Detail, dewPoint: Detail?, snapshot: WeatherSnaps
         contentAlignment = Alignment.Center,
     ) {
         val fill = palette.accent.copy(alpha = INNER_ALPHA)
-        if (inner != null) {
-            Box(Modifier.fillMaxSize().padding(14.dp).clip(inner).background(fill))
-        }
+        if (inner != null) InnerShape(label, inner, fill)
         when (label) {
             R.string.weather_detail_humidity -> WaveFill((snapshot.humidity ?: 0) / 100f, fill)
             R.string.weather_detail_precipitation -> RainStreaks(fill)
@@ -241,21 +256,95 @@ private fun ShapedTile(detail: Detail, dewPoint: Detail?, snapshot: WeatherSnaps
 }
 
 @Composable
+private fun loop(durationMillis: Int, reverse: Boolean = false): State<Float> {
+    if (CompatibilityMode.reducedMotion) return remember { mutableFloatStateOf(if (reverse) 0.5f else 0f) }
+    return rememberInfiniteTransition(label = "shapedDetail").animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis, easing = if (reverse) EaseInOutSine else LinearEasing),
+            repeatMode = if (reverse) RepeatMode.Reverse else RepeatMode.Restart,
+        ),
+        label = "shapedDetailPhase",
+    )
+}
+
+@Composable
+private fun rise(target: Float): State<Float> {
+    val reduced = CompatibilityMode.reducedMotion
+    val value = remember { Animatable(if (reduced) target else 0f) }
+    LaunchedEffect(target, reduced) {
+        if (reduced) value.snapTo(target) else value.animateTo(target, tween(RISE_MILLIS, easing = FastOutSlowInEasing))
+    }
+    return value.asState()
+}
+
+@Composable
+private fun InnerShape(label: Int, shape: Shape, color: Color) {
+    val motion = when (label) {
+        R.string.insight_vs_usual -> spin(24_000)
+        R.string.weather_detail_visibility -> spin(40_000)
+        R.string.weather_detail_sunshine, R.string.weather_detail_daylight -> spin(30_000)
+        R.string.uv_protection -> spin(36_000, clockwise = false)
+        R.string.weather_detail_cloud_cover -> sway(8f, 5_000)
+        R.string.weather_detail_snow_depth, R.string.weather_detail_freezing_level -> sway(10f, 4_000)
+        R.string.weather_detail_storm_risk -> popIn()
+        else -> breathe(0.93f, 1.04f, 3_500)
+    }
+    Box(Modifier.fillMaxSize().padding(14.dp).graphicsLayer { motion() }.clip(shape).background(color))
+}
+
+@Composable
+private fun spin(durationMillis: Int, clockwise: Boolean = true): GraphicsLayerScope.() -> Unit {
+    val phase = loop(durationMillis)
+    return { rotationZ = phase.value * if (clockwise) 360f else -360f }
+}
+
+@Composable
+private fun sway(degrees: Float, durationMillis: Int): GraphicsLayerScope.() -> Unit {
+    val phase = loop(durationMillis, reverse = true)
+    return { rotationZ = lerp(-degrees, degrees, phase.value) }
+}
+
+@Composable
+private fun breathe(from: Float, to: Float, durationMillis: Int): GraphicsLayerScope.() -> Unit {
+    val phase = loop(durationMillis, reverse = true)
+    return {
+        val scale = lerp(from, to, phase.value)
+        scaleX = scale
+        scaleY = scale
+    }
+}
+
+@Composable
+private fun popIn(): GraphicsLayerScope.() -> Unit {
+    val shown = rise(1f)
+    return {
+        val scale = lerp(0.6f, 1f, shown.value)
+        scaleX = scale
+        scaleY = scale
+    }
+}
+
+@Composable
 private fun WaveFill(fraction: Float, color: Color) {
+    val level = rise(fraction.coerceIn(0f, 1f))
+    val drift = loop(3_200)
+    val swell = loop(2_600, reverse = true)
     Canvas(Modifier.fillMaxSize()) {
-        val amplitude = 5.dp.toPx()
+        val amplitude = lerp(3.5f, 6f, swell.value).dp.toPx()
         val wave = size.width / 3f
-        val top = (size.height * (1f - fraction.coerceIn(0f, 1f))).coerceAtLeast(amplitude * 2)
+        val top = (size.height * (1f - level.value)).coerceAtLeast(12.dp.toPx())
         val path = Path().apply {
-            moveTo(0f, top)
-            var x = 0f
+            var x = -wave * (1f - drift.value)
+            moveTo(x, top)
             while (x < size.width) {
                 quadraticTo(x + wave / 4f, top - amplitude, x + wave / 2f, top)
                 quadraticTo(x + wave * 3f / 4f, top + amplitude, x + wave, top)
                 x += wave
             }
-            lineTo(size.width, size.height)
-            lineTo(0f, size.height)
+            lineTo(x, size.height)
+            lineTo(-wave, size.height)
             close()
         }
         drawPath(path, color)
@@ -264,25 +353,34 @@ private fun WaveFill(fraction: Float, color: Color) {
 
 @Composable
 private fun RainStreaks(color: Color) {
+    val fall = loop(1_800)
     Canvas(Modifier.fillMaxSize()) {
         val length = 18.dp.toPx()
         val stroke = 4.dp.toPx()
         repeat(12) { index ->
-            val x = size.width * ((index * 0.37f + 0.08f) % 1f)
-            val y = size.height * (0.66f + 0.22f * ((index * 0.61f) % 1f))
-            drawLine(color, Offset(x, y), Offset(x - length * 0.35f, y + length), stroke, StrokeCap.Round)
+            val progress = (fall.value + index * 0.61f) % 1f
+            val x = size.width * ((index * 0.37f + 0.08f) % 1f) - length * 0.35f * progress
+            val y = size.height * (0.6f + 0.38f * progress)
+            drawLine(
+                color.copy(alpha = color.alpha * sin(progress * PI).toFloat()),
+                Offset(x, y),
+                Offset(x - length * 0.35f, y + length),
+                stroke,
+                StrokeCap.Round,
+            )
         }
     }
 }
 
 @Composable
 private fun Gauge(fraction: Float, color: Color, track: Color) {
+    val sweep = rise(fraction.coerceIn(0f, 1f))
     Canvas(Modifier.fillMaxSize().padding(12.dp)) {
         val stroke = Stroke(width = 8.dp.toPx(), cap = StrokeCap.Round)
         val inset = stroke.width / 2f
         val arc = Size(size.width - stroke.width, size.height - stroke.width)
         drawArc(track, GAUGE_START, GAUGE_SWEEP, false, Offset(inset, inset), arc, style = stroke)
-        drawArc(color, GAUGE_START, GAUGE_SWEEP * fraction.coerceIn(0f, 1f), false, Offset(inset, inset), arc, style = stroke)
+        drawArc(color, GAUGE_START, GAUGE_SWEEP * sweep.value, false, Offset(inset, inset), arc, style = stroke)
     }
 }
 
@@ -295,14 +393,19 @@ private fun UvDots(uv: Double) {
         uv < 11 -> 3
         else -> 4
     }
+    val pulse = loop(1_800, reverse = true)
     Canvas(Modifier.fillMaxSize()) {
         val radius = size.minDimension * 0.38f
         UV_COLORS.forEachIndexed { index, color ->
             val angle = (150.0 - index * 30.0) * PI / 180.0
+            val position = Offset(center.x + radius * cos(angle).toFloat(), center.y + radius * sin(angle).toFloat())
+            if (index == level) {
+                drawCircle(color.copy(alpha = lerp(0.35f, 0.08f, pulse.value)), radius = lerp(8f, 13f, pulse.value).dp.toPx(), center = position)
+            }
             drawCircle(
                 color.copy(alpha = if (index == level) 1f else 0.25f),
                 radius = (if (index == level) 7.dp else 5.dp).toPx(),
-                center = Offset(center.x + radius * cos(angle).toFloat(), center.y + radius * sin(angle).toFloat()),
+                center = position,
             )
         }
     }

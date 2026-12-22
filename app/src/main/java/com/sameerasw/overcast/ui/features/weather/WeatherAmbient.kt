@@ -170,6 +170,7 @@ internal val SceneType.drawableRes: Int
         SceneType.COASTAL_CITY -> R.drawable.scene_coastal_city
         SceneType.COAST -> R.drawable.scene_coast
         SceneType.MOUNTAINS -> R.drawable.scene_mountains
+        SceneType.SNOWY_MOUNTAINS -> R.drawable.scene_mountains_snow
         SceneType.HILLS -> R.drawable.scene_hills
         SceneType.FOREST -> R.drawable.scene_forest
         SceneType.FIELDS -> R.drawable.scene_fields

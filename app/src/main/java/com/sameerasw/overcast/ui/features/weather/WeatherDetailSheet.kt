@@ -2324,16 +2324,41 @@ private fun SkyEventsSection(snapshot: WeatherSnapshot, palette: WeatherPalette,
         SkyEvents.upcoming(context, snapshot, location?.latitude, auroraKp, now)
     }
     if (events.isEmpty()) return
+    var domeEvent by remember { mutableStateOf<SkyEvent?>(null) }
     RoundedCardContainer(modifier = modifier.rainSurface("sky_events"), spacing = 2.dp, cornerRadius = 28.dp) {
-        events.forEach { SkyEventRow(it, palette, now) }
+        events.forEach { event ->
+            SkyEventRow(event, palette, now, onShowSky = if (event.target != null && location != null) ({ domeEvent = event }) else null)
+        }
     }
+    val shown = domeEvent ?: return
+    val target = shown.target ?: return
+    if (location == null) return
+    val title = skyEventTitle(shown)
+    SkyViewScreen(
+        event = shown,
+        target = target,
+        location = location,
+        title = title,
+        onSearch = if (shown.searchable) ({ searchSkyEvent(context, title, shown) }) else null,
+        onDismiss = { domeEvent = null },
+    )
 }
 
 @Composable
-private fun SkyEventRow(event: SkyEvent, palette: WeatherPalette, now: Long) {
+private fun skyEventTitle(event: SkyEvent): String =
+    event.name?.let { stringResource(event.titleRes, it) } ?: stringResource(event.titleRes)
+
+private fun searchSkyEvent(context: Context, title: String, event: SkyEvent) {
+    val year = WeatherTime.calendar(event.timeMillis).get(Calendar.YEAR)
+    val query = Uri.encode("$title $year")
+    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/search?q=$query")))
+}
+
+@Composable
+private fun SkyEventRow(event: SkyEvent, palette: WeatherPalette, now: Long, onShowSky: (() -> Unit)?) {
     val context = LocalContext.current
     val view = LocalView.current
-    val title = event.name?.let { stringResource(event.titleRes, it) } ?: stringResource(event.titleRes)
+    val title = skyEventTitle(event)
     val past = event.timeMillis < now - 60 * 60_000L
     val day = WeatherTime.formatter("EEE d MMM").format(Date(event.timeMillis))
     val relative = if (abs(event.timeMillis - now) < 60 * 60_000L) {
@@ -2342,17 +2367,15 @@ private fun SkyEventRow(event: SkyEvent, palette: WeatherPalette, now: Long) {
         DateUtils.getRelativeTimeSpanString(event.timeMillis, now, DateUtils.DAY_IN_MILLIS).toString()
     }
     val detail = listOfNotNull(event.detailRes?.let { context.getString(it) }, event.detail).takeIf { !past }.orEmpty()
-    val year = WeatherTime.calendar(event.timeMillis).get(Calendar.YEAR)
     Surface(color = palette.card, shape = MaterialTheme.shapes.extraSmall, modifier = Modifier.fillMaxWidth()) {
         Row(
             Modifier
                 .fillMaxWidth()
                 .then(
-                    if (event.searchable) {
+                    if (onShowSky != null || event.searchable) {
                         Modifier.clickable {
                             HapticUtil.performVirtualKeyHaptic(view)
-                            val query = Uri.encode("$title $year")
-                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/search?q=$query")))
+                            if (onShowSky != null) onShowSky() else searchSkyEvent(context, title, event)
                         }
                     } else {
                         Modifier
@@ -2372,8 +2395,8 @@ private fun SkyEventRow(event: SkyEvent, palette: WeatherPalette, now: Long) {
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
-            if (event.searchable && !past) {
-                Icon(painterResource(R.drawable.rounded_arrow_outward_24), contentDescription = null, tint = palette.onBaseMuted, modifier = Modifier.size(18.dp))
+            if ((onShowSky != null || event.searchable) && !past) {
+                Icon(painterResource(if (onShowSky != null) R.drawable.rounded_explore_24 else R.drawable.rounded_arrow_outward_24), contentDescription = null, tint = palette.onBaseMuted, modifier = Modifier.size(18.dp))
             }
         }
     }

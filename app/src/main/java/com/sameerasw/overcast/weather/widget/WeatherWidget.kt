@@ -4,11 +4,14 @@ import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
 import android.os.Build
+import android.os.Bundle
+import android.util.SizeF
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.glance.ColorFilter
@@ -23,10 +26,10 @@ import androidx.glance.LocalSize
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
+import androidx.glance.appwidget.LocalAppWidgetOptions
 import androidx.glance.appwidget.SizeMode
-import androidx.glance.appwidget.cornerRadius
+import androidx.glance.appwidget.compose
 import androidx.glance.appwidget.provideContent
-import androidx.glance.background
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Column
 import androidx.glance.layout.ContentScale
@@ -38,26 +41,32 @@ import androidx.glance.layout.height
 import androidx.glance.layout.padding
 import androidx.glance.layout.size
 import androidx.glance.layout.width
-import androidx.glance.unit.ColorProvider
 import com.sameerasw.overcast.R
 import com.sameerasw.overcast.data.repository.SettingsRepository
 import com.sameerasw.overcast.weather.WeatherFormat
 import com.sameerasw.overcast.weather.WeatherIconSlot
 import com.sameerasw.overcast.weather.WeatherIconStyle
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class WeatherWidget : GlanceAppWidget() {
     // Exact gives us the real size on every resize, so the temperature is redrawn to fit rather than picked from presets.
     override val sizeMode = SizeMode.Exact
+    override val previewSizeMode = SizeMode.Responsive(
+        squarePreview.sizes + setOf(DpSize(160.dp, 70.dp), DpSize(320.dp, 140.dp)),
+    )
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         if (!id.isHostedBy(context, WeatherWidgetReceiver::class.java)) return
-        WidgetHub.refresh(context)
+        WidgetHub.ensureLoaded(context)
         provideContent {
             GlanceTheme {
+                WeatherWidgetUpdater.ConfirmResize()
                 WeatherWidgetRoot()
             }
         }
@@ -76,21 +85,14 @@ class WeatherWidget : GlanceAppWidget() {
                     tintable = style.tintable,
                     mode = WidgetBackground.NONE,
                     weather = null,
-                    background = GlanceModifier.background(ColorProvider(Color(0xFF14609F))).cornerRadius(WIDGET_CORNER),
                 )
             }
         }
     }
 }
 
-class WeatherWidgetReceiver : GlanceAppWidgetReceiver() {
+class WeatherWidgetReceiver : WeatherWidgetProvider() {
     override val glanceAppWidget: GlanceAppWidget = WeatherWidget()
-
-    override fun onDeleted(context: Context, appWidgetIds: IntArray) {
-        super.onDeleted(context, appWidgetIds)
-        val store = WidgetConfigStore(context)
-        appWidgetIds.forEach { store.remove(it) }
-    }
 }
 
 @Composable
@@ -127,7 +129,6 @@ private fun WeatherWidgetContent(
     weather: WidgetWeather?,
     forecastItems: List<ForecastItem> = emptyList(),
     spacing: Dp = widgetPadding(mode),
-    background: GlanceModifier = GlanceModifier,
 ) {
     val context = LocalContext.current
     val size = LocalSize.current
@@ -137,62 +138,68 @@ private fun WeatherWidgetContent(
     val textArgb = WIDGET_TEXT_ARGB
     
     val shadow = mode == WidgetBackground.NONE
-    val padding = spacing
+    val padding = size.fitSpacing(spacing)
     
-    val sectionGap = spacing * 0.5f
+    val sectionGap = padding * 0.5f
     // The forecast row only appears once the widget is tall enough to hold it alongside the temperature.
-    val showForecast = forecastItems.isNotEmpty() && size.height >= 100.dp
+    val showForecast = forecastItems.isNotEmpty() && size.height - padding * 2 - sectionGap >= 88.dp
     val forecastHeight = if (showForecast) (size.height * 0.36f).coerceIn(56.dp, 120.dp) else 0.dp
     val forecastGap = if (showForecast) sectionGap else 0.dp
     val topHeight = size.height - padding * 2 - forecastHeight - forecastGap
-    val showSubtitle = topHeight >= 72.dp
-    val subtitleHeight = if (showSubtitle) (topHeight * 0.2f).coerceIn(24.dp, 34.dp) else 0.dp
-    val subtitleGap = if (showSubtitle) sectionGap else 0.dp
-    val iconSize = subtitleHeight * 0.7f
-    val tempWidth = ((size.width - padding * 2).value * density).toInt().coerceAtLeast(1)
-    val tempHeight = ((topHeight - subtitleHeight - subtitleGap).value * density).toInt().coerceAtLeast(1)
-    val bitmap = remember(temperature, tempWidth, tempHeight, textArgb, shadow) {
-        WidgetTemperatureRenderer.render(context, temperature, tempWidth, tempHeight, textArgb, shadow = shadow)
-    }
-    val subtitleSp = (subtitleHeight.value * 0.5f).coerceIn(11f, 16f)
-    val subtitleMaxWidth = ((size.width - padding * 2 - iconSize - 6.dp).value * density).toInt()
-    val subtitleBitmap = remember(subtitle, subtitleSp, subtitleMaxWidth, textArgb, shadow) {
-        WidgetTemperatureRenderer.renderText(
-            context, subtitle, subtitleSp * density * resources.configuration.fontScale, subtitleMaxWidth, textArgb, shadow = shadow,
-        )
-    }
-    WidgetSurface(mode, weather, background) {
+    val innerWidth = size.width - padding * 2
+    val inline = useInlineWeather(innerWidth, topHeight)
+    WidgetSurface(mode, weather) {
         Column(
             modifier = GlanceModifier.fillMaxSize().padding(padding),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Image(
-                provider = ImageProvider(bitmap),
-                contentDescription = temperature,
-                contentScale = ContentScale.Fit,
-                colorFilter = widgetTextTint(mode),
-                modifier = GlanceModifier.fillMaxWidth().defaultWeight(),
-            )
-            if (showSubtitle) {
-                Spacer(GlanceModifier.height(subtitleGap))
-                Row(
-                    modifier = GlanceModifier.fillMaxWidth().height(subtitleHeight),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Image(
-                        provider = ImageProvider(icon),
-                        contentDescription = null,
-                        colorFilter = if (tintable) ColorFilter.tint(textColor) else null,
-                        modifier = GlanceModifier.size(iconSize),
+            if (inline) {
+                InlineWeather(temperature, subtitle, icon, tintable, mode, innerWidth, topHeight)
+            } else {
+                val showSubtitle = topHeight >= 72.dp
+                val subtitleHeight = if (showSubtitle) (topHeight * 0.2f).coerceIn(24.dp, 34.dp) else 0.dp
+                val subtitleGap = if (showSubtitle) sectionGap else 0.dp
+                val iconSize = subtitleHeight * 0.7f
+                val tempWidth = ((size.width - padding * 2).value * density).toInt().coerceAtLeast(1)
+                val tempHeight = ((topHeight - subtitleHeight - subtitleGap).value * density).toInt().coerceAtLeast(1)
+                val bitmap = remember(temperature, tempWidth, tempHeight, textArgb, shadow) {
+                    WidgetTemperatureRenderer.render(context, temperature, tempWidth, tempHeight, textArgb, shadow = shadow)
+                }
+                val subtitleSp = (subtitleHeight.value * 0.5f).coerceIn(11f, 16f)
+                val subtitleMaxWidth = ((size.width - padding * 2 - iconSize - 6.dp).value * density).toInt()
+                val subtitleBitmap = remember(subtitle, subtitleSp, subtitleMaxWidth, textArgb, shadow) {
+                    WidgetTemperatureRenderer.renderText(
+                        context, subtitle, subtitleSp * density * resources.configuration.fontScale, subtitleMaxWidth, textArgb, shadow = shadow,
                     )
-                    Spacer(GlanceModifier.width(6.dp))
-                    Image(
-                        provider = ImageProvider(subtitleBitmap),
-                        contentDescription = subtitle,
-                        colorFilter = widgetTextTint(mode),
-                    )
+                }
+                Image(
+                    provider = ImageProvider(bitmap),
+                    contentDescription = temperature,
+                    contentScale = ContentScale.Fit,
+                    colorFilter = widgetTextTint(mode),
+                    modifier = GlanceModifier.fillMaxWidth().defaultWeight(),
+                )
+                if (showSubtitle) {
+                    Spacer(GlanceModifier.height(subtitleGap))
+                    Row(
+                        modifier = GlanceModifier.fillMaxWidth().height(subtitleHeight),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Image(
+                            provider = ImageProvider(icon),
+                            contentDescription = null,
+                            colorFilter = if (tintable) ColorFilter.tint(textColor) else null,
+                            modifier = GlanceModifier.size(iconSize),
+                        )
+                        Spacer(GlanceModifier.width(6.dp))
+                        Image(
+                            provider = ImageProvider(subtitleBitmap),
+                            contentDescription = subtitle,
+                            colorFilter = widgetTextTint(mode),
+                        )
+                    }
                 }
             }
             if (showForecast) {
@@ -203,7 +210,7 @@ private fun WeatherWidgetContent(
                     mode = mode,
                     width = size.width - padding * 2,
                     height = forecastHeight,
-                    gap = spacing * 0.35f,
+                    gap = padding * 0.35f,
                     modifier = GlanceModifier.fillMaxWidth().height(forecastHeight),
                 )
             }
@@ -211,31 +218,209 @@ private fun WeatherWidgetContent(
     }
 }
 
+// Use the space left above the optional forecast, which can itself be a short strip.
+internal fun useInlineWeather(width: Dp, height: Dp): Boolean =
+    width >= 112.dp && (height < 72.dp || width >= height * 1.9f)
+
+@Composable
+private fun InlineWeather(
+    temperature: String,
+    subtitle: String,
+    icon: Int,
+    tintable: Boolean,
+    mode: WidgetBackground,
+    width: Dp,
+    height: Dp,
+) {
+    val context = LocalContext.current
+    val metrics = context.resources.displayMetrics
+    val density = metrics.density
+    val fontScale = context.resources.configuration.fontScale
+    val shadow = mode == WidgetBackground.NONE
+    val gap = (width * 0.055f).coerceIn(8.dp, 22.dp)
+    val iconSize = if (width >= 190.dp) (height * 0.4f).coerceIn(18.dp, 40.dp) else 0.dp
+    val tempWidth = width * 0.36f
+    val tempHeight = minOf(height * 0.86f, width * 0.26f)
+    val digits = remember(temperature, tempWidth, tempHeight, density, shadow) {
+        WidgetTemperatureRenderer.render(
+            context, temperature, (tempWidth.value * density).toInt(),
+            (tempHeight.value * density).toInt(), WIDGET_TEXT_ARGB, shadow = shadow,
+        )
+    }
+    val digitsWidth = (digits.width / density).dp
+    val iconGap = if (iconSize > 0.dp) 8.dp else 0.dp
+    val textWidth = width - digitsWidth - gap - iconSize - iconGap - 2.dp
+    val textSize = minOf((width.value * 0.085f).coerceIn(12f, 24f) * fontScale, height.value * 0.45f)
+    val label = remember(subtitle, textSize, textWidth, density, shadow) {
+        WidgetTemperatureRenderer.renderText(
+            context, subtitle, textSize * density, (textWidth.value * density).toInt().coerceAtLeast(1),
+            WIDGET_TEXT_ARGB, shadow = shadow,
+        )
+    }
+    Row(
+        modifier = GlanceModifier.fillMaxWidth().height(height),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Image(
+            provider = ImageProvider(digits),
+            contentDescription = temperature,
+            colorFilter = widgetTextTint(mode),
+            modifier = GlanceModifier.size(digitsWidth, (digits.height / density).dp),
+        )
+        Spacer(GlanceModifier.width(gap))
+        if (iconSize > 0.dp) {
+            Image(
+                provider = ImageProvider(icon),
+                contentDescription = null,
+                colorFilter = if (tintable) ColorFilter.tint(widgetTextColor(mode)) else null,
+                modifier = GlanceModifier.size(iconSize),
+            )
+            Spacer(GlanceModifier.width(iconGap))
+        }
+        Image(
+            provider = ImageProvider(label),
+            contentDescription = subtitle,
+            colorFilter = widgetTextTint(mode),
+            modifier = GlanceModifier.size(minOf(textWidth, (label.width / density).dp), (label.height / density).dp),
+        )
+    }
+}
+
+abstract class WeatherWidgetProvider : GlanceAppWidgetReceiver() {
+    override fun onAppWidgetOptionsChanged(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetId: Int,
+        newOptions: Bundle,
+    ) {
+        WeatherWidgetUpdater.watchResize(context, appWidgetId, newOptions)
+        super.onAppWidgetOptionsChanged(context, appWidgetManager, appWidgetId, newOptions)
+    }
+
+    override fun onDeleted(context: Context, appWidgetIds: IntArray) {
+        super.onDeleted(context, appWidgetIds)
+        val store = WidgetConfigStore(context)
+        appWidgetIds.forEach { store.remove(it) }
+    }
+}
+
 object WeatherWidgetUpdater {
+    // Glance copies a mutable RemoteViews tree while composing. Keep those operations serial.
+    private val compositionDispatcher = Dispatchers.Default.limitedParallelism(1)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     // Cheap to call from anywhere; does nothing when no widget is placed.
     fun updateAll(context: Context) {
         val app = context.applicationContext
         scope.launch {
-            
             runCatching { WidgetHub.refresh(app) }
             runCatching { updateHosted(app) }
         }
     }
 
+    private val hosts = listOf(
+        WeatherWidgetReceiver::class.java to WeatherWidget(),
+        HourlyWidgetReceiver::class.java to HourlyWidget(),
+        DailyWidgetReceiver::class.java to DailyWidget(),
+        CardWidgetReceiver::class.java to CardWidget(),
+        PillWidgetReceiver::class.java to PillWidget(),
+        NowcastWidgetReceiver::class.java to NowcastWidget(),
+        AqiWidgetReceiver::class.java to AqiWidget(),
+    )
+
+    @Suppress("DEPRECATION")
+    private fun Bundle.widgetBounds() = listOf(
+        getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH),
+        getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT),
+        getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH),
+        getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT),
+    ) to if (Build.VERSION.SDK_INT >= 31) {
+        getParcelableArrayList<SizeF>(AppWidgetManager.OPTION_APPWIDGET_SIZES)
+    } else null
+
+    private val resizing = ConcurrentHashMap<Int, Bundle>()
+
+    // A live Glance session normally recomposes within a frame. WorkManager can stop
+    // that session mid-drag, leaving later resize events queued until a retry.
+    internal fun watchResize(context: Context, id: Int, options: Bundle) {
+        val app = context.applicationContext
+        resizing[id] = options
+        scope.launch {
+            delay(64)
+            if (resizing.remove(id, options)) requestRender(app, id)
+        }
+    }
+
+    @Composable
+    internal fun ConfirmResize() {
+        val context = LocalContext.current
+        val glanceId = LocalGlanceId.current
+        val options = LocalAppWidgetOptions.current
+        SideEffect {
+            if (resizing.isNotEmpty()) {
+                val id = GlanceAppWidgetManager(context).getAppWidgetId(glanceId)
+                val expected = resizing[id]
+                if (expected != null && expected.widgetBounds() == options.widgetBounds()) {
+                    resizing.remove(id, expected)
+                }
+            }
+        }
+    }
+
+    // Only one unmanaged Glance composition can own an ID. During a drag, fold
+    // intermediate requests into one more pass using the latest launcher bounds.
+    private val rendering = mutableSetOf<Int>()
+    private val pending = mutableSetOf<Int>()
+
+    fun applyConfiguration(context: Context, appWidgetId: Int) {
+        WidgetHub.configurationChanged()
+        requestRender(context, appWidgetId)
+    }
+
+    private fun requestRender(context: Context, appWidgetId: Int) {
+        val app = context.applicationContext
+        synchronized(rendering) {
+            if (!rendering.add(appWidgetId)) {
+                pending.add(appWidgetId)
+                return
+            }
+        }
+        scope.launch {
+            try {
+                publishSnapshot(app, appWidgetId)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                android.util.Log.w("WeatherWidgetUpdater", "Falling back to scheduled widget update", e)
+                updateAll(app)
+            } finally {
+                synchronized(rendering) {
+                    rendering.remove(appWidgetId)
+                    if (pending.remove(appWidgetId)) requestRender(app, appWidgetId)
+                }
+            }
+        }
+    }
+
+    private suspend fun publishSnapshot(app: Context, appWidgetId: Int) {
+        val manager = AppWidgetManager.getInstance(app)
+        val provider = manager.getAppWidgetInfo(appWidgetId)?.provider ?: return
+        val widget = hosts.firstOrNull { ComponentName(app, it.first) == provider }?.second ?: return
+        val id = GlanceAppWidgetManager(app).getGlanceIdBy(appWidgetId)
+        val options = manager.getAppWidgetOptions(appWidgetId)
+        val views = withContext(compositionDispatcher) { widget.compose(app, id, options) }
+        if (manager.getAppWidgetInfo(appWidgetId)?.provider != provider) return
+        if (options.widgetBounds() != manager.getAppWidgetOptions(appWidgetId).widgetBounds()) {
+            requestRender(app, appWidgetId)
+            return
+        }
+        manager.updateAppWidget(appWidgetId, views)
+    }
+
     private suspend fun updateHosted(app: Context) {
         val appWidgets = AppWidgetManager.getInstance(app)
         val glance = GlanceAppWidgetManager(app)
-        val hosts = listOf(
-            WeatherWidgetReceiver::class.java to WeatherWidget(),
-            HourlyWidgetReceiver::class.java to HourlyWidget(),
-            DailyWidgetReceiver::class.java to DailyWidget(),
-            CardWidgetReceiver::class.java to CardWidget(),
-            PillWidgetReceiver::class.java to PillWidget(),
-            NowcastWidgetReceiver::class.java to NowcastWidget(),
-            AqiWidgetReceiver::class.java to AqiWidget(),
-        )
         hosts.forEach { (receiver, widget) ->
             appWidgets.getAppWidgetIds(ComponentName(app, receiver)).forEach { appWidgetId ->
                 runCatching { widget.update(app, glance.getGlanceIdBy(appWidgetId)) }

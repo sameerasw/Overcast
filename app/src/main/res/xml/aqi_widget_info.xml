@@ -15,5 +15,5 @@
     android:updatePeriodMillis="0"
     android:widgetCategory="home_screen"
     android:widgetFeatures="reconfigurable"
-    app:widgetSize="small|wideSmall|medium|large|extraLarge|extraLargeLong"
+    app:widgetSize="medium"
     app:widgetStyle="colorful" />

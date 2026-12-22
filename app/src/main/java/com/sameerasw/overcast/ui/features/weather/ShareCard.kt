@@ -438,7 +438,7 @@ private fun ShareCardContent(moment: ShareMoment, units: WeatherUnits, scene: Sc
                 ),
             ),
     ) {
-        SkyBody(snapshot, { moment.timeMillis }, { 0f }, isLight = palette.isLight)
+        SkyBody(snapshot, { moment.timeMillis }, { 0f })
         if (scene != null && ShareExtra.LANDSCAPE.name in extras) {
             Image(
                 painter = painterResource(scene.drawableRes),

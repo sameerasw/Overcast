@@ -92,6 +92,10 @@ internal fun ForecastRow(
     val tempHeight = (height * 0.2f).coerceIn(16.dp, 34.dp)
     val lowHeight = tempHeight * 0.8f
     val labelSp = (height.value * 0.13f).coerceIn(10f, 14f)
+    // Scale the whole stack together when the minimum icon and text sizes would clip.
+    val labelHeight = (labelSp * fontScale * 1.5f).dp
+    val stackHeight = labelHeight + gap * 2 + iconSize + tempHeight + (if (hasSecondary) lowHeight else 0.dp)
+    val scale = (height / stackHeight).coerceIn(0f, 1f)
     val tempWidthPx = (itemWidth.value * 0.8f * density).toInt()
     val labelWidthPx = (itemWidth.value * density).toInt()
     val mutedArgb = ColorUtils.setAlphaComponent(textArgb, 170)
@@ -118,21 +122,26 @@ internal fun ForecastRow(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Image(provider = ImageProvider(labelBitmap), contentDescription = item.label, colorFilter = textTint)
-                Spacer(GlanceModifier.height(gap))
+                Image(
+                    provider = ImageProvider(labelBitmap),
+                    contentDescription = item.label,
+                    colorFilter = textTint,
+                    modifier = GlanceModifier.fillMaxWidth().height(labelHeight * scale),
+                )
+                Spacer(GlanceModifier.height(gap * scale))
                 Image(
                     provider = ImageProvider(item.icon),
                     contentDescription = null,
                     colorFilter = if (tintable) ColorFilter.tint(textColor) else null,
-                    modifier = GlanceModifier.size(iconSize),
+                    modifier = GlanceModifier.size(iconSize * scale),
                 )
-                Spacer(GlanceModifier.height(gap))
+                Spacer(GlanceModifier.height(gap * scale))
                 Image(
                     provider = ImageProvider(primaryBitmap),
                     contentDescription = item.primary,
                     contentScale = ContentScale.Fit,
                     colorFilter = textTint,
-                    modifier = GlanceModifier.fillMaxWidth().height(tempHeight),
+                    modifier = GlanceModifier.fillMaxWidth().height(tempHeight * scale),
                 )
                 if (secondaryBitmap != null) {
                     Image(
@@ -140,7 +149,7 @@ internal fun ForecastRow(
                         contentDescription = item.secondary,
                         contentScale = ContentScale.Fit,
                         colorFilter = textTint,
-                        modifier = GlanceModifier.fillMaxWidth().height(lowHeight),
+                        modifier = GlanceModifier.fillMaxWidth().height(lowHeight * scale),
                     )
                 }
             }

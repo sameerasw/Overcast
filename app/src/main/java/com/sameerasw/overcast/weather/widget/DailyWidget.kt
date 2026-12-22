@@ -13,7 +13,6 @@ import androidx.glance.LocalContext
 import androidx.glance.LocalGlanceId
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetManager
-import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
@@ -27,12 +26,14 @@ import com.sameerasw.overcast.weather.WeatherIconStyle
 class DailyWidget : GlanceAppWidget() {
     // The visible days are worked out from the live width, so widening the widget reveals more of them.
     override val sizeMode = SizeMode.Exact
+    override val previewSizeMode = widePreview
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         if (!id.isHostedBy(context, DailyWidgetReceiver::class.java)) return
-        WidgetHub.refresh(context)
+        WidgetHub.ensureLoaded(context)
         provideContent {
             GlanceTheme {
+                WeatherWidgetUpdater.ConfirmResize()
                 DailyRoot()
             }
         }
@@ -63,14 +64,8 @@ class DailyWidget : GlanceAppWidget() {
     }
 }
 
-class DailyWidgetReceiver : GlanceAppWidgetReceiver() {
+class DailyWidgetReceiver : WeatherWidgetProvider() {
     override val glanceAppWidget: GlanceAppWidget = DailyWidget()
-
-    override fun onDeleted(context: Context, appWidgetIds: IntArray) {
-        super.onDeleted(context, appWidgetIds)
-        val store = WidgetConfigStore(context)
-        appWidgetIds.forEach { store.remove(it) }
-    }
 }
 
 @Composable

@@ -1,6 +1,7 @@
 package com.sameerasw.overcast.weather.widget
 
 import android.content.Context
+import android.os.SystemClock
 import com.sameerasw.overcast.data.repository.SettingsRepository
 import com.sameerasw.overcast.ui.features.weather.atSkyTime
 import com.sameerasw.overcast.weather.WeatherIconStyle
@@ -12,6 +13,9 @@ import com.sameerasw.overcast.weather.model.WeatherSnapshot
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 internal class WidgetWeather(
     val snapshot: WeatherSnapshot?,
@@ -54,8 +58,26 @@ internal object WidgetHub {
     private val _revision = MutableStateFlow(0)
     val revision: StateFlow<Int> = _revision.asStateFlow()
 
-    suspend fun refresh(context: Context) {
+    private val loadLock = Mutex()
+    private var loadedAt = 0L
+
+    // Reuse the snapshot during a resize burst. Actual weather and settings updates
+    // call refresh directly and never wait for this window to expire.
+    suspend fun ensureLoaded(context: Context) = loadLock.withLock {
+        if (_weather.value == null || SystemClock.elapsedRealtime() - loadedAt >= 30_000L) {
+            load(context)
+        }
+    }
+
+    suspend fun refresh(context: Context) = loadLock.withLock { load(context) }
+
+    private suspend fun load(context: Context) {
         _weather.value = loadWidgetWeather(context)
-        _revision.value += 1
+        loadedAt = SystemClock.elapsedRealtime()
+        configurationChanged()
+    }
+
+    fun configurationChanged() {
+        _revision.update { it + 1 }
     }
 }

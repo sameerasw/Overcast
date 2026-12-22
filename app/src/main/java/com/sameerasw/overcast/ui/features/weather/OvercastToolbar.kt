@@ -184,10 +184,11 @@ internal fun BoxScope.OvercastToolbar(
     host: ForecastSheetHost,
     onOpenMenu: () -> Unit,
     leftPaneFraction: Float? = null,
+    modifier: Modifier = Modifier,
 ) {
     val view = LocalView.current
     Box(
-        modifier = if (leftPaneFraction != null) {
+        modifier = modifier.then(if (leftPaneFraction != null) {
             Modifier
                 .align(Alignment.BottomStart)
                 .fillMaxWidth(leftPaneFraction)
@@ -195,12 +196,12 @@ internal fun BoxScope.OvercastToolbar(
             Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-        },
+        }),
         contentAlignment = Alignment.BottomCenter,
     ) {
         AnimatedVisibility(
             visible = visible,
-            enter = fadeIn(tween(200)) + slideInVertically(tween(220)) { it / 2 },
+            enter = fadeIn(tween(450)) + slideInVertically(tween(500)) { it / 2 },
             exit = fadeOut(tween(160)) + slideOutVertically(tween(180)) { it / 2 },
         ) {
             Row(

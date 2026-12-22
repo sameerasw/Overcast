@@ -18,7 +18,6 @@ import androidx.glance.LocalGlanceId
 import androidx.glance.LocalSize
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetManager
-import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
@@ -36,12 +35,14 @@ import com.sameerasw.overcast.weather.WeatherIconStyle
 class HourlyWidget : GlanceAppWidget() {
     // The visible hours are worked out from the live width, so widening the widget reveals more of them.
     override val sizeMode = SizeMode.Exact
+    override val previewSizeMode = widePreview
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         if (!id.isHostedBy(context, HourlyWidgetReceiver::class.java)) return
-        WidgetHub.refresh(context)
+        WidgetHub.ensureLoaded(context)
         provideContent {
             GlanceTheme {
+                WeatherWidgetUpdater.ConfirmResize()
                 HourlyRoot()
             }
         }
@@ -73,14 +74,8 @@ class HourlyWidget : GlanceAppWidget() {
     }
 }
 
-class HourlyWidgetReceiver : GlanceAppWidgetReceiver() {
+class HourlyWidgetReceiver : WeatherWidgetProvider() {
     override val glanceAppWidget: GlanceAppWidget = HourlyWidget()
-
-    override fun onDeleted(context: Context, appWidgetIds: IntArray) {
-        super.onDeleted(context, appWidgetIds)
-        val store = WidgetConfigStore(context)
-        appWidgetIds.forEach { store.remove(it) }
-    }
 }
 
 @Composable
@@ -109,7 +104,7 @@ internal fun ForecastWidgetContent(
     val context = LocalContext.current
     val size = LocalSize.current
     val density = context.resources.displayMetrics.density
-    val padding = spacing
+    val padding = size.fitSpacing(spacing)
     val shadow = mode == WidgetBackground.NONE
 
     WidgetSurface(mode, weather, background) {
@@ -135,7 +130,7 @@ internal fun ForecastWidgetContent(
                 mode = mode,
                 width = size.width - padding * 2,
                 height = size.height - padding * 2,
-                gap = spacing * 0.35f,
+                gap = padding * 0.35f,
                 modifier = GlanceModifier.fillMaxSize().padding(padding),
             )
         }

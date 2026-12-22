@@ -196,6 +196,7 @@ fun Modifier.progressiveEdgeBlur(
     topHeight: () -> Float,
     bottomHeight: () -> Float,
     edgeTreatment: BlurredEdgeTreatment = BlurredEdgeTreatment.Rectangle,
+    bottomStrength: () -> Float = { 1f },
 ): Modifier =
     composed {
         val context = LocalContext.current
@@ -220,7 +221,7 @@ fun Modifier.progressiveEdgeBlur(
                         }
                         if (bottomF > 0f) {
                             if (bottomStart > topF) add(BlurStop(bottomStart, 0.dp))
-                            add(BlurStop(1.0f, blurRadiusDp))
+                            add(BlurStop(1.0f, blurRadiusDp * bottomStrength().coerceIn(0f, 1f)))
                         } else {
                             add(BlurStop(1.0f, 0.dp))
                         }

@@ -5,7 +5,6 @@ import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.exponentialDecay
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -130,7 +129,6 @@ import kotlin.math.hypot
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
@@ -321,7 +319,8 @@ internal fun DayDialCard(snapshot: WeatherSnapshot, now: Long, palette: WeatherP
     LaunchedEffect(host, snapshot, now) {
         host?.dialData = snapshot to now
     }
-    DialHaptics(turn) { host?.dialFullscreen != true }
+    val detent = rememberDialDetent(turn)
+    DialHaptics(turn) { host?.dialFullscreen != true && !detent.holding }
 
     Surface(color = palette.card, shape = MaterialTheme.shapes.extraSmall, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -340,7 +339,7 @@ internal fun DayDialCard(snapshot: WeatherSnapshot, now: Long, palette: WeatherP
                         palette = palette,
                         modifier = Modifier
                             .matchParentSize()
-                            .rotatesDial(turn, scope, { cardGeometry(it) }) { forward = it }
+                            .rotatesDial(detent, { cardGeometry(it) }) { forward = it }
                             .fadeSides(EDGE_FRACTION) { 1f }
                             .progressiveSideBlur(EDGE_BLUR, EDGE_FRACTION),
                     )
@@ -422,7 +421,8 @@ internal fun FullscreenDialOverlay(host: MapFullscreenHost, units: WeatherUnits,
     val (snapshot, now) = host.dialData ?: return
     val model = rememberDialModel(snapshot, now) ?: return
     val turn = host.dialTurn
-    DialHaptics(turn) { true }
+    val detent = rememberDialDetent(turn)
+    DialHaptics(turn) { !detent.holding }
 
     val origin = remember { mutableStateOf(Offset.Zero) }
     var controlsHeight by remember { mutableIntStateOf(0) }
@@ -497,7 +497,7 @@ internal fun FullscreenDialOverlay(host: MapFullscreenHost, units: WeatherUnits,
                 palette = palette,
                 modifier = Modifier
                     .fillMaxSize()
-                    .rotatesDial(turn, scope, { latestGeometry(it) }) { forward = it }
+                    .rotatesDial(detent, { latestGeometry(it) }) { forward = it }
                     .fadeSides(EDGE_FRACTION) { edges }
                     .progressiveSideBlur(EDGE_BLUR * edges, EDGE_FRACTION),
             )
@@ -685,20 +685,26 @@ private fun DialHaptics(turn: Animatable<Float, AnimationVector1D>, enabled: () 
 }
 
 private fun Modifier.rotatesDial(
-    turn: Animatable<Float, AnimationVector1D>,
-    scope: CoroutineScope,
+    detent: DialDetent,
     geometry: DialShape,
     onDirection: (Boolean) -> Unit,
-): Modifier = pointerInput(turn) {
+): Modifier = pointerInput(detent) {
     detectRotation(
         geometry = geometry,
-        onStart = { scope.launch { turn.stop() } },
+        onStart = { detent.start() },
         onTurn = { delta ->
             if (delta != 0f) onDirection(delta < 0f)
-            scope.launch { turn.snapTo(turn.value - delta) }
+            detent.drag(-delta)
         },
-        onFling = { velocity -> scope.launch { turn.animateDecay(-velocity, exponentialDecay(frictionMultiplier = 1.5f)) } },
+        onFling = { velocity -> detent.end(-velocity) },
     )
+}
+
+@Composable
+private fun rememberDialDetent(turn: Animatable<Float, AnimationVector1D>): DialDetent {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    return remember(turn) { DialDetent(context, scope, turn) }
 }
 
 @Composable

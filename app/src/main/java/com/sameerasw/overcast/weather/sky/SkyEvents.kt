@@ -25,13 +25,13 @@ enum class SkyEventKind(val iconRes: Int) {
     FIRST_SNOW(R.drawable.rounded_weather_snowy_24),
 }
 
-class SkyEvent(val kind: SkyEventKind, val timeMillis: Long, val titleRes: Int, val name: String? = null, val detailRes: Int? = null, val detail: String? = null) {
+class SkyEvent(val kind: SkyEventKind, val timeMillis: Long, val titleRes: Int, val name: String? = null, val detailRes: Int? = null, val detail: String? = null, val target: SkyTarget? = null) {
     val searchable: Boolean get() = kind in SEARCHABLE
 }
 
 private val SEARCHABLE = setOf(SkyEventKind.METEOR_SHOWER, SkyEventKind.SOLAR_ECLIPSE, SkyEventKind.LUNAR_ECLIPSE, SkyEventKind.SOLSTICE, SkyEventKind.EQUINOX)
 
-private class Shower(val month: Int, val day: Int, val name: String)
+private class Shower(val month: Int, val day: Int, val name: String, val rightAscension: Double, val declination: Double)
 
 private class Eclipse(val utc: String, val solar: Boolean, val typeRes: Int, val where: String?)
 
@@ -44,16 +44,16 @@ object SkyEvents {
     private const val KEY_SNOW_SEASON = "snow_season"
 
     private val showers = listOf(
-        Shower(1, 3, "Quadrantids"),
-        Shower(4, 22, "Lyrids"),
-        Shower(5, 6, "Eta Aquariids"),
-        Shower(7, 30, "Delta Aquariids"),
-        Shower(8, 12, "Perseids"),
-        Shower(10, 8, "Draconids"),
-        Shower(10, 21, "Orionids"),
-        Shower(11, 17, "Leonids"),
-        Shower(12, 14, "Geminids"),
-        Shower(12, 22, "Ursids"),
+        Shower(1, 3, "Quadrantids", 230.0, 49.0),
+        Shower(4, 22, "Lyrids", 271.0, 34.0),
+        Shower(5, 6, "Eta Aquariids", 338.0, -1.0),
+        Shower(7, 30, "Delta Aquariids", 340.0, -16.0),
+        Shower(8, 12, "Perseids", 48.0, 58.0),
+        Shower(10, 8, "Draconids", 262.0, 54.0),
+        Shower(10, 21, "Orionids", 95.0, 16.0),
+        Shower(11, 17, "Leonids", 152.0, 22.0),
+        Shower(12, 14, "Geminids", 112.0, 33.0),
+        Shower(12, 22, "Ursids", 217.0, 76.0),
     )
 
     private val eclipses = listOf(
@@ -84,7 +84,7 @@ object SkyEvents {
             }.timeInMillis
             if (peak > since && peak < horizon) {
                 val moonBright = MoonPhase.illumination(MoonPhase.compute(peak)) > 0.6
-                events += SkyEvent(SkyEventKind.METEOR_SHOWER, peak, R.string.sky_meteor_shower, shower.name, if (moonBright) R.string.sky_bright_moon else null)
+                events += SkyEvent(SkyEventKind.METEOR_SHOWER, peak, R.string.sky_meteor_shower, shower.name, if (moonBright) R.string.sky_bright_moon else null, target = SkyTarget(SkyBody.RADIANT, shower.rightAscension, shower.declination))
             }
         }
 
@@ -98,7 +98,7 @@ object SkyEvents {
                 2 -> if (north) R.string.sky_autumn_equinox else R.string.sky_spring_equinox
                 else -> if (north) R.string.sky_winter_solstice else R.string.sky_summer_solstice
             }
-            events += SkyEvent(if (season % 2 == 0) SkyEventKind.EQUINOX else SkyEventKind.SOLSTICE, at, res)
+            events += SkyEvent(if (season % 2 == 0) SkyEventKind.EQUINOX else SkyEventKind.SOLSTICE, at, res, target = SkyTarget(SkyBody.SUN))
         }
 
         val phase = MoonPhase.compute(now)
@@ -117,6 +117,7 @@ object SkyEvents {
                 context.getString(eclipse.typeRes),
                 detailRes = if (eclipse.where == null) R.string.sky_where_night else null,
                 detail = eclipse.where,
+                target = SkyTarget(if (eclipse.solar) SkyBody.SUN else SkyBody.MOON),
             )
         }
 
@@ -125,7 +126,7 @@ object SkyEvents {
         if (latitude != null) {
             val needed = auroraKpNeeded(latitude)
             auroraKp.firstOrNull { it.first > now - 3 * 60 * 60_000L && it.second >= needed }?.let {
-                events += SkyEvent(SkyEventKind.AURORA, maxOf(it.first, now), R.string.sky_aurora, detail = "Kp ${"%.0f".format(it.second)}")
+                events += SkyEvent(SkyEventKind.AURORA, maxOf(it.first, now), R.string.sky_aurora, detail = "Kp ${"%.0f".format(it.second)}", target = SkyTarget(SkyBody.POLE))
             }
         }
 

@@ -1508,7 +1508,7 @@ internal fun skyState(snapshot: WeatherSnapshot, now: Long): Pair<Float, Boolean
 internal val SKY_HEIGHT = 360.dp
 
 @Composable
-internal fun SkyBody(snapshot: WeatherSnapshot, now: () -> Long, collapse: () -> Float, rise: () -> Float = { 1f }) {
+internal fun SkyBody(snapshot: WeatherSnapshot, now: () -> Long, collapse: () -> Float, rise: () -> Float = { 1f }, isLight: Boolean = false) {
     val currentCollapse by rememberUpdatedState(collapse)
     val hidden by remember { derivedStateOf { currentCollapse() * 1.6f >= 1f } }
     if (hidden) return
@@ -1518,7 +1518,7 @@ internal fun SkyBody(snapshot: WeatherSnapshot, now: () -> Long, collapse: () ->
             .height(SKY_HEIGHT)
             .graphicsLayer { translationY = -collapse() * 60.dp.toPx() },
     ) {
-        drawSkyBody(snapshot, now(), (1f - collapse() * 1.6f).coerceIn(0f, 1f), rise())
+        drawSkyBody(snapshot, now(), (1f - collapse() * 1.6f).coerceIn(0f, 1f), rise(), isLight)
     }
 }
 
@@ -1543,7 +1543,7 @@ internal fun DrawScope.skySunAnchor(
     return SunAnchor(Offset(point.x, point.y + offsetY), hide * horizonFade)
 }
 
-internal fun DrawScope.drawSkyBody(snapshot: WeatherSnapshot, time: Long, hide: Float = 1f, rise: Float = 1f) {
+internal fun DrawScope.drawSkyBody(snapshot: WeatherSnapshot, time: Long, hide: Float = 1f, rise: Float = 1f, isLight: Boolean = false) {
     val (t, isSun) = skyState(snapshot, time) ?: return
     val color = if (isSun) Color(0xFFFFE2A8) else Color(0xFFE6ECFF)
     val moonPhase = snapshot.moonPhaseAt(time)
@@ -1563,6 +1563,13 @@ internal fun DrawScope.drawSkyBody(snapshot: WeatherSnapshot, time: Long, hide: 
     )
     if (isSun) {
         drawCircle(color.copy(alpha = alpha * 0.7f), radius = 20.dp.toPx(), center = Offset(x, y))
+    } else if (isLight) {
+        val shownAlpha = hide * horizonFade
+        drawMoonPhase(
+            Offset(x, y), 20.dp.toPx(), moonPhase, MOON_LIGHT_LIT,
+            litAlpha = shownAlpha, darkAlpha = shownAlpha * 0.5f,
+            darkColor = MOON_LIGHT_INK, outline = MOON_LIGHT_INK.copy(alpha = shownAlpha * 0.7f),
+        )
     } else {
         drawMoonPhase(Offset(x, y), 20.dp.toPx(), moonPhase, color, litAlpha = alpha * 0.8f, darkAlpha = alpha * 0.16f)
     }
@@ -1633,11 +1640,6 @@ private fun rememberVerticalFold(): State<android.graphics.Rect?> {
     }
 }
 
-private tailrec fun Context.findActivity(): Activity? = when (this) {
-    is Activity -> this
-    is ContextWrapper -> baseContext.findActivity()
-    else -> null
-}
 private const val TWO_PANE_LEFT_WEIGHT = 0.42f
 private const val COMBINE_AT = 0.9f
 private const val HEADER_EXTRAS_DP = 170f
@@ -2324,16 +2326,41 @@ private fun SkyEventsSection(snapshot: WeatherSnapshot, palette: WeatherPalette,
         SkyEvents.upcoming(context, snapshot, location?.latitude, auroraKp, now)
     }
     if (events.isEmpty()) return
+    var domeEvent by remember { mutableStateOf<SkyEvent?>(null) }
     RoundedCardContainer(modifier = modifier.rainSurface("sky_events"), spacing = 2.dp, cornerRadius = 28.dp) {
-        events.forEach { SkyEventRow(it, palette, now) }
+        events.forEach { event ->
+            SkyEventRow(event, palette, now, onShowSky = if (event.target != null && location != null) ({ domeEvent = event }) else null)
+        }
     }
+    val shown = domeEvent ?: return
+    val target = shown.target ?: return
+    if (location == null) return
+    val title = skyEventTitle(shown)
+    SkyViewScreen(
+        event = shown,
+        target = target,
+        location = location,
+        title = title,
+        onSearch = if (shown.searchable) ({ searchSkyEvent(context, title, shown) }) else null,
+        onDismiss = { domeEvent = null },
+    )
 }
 
 @Composable
-private fun SkyEventRow(event: SkyEvent, palette: WeatherPalette, now: Long) {
+private fun skyEventTitle(event: SkyEvent): String =
+    event.name?.let { stringResource(event.titleRes, it) } ?: stringResource(event.titleRes)
+
+private fun searchSkyEvent(context: Context, title: String, event: SkyEvent) {
+    val year = WeatherTime.calendar(event.timeMillis).get(Calendar.YEAR)
+    val query = Uri.encode("$title $year")
+    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/search?q=$query")))
+}
+
+@Composable
+private fun SkyEventRow(event: SkyEvent, palette: WeatherPalette, now: Long, onShowSky: (() -> Unit)?) {
     val context = LocalContext.current
     val view = LocalView.current
-    val title = event.name?.let { stringResource(event.titleRes, it) } ?: stringResource(event.titleRes)
+    val title = skyEventTitle(event)
     val past = event.timeMillis < now - 60 * 60_000L
     val day = WeatherTime.formatter("EEE d MMM").format(Date(event.timeMillis))
     val relative = if (abs(event.timeMillis - now) < 60 * 60_000L) {
@@ -2342,17 +2369,15 @@ private fun SkyEventRow(event: SkyEvent, palette: WeatherPalette, now: Long) {
         DateUtils.getRelativeTimeSpanString(event.timeMillis, now, DateUtils.DAY_IN_MILLIS).toString()
     }
     val detail = listOfNotNull(event.detailRes?.let { context.getString(it) }, event.detail).takeIf { !past }.orEmpty()
-    val year = WeatherTime.calendar(event.timeMillis).get(Calendar.YEAR)
     Surface(color = palette.card, shape = MaterialTheme.shapes.extraSmall, modifier = Modifier.fillMaxWidth()) {
         Row(
             Modifier
                 .fillMaxWidth()
                 .then(
-                    if (event.searchable) {
+                    if (onShowSky != null || event.searchable) {
                         Modifier.clickable {
                             HapticUtil.performVirtualKeyHaptic(view)
-                            val query = Uri.encode("$title $year")
-                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/search?q=$query")))
+                            if (onShowSky != null) onShowSky() else searchSkyEvent(context, title, event)
                         }
                     } else {
                         Modifier
@@ -2372,8 +2397,8 @@ private fun SkyEventRow(event: SkyEvent, palette: WeatherPalette, now: Long) {
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
-            if (event.searchable && !past) {
-                Icon(painterResource(R.drawable.rounded_arrow_outward_24), contentDescription = null, tint = palette.onBaseMuted, modifier = Modifier.size(18.dp))
+            if ((onShowSky != null || event.searchable) && !past) {
+                Icon(painterResource(if (onShowSky != null) R.drawable.rounded_explore_24 else R.drawable.rounded_arrow_outward_24), contentDescription = null, tint = palette.onBaseMuted, modifier = Modifier.size(18.dp))
             }
         }
     }
@@ -2386,7 +2411,15 @@ private fun MoonTile(phase: Double, palette: WeatherPalette, modifier: Modifier)
     Surface(color = palette.card, shape = MaterialTheme.shapes.extraSmall, modifier = modifier) {
         Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             Canvas(Modifier.size(40.dp)) {
-                drawMoonPhase(center, size.minDimension / 2f, phase, palette.onBase, litAlpha = 0.95f, darkAlpha = 0.18f)
+                if (palette.isLight) {
+                    drawMoonPhase(
+                        center, size.minDimension / 2f - 1.dp.toPx(), phase, MOON_LIGHT_LIT,
+                        litAlpha = 1f, darkAlpha = 0.6f,
+                        darkColor = MOON_LIGHT_INK, outline = MOON_LIGHT_INK,
+                    )
+                } else {
+                    drawMoonPhase(center, size.minDimension / 2f, phase, palette.onBase, litAlpha = 0.95f, darkAlpha = 0.18f)
+                }
             }
             Column {
                 Text(stringResource(R.string.weather_detail_moon), color = palette.onBaseMuted, style = MaterialTheme.typography.labelMedium)

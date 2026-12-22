@@ -1,5 +1,6 @@
 package com.sameerasw.overcast.ui.features.weather
 
+import com.sameerasw.overcast.ui.modifiers.containHorizontalScroll
 import com.sameerasw.overcast.ui.theme.isFullLightMode
 import com.sameerasw.overcast.weather.effects.withoutStars
 import com.sameerasw.overcast.weather.effects.LIGHT_EFFECT_INK
@@ -1869,7 +1870,7 @@ private fun AlertsSection(alerts: List<WeatherAlert>, palette: WeatherPalette) {
                 minSmallItemWidth = smallItemWidth,
                 maxSmallItemWidth = smallItemWidth,
                 contentPadding = PaddingValues(horizontal = SIDE_PADDING),
-                modifier = Modifier.fillMaxWidth().height(ALERT_CAROUSEL_HEIGHT),
+                modifier = Modifier.fillMaxWidth().height(ALERT_CAROUSEL_HEIGHT).containHorizontalScroll(),
             ) { index ->
                 val alert = alerts[index]
                 AlertCard(
@@ -1963,7 +1964,7 @@ internal fun HourlySection(
             preferredItemWidth = 104.dp,
             itemSpacing = 4.dp,
             contentPadding = PaddingValues(horizontal = SIDE_PADDING),
-            modifier = Modifier.fillMaxWidth().height(176.dp),
+            modifier = Modifier.fillMaxWidth().height(176.dp).containHorizontalScroll(),
         ) { index ->
             val hour = hours[index]
             val itemKey = "hour_${hour.timeMillis}"

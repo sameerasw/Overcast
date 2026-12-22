@@ -1,5 +1,6 @@
 package com.sameerasw.overcast.ui.features.weather
 
+import com.sameerasw.overcast.ui.modifiers.containHorizontalScroll
 import com.sameerasw.overcast.weather.effects.ambientTicks
 import com.sameerasw.overcast.weather.effects.FPS_MAX
 import androidx.compose.runtime.derivedStateOf
@@ -457,7 +458,7 @@ private fun ModeCarousel(
         minSmallItemWidth = 44.dp,
         maxSmallItemWidth = 56.dp,
         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
-        modifier = modifier.height(56.dp),
+        modifier = modifier.height(56.dp).containHorizontalScroll(),
     ) { index ->
         val option = layers[index]
         val active = option == selected

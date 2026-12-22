@@ -62,6 +62,7 @@ import com.sameerasw.overcast.R
 import com.sameerasw.overcast.data.repository.SettingsRepository
 import com.sameerasw.overcast.ui.components.WeatherIcon
 import com.sameerasw.overcast.ui.core.containers.RoundedCardContainer
+import com.sameerasw.overcast.ui.modifiers.containHorizontalScroll
 import com.sameerasw.overcast.utils.HapticUtil
 import com.sameerasw.overcast.weather.WeatherFormat
 import com.sameerasw.overcast.weather.WeatherUnits
@@ -589,7 +590,7 @@ private fun LocationsCarousel(
                     state = carouselState,
                     preferredItemWidth = CAROUSEL_ITEM_HEIGHT,
                     itemSpacing = 4.dp,
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.fillMaxSize().containHorizontalScroll(),
                 ) { index ->
                     val item = places[index]
                     val current = snapshot?.locationName == item.place.name

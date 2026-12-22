@@ -39,6 +39,7 @@ import androidx.glance.layout.padding
 import androidx.glance.layout.size
 import com.sameerasw.overcast.R
 import com.sameerasw.overcast.data.repository.SettingsRepository
+import com.sameerasw.overcast.weather.DemoMode
 import com.sameerasw.overcast.weather.WeatherFormat
 import com.sameerasw.overcast.weather.WeatherIconSlot
 import com.sameerasw.overcast.weather.WeatherIconStyle
@@ -128,10 +129,11 @@ private fun CardRoot() {
     val spacing = remember(revision, mode) { resolveSpacing(context, appWidgetId, mode) }
     val current = weather ?: return
     val snapshot = current.snapshot
-    val data = remember(current) {
+    val demo = DemoMode.enabled
+    val data = remember(current, demo) {
         CardData(
             location = snapshot?.locationName?.takeIf { it.isNotBlank() }?.let { name ->
-                listOf(name, snapshot.region).filter { it.isNotBlank() }.joinToString(", ")
+                listOf(DemoMode.name(name), DemoMode.region(snapshot.region)).filter { it.isNotBlank() }.joinToString(", ")
             } ?: context.getString(R.string.widget_weather_empty),
             temperature = snapshot?.let { WeatherFormat.temperature(it.tempC, current.units.temperature) } ?: "--°",
             highLow = snapshot?.let {

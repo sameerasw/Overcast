@@ -1,5 +1,6 @@
 package com.sameerasw.overcast.weather.notify
 
+import com.sameerasw.overcast.weather.DemoMode
 import com.sameerasw.overcast.weather.WeatherTime
 import android.content.Context
 import android.graphics.Bitmap
@@ -52,7 +53,7 @@ object DayPreviewRenderer {
         val bold = WidgetTemperatureRenderer.typeface(context, 100, 700)
         text.typeface = bold
         text.textSize = 44f
-        canvas.drawText(snapshot.locationName, 56f, 84f, text)
+        canvas.drawText(DemoMode.name(snapshot.locationName), 56f, 84f, text)
         text.typeface = regular
         text.textSize = 34f
         text.color = ColorUtils.setAlphaComponent(Color.WHITE, 200)

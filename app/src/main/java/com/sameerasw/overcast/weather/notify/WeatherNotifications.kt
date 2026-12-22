@@ -21,6 +21,7 @@ import androidx.work.WorkerParameters
 import com.sameerasw.overcast.R
 import com.sameerasw.overcast.data.repository.SettingsRepository
 import com.sameerasw.overcast.ui.activities.WeatherActivity
+import com.sameerasw.overcast.weather.DemoMode
 import com.sameerasw.overcast.weather.WeatherFormat
 import com.sameerasw.overcast.weather.WeatherRepository
 import com.sameerasw.overcast.weather.WeatherTime
@@ -165,7 +166,7 @@ object WeatherNotifications {
             context,
             CHANNEL_SUMMARY,
             ID_SUMMARY,
-            context.getString(R.string.notify_summary_title, snapshot.locationName),
+            context.getString(R.string.notify_summary_title, DemoMode.name(snapshot.locationName)),
             parts.joinToString(" · "),
             picture,
         )

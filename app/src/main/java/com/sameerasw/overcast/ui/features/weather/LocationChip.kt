@@ -42,6 +42,7 @@ import com.sameerasw.overcast.R
 import com.sameerasw.overcast.data.repository.SettingsRepository
 import com.sameerasw.overcast.utils.CompatibilityMode
 import com.sameerasw.overcast.utils.HapticUtil
+import com.sameerasw.overcast.weather.DemoMode
 import com.sameerasw.overcast.weather.model.WeatherSnapshot
 import kotlin.math.roundToInt
 
@@ -63,7 +64,7 @@ internal fun rememberLocationAtTop(): Boolean {
 
 @Composable
 internal fun placeName(snapshot: WeatherSnapshot): String =
-    listOf(snapshot.locationName, snapshot.region).filter { it.isNotBlank() }.joinToString(", ")
+    listOf(DemoMode.name(snapshot.locationName), DemoMode.region(snapshot.region)).filter { it.isNotBlank() }.joinToString(", ")
         .ifBlank { stringResource(R.string.weather_choose_location) }
 
 @Composable

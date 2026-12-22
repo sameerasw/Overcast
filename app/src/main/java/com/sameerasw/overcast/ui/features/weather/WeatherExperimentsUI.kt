@@ -25,10 +25,12 @@ import com.sameerasw.overcast.ui.core.cards.IconToggleItem
 import com.sameerasw.overcast.ui.core.containers.RoundedCardContainer
 import com.sameerasw.overcast.ui.core.pickers.SegmentedPicker
 import com.sameerasw.overcast.utils.HapticUtil
+import com.sameerasw.overcast.weather.DemoMode
 import com.sameerasw.overcast.weather.WeatherRepository
 import com.sameerasw.overcast.weather.effects.WeatherSimulation
 import com.sameerasw.overcast.weather.notify.WeatherNotifications
 import com.sameerasw.overcast.weather.scene.SceneType
+import com.sameerasw.overcast.weather.widget.WeatherWidgetUpdater
 
 private val SceneType.label: String
     get() = name.lowercase().split('_').joinToString(" ") { it.replaceFirstChar(Char::uppercase) }
@@ -48,7 +50,21 @@ fun WeatherExperimentsUI(modifier: Modifier = Modifier) {
 
     var apiFrozen by remember { mutableStateOf(settings.getBoolean(SettingsRepository.KEY_DEBUG_FREEZE_API, false)) }
 
+    var demoMode by remember { mutableStateOf(settings.getBoolean(SettingsRepository.KEY_DEBUG_DEMO_MODE, false)) }
+
     RoundedCardContainer(modifier = modifier, spacing = 2.dp, cornerRadius = 24.dp) {
+        IconToggleItem(
+            iconRes = R.drawable.rounded_location_on_24,
+            title = stringResource(R.string.dev_demo_mode_title),
+            isChecked = demoMode,
+            onCheckedChange = {
+                HapticUtil.performVirtualKeyHaptic(view)
+                demoMode = it
+                settings.putBoolean(SettingsRepository.KEY_DEBUG_DEMO_MODE, it)
+                DemoMode.changed()
+                WeatherWidgetUpdater.updateAll(context)
+            },
+        )
         IconToggleItem(
             iconRes = R.drawable.rounded_pause_24,
             title = stringResource(R.string.dev_freeze_api_title),

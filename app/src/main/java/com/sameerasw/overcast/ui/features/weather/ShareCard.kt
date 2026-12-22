@@ -93,6 +93,7 @@ import com.sameerasw.overcast.ui.core.containers.RoundedCardContainer
 import com.sameerasw.overcast.ui.core.sheets.OvercastBottomSheet
 import com.sameerasw.overcast.ui.theme.OvercastTheme
 import com.sameerasw.overcast.utils.HapticUtil
+import com.sameerasw.overcast.weather.DemoMode
 import com.sameerasw.overcast.weather.TemperatureUnit
 import com.sameerasw.overcast.weather.WeatherFormat
 import com.sameerasw.overcast.weather.WeatherTime
@@ -466,7 +467,7 @@ private fun ShareCardContent(moment: ShareMoment, units: WeatherUnits, scene: Sc
         }
         Column(Modifier.fillMaxSize().padding(28.dp)) {
             Text(
-                snapshot.locationName,
+                DemoMode.name(snapshot.locationName),
                 color = palette.onBase,
                 style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.SemiBold),
                 maxLines = 1,

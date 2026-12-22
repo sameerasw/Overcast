@@ -152,7 +152,7 @@ private fun CardRoot() {
 
 @Composable
 private fun mutedTint(mode: WidgetBackground): ColorFilter? =
-    if (mode == WidgetBackground.MATERIAL) ColorFilter.tint(GlanceTheme.colors.onSurfaceVariant) else null
+    if (mode.plated) ColorFilter.tint(GlanceTheme.colors.onSurfaceVariant) else null
 
 @Composable
 private fun BitmapImage(bitmap: Bitmap, description: String?, tint: ColorFilter?, density: Float, modifier: GlanceModifier = GlanceModifier) {
@@ -239,7 +239,7 @@ private fun CardContent(
                 Image(
                     provider = ImageProvider(R.drawable.rounded_refresh_24),
                     contentDescription = context.getString(R.string.widget_refresh),
-                    colorFilter = if (mode == WidgetBackground.MATERIAL) ColorFilter.tint(GlanceTheme.colors.onSurfaceVariant) else ColorFilter.tint(widgetTextColor(mode)),
+                    colorFilter = if (mode.plated) ColorFilter.tint(GlanceTheme.colors.onSurfaceVariant) else ColorFilter.tint(widgetTextColor(mode)),
                     modifier = GlanceModifier.size(headerHeight).padding(2.dp).clickable(actionRunCallback<RefreshWeatherCallback>()),
                 )
             }

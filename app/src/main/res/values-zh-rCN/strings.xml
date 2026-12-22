@@ -108,6 +108,7 @@
     <string name="widget_bg_none">无</string>
     <string name="widget_bg_ambient">环境色</string>
     <string name="widget_bg_material">Material</string>
+    <string name="widget_bg_blur">模糊</string>
     <string name="widget_card_label">Overcast 卡片</string>
     <string name="widget_card_description">当前天气及逐小时预报</string>
     <string name="widget_pill_label">Overcast 胶囊</string>

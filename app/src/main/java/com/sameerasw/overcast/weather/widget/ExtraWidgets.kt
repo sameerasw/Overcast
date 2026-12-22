@@ -154,7 +154,7 @@ private fun NowcastContent(
                     ImageProvider(bars),
                     contentDescription = null,
                     contentScale = ContentScale.FillBounds,
-                    colorFilter = if (mode == WidgetBackground.MATERIAL) ColorFilter.tint(GlanceTheme.colors.primary) else null,
+                    colorFilter = if (mode.plated) ColorFilter.tint(GlanceTheme.colors.primary) else null,
                     modifier = GlanceModifier.fillMaxWidth().defaultWeight(),
                 )
             }

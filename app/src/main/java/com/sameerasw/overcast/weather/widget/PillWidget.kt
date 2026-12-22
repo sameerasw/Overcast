@@ -42,7 +42,7 @@ import androidx.glance.layout.size
 import androidx.glance.unit.ColorProvider
 import com.sameerasw.overcast.R
 import com.sameerasw.overcast.data.repository.SettingsRepository
-import com.sameerasw.overcast.ui.activities.WeatherActivity
+import com.sameerasw.overcast.ui.activities.MainActivity
 import com.sameerasw.overcast.weather.WeatherFormat
 import com.sameerasw.overcast.weather.WeatherIconSlot
 import com.sameerasw.overcast.weather.WeatherIconStyle
@@ -146,7 +146,7 @@ private fun PillContent(temperature: String, icon: Int, tintable: Boolean, theme
     val tempBitmapHeight = (tempBitmap.height / density).dp
 
     Box(
-        modifier = GlanceModifier.fillMaxSize().clickable(actionStartActivity(Intent(context, WeatherActivity::class.java))),
+        modifier = GlanceModifier.fillMaxSize().clickable(actionStartActivity(Intent(context, MainActivity::class.java))),
         contentAlignment = Alignment.Center,
     ) {
         Box(modifier = GlanceModifier.size(side)) {

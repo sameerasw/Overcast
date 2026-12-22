@@ -1,0 +1,16 @@
+<resources>
+    <string name="supporter_section">支持者</string>
+    <string name="supporter_buy">成为支持者</string>
+    <string name="supporter_active">您已是支持者</string>
+    <string name="supporter_pending">处理中</string>
+    <string name="supporter_restore">恢复购买</string>
+    <string name="supporter_restored">购买已恢复</string>
+    <string name="supporter_none_found">未找到购买记录</string>
+    <string name="supporter_unavailable">Google Play 购买暂不可用</string>
+    <string name="app_icon_title">应用图标</string>
+    <string name="app_icon_default">默认</string>
+    <string name="app_icon_dusk">黄昏</string>
+    <string name="app_icon_midnight">午夜</string>
+    <string name="app_icon_aurora">极光</string>
+    <string name="app_icon_mono">单色</string>
+</resources>

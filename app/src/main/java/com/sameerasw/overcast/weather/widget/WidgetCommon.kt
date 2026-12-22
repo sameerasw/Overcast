@@ -30,7 +30,7 @@ import androidx.glance.layout.ContentScale
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.unit.ColorProvider
 import com.sameerasw.overcast.R
-import com.sameerasw.overcast.ui.activities.WeatherActivity
+import com.sameerasw.overcast.ui.activities.MainActivity
 import com.sameerasw.overcast.weather.effects.WeatherEffectSpec
 
 internal val WIDGET_CORNER: Dp = 28.dp
@@ -98,7 +98,7 @@ internal fun WidgetSurface(
         WidgetBackground.MATERIAL -> background.background(GlanceTheme.colors.widgetBackground).cornerRadius(WIDGET_CORNER)
         else -> background
     }
-    Box(modifier = plate.fillMaxSize().clickable(actionStartActivity(Intent(context, WeatherActivity::class.java)))) {
+    Box(modifier = plate.fillMaxSize().clickable(actionStartActivity(Intent(context, MainActivity::class.java)))) {
         if (mode == WidgetBackground.BLUR) {
             // One UI Home reads the drawable tint on android.R.id.background.
             // Keep it separate from the clickable content and remove it with the blur style.

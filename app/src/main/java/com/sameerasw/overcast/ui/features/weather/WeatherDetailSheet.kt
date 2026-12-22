@@ -1739,10 +1739,12 @@ internal fun temperatureFont(widthAxis: Int, weightAxis: Int): FontFamily =
 internal fun Header(snapshot: WeatherSnapshot, unit: TemperatureUnit, palette: WeatherPalette, progressOf: () -> Float, ambientOf: () -> Float, modifier: Modifier) {
     val progress = progressOf()
     val ambient = ambientOf()
-    val number = WeatherFormat.temperature(snapshot.tempC, unit).removeSuffix("°")
-    var previousNumber by remember { mutableStateOf(number) }
-    val numberRising = (number.toIntOrNull() ?: 0) >= (previousNumber.toIntOrNull() ?: 0)
-    SideEffect { previousNumber = number }
+    val signedNumber = WeatherFormat.temperature(snapshot.tempC, unit).removeSuffix("°")
+    val negative = (signedNumber.toIntOrNull() ?: 0) < 0
+    val number = if (negative) signedNumber.removePrefix("-") else signedNumber
+    var previousNumber by remember { mutableStateOf(signedNumber) }
+    val numberRising = (signedNumber.toIntOrNull() ?: 0) >= (previousNumber.toIntOrNull() ?: 0)
+    SideEffect { previousNumber = signedNumber }
     
     val screenHeightDp = LocalConfiguration.current.screenHeightDp
     val fontScale = LocalDensity.current.fontScale
@@ -1758,23 +1760,20 @@ internal fun Header(snapshot: WeatherSnapshot, unit: TemperatureUnit, palette: W
     if (progress >= COMBINE_AT) combined = true else if (progress < COMBINE_AT - 0.08f) combined = false
     val morph by animateFloatAsState(if (combined) 1f else 0f, tween(320), label = "weatherHeaderMorph")
     BoxWithConstraints(modifier.fillMaxWidth()) {
-        val size = fitDigitSize(textMeasurer, number, font, letterSpacing, lerp(lerp(expanded, 44f, progress), ambientMax, ambient), constraints.maxWidth * DIGITS_MAX_WIDTH_FRACTION).sp
+        val size = fitDigitSize(textMeasurer, number, negative, font, letterSpacing, lerp(lerp(expanded, 44f, progress), ambientMax, ambient), constraints.maxWidth * DIGITS_MAX_WIDTH_FRACTION).sp
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             Spacer(Modifier.height(lerp(20f, 0f, progress).dp))
             TemperatureAndCondition(
                 progress = morph,
                 gap = lerp(4f, 16f, morph).dp,
                 digits = {
-                    Row(verticalAlignment = Alignment.Top, modifier = Modifier.heatHaze(hazeStrength)) {
-                        DegreeSign(size, font, Color.Transparent)
-                        RollingClock(
-                            number,
-                            palette.onBase,
-                            numberRising,
-                            TextStyle(fontFamily = font, fontSize = size, lineHeight = size * 0.86f, letterSpacing = letterSpacing.sp),
-                        )
-                        DegreeSign(size, font, palette.onBase)
-                    }
+                    val digitStyle = TextStyle(fontFamily = font, fontSize = size, lineHeight = size * 0.86f, letterSpacing = letterSpacing.sp)
+                    CenteredDigits(
+                        leading = { if (negative) Text("-", color = palette.onBase, style = digitStyle, maxLines = 1, softWrap = false) },
+                        digits = { RollingClock(number, palette.onBase, numberRising, digitStyle) },
+                        trailing = { DegreeSign(size, font, palette.onBase) },
+                        modifier = Modifier.heatHaze(hazeStrength),
+                    )
                 },
                 condition = {
                     AnimatedContent(
@@ -1809,6 +1808,7 @@ private const val DIGITS_MAX_WIDTH_FRACTION = 0.95f
 private fun fitDigitSize(
     measurer: TextMeasurer,
     number: String,
+    negative: Boolean,
     font: FontFamily,
     letterSpacing: Float,
     sizeSp: Float,
@@ -1817,23 +1817,44 @@ private fun fitDigitSize(
     if (maxWidthPx <= 0f) return sizeSp
     var size = sizeSp
     repeat(3) {
-        val digits = measurer.measure(
-            number,
-            TextStyle(fontFamily = font, fontSize = size.sp, letterSpacing = letterSpacing.sp),
-            maxLines = 1,
-            softWrap = false,
-        ).size.width
+        val digitStyle = TextStyle(fontFamily = font, fontSize = size.sp, letterSpacing = letterSpacing.sp)
+        fun widthOf(char: Char) = measurer.measure(char.toString(), digitStyle, maxLines = 1, softWrap = false).size.width
+        // RollingClock lays out every digit on its own, so kerning across the whole number doesn't apply.
+        val digits = number.sumOf { widthOf(it) }
+        val minus = if (negative) widthOf('-') else 0
         val degree = measurer.measure(
             "\u00b0",
             TextStyle(fontFamily = font, fontSize = (size * 0.42f).sp),
             maxLines = 1,
             softWrap = false,
         ).size.width
-        val total = digits + 2 * degree
+        val total = digits + 2 * maxOf(minus, degree)
         if (total <= maxWidthPx) return size
         size *= maxWidthPx / total
     }
     return size
+}
+
+// The signs hang off either side in equal slots, so only the digits count towards centring.
+@Composable
+private fun CenteredDigits(
+    leading: @Composable () -> Unit,
+    digits: @Composable () -> Unit,
+    trailing: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Layout(contents = listOf(leading, digits, trailing), modifier = modifier) { (leadingSlot, digitsSlot, trailingSlot), constraints ->
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val start = leadingSlot.firstOrNull()?.measure(loose)
+        val end = trailingSlot.first().measure(loose)
+        val middle = digitsSlot.first().measure(loose)
+        val side = maxOf(start?.width ?: 0, end.width)
+        layout(middle.width + side * 2, maxOf(middle.height, end.height, start?.height ?: 0)) {
+            start?.placeRelative(side - start.width, 0)
+            middle.placeRelative(side, 0)
+            end.placeRelative(side + middle.width, 0)
+        }
+    }
 }
 
 @Composable

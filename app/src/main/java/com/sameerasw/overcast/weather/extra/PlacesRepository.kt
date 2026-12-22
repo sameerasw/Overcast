@@ -3,6 +3,7 @@ package com.sameerasw.overcast.weather.extra
 import android.content.Context
 import androidx.annotation.Keep
 import com.google.gson.Gson
+import com.sameerasw.overcast.data.repository.SettingsRepository
 import com.sameerasw.overcast.weather.location.WeatherPlace
 import com.sameerasw.overcast.weather.location.WeatherPlaces
 import com.sameerasw.overcast.weather.model.WeatherCondition
@@ -33,9 +34,10 @@ object PlacesRepository {
         if (places.isEmpty()) return emptyList()
         val now = System.currentTimeMillis()
         val expectedIds = places.map { it.id }
-        cache?.takeIf { (at, list) -> now - at < CACHE_MS && list.map { it.place.id } == expectedIds }?.let { return it.second }
+        val maxAge = if (SettingsRepository(context).isApiFrozen()) Long.MAX_VALUE else CACHE_MS
+        cache?.takeIf { (at, list) -> now - at < maxAge && list.map { it.place.id } == expectedIds }?.let { return it.second }
         val disk = readDisk(context)
-        disk?.takeIf { now - it.cachedAt < CACHE_MS && it.items.map { item -> item.place.id } == expectedIds }?.let {
+        disk?.takeIf { now - it.cachedAt < maxAge && it.items.map { item -> item.place.id } == expectedIds }?.let {
             cache = it.cachedAt to it.items
             return it.items
         }

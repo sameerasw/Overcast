@@ -430,4 +430,6 @@
     <string name="reorder_tabs_title">Reorder tabs</string>
     <string name="content_desc_drag_reorder">Drag to reorder</string>
     <string name="island_dynamic_info">Dynamic info display</string>
+    <string name="action_more">More</string>
+    <string name="immersive_mode_title">Immersive mode</string>
 </resources>

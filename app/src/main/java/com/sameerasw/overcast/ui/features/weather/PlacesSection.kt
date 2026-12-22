@@ -1,178 +1,578 @@
 package com.sameerasw.overcast.ui.features.weather
 
-import com.sameerasw.overcast.data.repository.SettingsRepository
-import com.sameerasw.overcast.ui.core.containers.RoundedCardContainer
-import androidx.compose.ui.graphics.compositeOver
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.Box
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.material3.Icon
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.res.painterResource
+import android.content.SharedPreferences
+import android.text.format.DateUtils
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.carousel.HorizontalMultiBrowseCarousel
+import androidx.compose.material3.carousel.rememberCarouselState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.sameerasw.overcast.R
+import com.sameerasw.overcast.data.repository.SettingsRepository
 import com.sameerasw.overcast.ui.components.WeatherIcon
+import com.sameerasw.overcast.ui.core.containers.RoundedCardContainer
 import com.sameerasw.overcast.utils.HapticUtil
 import com.sameerasw.overcast.weather.WeatherFormat
 import com.sameerasw.overcast.weather.WeatherUnits
 import com.sameerasw.overcast.weather.extra.PlaceConditions
-import com.sameerasw.overcast.weather.extra.PlacesRepository
 import com.sameerasw.overcast.weather.location.WeatherPlace
+import com.sameerasw.overcast.weather.model.WeatherError
 import com.sameerasw.overcast.weather.model.WeatherSnapshot
-import kotlinx.coroutines.CancellationException
+import com.sameerasw.overcast.weather.provider.OpenMeteoModels
+import com.sameerasw.overcast.weather.provider.WeatherProviders
+import kotlinx.coroutines.delay
+
+private val DRAWER_APP_ICON_SIZE = 44.dp
+private val CAROUSEL_ITEM_HEIGHT = 64.dp
+private val ACTION_BUTTON_SIZE = 64.dp
+private val PORTRAIT_ACTION_HEIGHT = 60.dp
 
 @Composable
-internal fun MenuLocationCard(
-    snapshot: WeatherSnapshot,
+internal fun rememberImmersiveMode(): Boolean {
+    val context = LocalContext.current
+    val settings = remember { SettingsRepository(context) }
+    var enabled by remember { mutableStateOf(settings.isImmersiveModeEnabled()) }
+    DisposableEffect(settings) {
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
+            enabled = settings.isImmersiveModeEnabled()
+        }
+        settings.registerChangeListener(listener)
+        onDispose { settings.unregisterChangeListener(listener) }
+    }
+    return enabled
+}
+
+@Composable
+private fun rememberSelectedWeatherModelLabel(snapshot: WeatherSnapshot?): String {
+    val context = LocalContext.current
+    val settings = remember { SettingsRepository(context) }
+    var storedProvider by remember { mutableStateOf(settings.getWeatherProvider()) }
+    var openMeteoModel by remember { mutableStateOf(settings.getWeatherOpenMeteoModel()) }
+    DisposableEffect(settings) {
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
+            storedProvider = settings.getWeatherProvider()
+            openMeteoModel = settings.getWeatherOpenMeteoModel()
+        }
+        settings.registerChangeListener(listener)
+        onDispose { settings.unregisterChangeListener(listener) }
+    }
+    val providerId = snapshot?.providerId ?: storedProvider ?: WeatherProviders.default.id
+    return if (providerId == "openmeteo" && openMeteoModel != null) {
+        OpenMeteoModels.label(openMeteoModel)
+    } else {
+        providerLabel(providerId)
+    }
+}
+
+@Composable
+internal fun LocationsRevealDrawer(
+    snapshot: WeatherSnapshot?,
+    places: List<PlaceConditions>,
     units: WeatherUnits,
     palette: WeatherPalette,
+    drawerWidth: Dp,
+    immersiveMode: Boolean,
+    isLandscape: Boolean,
+    error: WeatherError?,
+    refreshing: Boolean,
+    onRefresh: () -> Unit,
+    onShare: () -> Unit,
+    onOpenSettings: () -> Unit,
     onOpenPicker: () -> Unit,
-    onSelect: (WeatherPlace) -> Unit,
+    onSelectPlace: (WeatherPlace) -> Unit,
 ) {
-    val context = LocalContext.current
-    val view = LocalView.current
-    val placesVisible = MainSection.PLACES in rememberVisibleSections()
-    var places by remember { mutableStateOf<List<PlaceConditions>>(emptyList()) }
-    LaunchedEffect(snapshot.updatedAt, placesVisible) {
-        places = try {
-            if (placesVisible) PlacesRepository.saved(context) else emptyList()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            places
+    val modelLabel = rememberSelectedWeatherModelLabel(snapshot)
+    val drawerBackground = lerp(
+        palette.base,
+        palette.glowSecondary,
+        if (palette.isLight) 0.14f else 0.36f,
+    )
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(drawerBackground),
+    ) {
+        if (immersiveMode && isLandscape) {
+            Row(
+                modifier = Modifier
+                    .width(drawerWidth)
+                    .fillMaxHeight()
+                    .statusBarsPadding()
+                    .navigationBarsPadding()
+                    .padding(start = 16.dp, end = 6.dp, top = 16.dp, bottom = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight(),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    DrawerHeader(palette = palette, subtitle = modelLabel)
+                    LocationsCarousel(
+                        snapshot = snapshot,
+                        places = places,
+                        units = units,
+                        palette = palette,
+                        onSelectPlace = onSelectPlace,
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth(),
+                    )
+                    DrawerMoreButton(palette = palette, onClick = onOpenPicker)
+                }
+
+                DrawerLandscapeActionColumn(
+                    refreshing = refreshing,
+                    shareEnabled = snapshot != null,
+                    palette = palette,
+                    onRefresh = onRefresh,
+                    onShare = onShare,
+                    onOpenSettings = onOpenSettings,
+                )
+            }
+        } else {
+            Column(
+                modifier = Modifier
+                    .width(drawerWidth)
+                    .fillMaxHeight()
+                    .statusBarsPadding()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 16.dp, vertical = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                DrawerHeader(palette = palette, subtitle = modelLabel)
+
+                if (immersiveMode) {
+                    DrawerPortraitActionRow(
+                        refreshing = refreshing,
+                        shareEnabled = snapshot != null,
+                        palette = palette,
+                        onRefresh = onRefresh,
+                        onShare = onShare,
+                        onOpenSettings = onOpenSettings,
+                    )
+                }
+
+                LocationsCarousel(
+                    snapshot = snapshot,
+                    places = places,
+                    units = units,
+                    palette = palette,
+                    onSelectPlace = onSelectPlace,
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                )
+
+                DrawerMoreButton(palette = palette, onClick = onOpenPicker)
+            }
         }
     }
-    val expandedByDefault = remember {
-        val settings = SettingsRepository(context)
-        !settings.isLocationAtTopEnabled() && settings.isLocationsExpandedByDefault()
+}
+
+@Composable
+private fun DrawerHeader(
+    palette: WeatherPalette,
+    subtitle: String,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .size(DRAWER_APP_ICON_SIZE)
+                .clip(CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Image(
+                painterResource(R.drawable.ic_launcher_background),
+                contentDescription = null,
+                modifier = Modifier.requiredSize(DRAWER_APP_ICON_SIZE * 1.5f),
+            )
+            Image(
+                painterResource(R.drawable.ic_launcher_foreground),
+                contentDescription = null,
+                modifier = Modifier.requiredSize(DRAWER_APP_ICON_SIZE * 1.5f),
+            )
+        }
+        Column {
+            Text(
+                text = stringResource(R.string.app_name),
+                color = palette.onBase,
+                style = MaterialTheme.typography.titleLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (subtitle.isNotBlank()) {
+                Text(
+                    text = subtitle,
+                    color = palette.onBaseMuted,
+                    style = MaterialTheme.typography.labelMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
     }
-    var expanded by rememberSaveable { mutableStateOf(expandedByDefault) }
-    RoundedCardContainer(cornerRadius = 24.dp, spacing = 2.dp) {
-        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+}
+
+@Composable
+private fun DrawerPortraitActionRow(
+    refreshing: Boolean,
+    shareEnabled: Boolean,
+    palette: WeatherPalette,
+    onRefresh: () -> Unit,
+    onShare: () -> Unit,
+    onOpenSettings: () -> Unit,
+) {
+    val view = LocalView.current
+    RoundedCardContainer(
+        modifier = Modifier.fillMaxWidth(),
+        cornerRadius = 24.dp,
+        spacing = 2.dp,
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(PORTRAIT_ACTION_HEIGHT),
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
             Surface(
                 onClick = {
                     HapticUtil.performVirtualKeyHaptic(view)
-                    onOpenPicker()
+                    onRefresh()
                 },
                 color = palette.card,
                 shape = MaterialTheme.shapes.extraSmall,
-                modifier = Modifier.weight(1f).fillMaxHeight(),
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight(),
             ) {
-                Row(
-                    Modifier.padding(horizontal = 16.dp, vertical = 18.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
-                    Icon(painterResource(R.drawable.rounded_location_on_24), contentDescription = null, tint = palette.accent, modifier = Modifier.size(24.dp))
-                    Text(placeName(snapshot), color = palette.onBase, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Box(contentAlignment = Alignment.Center) {
+                    RefreshIcon(refreshing, palette.accent)
                 }
             }
-            if (places.isNotEmpty()) {
+            if (shareEnabled) {
                 Surface(
                     onClick = {
                         HapticUtil.performVirtualKeyHaptic(view)
-                        expanded = !expanded
+                        onShare()
                     },
                     color = palette.card,
                     shape = MaterialTheme.shapes.extraSmall,
-                    modifier = Modifier.width(64.dp).fillMaxHeight(),
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight(),
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
-                            painterResource(if (expanded) R.drawable.rounded_keyboard_arrow_up_24 else R.drawable.rounded_keyboard_arrow_down_24),
-                            contentDescription = stringResource(R.string.places_title),
-                            tint = palette.onBase,
+                            painter = painterResource(R.drawable.rounded_share_24),
+                            contentDescription = stringResource(R.string.share_action),
+                            tint = palette.accent,
+                            modifier = Modifier.size(24.dp),
                         )
                     }
                 }
             }
+            Surface(
+                onClick = {
+                    HapticUtil.performVirtualKeyHaptic(view)
+                    onOpenSettings()
+                },
+                color = palette.card,
+                shape = MaterialTheme.shapes.extraSmall,
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight(),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        painter = painterResource(R.drawable.rounded_settings_24),
+                        contentDescription = stringResource(R.string.weather_open_settings),
+                        tint = palette.accent,
+                        modifier = Modifier.size(24.dp),
+                    )
+                }
+            }
         }
-        AnimatedVisibility(
-            visible = expanded && places.isNotEmpty(),
-            enter = expandVertically() + fadeIn(),
-            exit = shrinkVertically() + fadeOut(),
+    }
+}
+
+@Composable
+private fun DrawerLandscapeActionColumn(
+    refreshing: Boolean,
+    shareEnabled: Boolean,
+    palette: WeatherPalette,
+    onRefresh: () -> Unit,
+    onShare: () -> Unit,
+    onOpenSettings: () -> Unit,
+) {
+    val view = LocalView.current
+    Column(
+        modifier = Modifier.fillMaxHeight(),
+        verticalArrangement = Arrangement.Bottom,
+    ) {
+        RoundedCardContainer(
+            modifier = Modifier.width(ACTION_BUTTON_SIZE),
+            cornerRadius = 24.dp,
+            spacing = 2.dp,
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                places.forEach { item ->
-                    val current = item.place.name == snapshot.locationName
-                    Surface(
-                        onClick = {
-                            HapticUtil.performVirtualKeyHaptic(view)
-                            if (!current) onSelect(item.place)
-                        },
-                        color = if (current) palette.accent.copy(alpha = 0.14f).compositeOver(palette.card) else palette.card,
-                        shape = MaterialTheme.shapes.extraSmall,
-                        modifier = Modifier.fillMaxWidth(),
+            Surface(
+                onClick = {
+                    HapticUtil.performVirtualKeyHaptic(view)
+                    onRefresh()
+                },
+                color = palette.card,
+                shape = MaterialTheme.shapes.extraSmall,
+                modifier = Modifier.size(ACTION_BUTTON_SIZE),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    RefreshIcon(refreshing, palette.accent)
+                }
+            }
+            if (shareEnabled) {
+                Surface(
+                    onClick = {
+                        HapticUtil.performVirtualKeyHaptic(view)
+                        onShare()
+                    },
+                    color = palette.card,
+                    shape = MaterialTheme.shapes.extraSmall,
+                    modifier = Modifier.size(ACTION_BUTTON_SIZE),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            painter = painterResource(R.drawable.rounded_share_24),
+                            contentDescription = stringResource(R.string.share_action),
+                            tint = palette.accent,
+                            modifier = Modifier.size(24.dp),
+                        )
+                    }
+                }
+            }
+            Surface(
+                onClick = {
+                    HapticUtil.performVirtualKeyHaptic(view)
+                    onOpenSettings()
+                },
+                color = palette.card,
+                shape = MaterialTheme.shapes.extraSmall,
+                modifier = Modifier.size(ACTION_BUTTON_SIZE),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        painter = painterResource(R.drawable.rounded_settings_24),
+                        contentDescription = stringResource(R.string.weather_open_settings),
+                        tint = palette.accent,
+                        modifier = Modifier.size(24.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun LocationsCarousel(
+    snapshot: WeatherSnapshot?,
+    places: List<PlaceConditions>,
+    units: WeatherUnits,
+    palette: WeatherPalette,
+    onSelectPlace: (WeatherPlace) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val view = LocalView.current
+    Box(
+        modifier = modifier,
+        contentAlignment = Alignment.BottomStart,
+    ) {
+        if (places.isNotEmpty()) {
+            val carouselState = key(places.size) { rememberCarouselState { places.size } }
+            val itemShape = RoundedCornerShape(24.dp)
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .layout { measurable, constraints ->
+                        val rotatedConstraints = Constraints(
+                            minWidth = constraints.minHeight,
+                            maxWidth = constraints.maxHeight,
+                            minHeight = constraints.minWidth,
+                            maxHeight = constraints.maxWidth,
+                        )
+                        val placeable = measurable.measure(rotatedConstraints)
+                        layout(placeable.height, placeable.width) {
+                            placeable.placeWithLayer(
+                                x = -(placeable.width - placeable.height) / 2,
+                                y = (placeable.width - placeable.height) / 2,
+                            ) {
+                                rotationZ = -90f
+                            }
+                        }
+                    },
+            ) {
+                HorizontalMultiBrowseCarousel(
+                    state = carouselState,
+                    preferredItemWidth = CAROUSEL_ITEM_HEIGHT,
+                    itemSpacing = 4.dp,
+                    modifier = Modifier.fillMaxSize(),
+                ) { index ->
+                    val item = places[index]
+                    val current = snapshot?.locationName == item.place.name
+                    val cardColor = if (current) {
+                        palette.accent.copy(alpha = 0.18f).compositeOver(palette.card)
+                    } else {
+                        palette.card
+                    }
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .maskClip(itemShape)
+                            .background(cardColor)
+                            .clickable {
+                                HapticUtil.performVirtualKeyHaptic(view)
+                                onSelectPlace(item.place)
+                            },
+                        contentAlignment = Alignment.Center,
                     ) {
                         Row(
-                            Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                            modifier = Modifier
+                                .layout { measurable, constraints ->
+                                    val rotatedConstraints = Constraints(
+                                        minWidth = constraints.minHeight,
+                                        maxWidth = constraints.maxHeight,
+                                        minHeight = constraints.minWidth,
+                                        maxHeight = constraints.maxWidth,
+                                    )
+                                    val placeable = measurable.measure(rotatedConstraints)
+                                    layout(placeable.height, placeable.width) {
+                                        placeable.placeWithLayer(
+                                            x = -(placeable.width - placeable.height) / 2,
+                                            y = (placeable.width - placeable.height) / 2,
+                                        ) {
+                                            rotationZ = 90f
+                                        }
+                                    }
+                                }
+                                .padding(horizontal = 16.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             Text(
-                                item.place.name,
+                                text = item.place.name,
                                 color = palette.onBase,
                                 style = MaterialTheme.typography.bodyLarge,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.weight(1f),
                             )
-                            WeatherIcon(item.condition, item.isDay, palette.accent, Modifier.size(26.dp))
+                            WeatherIcon(
+                                condition = item.condition,
+                                isDay = item.isDay,
+                                tint = palette.accent,
+                                modifier = Modifier.size(26.dp),
+                            )
                             Text(
-                                WeatherFormat.temperature(item.tempC, units.temperature),
+                                text = WeatherFormat.temperature(item.tempC, units.temperature),
                                 color = palette.onBase,
                                 style = MaterialTheme.typography.titleMedium,
                             )
                         }
                     }
                 }
-                Surface(
-                    onClick = {
-                        HapticUtil.performVirtualKeyHaptic(view)
-                        onOpenPicker()
-                    },
-                    color = palette.card,
-                    shape = MaterialTheme.shapes.extraSmall,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Row(
-                        Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        Icon(painterResource(R.drawable.rounded_search_24), contentDescription = null, tint = palette.accent, modifier = Modifier.size(24.dp))
-                        Text(stringResource(R.string.action_search), color = palette.onBase, style = MaterialTheme.typography.bodyLarge)
-                    }
-                }
             }
+        }
+    }
+}
+
+@Composable
+private fun DrawerMoreButton(
+    palette: WeatherPalette,
+    onClick: () -> Unit,
+) {
+    val view = LocalView.current
+    Surface(
+        onClick = {
+            HapticUtil.performVirtualKeyHaptic(view)
+            onClick()
+        },
+        color = palette.card,
+        shape = CircleShape,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.rounded_location_on_24),
+                contentDescription = null,
+                tint = palette.accent,
+                modifier = Modifier.size(20.dp),
+            )
+            Text(
+                text = stringResource(R.string.action_more),
+                color = palette.onBase,
+                style = MaterialTheme.typography.titleSmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            Icon(
+                painter = painterResource(R.drawable.rounded_arrow_forward_24),
+                contentDescription = null,
+                tint = palette.onBaseMuted,
+                modifier = Modifier.size(20.dp),
+            )
         }
     }
 }

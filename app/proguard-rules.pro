@@ -28,3 +28,5 @@
 -keepclassmembers class * extends com.google.gson.reflect.TypeToken {
     protected <init>(...);
 }
+
+-keep class * implements com.google.firebase.components.ComponentRegistrar { <init>(); }

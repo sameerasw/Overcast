@@ -395,9 +395,9 @@ internal fun FullscreenDialOverlay(host: MapFullscreenHost, units: WeatherUnits,
     LaunchedEffect(host.dialFullscreen) {
         if (host.dialFullscreen) {
             host.dialShown = true
-            progress.animateTo(1f, spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow))
+            progress.animateTo(1f, spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow, visibilityThreshold = 0.0005f))
         } else if (host.dialShown) {
-            progress.animateTo(0f, spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow))
+            progress.animateTo(0f, spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow, visibilityThreshold = 0.0005f))
             host.dialShown = false
             zoomedOut = false
             zoom.snapTo(0f)
@@ -608,7 +608,7 @@ internal fun FullscreenDialOverlay(host: MapFullscreenHost, units: WeatherUnits,
                     )
                 }
             }
-            val buttons = Modifier.travelsFrom({ host.dialAnchors[ANCHOR_BUTTONS] }, { progress.value })
+            val buttons = Modifier.travelsFrom({ host.dialAnchors[ANCHOR_BUTTONS] }, { progress.value }, resize = true)
 
             if (wide) {
                 Box(Modifier.align(Alignment.BottomStart).width(widthDp - side).navigationBarsPadding().padding(bottom = 12.dp), contentAlignment = Alignment.Center) {
@@ -653,21 +653,34 @@ private fun Modifier.dialAnchor(host: MapFullscreenHost?, key: String): Modifier
     host?.dialAnchors?.set(key, Rect(it.positionInRoot(), it.size.toSize()))
 }
 
-// Starts over the matching piece on the card and settles into its own place as progress reaches 1. Only the layer
-// moves, so layout is untouched and the control is always drawn and clickable.
+// Starts over the matching piece on the card and settles into its own place as progress reaches 1. With resize the
+// content is laid out again at each width rather than scaled, so it matches the card exactly when it lands. The space
+// it takes stays that of the final layout, which keeps everything around it still.
 @Composable
-private fun Modifier.travelsFrom(from: () -> Rect?, progress: () -> Float): Modifier {
-    var slot by remember { mutableStateOf(Rect.Zero) }
-    return onGloballyPositioned { slot = Rect(it.positionInRoot(), it.size.toSize()) }.graphicsLayer {
+private fun Modifier.travelsFrom(from: () -> Rect?, progress: () -> Float, resize: Boolean = false): Modifier {
+    var slot by remember { mutableStateOf(Offset.Unspecified) }
+    return onGloballyPositioned { slot = it.positionInRoot() }.layout { measurable, limits ->
         val start = from()
-        if (start != null && slot.width > 0f) {
-            val away = 1f - progress().coerceIn(0f, 1f)
-            translationX = (start.left - slot.left) * away
-            translationY = (start.top - slot.top) * away
-            val scale = lerp(1f, start.width / slot.width, away)
-            scaleX = scale
-            scaleY = scale
-            transformOrigin = TransformOrigin(0f, 0f)
+        val p = progress().coerceIn(0f, 1f)
+        val placeable = measurable.measure(
+            if (resize && start != null) {
+                val width = lerp(start.width, limits.maxWidth.toFloat(), p).roundToInt()
+                limits.copy(minWidth = width, maxWidth = width)
+            } else {
+                limits
+            },
+        )
+        val width = if (resize) limits.maxWidth else placeable.width
+        val height = if (resize) measurable.minIntrinsicHeight(limits.maxWidth) else placeable.height
+        layout(width, height) {
+            if (start != null && slot != Offset.Unspecified) {
+                placeable.place(
+                    lerp(start.left - slot.x, 0f, p).roundToInt(),
+                    lerp(start.top - slot.y, 0f, p).roundToInt(),
+                )
+            } else {
+                placeable.place(0, 0)
+            }
         }
     }
 }

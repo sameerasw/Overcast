@@ -662,6 +662,15 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                 }
             }
         }
+        val shownPlaces = remember(places, snapshot) {
+            places.map {
+                if (snapshot != null && it.place.name == snapshot.locationName) {
+                    it.copy(tempC = snapshot.tempC, condition = snapshot.condition, isDay = snapshot.isDay)
+                } else {
+                    it
+                }
+            }
+        }
         LaunchedEffect(pagerState.isScrollInProgress) {
             if (!pagerState.isScrollInProgress && drawerPull.pulling) {
                 drawerPull.end(0f)
@@ -722,7 +731,7 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
             if (drawerVisible) {
                 LocationsRevealDrawer(
                     snapshot = snapshot,
-                    places = places,
+                    places = shownPlaces,
                     units = units,
                     palette = palette,
                     drawerWidth = drawerWidthDp,
@@ -1457,7 +1466,7 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                 refreshing = state.loading,
                 onRefresh = { scope.launch { WeatherRepository.refresh(context, force = true) } },
                 onShare = { showShare = true },
-                places = places,
+                places = shownPlaces,
                 units = units,
                 onOpenLocations = { showLocations = true },
                 onSelectPlace = { place ->

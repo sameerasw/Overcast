@@ -3,10 +3,12 @@ package com.sameerasw.overcast.weather.widget
 import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
+import android.widget.RemoteViews
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.glance.GlanceModifier
 import androidx.glance.ColorFilter
@@ -19,25 +21,35 @@ import androidx.glance.LocalSize
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.action.actionStartActivity
-import androidx.glance.appwidget.appWidgetBackground
+import androidx.glance.appwidget.AndroidRemoteViews
+import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.cornerRadius
-import androidx.glance.color.ColorProvider as DayNightColorProvider
 import androidx.glance.background
 import androidx.glance.layout.Box
 import androidx.glance.layout.ContentScale
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.unit.ColorProvider
+import com.sameerasw.overcast.R
 import com.sameerasw.overcast.ui.activities.WeatherActivity
 import com.sameerasw.overcast.weather.effects.WeatherEffectSpec
 
 internal val WIDGET_CORNER: Dp = 28.dp
 
-private val BLUR_TINT = DayNightColorProvider(day = Color(0x80FFFFFF), night = Color(0x66000000))
+// Glance's Single preview uses the minimum resize bounds, even for a 4x2 picker tile.
+// Render common picker sizes with the same layout as the exact-size live widget.
+internal val squarePreview = SizeMode.Responsive(setOf(DpSize(110.dp, 110.dp), DpSize(160.dp, 150.dp)))
+internal val widePreview = SizeMode.Responsive(
+    setOf(DpSize(250.dp, 110.dp), DpSize(320.dp, 140.dp), DpSize(380.dp, 160.dp)),
+)
 
 const val WIDGET_SPACING_MAX = 32f
 
 
 fun defaultWidgetSpacing(mode: WidgetBackground): Float = if (mode == WidgetBackground.NONE) 8f else 14f
+
+// Keep enough room for content when a saved spacing is reused after a resize.
+internal fun DpSize.fitSpacing(requested: Dp): Dp =
+    minOf(requested, width / 4, height / 5).coerceAtLeast(0.dp)
 
 internal fun widgetPadding(mode: WidgetBackground): Dp = defaultWidgetSpacing(mode).dp
 
@@ -84,11 +96,17 @@ internal fun WidgetSurface(
     }
     val plate = when (mode) {
         WidgetBackground.MATERIAL -> background.background(GlanceTheme.colors.widgetBackground).cornerRadius(WIDGET_CORNER)
-        // One UI looks for the background id and a see-through colour, then blurs the wallpaper underneath.
-        WidgetBackground.BLUR -> background.appWidgetBackground().background(BLUR_TINT).cornerRadius(WIDGET_CORNER)
         else -> background
     }
     Box(modifier = plate.fillMaxSize().clickable(actionStartActivity(Intent(context, WeatherActivity::class.java)))) {
+        if (mode == WidgetBackground.BLUR) {
+            // One UI Home reads the drawable tint on android.R.id.background.
+            // Keep it separate from the clickable content and remove it with the blur style.
+            AndroidRemoteViews(
+                remoteViews = RemoteViews(context.packageName, R.layout.widget_blur_surface),
+                modifier = GlanceModifier.fillMaxSize(),
+            )
+        }
         if (ambient != null) {
             Image(
                 provider = ImageProvider(ambient),

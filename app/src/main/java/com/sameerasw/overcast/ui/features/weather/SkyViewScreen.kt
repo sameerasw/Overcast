@@ -9,7 +9,11 @@ import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.os.SystemClock
 import android.text.format.DateUtils
-import android.view.Surface
+import android.view.Surface as DisplaySurface
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -27,11 +31,13 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -99,6 +105,8 @@ private const val FIELD_WIDTH = 48
 private const val SENSOR_SMOOTHING = 0.2f
 private const val AIM_RANGE = 90.0
 private const val AIM_DEAD_ZONE = 1.0
+private const val FLOOR_AIM = 0.9f
+private const val FLOOR_DELAY_MS = 2000L
 private const val RUMBLE_UPDATE_MS = 40L
 private const val RUMBLE_IDLE_MS = 110L
 private const val RUMBLE_PULSE_MS = 160L
@@ -157,6 +165,8 @@ internal fun SkyViewScreen(
 
         Box(Modifier.fillMaxSize().background(ZENITH_COLOR)) {
             SkyCanvas(target, position, if (moves) positions else emptyList(), declination, orientation, color, Modifier.fillMaxSize())
+
+            FloorEgg(orientation, Modifier.align(Alignment.Center))
 
             Row(
                 Modifier.fillMaxWidth().statusBarsPadding().padding(16.dp),
@@ -293,6 +303,27 @@ private fun angleBetween(first: FloatArray, second: FloatArray): Double {
 }
 
 @Composable
+private fun FloorEgg(orientation: State<Orientation?>, modifier: Modifier) {
+    val down by remember(orientation) { derivedStateOf { (orientation.value?.matrix?.get(8) ?: 0f) > FLOOR_AIM } }
+    var shown by remember { mutableStateOf(false) }
+    LaunchedEffect(down) {
+        if (down) delay(FLOOR_DELAY_MS)
+        shown = down
+    }
+    AnimatedVisibility(shown, modifier, enter = fadeIn() + scaleIn(initialScale = 0.85f), exit = fadeOut()) {
+        Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+            Text(
+                stringResource(R.string.sky_view_floor),
+                color = MaterialTheme.colorScheme.onSurface,
+                style = MaterialTheme.typography.titleMedium,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(horizontal = 24.dp, vertical = 20.dp),
+            )
+        }
+    }
+}
+
+@Composable
 private fun RoundButton(icon: Int, description: Int, onClick: () -> Unit) {
     val view = LocalView.current
     FilledTonalIconButton(
@@ -332,9 +363,9 @@ private fun rememberOrientation(): State<Orientation?> {
             override fun onSensorChanged(event: SensorEvent) {
                 SensorManager.getRotationMatrixFromVector(raw, event.values)
                 val (x, y) = when (view.display?.rotation) {
-                    Surface.ROTATION_90 -> SensorManager.AXIS_Y to SensorManager.AXIS_MINUS_X
-                    Surface.ROTATION_180 -> SensorManager.AXIS_MINUS_X to SensorManager.AXIS_MINUS_Y
-                    Surface.ROTATION_270 -> SensorManager.AXIS_MINUS_Y to SensorManager.AXIS_X
+                    DisplaySurface.ROTATION_90 -> SensorManager.AXIS_Y to SensorManager.AXIS_MINUS_X
+                    DisplaySurface.ROTATION_180 -> SensorManager.AXIS_MINUS_X to SensorManager.AXIS_MINUS_Y
+                    DisplaySurface.ROTATION_270 -> SensorManager.AXIS_MINUS_Y to SensorManager.AXIS_X
                     else -> SensorManager.AXIS_X to SensorManager.AXIS_Y
                 }
                 SensorManager.remapCoordinateSystem(raw, x, y, remapped)

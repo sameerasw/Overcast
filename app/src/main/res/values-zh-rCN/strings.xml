@@ -206,6 +206,7 @@
     <string name="sky_view_calibrate">请以 8 字形移动手机进行校准</string>
     <string name="sky_view_close">关闭</string>
     <string name="sky_view_peak">峰值 %1$s</string>
+    <string name="sky_view_floor">地板上可没有流星，\n至少现在还没有 ʅ(°_°)ʃ</string>
     <string name="sky_first_snow">本季初雪</string>
     <string name="sky_aurora">可能出现极光</string>
     <string name="share_save">保存</string>

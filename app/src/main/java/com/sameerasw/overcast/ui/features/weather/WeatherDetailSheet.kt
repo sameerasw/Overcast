@@ -213,7 +213,6 @@ import com.sameerasw.overcast.weather.WeatherIconStyle
 import com.sameerasw.overcast.weather.WeatherUnits
 import com.sameerasw.overcast.weather.location.WeatherPlace
 import androidx.compose.ui.res.pluralStringResource
-import com.sameerasw.overcast.weather.SolarTimes
 import com.sameerasw.overcast.weather.model.HourlyForecast
 import com.sameerasw.overcast.weather.model.WeatherAlert
 import com.sameerasw.overcast.weather.model.WeatherError
@@ -443,13 +442,16 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
         val mapHost = remember { MapFullscreenHost() }
         var savedRadarFullscreen by rememberSaveable { mutableStateOf(false) }
         var savedHistoryFullscreen by rememberSaveable { mutableStateOf(false) }
+        var savedDialFullscreen by rememberSaveable { mutableStateOf(false) }
         LaunchedEffect(Unit) {
             mapHost.radarFullscreen = savedRadarFullscreen
             mapHost.historyFullscreen = savedHistoryFullscreen
+            mapHost.dialFullscreen = savedDialFullscreen
         }
-        LaunchedEffect(mapHost.radarFullscreen, mapHost.historyFullscreen) {
+        LaunchedEffect(mapHost.radarFullscreen, mapHost.historyFullscreen, mapHost.dialFullscreen) {
             savedRadarFullscreen = mapHost.radarFullscreen
             savedHistoryFullscreen = mapHost.historyFullscreen
+            savedDialFullscreen = mapHost.dialFullscreen
         }
         val historyTransition = updateTransition(mapHost.historyFullscreen, label = "history_fullscreen")
         mapHost.historyTransition = historyTransition
@@ -1477,6 +1479,7 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
             )
             FullscreenMapOverlay(mapHost, palette)
             FullscreenHistoryOverlay(mapHost, units, palette)
+            FullscreenDialOverlay(mapHost, units, palette)
             if (showTabOrder) {
                 TabOrderSheet(tabs, onDismissRequest = { showTabOrder = false })
             }
@@ -2278,30 +2281,11 @@ internal fun DetailTile(detail: Detail, palette: WeatherPalette, modifier: Modif
 
 @Composable
 private fun SunSection(snapshot: WeatherSnapshot, palette: WeatherPalette, modifier: Modifier) {
-    val rise = snapshot.extras?.sunriseMillis
-    val set = snapshot.extras?.sunsetMillis
-    val context = LocalContext.current
     val now by rememberMinuteClock()
     val phase = snapshot.moonPhaseAt(now)
     Column(modifier) {
         RoundedCardContainer(modifier = Modifier.rainSurface("sun"), spacing = 2.dp, cornerRadius = 28.dp) {
-            if (rise != null && set != null) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                    SunTile(R.string.weather_detail_sunrise, formatTime(context, rise), palette, Modifier.weight(1f))
-                    SunTile(R.string.weather_detail_sunset, formatTime(context, set), palette, Modifier.weight(1f))
-                }
-            }
-            val location = remember(snapshot.updatedAt) { WeatherRepository.lastFetchLocation() }
-            val solar = remember(location, now / (60 * 60_000L)) {
-                location?.let { SolarTimes.forDay(now, it.latitude, it.longitude) }
-            }
-            if (solar != null && (solar.eveningGolden != null || solar.eveningBlue != null)) {
-                fun range(window: SolarTimes.Window?) = window?.let { "${formatTime(context, it.startMillis)} – ${formatTime(context, it.endMillis)}" }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                    range(solar.eveningGolden)?.let { SunTile(R.string.golden_hour, it, palette, Modifier.weight(1f), range(solar.morningGolden)) }
-                    range(solar.eveningBlue)?.let { SunTile(R.string.blue_hour, it, palette, Modifier.weight(1f), range(solar.morningBlue)) }
-                }
-            }
+            DayDialCard(snapshot, now, palette)
             MoonTile(phase, palette, Modifier.fillMaxWidth())
         }
     }
@@ -2350,7 +2334,7 @@ private fun SkyEventsSection(snapshot: WeatherSnapshot, palette: WeatherPalette,
 private fun skyEventTitle(event: SkyEvent): String =
     event.name?.let { stringResource(event.titleRes, it) } ?: stringResource(event.titleRes)
 
-private fun searchSkyEvent(context: Context, title: String, event: SkyEvent) {
+internal fun searchSkyEvent(context: Context, title: String, event: SkyEvent) {
     val year = WeatherTime.calendar(event.timeMillis).get(Calendar.YEAR)
     val query = Uri.encode("$title $year")
     context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/search?q=$query")))
@@ -2432,17 +2416,6 @@ private fun MoonTile(phase: Double, palette: WeatherPalette, modifier: Modifier)
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
-        }
-    }
-}
-
-@Composable
-private fun SunTile(label: Int, time: String, palette: WeatherPalette, modifier: Modifier, secondary: String? = null) {
-    Surface(color = palette.card, shape = MaterialTheme.shapes.extraSmall, modifier = modifier) {
-        Column(Modifier.padding(20.dp)) {
-            Text(stringResource(label), color = palette.onBaseMuted, style = MaterialTheme.typography.labelMedium)
-            Text(time, color = palette.onBase, style = if (secondary != null) MaterialTheme.typography.titleMedium else MaterialTheme.typography.headlineSmall)
-            secondary?.let { Text(it, color = palette.onBaseMuted, style = MaterialTheme.typography.bodySmall) }
         }
     }
 }

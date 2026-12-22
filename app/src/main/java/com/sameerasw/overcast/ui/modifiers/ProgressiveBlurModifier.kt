@@ -232,3 +232,26 @@ fun Modifier.progressiveEdgeBlur(
             Modifier
         }
     }
+
+// Blurs both the left and right ends of the element. It covers a small area, so it ignores the effect quality
+// downgrade, which never recovers once a few slow frames have triggered it.
+fun Modifier.progressiveSideBlur(maxRadius: Dp, fraction: Float): Modifier =
+    composed {
+        val context = LocalContext.current
+        val isPowerSave = remember(context) { DeviceUtils.isPowerSaveMode(context) }
+        if (maxRadius > 0.dp && !isPowerSave && !CompatibilityMode.noBlur && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            blur {
+                edgeTreatment = BlurredEdgeTreatment.Rectangle
+                radius = BlurRadiusSpec.horizontalGradient(
+                    listOf(
+                        BlurStop(0f, maxRadius),
+                        BlurStop(fraction, 0.dp),
+                        BlurStop(1f - fraction, 0.dp),
+                        BlurStop(1f, maxRadius),
+                    ),
+                )
+            }
+        } else {
+            this
+        }
+    }

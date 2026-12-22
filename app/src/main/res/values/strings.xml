@@ -345,6 +345,12 @@
     <string name="uv_level_very_high">Very high</string>
     <string name="uv_level_extreme">Extreme</string>
     <string name="uv_protection">Sun protection</string>
+    <string name="day_dial_day">Daytime</string>
+    <string name="day_dial_night">Night</string>
+    <string name="day_dial_fullscreen">Full screen</string>
+    <string name="day_dial_exit_fullscreen">Exit full screen</string>
+    <string name="day_dial_zoom_out">Show the whole day</string>
+    <string name="day_dial_zoom_in">Zoom back in</string>
     <string name="golden_hour">Golden hour</string>
     <string name="blue_hour">Blue hour</string>
     <string name="moon_full_tonight">Full moon tonight</string>

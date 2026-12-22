@@ -37,6 +37,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -283,7 +284,12 @@ internal class MapFullscreenHost {
     var radarView by mutableStateOf<(@Composable (Modifier, Boolean) -> Unit)?>(null)
     var historyData by mutableStateOf<Pair<List<HistoryDay>, Double?>?>(null)
     var historyTransition by mutableStateOf<Transition<Boolean>?>(null)
-    val active: Boolean get() = radarFullscreen || historyFullscreen
+    var dialFullscreen by mutableStateOf(false)
+    var dialShown by mutableStateOf(false)
+    val dialAnchors = mutableStateMapOf<String, Rect>()
+    var dialData by mutableStateOf<Pair<WeatherSnapshot, Long>?>(null)
+    val dialTurn = Animatable(0f)
+    val active: Boolean get() = radarFullscreen || historyFullscreen || dialFullscreen
 }
 
 @Composable

@@ -1449,6 +1449,12 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                 refreshing = state.loading,
                 onRefresh = { scope.launch { WeatherRepository.refresh(context, force = true) } },
                 onShare = { showShare = true },
+                places = places,
+                units = units,
+                onOpenLocations = { showLocations = true },
+                onSelectPlace = { place ->
+                    if (snapshot?.locationName != place.name) selectPlace(place)
+                },
                 onOpenSettings = onOpenSettings,
             )
             FullscreenMapOverlay(mapHost, palette)

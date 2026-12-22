@@ -636,7 +636,13 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
         val drawerAnim = remember { Animatable(0f) }
         val drawerOpen by remember { derivedStateOf { drawerAnim.value > 0.5f } }
         val drawerVisible by remember { derivedStateOf { drawerAnim.value > 0.001f } }
+        val drawerPull = remember(drawerAnim) { DrawerPull(context.applicationContext, scope, drawerAnim) }
+        drawerPull.thresholdPx = with(density) { DRAWER_BREAK_DISTANCE.toPx() }
+        drawerPull.deadZonePx = with(density) { DRAWER_RUMBLE_DEAD_ZONE.toPx() }
+        drawerPull.slidePx = drawerSlidePx
+        drawerPull.reducedMotion = compatibility
         fun settleDrawer(target: Float) {
+            drawerPull.cancel()
             scope.launch {
                 drawerAnim.animateTo(
                     target,
@@ -656,18 +662,10 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                 }
             }
         }
-        LaunchedEffect(drawerAnim) {
-            var lastBucket = 0
-            snapshotFlow { drawerAnim.value }.collect { progress ->
-                val bucket = (progress * 8).toInt()
-                if (bucket != lastBucket) {
-                    if (progress > 0f && progress < 1f) HapticUtil.performSliderHaptic(view)
-                    lastBucket = bucket
-                }
-            }
-        }
         LaunchedEffect(pagerState.isScrollInProgress) {
-            if (!pagerState.isScrollInProgress && !drawerAnim.isRunning && drawerAnim.value > 0f && drawerAnim.value < 1f) {
+            if (!pagerState.isScrollInProgress && drawerPull.pulling) {
+                drawerPull.end(0f)
+            } else if (!pagerState.isScrollInProgress && !drawerPull.busy && !drawerAnim.isRunning && drawerAnim.value > 0f && drawerAnim.value < 1f) {
                 settleDrawer(if (drawerAnim.value > 0.35f) 1f else 0f)
             }
         }
@@ -699,17 +697,24 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                     orientation = Orientation.Horizontal,
                     enabled = drawerVisible && !pagerState.isScrollInProgress,
                     state = rememberDraggableState { delta ->
-                        val next = (drawerAnim.value + delta / drawerSlidePx).coerceIn(0f, 1f)
-                        scope.launch(start = CoroutineStart.UNDISPATCHED) { drawerAnim.snapTo(next) }
+                        if (drawerPull.grabbable) {
+                            drawerPull.drag(delta)
+                        } else {
+                            val next = (drawerAnim.value + delta / drawerSlidePx).coerceIn(0f, 1f)
+                            scope.launch(start = CoroutineStart.UNDISPATCHED) { drawerAnim.snapTo(next) }
+                        }
                     },
                     onDragStopped = { velocity ->
+                        if (drawerPull.pulling) {
+                            drawerPull.end(velocity)
+                            return@draggable
+                        }
                         val target = when {
                             velocity < -400f -> 0f
                             velocity > 400f -> 1f
                             drawerAnim.value > 0.5f -> 1f
                             else -> 0f
                         }
-                        if (target == 0f) HapticUtil.performLightHaptic(view)
                         settleDrawer(target)
                     },
                 ),
@@ -912,6 +917,9 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                 val connection = remember(maxCollapsePx, ambientRangePx, drawerSlidePx, compatibility, wide) {
                     object : NestedScrollConnection {
                         override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                            if (drawerPull.grabbable && source == NestedScrollSource.UserInput && available.x != 0f) {
+                                return Offset(drawerPull.drag(available.x), 0f)
+                            }
                             if (drawerAnim.value > 0f && source == NestedScrollSource.UserInput && available.x != 0f) {
                                 val next = (drawerAnim.value + available.x / drawerSlidePx).coerceIn(0f, 1f)
                                 val usedX = (next - drawerAnim.value) * drawerSlidePx
@@ -933,11 +941,8 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                         }
 
                         override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
-                            if (canOpenDrawer && source == NestedScrollSource.UserInput && available.x > 0f) {
-                                val next = (drawerAnim.value + available.x / drawerSlidePx).coerceIn(0f, 1f)
-                                val usedX = (next - drawerAnim.value) * drawerSlidePx
-                                scope.launch(start = CoroutineStart.UNDISPATCHED) { drawerAnim.snapTo(next) }
-                                return Offset(usedX, 0f)
+                            if (canOpenDrawer && drawerAnim.value == 0f && source == NestedScrollSource.UserInput && available.x > 0f) {
+                                return Offset(drawerPull.drag(available.x), 0f)
                             }
                             if (onHome && available.y > 0f && collapse.floatValue <= 0f && source == NestedScrollSource.UserInput) {
                                 val next = (ambient.floatValue + available.y / ambientRangePx).coerceIn(0f, 1f)
@@ -953,6 +958,10 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                         }
 
                         override suspend fun onPreFling(available: Velocity): Velocity {
+                            if (drawerPull.pulling) {
+                                drawerPull.end(available.x)
+                                return Velocity(available.x, 0f)
+                            }
                             if (drawerAnim.value > 0f && drawerAnim.value < 1f) {
                                 val target = when {
                                     available.x > 400f -> 1f
@@ -960,7 +969,6 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                                     drawerAnim.value > 0.35f -> 1f
                                     else -> 0f
                                 }
-                                if (target == 1f) HapticUtil.performHeavyHaptic(view) else HapticUtil.performLightHaptic(view)
                                 settleDrawer(target)
                                 return Velocity(available.x, 0f)
                             }

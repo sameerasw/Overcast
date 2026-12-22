@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -38,6 +39,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
@@ -102,11 +105,14 @@ import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.util.lerp
 import androidx.compose.ui.zIndex
 import com.sameerasw.overcast.R
+import com.sameerasw.overcast.ui.components.WeatherIcon
 import com.sameerasw.overcast.ui.modifiers.progressiveSideBlur
 import com.sameerasw.overcast.utils.HapticUtil
 import com.sameerasw.overcast.weather.SolarTimes
+import com.sameerasw.overcast.weather.WeatherFormat
 import com.sameerasw.overcast.weather.WeatherRepository
 import com.sameerasw.overcast.weather.WeatherTime
+import com.sameerasw.overcast.weather.WeatherUnits
 import com.sameerasw.overcast.weather.model.WeatherLocation
 import com.sameerasw.overcast.weather.model.WeatherSnapshot
 import com.sameerasw.overcast.weather.sky.SkyBody
@@ -159,6 +165,7 @@ private val TOP_BAR = 64.dp
 private val CARD_CORNER = 28.dp
 private val WIDE_CONTROLS = 80.dp
 private val WIDE_ARC_TOP = 48.dp
+private val HEADER_ARC_GAP = 40.dp
 private val READOUT_GAP = 84.dp
 private val WIDE_READOUT_GAP = 40.dp
 private val TICK_ROOM = 14.dp
@@ -178,7 +185,16 @@ private class Marker(val millis: Long, val degrees: Float, val label: String, va
 
 private class EventWindow(val event: SkyEvent, val start: Long, val end: Long, val peak: Long)
 
-private class EventArc(val start: Long, val end: Long, val peak: Long, val span: Span, val peakDegrees: Float, val label: String, val iconRes: Int)
+private class EventArc(
+    val event: SkyEvent,
+    val start: Long,
+    val end: Long,
+    val peak: Long,
+    val span: Span,
+    val peakDegrees: Float,
+    val label: String,
+    val iconRes: Int,
+)
 
 private class Dial(
     val daylight: List<Span>,
@@ -200,6 +216,7 @@ private class DialModel(
     val morningBlue: SolarTimes.Window?,
     val eveningGolden: SolarTimes.Window?,
     val eveningBlue: SolarTimes.Window?,
+    val location: WeatherLocation?,
 ) {
     fun degrees(millis: Long) = wrap((millis - midnight) * 360f / DAY_MS)
     val nowDegrees get() = degrees(now)
@@ -264,6 +281,7 @@ private fun rememberDialModel(snapshot: WeatherSnapshot, now: Long): DialModel? 
         // A peak outside the coming day sits at the nearest end of what is visible.
         val peak = window.peak.coerceIn(from, to)
         EventArc(
+            event = event,
             start = from,
             end = to,
             peak = peak,
@@ -285,6 +303,7 @@ private fun rememberDialModel(snapshot: WeatherSnapshot, now: Long): DialModel? 
         morningBlue = upcoming(days.mapNotNull { it.solar?.morningBlue }).firstOrNull(),
         eveningGolden = upcoming(days.mapNotNull { it.solar?.eveningGolden }).firstOrNull(),
         eveningBlue = upcoming(days.mapNotNull { it.solar?.eveningBlue }).firstOrNull(),
+        location = location,
     )
 }
 
@@ -331,7 +350,7 @@ internal fun DayDialCard(snapshot: WeatherSnapshot, now: Long, palette: WeatherP
                         { turn.value },
                         { forward },
                         palette,
-                        Modifier.fillMaxWidth().padding(start = 16.dp, top = READOUT_TOP, end = 16.dp, bottom = 40.dp),
+                        Modifier.fillMaxWidth().padding(start = 16.dp, top = READOUT_TOP, end = 16.dp, bottom = 20.dp),
                     )
                 }
 
@@ -366,7 +385,7 @@ internal fun DayDialCard(snapshot: WeatherSnapshot, now: Long, palette: WeatherP
 }
 
 @Composable
-internal fun FullscreenDialOverlay(host: MapFullscreenHost, palette: WeatherPalette) {
+internal fun FullscreenDialOverlay(host: MapFullscreenHost, units: WeatherUnits, palette: WeatherPalette) {
     val view = LocalView.current
     val scope = rememberCoroutineScope()
     val progress = remember { Animatable(if (host.dialFullscreen) 1f else 0f) }
@@ -407,6 +426,7 @@ internal fun FullscreenDialOverlay(host: MapFullscreenHost, palette: WeatherPale
 
     val origin = remember { mutableStateOf(Offset.Zero) }
     var controlsHeight by remember { mutableIntStateOf(0) }
+    var headerHeight by remember { mutableIntStateOf(0) }
 
     BoxWithConstraints(Modifier.fillMaxSize().onGloballyPositioned { origin.value = it.positionInRoot() }) {
         val fullWidth = constraints.maxWidth.toFloat()
@@ -421,10 +441,15 @@ internal fun FullscreenDialOverlay(host: MapFullscreenHost, palette: WeatherPale
             val width = fullWidth - side.toPx()
             val height = fullHeight - if (wide) WIDE_CONTROLS.toPx() else controlsHeight.toFloat()
             val arcRadius = minOf(width * 0.95f, height * 1.1f)
-            val arcTop = statusTop + if (wide) WIDE_ARC_TOP.toPx() else maxOf(ARC_TOP.toPx(), (height - statusTop) * 0.22f)
+            val header = headerHeight.toFloat()
+            val arcTop = statusTop + if (wide) {
+                maxOf(WIDE_ARC_TOP.toPx(), header + HEADER_ARC_GAP.toPx())
+            } else {
+                maxOf(header + HEADER_ARC_GAP.toPx(), (height - statusTop) * 0.22f)
+            }
             val arc = DialGeometry(Offset(width / 2f, arcTop + arcRadius), arcRadius)
             val margin = CIRCLE_MARGIN.toPx()
-            val top = statusTop + if (wide) 0f else TOP_BAR.toPx()
+            val top = statusTop + if (wide) header else maxOf(TOP_BAR.toPx(), header)
             val circleRadius = maxOf(minOf(width / 2f, (height - top) / 2f) - margin, margin)
             val circle = DialGeometry(Offset(width / 2f, top + (height - top) / 2f), circleRadius)
             return arc to circle
@@ -516,6 +541,21 @@ internal fun FullscreenDialOverlay(host: MapFullscreenHost, palette: WeatherPale
         val fade = { (progress.value * 2f - 1f).coerceIn(0f, 1f) }
         val settled by remember { derivedStateOf { progress.value >= 0.999f } }
         Box(Modifier.fillMaxSize().zIndex(1f)) {
+            DialWeather(
+                snapshot,
+                now,
+                units,
+                { turn.value },
+                { forward },
+                palette,
+                Modifier
+                    .align(Alignment.TopStart)
+                    .width(widthDp - side)
+                    .graphicsLayer { alpha = fade() }
+                    .statusBarsPadding()
+                    .onSizeChanged { headerHeight = it.height }
+                    .padding(start = 64.dp, top = 8.dp, end = 64.dp, bottom = 8.dp),
+            )
             NowButton(
                 turn,
                 palette,
@@ -791,8 +831,12 @@ private fun DialReadout(model: DialModel, turn: () -> Float, forward: () -> Bool
         dial.daylight.any { degrees in it } -> R.string.day_dial_day
         else -> R.string.day_dial_night
     }
-    val nearLabel = dial.markers.firstOrNull { abs(it.millis - pointed) <= MARKER_REACH_MS }?.label
-        ?: dial.events.firstOrNull { pointed in it.start..it.end || abs(it.peak - pointed) <= MARKER_REACH_MS }?.label
+    val nearMarker = dial.markers.firstOrNull { abs(it.millis - pointed) <= MARKER_REACH_MS }
+    val nearEvent = if (nearMarker != null) null else {
+        dial.events.firstOrNull { pointed in it.start..it.end || abs(it.peak - pointed) <= MARKER_REACH_MS }
+    }
+    var opened by remember { mutableStateOf<EventArc?>(null) }
+    val view = LocalView.current
 
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         val timeSize = with(LocalDensity.current) { 34.dp.toSp() }
@@ -809,8 +853,65 @@ private fun DialReadout(model: DialModel, turn: () -> Float, forward: () -> Bool
         Text(relativeDay(pointed, now), color = palette.onBase, style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center)
         Spacer(Modifier.height(8.dp))
         Text(stringResource(phase), color = palette.onBaseMuted, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
-        Spacer(Modifier.height(8.dp))
-        Text(nearLabel.orEmpty(), color = palette.accent, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center, minLines = 1)
+        Box(Modifier.heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
+            if (nearEvent != null) {
+                val target = nearEvent.event.target.takeIf { model.location != null }
+                val opens = target != null || nearEvent.event.searchable
+                AssistChip(
+                    onClick = {
+                        HapticUtil.performVirtualKeyHaptic(view)
+                        if (target != null) opened = nearEvent else searchSkyEvent(context, nearEvent.label, nearEvent.event)
+                    },
+                    enabled = opens,
+                    label = { Text(nearEvent.label) },
+                    trailingIcon = if (opens) {
+                        { Icon(painterResource(R.drawable.rounded_chevron_right_24), contentDescription = null, Modifier.size(18.dp)) }
+                    } else {
+                        null
+                    },
+                    colors = AssistChipDefaults.assistChipColors(labelColor = palette.accent, trailingIconContentColor = palette.accent),
+                )
+            } else {
+                Text(nearMarker?.label.orEmpty(), color = palette.accent, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
+            }
+        }
+    }
+
+    val shown = opened ?: return
+    val target = shown.event.target ?: return
+    val location = model.location ?: return
+    SkyViewScreen(
+        event = shown.event,
+        target = target,
+        location = location,
+        title = shown.label,
+        onSearch = if (shown.event.searchable) ({ searchSkyEvent(context, shown.label, shown.event) }) else null,
+        onDismiss = { opened = null },
+    )
+}
+
+// The forecast for whatever time the dial points at.
+@Composable
+private fun DialWeather(snapshot: WeatherSnapshot, now: Long, units: WeatherUnits, turn: () -> Float, forward: () -> Boolean, palette: WeatherPalette, modifier: Modifier) {
+    val context = LocalContext.current
+    val minutes by remember { derivedStateOf { minutesAhead(turn()) } }
+    val pointed = now + minutes * 60_000L
+    val hour = if (minutes == 0) null else snapshot.hourly.lastOrNull { it.timeMillis <= pointed }?.takeIf { pointed - it.timeMillis < HOUR_MS }
+    val known = minutes == 0 || hour != null
+    val condition = hour?.condition ?: snapshot.condition
+
+    Column(modifier.graphicsLayer { if (!known) alpha = 0f }, horizontalAlignment = Alignment.CenterHorizontally) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            WeatherIcon(condition, hour?.isDay ?: snapshot.isDay, palette.accent, Modifier.size(32.dp))
+            RollingClock(
+                WeatherFormat.temperature(hour?.tempC ?: snapshot.tempC, units.temperature),
+                palette.onBase,
+                forward(),
+                MaterialTheme.typography.headlineMedium.copy(fontFeatureSettings = "tnum"),
+                Modifier,
+            )
+        }
+        Text(conditionLabel(context, condition), color = palette.onBaseMuted, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
     }
 }
 

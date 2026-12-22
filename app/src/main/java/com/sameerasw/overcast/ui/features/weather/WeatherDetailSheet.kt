@@ -1479,7 +1479,7 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
             )
             FullscreenMapOverlay(mapHost, palette)
             FullscreenHistoryOverlay(mapHost, units, palette)
-            FullscreenDialOverlay(mapHost, palette)
+            FullscreenDialOverlay(mapHost, units, palette)
             if (showTabOrder) {
                 TabOrderSheet(tabs, onDismissRequest = { showTabOrder = false })
             }
@@ -2334,7 +2334,7 @@ private fun SkyEventsSection(snapshot: WeatherSnapshot, palette: WeatherPalette,
 private fun skyEventTitle(event: SkyEvent): String =
     event.name?.let { stringResource(event.titleRes, it) } ?: stringResource(event.titleRes)
 
-private fun searchSkyEvent(context: Context, title: String, event: SkyEvent) {
+internal fun searchSkyEvent(context: Context, title: String, event: SkyEvent) {
     val year = WeatherTime.calendar(event.timeMillis).get(Calendar.YEAR)
     val query = Uri.encode("$title $year")
     context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/search?q=$query")))

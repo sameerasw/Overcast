@@ -66,8 +66,6 @@ object SettingsBackup {
 
     private fun prefs(context: Context) = context.getSharedPreferences(SettingsRepository.PREFS_NAME, Context.MODE_PRIVATE)
 
-    // Checked both ways, so keys are never written to a backup and restoring never touches the ones on the device.
-    // Custom AI endpoints stay out too: they can hold a token, and a restored one would receive the saved key.
     private fun isPortable(key: String): Boolean =
         !key.contains("api_key", ignoreCase = true) &&
             !key.startsWith(SettingsRepository.KEY_AI_BASE_URL) &&

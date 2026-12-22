@@ -22,7 +22,6 @@ enum class AppIcon(
 
     private fun component(context: Context) = ComponentName(context.packageName, "com.sameerasw.overcast.$alias")
 
-    // The new entry is enabled first so the launcher never sees the app without one.
     fun apply(context: Context) {
         if (current(context) == this) return
         setEnabled(context, true)

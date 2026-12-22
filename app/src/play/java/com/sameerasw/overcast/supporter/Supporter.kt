@@ -50,7 +50,7 @@ object Supporter {
     fun initialize(context: Context) {
         appContext = context.applicationContext
         prefs = appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        if (!prefs.getBoolean(KEY_EARLY, false) && boughtTheApp()) prefs.edit { putBoolean(KEY_EARLY, true) }
+        if (!isEarly() && boughtTheApp()) prefs.edit { putBoolean(KEY_EARLY, true) }
         _state.value = SupporterState(active = isEarly() || prefs.getBoolean(KEY_PURCHASED, false))
         client = BillingClient.newBuilder(appContext)
             .setListener { result, purchases ->
@@ -105,9 +105,7 @@ object Supporter {
 
     private fun isEarly() = prefs.getBoolean(KEY_EARLY, false)
 
-    // Off in debug so the purchase flow can be tested before the app goes free.
     private fun boughtTheApp(): Boolean {
-        if (BuildConfig.DEBUG) return false
         val freeSince = LocalDate.parse(BuildConfig.FREE_LAUNCH_DATE).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
         return appContext.packageManager.getPackageInfo(appContext.packageName, 0).firstInstallTime < freeSince
     }
@@ -135,7 +133,6 @@ object Supporter {
         }
     }
 
-    // Only a complete list from Play can take supporter away, such as after a refund.
     private fun applyPurchases(purchases: List<Purchase>, complete: Boolean) {
         val mine = purchases.filter { PRODUCT_ID in it.products }
         val owned = mine.filter { it.purchaseState == Purchase.PurchaseState.PURCHASED }

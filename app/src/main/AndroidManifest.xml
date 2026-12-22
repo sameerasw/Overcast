@@ -38,7 +38,6 @@
             android:launchMode="singleTask"
             android:theme="@style/Theme.Overcast.Splash" />
 
-        <!-- Keeps the old activity name so existing home screen shortcuts survive. -->
         <activity-alias
             android:name=".ui.activities.WeatherActivity"
             android:exported="true"

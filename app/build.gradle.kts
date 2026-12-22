@@ -48,7 +48,6 @@ android {
         create("play") {
             dimension = "distribution"
             buildConfigField("boolean", "PLAY_BUILD", "true")
-            // Installs from before this UTC date bought the app and get supporter for free.
             buildConfigField("String", "FREE_LAUNCH_DATE", "\"2026-12-25\"")
         }
     }

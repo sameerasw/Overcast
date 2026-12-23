@@ -1,6 +1,7 @@
 package com.sameerasw.overcast.weather.scene
 
 import android.content.Context
+import android.content.SharedPreferences
 import com.sameerasw.overcast.data.repository.SettingsRepository
 import com.sameerasw.overcast.weather.provider.ProviderHttp
 import kotlinx.coroutines.CoroutineScope
@@ -25,9 +26,11 @@ object SceneCatalog {
     private const val FILE = "scenes.json"
     private const val PREFS = "scene_catalog"
     private const val KEY_NEXT_CHECK = "next_check"
+    private const val KEY_LAST_CHECK = "last_check"
     private const val KEY_ETAG = "etag"
     private const val CHECK_INTERVAL_MS = 24 * 60 * 60_000L
     private const val RETRY_INTERVAL_MS = 60 * 60_000L
+    private const val MANUAL_INTERVAL_MS = 5 * 60_000L
     private const val TIMEOUT_MS = 15_000
     private const val MAX_BYTES = 8 * 1024 * 1024
 
@@ -56,28 +59,41 @@ object SceneCatalog {
         }
     }
 
-    fun refreshIfDue(context: Context) {
+    fun refreshIfDue(context: Context) = launchRefresh(context) { prefs, now ->
+        val next = prefs.getLong(KEY_NEXT_CHECK, 0L)
+        now >= next || next - now > CHECK_INTERVAL_MS
+    }
+
+    // For a refresh the user asked for. The website caches the catalogue for as long as the interval.
+    fun refreshNow(context: Context) {
+        if (!SettingsRepository(context).isLocationSceneEnabled()) return
+        launchRefresh(context) { prefs, now -> now - prefs.getLong(KEY_LAST_CHECK, 0L) !in 0 until MANUAL_INTERVAL_MS }
+    }
+
+    private fun launchRefresh(context: Context, isDue: (SharedPreferences, Long) -> Boolean) {
         val app = context.applicationContext
         scope.launch {
             if (!refreshMutex.tryLock()) return@launch
             try {
-                refresh(app)
+                refresh(app, isDue)
             } finally {
                 refreshMutex.unlock()
             }
         }
     }
 
-    private suspend fun refresh(context: Context) {
+    private suspend fun refresh(context: Context, isDue: (SharedPreferences, Long) -> Boolean) {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val now = System.currentTimeMillis()
-        val next = prefs.getLong(KEY_NEXT_CHECK, 0L)
-        if (now < next && next - now <= CHECK_INTERVAL_MS) return
+        if (!isDue(prefs, now)) return
         if (SettingsRepository(context).isApiFrozen()) return
         load(context)
         val etag = prefs.getString(KEY_ETAG, null)?.takeIf { file(context).exists() }
         val succeeded = runCatching { download(etag)?.let { (json, newTag) -> store(context, json, newTag) } }.isSuccess
-        prefs.edit().putLong(KEY_NEXT_CHECK, now + if (succeeded) CHECK_INTERVAL_MS else RETRY_INTERVAL_MS).apply()
+        prefs.edit()
+            .putLong(KEY_LAST_CHECK, now)
+            .putLong(KEY_NEXT_CHECK, now + if (succeeded) CHECK_INTERVAL_MS else RETRY_INTERVAL_MS)
+            .apply()
     }
 
     private fun store(context: Context, json: String, etag: String?) {

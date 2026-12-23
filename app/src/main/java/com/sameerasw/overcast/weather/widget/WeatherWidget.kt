@@ -1,5 +1,6 @@
 package com.sameerasw.overcast.weather.widget
 
+import com.sameerasw.overcast.weather.model.WeatherCondition
 import com.sameerasw.overcast.ui.theme.SystemFontState
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
@@ -43,10 +44,8 @@ import androidx.glance.layout.padding
 import androidx.glance.layout.size
 import androidx.glance.layout.width
 import com.sameerasw.overcast.R
-import com.sameerasw.overcast.data.repository.SettingsRepository
 import com.sameerasw.overcast.weather.WeatherFormat
 import com.sameerasw.overcast.weather.WeatherIconSlot
-import com.sameerasw.overcast.weather.WeatherIconStyle
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
@@ -75,17 +74,16 @@ class WeatherWidget : GlanceAppWidget() {
 
     // Android 15+ asks for this when it shows the widget picker; it follows the chosen icon style.
     override suspend fun providePreview(context: Context, widgetCategory: Int) {
-        val style = WeatherIconStyle.fromId(SettingsRepository(context).getWeatherIconStyle())
-        val icon = style.icon(WeatherIconSlot.PARTLY_CLOUDY_DAY)
+        val sample = WidgetSample(context, WeatherCondition.PARTLY_CLOUDY, hour = 7.1f)
         provideContent {
             GlanceTheme {
                 WeatherWidgetContent(
-                    temperature = "21°",
-                    subtitle = "Partly cloudy",
-                    icon = icon,
-                    tintable = style.tintable,
-                    mode = WidgetBackground.NONE,
-                    weather = null,
+                    temperature = sample.temperature,
+                    subtitle = context.getString(R.string.condition_partly_cloudy),
+                    icon = sample.icon,
+                    tintable = sample.style.tintable,
+                    mode = WidgetBackground.AMBIENT,
+                    weather = sample.weather,
                 )
             }
         }

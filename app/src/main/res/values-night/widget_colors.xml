@@ -1,6 +1,3 @@
 <resources>
     <color name="widget_blur_tint">#66000000</color>
-    <color name="widget_preview_card_surface">#112D63</color>
-    <color name="widget_preview_muted">#CFD6E9</color>
-    <color name="widget_preview_text">#EDF0FF</color>
 </resources>

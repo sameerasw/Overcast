@@ -37,9 +37,9 @@ internal val WIDGET_CORNER: Dp = 28.dp
 
 // Glance's Single preview uses the minimum resize bounds, even for a 4x2 picker tile.
 // Render common picker sizes with the same layout as the exact-size live widget.
-internal val squarePreview = SizeMode.Responsive(setOf(DpSize(110.dp, 110.dp), DpSize(160.dp, 150.dp)))
+internal val squarePreview = SizeMode.Responsive(setOf(DpSize(110.dp, 110.dp), DpSize(170.dp, 170.dp)))
 internal val widePreview = SizeMode.Responsive(
-    setOf(DpSize(250.dp, 110.dp), DpSize(320.dp, 140.dp), DpSize(380.dp, 160.dp)),
+    setOf(DpSize(250.dp, 110.dp), DpSize(320.dp, 140.dp), DpSize(360.dp, 170.dp)),
 )
 
 const val WIDGET_SPACING_MAX = 32f
@@ -72,7 +72,6 @@ internal fun widgetTextTint(mode: WidgetBackground): ColorFilter? =
 internal fun WidgetSurface(
     mode: WidgetBackground,
     weather: WidgetWeather?,
-    background: GlanceModifier = GlanceModifier,
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
@@ -95,8 +94,8 @@ internal fun WidgetSurface(
         null
     }
     val plate = when (mode) {
-        WidgetBackground.MATERIAL -> background.background(GlanceTheme.colors.widgetBackground).cornerRadius(WIDGET_CORNER)
-        else -> background
+        WidgetBackground.MATERIAL -> GlanceModifier.background(GlanceTheme.colors.widgetBackground).cornerRadius(WIDGET_CORNER)
+        else -> GlanceModifier
     }
     Box(modifier = plate.fillMaxSize().clickable(actionStartActivity(Intent(context, MainActivity::class.java)))) {
         if (mode == WidgetBackground.BLUR) {

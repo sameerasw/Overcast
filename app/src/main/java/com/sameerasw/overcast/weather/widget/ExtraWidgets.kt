@@ -1,5 +1,6 @@
 package com.sameerasw.overcast.weather.widget
 
+import com.sameerasw.overcast.weather.model.WeatherCondition
 import com.sameerasw.overcast.ui.theme.SystemFontState
 import android.content.Context
 import android.graphics.Bitmap
@@ -25,10 +26,8 @@ import androidx.glance.LocalSize
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.SizeMode
-import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
 import androidx.glance.background
-import androidx.glance.unit.ColorProvider
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Column
 import androidx.glance.layout.Spacer
@@ -85,16 +84,15 @@ class NowcastWidget : GlanceAppWidget() {
     }
 
     override suspend fun providePreview(context: Context, widgetCategory: Int) {
-        val bars = listOf(0.0, 0.0, 0.3, 0.8, 1.6, 2.4, 1.8, 1.0, 0.5, 0.2, 0.0, 0.0)
+        val sample = WidgetSample(context, WeatherCondition.RAIN, hour = 7.2f, windKph = 18.0)
         provideContent {
             GlanceTheme {
                 NowcastContent(
-                    slots = bars,
+                    slots = listOf(0.0, 0.0, 0.3, 0.8, 1.6, 2.4, 1.8, 1.0, 0.5, 0.2, 0.0, 0.0),
                     message = context.getString(R.string.nowcast_rain_starting, 15),
-                    mode = WidgetBackground.NONE,
-                    weather = null,
-                    spacing = defaultWidgetSpacing(WidgetBackground.NONE).dp,
-                    background = GlanceModifier.background(ColorProvider(ComposeColor(0xFF14609F))).cornerRadius(WIDGET_CORNER),
+                    mode = WidgetBackground.AMBIENT,
+                    weather = sample.weather,
+                    spacing = widgetPadding(WidgetBackground.AMBIENT),
                 )
             }
         }
@@ -125,7 +123,6 @@ private fun NowcastContent(
     mode: WidgetBackground,
     weather: WidgetWeather?,
     spacing: Dp,
-    background: GlanceModifier = GlanceModifier,
 ) {
     val context = LocalContext.current
     val size = LocalSize.current
@@ -138,7 +135,7 @@ private fun NowcastContent(
     }
     val barsHeightPx = (((size.height - padding * 2).value * 0.5f) * density).toInt()
     val bars = remember(slots, widthPx, barsHeightPx) { rainBars(slots, widthPx, barsHeightPx) }
-    WidgetSurface(mode, weather, background) {
+    WidgetSurface(mode, weather) {
         Column(
             modifier = GlanceModifier.fillMaxSize().padding(padding),
             verticalAlignment = Alignment.CenterVertically,
@@ -182,16 +179,16 @@ class AqiWidget : GlanceAppWidget() {
     }
 
     override suspend fun providePreview(context: Context, widgetCategory: Int) {
+        val sample = WidgetSample(context, WeatherCondition.CLEAR, hour = 19.6f)
         provideContent {
             GlanceTheme {
                 AqiContent(
                     number = "42",
                     label = context.getString(aqiLabelRes(AqiCategory.GOOD)),
                     category = AqiCategory.GOOD,
-                    mode = WidgetBackground.NONE,
-                    weather = null,
-                    spacing = defaultWidgetSpacing(WidgetBackground.NONE).dp,
-                    background = GlanceModifier.background(ColorProvider(ComposeColor(0xFF14609F))).cornerRadius(WIDGET_CORNER),
+                    mode = WidgetBackground.AMBIENT,
+                    weather = sample.weather,
+                    spacing = widgetPadding(WidgetBackground.AMBIENT),
                 )
             }
         }
@@ -243,7 +240,6 @@ private fun AqiContent(
     mode: WidgetBackground,
     weather: WidgetWeather?,
     spacing: Dp,
-    background: GlanceModifier = GlanceModifier,
 ) {
     val context = LocalContext.current
     val size = LocalSize.current
@@ -258,7 +254,7 @@ private fun AqiContent(
     val labelBitmap = remember(label, widthPx, shadow, SystemFontState.enabled) {
         WidgetTemperatureRenderer.renderText(context, label, 13f * density * context.resources.configuration.fontScale, widthPx, WIDGET_TEXT_ARGB, shadow = shadow)
     }
-    WidgetSurface(mode, weather, background) {
+    WidgetSurface(mode, weather) {
         Column(
             modifier = GlanceModifier.fillMaxSize().padding(padding),
             verticalAlignment = Alignment.CenterVertically,

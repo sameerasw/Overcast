@@ -7,7 +7,7 @@
     android:minHeight="110dp"
     android:minResizeWidth="70dp"
     android:minResizeHeight="70dp"
-    android:previewLayout="@layout/widget_preview_pill"
+    android:previewImage="@drawable/widget_preview_pill"
     android:resizeMode="horizontal|vertical"
     android:targetCellWidth="2"
     android:targetCellHeight="2"

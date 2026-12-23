@@ -114,6 +114,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -1186,6 +1187,7 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                                                 hasFold = hasFold,
                                                 leftFraction = leftFraction,
                                                 hingeFraction = hingeFraction,
+                                                scrollState = scrollState,
                                             )
                                             WeatherTab.ACTIVITIES -> {
                                                 ActivitySection(
@@ -2301,6 +2303,7 @@ private fun DetailsSection(
     hasFold: Boolean = false,
     leftFraction: Float = 0.5f,
     hingeFraction: Float = 0f,
+    scrollState: ScrollState? = null,
 ) {
     val context = LocalContext.current
     val extras = snapshot.extras
@@ -2345,6 +2348,7 @@ private fun DetailsSection(
             hasFold = hasFold,
             leftFraction = leftFraction,
             hingeFraction = hingeFraction,
+            scrollState = scrollState,
         )
         return
     }

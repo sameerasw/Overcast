@@ -22,6 +22,7 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideInHorizontally
+import com.sameerasw.overcast.ui.activities.SkyViewfinderActivity
 import com.sameerasw.overcast.weather.WeatherTime
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SharedTransitionLayout
@@ -222,6 +223,7 @@ import androidx.compose.ui.res.pluralStringResource
 import com.sameerasw.overcast.weather.model.HourlyForecast
 import com.sameerasw.overcast.weather.model.WeatherAlert
 import com.sameerasw.overcast.weather.model.WeatherError
+import com.sameerasw.overcast.weather.model.WeatherLocation
 import com.sameerasw.overcast.weather.model.WeatherSnapshot
 import com.sameerasw.overcast.weather.provider.WeatherProviders
 import com.sameerasw.overcast.weather.MoonPhase
@@ -2391,42 +2393,55 @@ private fun SkyEventsSection(snapshot: WeatherSnapshot, palette: WeatherPalette,
     val context = LocalContext.current
     val now by rememberMinuteClock()
     val location = remember(snapshot.updatedAt) { WeatherRepository.lastFetchLocation() }
-    val auroraKp by produceState(emptyList<Pair<Long, Double>>(), location) {
-        if (location == null || abs(location.latitude) < AURORA_MIN_LATITUDE) return@produceState
-        value = try {
-            AuroraForecast.kpForecast()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            emptyList()
-        }
-    }
+    val auroraKp by rememberAuroraForecast(location)
     val events = remember(snapshot, location, auroraKp, now / (60 * 60_000L)) {
         SkyEvents.upcoming(context, snapshot, location?.latitude, auroraKp, now)
     }
     if (events.isEmpty()) return
-    var domeEvent by remember { mutableStateOf<SkyEvent?>(null) }
-    RoundedCardContainer(modifier = modifier.rainSurface("sky_events"), spacing = 2.dp, cornerRadius = 28.dp) {
-        events.forEach { event ->
-            SkyEventRow(event, palette, now, onShowSky = if (event.target != null && location != null) ({ domeEvent = event }) else null)
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (location != null) SkyViewfinderCard(palette, Modifier.rainSurface("sky_viewfinder")) { SkyViewfinderActivity.open(context, SkyPick.All) }
+        RoundedCardContainer(modifier = Modifier.rainSurface("sky_events"), spacing = 2.dp, cornerRadius = 28.dp) {
+            events.forEach { event ->
+                SkyEventRow(event, palette, now, onShowSky = if (event.target != null && location != null) ({ SkyViewfinderActivity.open(context, SkyPick.Event(event)) }) else null)
+            }
         }
     }
-    val shown = domeEvent ?: return
-    val target = shown.target ?: return
-    if (location == null) return
-    val title = skyEventTitle(shown)
-    SkyViewScreen(
-        event = shown,
-        target = target,
-        location = location,
-        title = title,
-        onSearch = if (shown.searchable) ({ searchSkyEvent(context, title, shown) }) else null,
-        onDismiss = { domeEvent = null },
-    )
 }
 
 @Composable
-private fun skyEventTitle(event: SkyEvent): String =
+internal fun rememberAuroraForecast(location: WeatherLocation?): State<List<Pair<Long, Double>>> = produceState(emptyList(), location) {
+    if (location == null || abs(location.latitude) < AURORA_MIN_LATITUDE) return@produceState
+    value = try {
+        AuroraForecast.kpForecast()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        emptyList()
+    }
+}
+
+@Composable
+private fun SkyViewfinderCard(palette: WeatherPalette, modifier: Modifier, onClick: () -> Unit) {
+    val view = LocalView.current
+    Surface(
+        onClick = {
+            HapticUtil.performVirtualKeyHaptic(view)
+            onClick()
+        },
+        color = palette.card,
+        shape = RoundedCornerShape(28.dp),
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            Icon(painterResource(R.drawable.rounded_explore_24), contentDescription = null, tint = palette.accent, modifier = Modifier.size(32.dp))
+            Text(stringResource(R.string.sky_viewfinder), color = palette.onBase, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+            Icon(painterResource(R.drawable.rounded_chevron_right_24), contentDescription = null, tint = palette.onBaseMuted, modifier = Modifier.size(24.dp))
+        }
+    }
+}
+
+@Composable
+internal fun skyEventTitle(event: SkyEvent): String =
     event.name?.let { stringResource(event.titleRes, it) } ?: stringResource(event.titleRes)
 
 internal fun searchSkyEvent(context: Context, title: String, event: SkyEvent) {

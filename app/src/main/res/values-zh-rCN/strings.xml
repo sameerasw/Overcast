@@ -208,7 +208,11 @@
     <string name="sky_view_close">关闭</string>
     <string name="sky_view_peak">峰值 %1$s</string>
     <string name="sky_view_camera">相机</string>
-    <string name="sky_view_floor">地板上可没有流星，\n至少现在还没有 ʅ(°_°)ʃ</string>
+    <string name="sky_view_hide_controls">隐藏控件</string>
+    <string name="sky_view_show_controls">显示控件</string>
+    <string name="sky_viewfinder">天空取景器</string>
+    <string name="sky_pick_all">全部</string>
+    <string name="sky_pick_stars">星星</string>
     <string name="sky_first_snow">本季初雪</string>
     <string name="sky_aurora">可能出现极光</string>
     <string name="share_save">保存</string>

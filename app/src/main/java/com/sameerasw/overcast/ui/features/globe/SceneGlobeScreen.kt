@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -83,14 +84,17 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import com.sameerasw.overcast.R
 import com.sameerasw.overcast.ui.components.ReusableTopAppBar
+import com.sameerasw.overcast.ui.features.weather.openUrl
 import com.sameerasw.overcast.ui.features.weather.rememberScenePainter
 import com.sameerasw.overcast.ui.theme.OvercastTheme
 import com.sameerasw.overcast.utils.CompatibilityMode
 import com.sameerasw.overcast.utils.HapticUtil
 import com.sameerasw.overcast.weather.WeatherRepository
+import com.sameerasw.overcast.weather.model.CityResult
 import com.sameerasw.overcast.weather.scene.LocationScene
 import com.sameerasw.overcast.weather.scene.PlaceScene
 import com.sameerasw.overcast.weather.scene.SceneCatalog
+import com.sameerasw.overcast.weather.scene.SceneContribution
 import com.sameerasw.overcast.weather.sky.StarCatalog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -109,6 +113,8 @@ fun SceneGlobeScreen(onBack: () -> Unit) {
         val markers = remember(scenes) { scenes.map(::GlobeMarker) }
         var selectedId by remember { mutableStateOf<String?>(null) }
         var focusJob by remember { mutableStateOf<Job?>(null) }
+        var contributing by remember { mutableStateOf(false) }
+        var contribution by remember { mutableStateOf<CityResult?>(null) }
         val selected = markers.firstOrNull { it.scene.id == selectedId }
 
         LaunchedEffect(Unit) {
@@ -145,6 +151,38 @@ fun SceneGlobeScreen(onBack: () -> Unit) {
                 scene = selected?.scene,
                 onClose = { select(null) },
                 modifier = Modifier.align(Alignment.BottomCenter),
+            )
+            AnimatedVisibility(
+                visible = selected == null,
+                enter = slideInVertically { it / 2 } + fadeIn(),
+                exit = slideOutVertically { it / 2 } + fadeOut(),
+                modifier = Modifier.align(Alignment.BottomCenter),
+            ) {
+                ExtendedFloatingActionButton(
+                    onClick = {
+                        HapticUtil.performVirtualKeyHaptic(view)
+                        contributing = true
+                    },
+                    icon = { Icon(painterResource(R.drawable.rounded_photo_camera_24), contentDescription = null) },
+                    text = { Text(stringResource(R.string.scene_contribute)) },
+                    modifier = Modifier.navigationBarsPadding().padding(16.dp),
+                )
+            }
+        }
+
+        if (contributing) {
+            ContributeSceneSheet(
+                scenes = scenes,
+                onDismiss = { contributing = false },
+                onContribute = { contribution = it },
+                onShowExisting = { scene -> select(markers.firstOrNull { it.scene.id == scene.id }) },
+            )
+        }
+        contribution?.let { place ->
+            ContributeSceneDialog(
+                place = place,
+                onConfirm = { openUrl(context, SceneContribution.issueUrl(place)) },
+                onDismiss = { contribution = null },
             )
         }
     }

@@ -19,11 +19,14 @@ import java.io.IOException
 import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
+import java.security.MessageDigest
 
-// Everyone downloads the same whole catalogue and the place is matched on the device, so requests never hint at a location.
+// Everyone downloads the same whole catalogue, every pack of it, and the place is matched on the device,
+// so requests never hint at a location.
 object SceneCatalog {
-    private const val URL_CATALOG = "https://sameerasw.com/overcast/scenes.json"
+    private const val URL_BASE = "https://sameerasw.com/overcast/"
     private const val FILE = "scenes.json"
+    private const val PACKS_DIR = "scene_packs"
     private const val PREFS = "scene_catalog"
     private const val KEY_NEXT_CHECK = "next_check"
     private const val KEY_LAST_CHECK = "last_check"
@@ -50,6 +53,9 @@ object SceneCatalog {
                 val newest = withContext(Dispatchers.IO) {
                     val bundled = runCatching { app.assets.open(FILE).bufferedReader().use { it.readText() } }.getOrNull()?.let(SceneCatalogData::parse)
                     val downloaded = runCatching { file(app).takeIf { it.exists() }?.readText() }.getOrNull()?.let(SceneCatalogData::parse)
+                        ?.let { withPacks(app, it) }
+                    // Without the file there is no ETag to send, so a damaged copy gets downloaded again.
+                    if (downloaded == null) file(app).delete()
                     listOfNotNull(downloaded, bundled).maxByOrNull { it.revision }
                 }
                 _scenes.value = newest?.scenes.orEmpty()
@@ -89,7 +95,7 @@ object SceneCatalog {
         if (SettingsRepository(context).isApiFrozen()) return
         load(context)
         val etag = prefs.getString(KEY_ETAG, null)?.takeIf { file(context).exists() }
-        val succeeded = runCatching { download(etag)?.let { (json, newTag) -> store(context, json, newTag) } }.isSuccess
+        val succeeded = runCatching { download(FILE, etag)?.let { (json, newTag) -> store(context, json, newTag) } }.isSuccess
         prefs.edit()
             .putLong(KEY_LAST_CHECK, now)
             .putLong(KEY_NEXT_CHECK, now + if (succeeded) CHECK_INTERVAL_MS else RETRY_INTERVAL_MS)
@@ -98,18 +104,46 @@ object SceneCatalog {
 
     private fun store(context: Context, json: String, etag: String?) {
         val data = SceneCatalogData.parse(json) ?: throw IOException("Unreadable scene catalogue")
-        if (data.revision <= revision) return
-        val temp = File(context.filesDir, "$FILE.tmp")
-        temp.writeText(json)
-        if (!temp.renameTo(file(context))) throw IOException("Can't save scene catalogue")
+        if (data.revision < revision) return
+        data.packs.filterNot { packFile(context, it).exists() }.forEach { pack ->
+            val content = download(pack.file, null)?.first ?: throw IOException("Missing scene pack")
+            if (sha256(content) != pack.sha256) throw IOException("Scene pack doesn't match the catalogue")
+            save(packFile(context, pack), content)
+        }
+        val complete = withPacks(context, data) ?: throw IOException("Unreadable scene pack")
+        save(file(context), json)
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_ETAG, etag).apply()
-        revision = data.revision
-        _scenes.value = data.scenes
+        val current = data.packs.map { packFile(context, it).name }
+        File(context.filesDir, PACKS_DIR).listFiles()?.filterNot { it.name in current }?.forEach { it.delete() }
+        if (data.revision > revision) {
+            revision = data.revision
+            _scenes.value = complete.scenes
+        }
     }
 
+    // Null unless every pack is there, so a half-finished download never replaces a working catalogue.
+    private fun withPacks(context: Context, data: SceneCatalogData): SceneCatalogData? {
+        val extra = data.packs.map { pack ->
+            runCatching { packFile(context, pack).readText() }.getOrNull()?.let(SceneCatalogData::parsePack) ?: return null
+        }
+        return SceneCatalogData(data.revision, (data.scenes + extra.flatten()).distinctBy { it.id }, data.packs)
+    }
+
+    private fun save(target: File, content: String) {
+        target.parentFile?.mkdirs()
+        val temp = File(target.path + ".tmp")
+        temp.writeText(content)
+        if (!temp.renameTo(target)) throw IOException("Can't save ${target.name}")
+    }
+
+    private fun sha256(content: String): String =
+        MessageDigest.getInstance("SHA-256").digest(content.toByteArray()).joinToString("") { "%02x".format(it) }
+
+    private fun packFile(context: Context, pack: ScenePack) = File(File(context.filesDir, PACKS_DIR), "${pack.sha256}.json")
+
     // Null when the server says the saved copy is still current.
-    private fun download(etag: String?): Pair<String, String?>? {
-        val connection = URL(URL_CATALOG).openConnection() as HttpURLConnection
+    private fun download(file: String, etag: String?): Pair<String, String?>? {
+        val connection = URL(URL_BASE + file).openConnection() as HttpURLConnection
         try {
             connection.connectTimeout = TIMEOUT_MS
             connection.readTimeout = TIMEOUT_MS

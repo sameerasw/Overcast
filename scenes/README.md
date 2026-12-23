@@ -28,3 +28,13 @@ gh workflow run overcast-scenes.yml -R sameerasw/sameerasw.com
 ```
 
 Once a scene with an `issue` number is live, the Scene Contributions workflow thanks the contributor and closes that issue.
+
+## Splitting the catalogue later
+
+One file is fine up to several hundred places; apps stop reading a file above 8 MB. To split it, keep `scenes.json` as the index and list the other files next to it:
+
+```json
+{"format": 1, "revision": 12, "scenes": [], "packs": [{"file": "scenes-1.json", "sha256": "..."}]}
+```
+
+Each pack is `{"scenes": [...]}`, served from the same folder, with the SHA-256 of its exact contents. Scenes can stay in the index too. Apps download every pack but only fetch the ones that changed. Never let an app pick packs by place, since that would reveal where someone is. The website globe reads only the single file for now, so update it before splitting.

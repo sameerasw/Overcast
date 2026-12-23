@@ -289,6 +289,16 @@ private fun InlineWeather(
 }
 
 abstract class WeatherWidgetProvider : GlanceAppWidgetReceiver() {
+    override fun onEnabled(context: Context) {
+        super.onEnabled(context)
+        WidgetRedraw.schedule(context)
+    }
+
+    override fun onDisabled(context: Context) {
+        super.onDisabled(context)
+        WidgetRedraw.cancelIfUnused(context)
+    }
+
     override fun onAppWidgetOptionsChanged(
         context: Context,
         appWidgetManager: AppWidgetManager,
@@ -314,10 +324,17 @@ object WeatherWidgetUpdater {
     // Cheap to call from anywhere; does nothing when no widget is placed.
     fun updateAll(context: Context) {
         val app = context.applicationContext
-        scope.launch {
-            runCatching { WidgetHub.refresh(app) }
-            runCatching { updateHosted(app) }
-        }
+        scope.launch { redrawAll(app) }
+    }
+
+    internal suspend fun redrawAll(app: Context) {
+        runCatching { WidgetHub.refresh(app) }
+        runCatching { updateHosted(app) }
+    }
+
+    internal fun hasWidgets(context: Context): Boolean {
+        val manager = AppWidgetManager.getInstance(context) ?: return false
+        return hosts.any { (receiver, _) -> manager.getAppWidgetIds(ComponentName(context, receiver)).isNotEmpty() }
     }
 
     private val hosts = listOf(

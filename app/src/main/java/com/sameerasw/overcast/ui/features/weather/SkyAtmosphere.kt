@@ -154,6 +154,51 @@ internal class StarField(private val catalog: StarCatalog) {
     }
 }
 
+internal class FigurePainter(private val catalog: StarCatalog) {
+    private var lines = FloatArray(0)
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { strokeCap = Paint.Cap.ROUND }
+
+    // Reveal grows every line from its first star to its second.
+    fun draw(scope: DrawScope, matrix: FloatArray, turn: FloatArray, focal: Float, segments: IntArray, color: Color, widthDp: Float, starDp: Float, reveal: Float) = with(scope) {
+        if (lines.size < segments.size * 2) lines = FloatArray(segments.size * 2)
+        var used = 0
+        for (i in segments.indices step 2) {
+            val from = place(segments[i], matrix, turn, focal) ?: continue
+            val to = place(segments[i + 1], matrix, turn, focal) ?: continue
+            lines[used] = from.x
+            lines[used + 1] = from.y
+            lines[used + 2] = from.x + (to.x - from.x) * reveal
+            lines[used + 3] = from.y + (to.y - from.y) * reveal
+            used += 4
+        }
+        if (used == 0) return@with
+        val canvas = drawContext.canvas.nativeCanvas
+        paint.color = color.toArgb()
+        paint.strokeWidth = widthDp.dp.toPx()
+        canvas.drawLines(lines, 0, used, paint)
+        if (starDp > 0f) {
+            paint.strokeWidth = starDp.dp.toPx()
+            canvas.drawPoints(lines, 0, used, paint)
+        }
+    }
+
+    private fun DrawScope.place(star: Int, matrix: FloatArray, turn: FloatArray, focal: Float): Offset? {
+        val x = catalog.x[star]
+        val y = catalog.y[star]
+        val z = catalog.z[star]
+        val up = turn[6] * x + turn[7] * y + turn[8] * z
+        if (up < STAR_HORIZON) return null
+        val east = turn[0] * x + turn[1] * y + turn[2] * z
+        val north = turn[3] * x + turn[4] * y + turn[5] * z
+        val forward = -(matrix[2] * east + matrix[5] * north + matrix[8] * up)
+        if (forward < NEAR_PLANE) return null
+        return Offset(
+            center.x + focal * (matrix[0] * east + matrix[3] * north + matrix[6] * up) / forward,
+            center.y - focal * (matrix[1] * east + matrix[4] * north + matrix[7] * up) / forward,
+        )
+    }
+}
+
 internal class CloudLight(val direction: FloatArray, val color: Color, val strength: Float)
 
 @Composable

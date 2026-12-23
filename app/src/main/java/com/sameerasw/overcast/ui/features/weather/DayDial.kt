@@ -899,17 +899,9 @@ private fun DialReadout(model: DialModel, turn: () -> Float, forward: () -> Bool
     }
 
     val shown = opened ?: return
-    val target = shown.event.target ?: return
     val location = model.location ?: return
-    SkyViewScreen(
-        event = shown.event,
-        target = target,
-        location = location,
-        snapshot = model.snapshot,
-        title = shown.label,
-        onSearch = if (shown.event.searchable) ({ searchSkyEvent(context, shown.label, shown.event) }) else null,
-        onDismiss = { opened = null },
-    )
+    val events = remember(shown) { SkyEvents.upcoming(context, model.snapshot, location.latitude, emptyList(), now) }
+    SkyViewScreen(initial = SkyPick.Event(shown.event), events = events, location = location, snapshot = model.snapshot, onDismiss = { opened = null })
 }
 
 // The forecast for whatever time the dial points at.

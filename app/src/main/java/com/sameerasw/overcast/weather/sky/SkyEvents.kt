@@ -23,11 +23,11 @@ enum class SkyEventKind(val iconRes: Int) {
     LUNAR_ECLIPSE(R.drawable.rounded_bedtime_24),
     AURORA(R.drawable.round_star_24),
     FIRST_SNOW(R.drawable.rounded_weather_snowy_24),
-    MOON(R.drawable.rounded_bedtime_24),
 }
 
 class SkyEvent(val kind: SkyEventKind, val timeMillis: Long, val titleRes: Int, val name: String? = null, val detailRes: Int? = null, val detail: String? = null, val target: SkyTarget? = null) {
     val searchable: Boolean get() = kind in SEARCHABLE
+    val key: String get() = "${kind.name}:$timeMillis:$name"
 }
 
 private val SEARCHABLE = setOf(SkyEventKind.METEOR_SHOWER, SkyEventKind.SOLAR_ECLIPSE, SkyEventKind.LUNAR_ECLIPSE, SkyEventKind.SOLSTICE, SkyEventKind.EQUINOX)
@@ -71,9 +71,6 @@ object SkyEvents {
         Eclipse("2028-07-22T02:56", true, R.string.sky_eclipse_total, "Australia, New Zealand"),
         Eclipse("2028-12-31T16:52", false, R.string.sky_eclipse_total, null),
     )
-
-    fun moon(phase: Double, now: Long) =
-        SkyEvent(SkyEventKind.MOON, now, R.string.weather_detail_moon, detailRes = MoonPhase.nameRes(phase), target = SkyTarget(SkyBody.MOON))
 
     fun upcoming(context: Context, snapshot: WeatherSnapshot, latitude: Double?, auroraKp: List<Pair<Long, Double>>, now: Long): List<SkyEvent> {
         val events = mutableListOf<SkyEvent>()

@@ -7,6 +7,8 @@ import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.Typeface
 import com.sameerasw.overcast.R
+import com.sameerasw.overcast.ui.theme.SystemFontState
+import com.sameerasw.overcast.ui.theme.systemTypeface
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.ceil
@@ -24,8 +26,10 @@ object WidgetTemperatureRenderer {
 
     private val faces = ConcurrentHashMap<String, Typeface>()
 
-    internal fun typeface(context: Context, widthAxis: Int, weightAxis: Int): Typeface =
-        faces.getOrPut("$widthAxis/$weightAxis") { build(context.applicationContext, widthAxis, weightAxis) }
+    internal fun typeface(context: Context, widthAxis: Int, weightAxis: Int): Typeface {
+        if (SystemFontState.enabled) return systemTypeface(weightAxis)
+        return faces.getOrPut("$widthAxis/$weightAxis") { build(context.applicationContext, widthAxis, weightAxis) }
+    }
 
     private fun build(context: Context, widthAxis: Int, weightAxis: Int): Typeface {
         val file = File(context.cacheDir, "widget_google_sans_flex.ttf")

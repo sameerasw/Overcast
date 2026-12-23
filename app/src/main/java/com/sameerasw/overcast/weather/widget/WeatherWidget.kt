@@ -1,5 +1,6 @@
 package com.sameerasw.overcast.weather.widget
 
+import com.sameerasw.overcast.ui.theme.SystemFontState
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
@@ -163,12 +164,12 @@ private fun WeatherWidgetContent(
                 val iconSize = subtitleHeight * 0.7f
                 val tempWidth = ((size.width - padding * 2).value * density).toInt().coerceAtLeast(1)
                 val tempHeight = ((topHeight - subtitleHeight - subtitleGap).value * density).toInt().coerceAtLeast(1)
-                val bitmap = remember(temperature, tempWidth, tempHeight, textArgb, shadow) {
+                val bitmap = remember(temperature, tempWidth, tempHeight, textArgb, shadow, SystemFontState.enabled) {
                     WidgetTemperatureRenderer.render(context, temperature, tempWidth, tempHeight, textArgb, shadow = shadow)
                 }
                 val subtitleSp = (subtitleHeight.value * 0.5f).coerceIn(11f, 16f)
                 val subtitleMaxWidth = ((size.width - padding * 2 - iconSize - 6.dp).value * density).toInt()
-                val subtitleBitmap = remember(subtitle, subtitleSp, subtitleMaxWidth, textArgb, shadow) {
+                val subtitleBitmap = remember(subtitle, subtitleSp, subtitleMaxWidth, textArgb, shadow, SystemFontState.enabled) {
                     WidgetTemperatureRenderer.renderText(
                         context, subtitle, subtitleSp * density * resources.configuration.fontScale, subtitleMaxWidth, textArgb, shadow = shadow,
                     )
@@ -241,7 +242,7 @@ private fun InlineWeather(
     val iconSize = if (width >= 190.dp) (height * 0.4f).coerceIn(18.dp, 40.dp) else 0.dp
     val tempWidth = width * 0.36f
     val tempHeight = minOf(height * 0.86f, width * 0.26f)
-    val digits = remember(temperature, tempWidth, tempHeight, density, shadow) {
+    val digits = remember(temperature, tempWidth, tempHeight, density, shadow, SystemFontState.enabled) {
         WidgetTemperatureRenderer.render(
             context, temperature, (tempWidth.value * density).toInt(),
             (tempHeight.value * density).toInt(), WIDGET_TEXT_ARGB, shadow = shadow,
@@ -251,7 +252,7 @@ private fun InlineWeather(
     val iconGap = if (iconSize > 0.dp) 8.dp else 0.dp
     val textWidth = width - digitsWidth - gap - iconSize - iconGap - 2.dp
     val textSize = minOf((width.value * 0.085f).coerceIn(12f, 24f) * fontScale, height.value * 0.45f)
-    val label = remember(subtitle, textSize, textWidth, density, shadow) {
+    val label = remember(subtitle, textSize, textWidth, density, shadow, SystemFontState.enabled) {
         WidgetTemperatureRenderer.renderText(
             context, subtitle, textSize * density, (textWidth.value * density).toInt().coerceAtLeast(1),
             WIDGET_TEXT_ARGB, shadow = shadow,

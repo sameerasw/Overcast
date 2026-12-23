@@ -1,5 +1,6 @@
 package com.sameerasw.overcast.weather.widget
 
+import com.sameerasw.overcast.ui.theme.SystemFontState
 import android.content.Context
 import android.graphics.Bitmap
 import androidx.compose.runtime.Composable
@@ -194,7 +195,7 @@ private fun CardContent(
     val midHeight = (innerHeight - headerHeight - hourlyHeight - gap - hourlyGap).coerceAtLeast(24.dp)
 
     val locationSp = (headerHeight.value * 0.66f).coerceIn(12f, 18f)
-    val locationBitmap = remember(data.location, locationSp, innerWidth, textArgb, mutedArgb, shadow) {
+    val locationBitmap = remember(data.location, locationSp, innerWidth, textArgb, mutedArgb, shadow, SystemFontState.enabled) {
         WidgetTemperatureRenderer.renderText(
             context, data.location, locationSp * density * fontScale,
             ((innerWidth - headerHeight - 8.dp).value * density).toInt(), mutedArgb, shadow = shadow,
@@ -203,17 +204,17 @@ private fun CardContent(
 
     val tempHeight = (midHeight * if (data.highLow.isNotEmpty()) 0.64f else 0.9f).coerceAtLeast(20.dp)
     val tempMaxWidth = (innerWidth * if (showSideArt) 0.52f else 0.9f)
-    val tempBitmap = remember(data.temperature, tempMaxWidth, tempHeight, textArgb, shadow) {
+    val tempBitmap = remember(data.temperature, tempMaxWidth, tempHeight, textArgb, shadow, SystemFontState.enabled) {
         WidgetTemperatureRenderer.render(
             context, data.temperature, (tempMaxWidth.value * density).toInt(), (tempHeight.value * density).toInt(),
             textArgb, widthAxis = 100, weightAxis = 400, shadow = shadow,
         )
     }
     val subSp = (midHeight.value * 0.2f).coerceIn(11f, 15f)
-    val highLowBitmap = remember(data.highLow, subSp, tempMaxWidth, mutedArgb, shadow) {
+    val highLowBitmap = remember(data.highLow, subSp, tempMaxWidth, mutedArgb, shadow, SystemFontState.enabled) {
         WidgetTemperatureRenderer.renderText(context, data.highLow, subSp * density * fontScale, (tempMaxWidth.value * density).toInt(), mutedArgb, shadow = shadow)
     }
-    val conditionBitmap = remember(data.condition, subSp, innerWidth, mutedArgb, shadow) {
+    val conditionBitmap = remember(data.condition, subSp, innerWidth, mutedArgb, shadow, SystemFontState.enabled) {
         WidgetTemperatureRenderer.renderText(
             context, data.condition.ifEmpty { " " }, subSp * density * fontScale,
             ((innerWidth * 0.4f).value * density).toInt(), mutedArgb, shadow = shadow,
@@ -315,13 +316,13 @@ private fun HourlyStrip(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         items.take(count).forEach { item ->
-            val tempBitmap = remember(item.primary, tempWidthPx, tempHeight, textArgb, shadow) {
+            val tempBitmap = remember(item.primary, tempWidthPx, tempHeight, textArgb, shadow, SystemFontState.enabled) {
                 WidgetTemperatureRenderer.render(
                     context, item.primary, tempWidthPx, (tempHeight.value * density).toInt(),
                     textArgb, widthAxis = 100, weightAxis = 400, shadow = shadow,
                 )
             }
-            val labelBitmap = remember(item.label, labelSp, labelWidthPx, mutedArgb, shadow) {
+            val labelBitmap = remember(item.label, labelSp, labelWidthPx, mutedArgb, shadow, SystemFontState.enabled) {
                 WidgetTemperatureRenderer.renderText(context, item.label, labelSp * density * fontScale, labelWidthPx, mutedArgb, shadow = shadow)
             }
             Column(

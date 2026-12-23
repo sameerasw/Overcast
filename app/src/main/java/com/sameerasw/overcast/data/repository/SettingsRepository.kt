@@ -61,6 +61,7 @@ class SettingsRepository(
         const val THEME_LIGHT = "light"
         const val THEME_DARK = "dark"
         const val KEY_FULL_LIGHT_MODE = "full_light_mode"
+        const val KEY_USE_SYSTEM_FONT = "use_system_font"
         const val KEY_IMMERSIVE_MODE = "immersive_mode"
         const val KEY_LOCATION_AT_TOP = "location_at_top"
         const val KEY_LOCATIONS_EXPANDED = "locations_expanded"
@@ -143,6 +144,12 @@ class SettingsRepository(
     fun setThemeMode(mode: String) = putString(KEY_THEME_MODE, mode)
     fun isFullLightModeEnabled(): Boolean = getBoolean(KEY_FULL_LIGHT_MODE, false)
     fun setFullLightModeEnabled(enabled: Boolean) = putBoolean(KEY_FULL_LIGHT_MODE, enabled)
+    fun isSystemFontEnabled(): Boolean = getBoolean(KEY_USE_SYSTEM_FONT, false)
+    fun setSystemFontEnabled(enabled: Boolean) {
+        putBoolean(KEY_USE_SYSTEM_FONT, enabled)
+        WeatherWidgetUpdater.updateAll(appContext)
+        WeatherWidgetUpdater.refreshPreview(appContext)
+    }
     fun isImmersiveModeEnabled(): Boolean = getBoolean(KEY_IMMERSIVE_MODE, false)
     fun setImmersiveModeEnabled(enabled: Boolean) = putBoolean(KEY_IMMERSIVE_MODE, enabled)
     fun isShapedDetailsEnabled(): Boolean = getBoolean(KEY_SHAPED_DETAILS, true)

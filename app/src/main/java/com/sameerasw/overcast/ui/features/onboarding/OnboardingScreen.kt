@@ -75,7 +75,7 @@ import com.sameerasw.overcast.ui.core.containers.RoundedCardContainer
 import com.sameerasw.overcast.ui.features.weather.LocationsBottomSheet
 import com.sameerasw.overcast.ui.features.weather.hasCameraPermission
 import com.sameerasw.overcast.ui.features.weather.rememberCameraAccess
-import com.sameerasw.overcast.ui.theme.GoogleSansFlexRounded
+import com.sameerasw.overcast.ui.theme.AppFontFamily
 import com.sameerasw.overcast.utils.HapticUtil
 import com.sameerasw.overcast.weather.DemoMode
 import com.sameerasw.overcast.weather.WeatherRepository
@@ -274,7 +274,7 @@ private fun WelcomeStep(onNext: () -> Unit) {
             Spacer(Modifier.height(18.dp))
             Text(
                 text = stringResource(R.string.welcome_title),
-                style = MaterialTheme.typography.headlineMedium.copy(fontFamily = GoogleSansFlexRounded, fontWeight = FontWeight.SemiBold),
+                style = MaterialTheme.typography.headlineMedium.copy(fontFamily = AppFontFamily, fontWeight = FontWeight.SemiBold),
                 textAlign = TextAlign.Center,
             )
             Text(
@@ -358,7 +358,7 @@ private fun LocationStep(
             Spacer(Modifier.height(32.dp))
             Text(
                 text = stringResource(R.string.onboarding_location_title),
-                style = MaterialTheme.typography.headlineLarge.copy(fontFamily = GoogleSansFlexRounded, fontWeight = FontWeight.Bold),
+                style = MaterialTheme.typography.headlineLarge.copy(fontFamily = AppFontFamily, fontWeight = FontWeight.Bold),
                 textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(8.dp))

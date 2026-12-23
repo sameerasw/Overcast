@@ -1,5 +1,6 @@
 package com.sameerasw.overcast.weather.widget
 
+import com.sameerasw.overcast.ui.theme.SystemFontState
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -132,7 +133,7 @@ private fun NowcastContent(
     val shadow = mode == WidgetBackground.NONE
     val padding = size.fitSpacing(spacing)
     val widthPx = ((size.width - padding * 2).value * density).toInt()
-    val textBitmap = remember(message, widthPx, shadow) {
+    val textBitmap = remember(message, widthPx, shadow, SystemFontState.enabled) {
         WidgetTemperatureRenderer.renderText(context, message, 15f * density * context.resources.configuration.fontScale, widthPx, WIDGET_TEXT_ARGB, shadow = shadow)
     }
     val barsHeightPx = (((size.height - padding * 2).value * 0.5f) * density).toInt()
@@ -251,10 +252,10 @@ private fun AqiContent(
     val padding = size.fitSpacing(spacing)
     val widthPx = ((size.width - padding * 2).value * density).toInt()
     val heightPx = ((size.height - padding * 2).value * density).toInt()
-    val numberBitmap = remember(number, widthPx, heightPx, shadow) {
+    val numberBitmap = remember(number, widthPx, heightPx, shadow, SystemFontState.enabled) {
         WidgetTemperatureRenderer.render(context, number, widthPx, (heightPx * 0.6f).toInt(), aqiArgb(category), shadow = shadow)
     }
-    val labelBitmap = remember(label, widthPx, shadow) {
+    val labelBitmap = remember(label, widthPx, shadow, SystemFontState.enabled) {
         WidgetTemperatureRenderer.renderText(context, label, 13f * density * context.resources.configuration.fontScale, widthPx, WIDGET_TEXT_ARGB, shadow = shadow)
     }
     WidgetSurface(mode, weather, background) {

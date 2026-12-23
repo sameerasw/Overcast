@@ -130,7 +130,9 @@ import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.foundation.layout.PaddingValues
 import com.sameerasw.overcast.ui.core.containers.RoundedCardContainer
 import com.sameerasw.overcast.ui.theme.Shapes
-import com.sameerasw.overcast.ui.theme.Typography
+import com.sameerasw.overcast.ui.theme.AppTypography
+import com.sameerasw.overcast.ui.theme.SystemFontState
+import com.sameerasw.overcast.ui.theme.systemTypeface
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Button
@@ -445,7 +447,7 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
             background = palette.base,
             onBackground = palette.onBase,
         ),
-        typography = Typography,
+        typography = AppTypography,
         shapes = Shapes,
     ) {
         val mapHost = remember { MapFullscreenHost() }
@@ -1724,10 +1726,12 @@ private fun EdgeBlurBox(topFade: () -> Float, bottomFade: () -> Float, bottomStr
 }
 
 private val temperatureFonts = ConcurrentHashMap<Int, FontFamily>()
+private val systemTemperatureFonts = ConcurrentHashMap<Int, FontFamily>()
 
 @OptIn(ExperimentalTextApi::class)
-internal fun temperatureFont(widthAxis: Int, weightAxis: Int): FontFamily =
-    temperatureFonts.getOrPut(widthAxis * 10_000 + weightAxis) {
+internal fun temperatureFont(widthAxis: Int, weightAxis: Int): FontFamily {
+    if (SystemFontState.enabled) return systemTemperatureFonts.getOrPut(weightAxis) { FontFamily(systemTypeface(weightAxis)) }
+    return temperatureFonts.getOrPut(widthAxis * 10_000 + weightAxis) {
         FontFamily(
             Font(
                 R.font.google_sans_flex,
@@ -1740,6 +1744,7 @@ internal fun temperatureFont(widthAxis: Int, weightAxis: Int): FontFamily =
             ),
         )
     }
+}
 
 @Composable
 internal fun Header(snapshot: WeatherSnapshot, unit: TemperatureUnit, palette: WeatherPalette, progressOf: () -> Float, ambientOf: () -> Float, modifier: Modifier) {

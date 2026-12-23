@@ -1,0 +1,41 @@
+name: Scene Contributions
+
+on:
+  issues:
+    types: [opened, edited]
+  schedule:
+    - cron: "30 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: scene-contributions-${{ github.event.issue.number || 'close' }}
+
+jobs:
+  check:
+    if: github.event_name == 'issues' && github.event.issue.state == 'open' && contains(github.event.issue.body, '### Coordinates')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: develop
+          persist-credentials: false
+      - run: python3 .github/scripts/scene_contributions.py
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+
+  close-finished:
+    if: github.event_name != 'issues'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: develop
+          persist-credentials: false
+      - run: python3 .github/scripts/scene_contributions.py close
+        env:
+          GH_TOKEN: ${{ github.token }}

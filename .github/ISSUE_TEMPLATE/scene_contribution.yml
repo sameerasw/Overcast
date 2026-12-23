@@ -1,13 +1,13 @@
 name: Scene Contribution
 description: Suggest a place for Overcast's location scenes
 title: "[Scene]: "
-labels: ["enhancement"]
+labels: ["scene"]
 assignees: ["sameerasw"]
 body:
   - type: markdown
     attributes:
       value: |
-        Share a photo of a place and it can become a layered silhouette scene in Overcast.
+        Suggest a city or a well-known landmark and it can become a layered silhouette scene in Overcast. Please don't suggest homes or other private places.
         This issue and its photos are public. Photos can carry hidden details such as where they were taken, so remove those first if you don't want to share them.
   - type: input
     id: place
@@ -35,9 +35,7 @@ body:
     id: photos
     attributes:
       label: Photos
-      description: Drag in one or more photos of the skyline or landmark. A clear outline against the sky works best.
-    validations:
-      required: true
+      description: Optional. Drag in one or more photos of the skyline or landmark. A clear outline against the sky works best.
   - type: input
     id: landmark
     attributes:
@@ -54,7 +52,7 @@ body:
     attributes:
       label: Permission
       options:
-        - label: I took these photos, or I have the right to share them for this use.
+        - label: I took any photos I attached, or I have the right to share them for this use.
           required: true
         - label: Overcast may create artwork based on them, including with AI tools, and distribute it with the app.
           required: true

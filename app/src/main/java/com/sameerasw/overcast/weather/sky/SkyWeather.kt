@@ -1,9 +1,13 @@
 package com.sameerasw.overcast.weather.sky
 
+import com.sameerasw.overcast.weather.effects.WeatherEffectLayer
+import com.sameerasw.overcast.weather.effects.WeatherSimulation
+import com.sameerasw.overcast.weather.effects.WeatherSimulationPreset
 import com.sameerasw.overcast.weather.model.WeatherCondition
 import com.sameerasw.overcast.weather.model.WeatherSnapshot
 import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.roundToInt
 import kotlin.math.sin
 
 private const val CURRENT_REACH_MS = 30 * 60_000L
@@ -26,6 +30,19 @@ fun WeatherSnapshot.skyWeatherAt(millis: Long, now: Long = System.currentTimeMil
     }
     val hour = hourly.minByOrNull { abs(it.timeMillis - millis) }?.takeIf { abs(it.timeMillis - millis) <= HOURLY_REACH_MS } ?: return SkyWeather.Clear
     return skyWeather(hour.condition, hour.cloudCover, hour.windKph, hour.windDirectionDeg)
+}
+
+// A simulated sky ignores the reported cover, which belongs to the real weather.
+fun WeatherSimulationPreset.skyWeather(snapshot: WeatherSnapshot): SkyWeather {
+    val clouds = spec.layers.firstOrNull { it is WeatherEffectLayer.Clouds }?.intensity
+    val fog = spec.layers.firstOrNull { it is WeatherEffectLayer.Fog }?.intensity ?: 0f
+    val base = skyWeather(
+        condition = WeatherSimulation.apply(snapshot, this).condition,
+        cloudCover = clouds?.let { (it * 100).roundToInt() },
+        windKph = snapshot.windKph,
+        windFrom = snapshot.extras?.windDirectionDeg,
+    )
+    return SkyWeather(base.cover, fog, base.gloom, base.driftEast, base.driftNorth)
 }
 
 private fun skyWeather(condition: WeatherCondition, cloudCover: Int?, windKph: Double?, windFrom: Double?): SkyWeather {

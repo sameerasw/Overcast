@@ -27,7 +27,8 @@ enum class SkyEventKind(val iconRes: Int) {
 
 class SkyEvent(val kind: SkyEventKind, val timeMillis: Long, val titleRes: Int, val name: String? = null, val detailRes: Int? = null, val detail: String? = null, val target: SkyTarget? = null) {
     val searchable: Boolean get() = kind in SEARCHABLE
-    val key: String get() = "${kind.name}:$timeMillis:$name"
+    // An aurora's time moves with the forecast, and there is only ever one.
+    val key: String get() = if (kind == SkyEventKind.AURORA) kind.name else "${kind.name}:$timeMillis:$name"
 }
 
 private val SEARCHABLE = setOf(SkyEventKind.METEOR_SHOWER, SkyEventKind.SOLAR_ECLIPSE, SkyEventKind.LUNAR_ECLIPSE, SkyEventKind.SOLSTICE, SkyEventKind.EQUINOX)

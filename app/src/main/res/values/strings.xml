@@ -213,6 +213,8 @@
     <string name="sky_view_close">Close</string>
     <string name="sky_view_peak">Peak %1$s</string>
     <string name="sky_view_camera">Camera</string>
+    <string name="sky_view_hide_controls">Hide controls</string>
+    <string name="sky_view_show_controls">Show controls</string>
     <string name="sky_viewfinder">Sky viewfinder</string>
     <string name="sky_pick_all">All</string>
     <string name="sky_pick_stars">Stars</string>

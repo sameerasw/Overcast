@@ -22,6 +22,7 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideInHorizontally
+import com.sameerasw.overcast.ui.activities.SkyViewfinderActivity
 import com.sameerasw.overcast.weather.WeatherTime
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SharedTransitionLayout
@@ -222,6 +223,7 @@ import androidx.compose.ui.res.pluralStringResource
 import com.sameerasw.overcast.weather.model.HourlyForecast
 import com.sameerasw.overcast.weather.model.WeatherAlert
 import com.sameerasw.overcast.weather.model.WeatherError
+import com.sameerasw.overcast.weather.model.WeatherLocation
 import com.sameerasw.overcast.weather.model.WeatherSnapshot
 import com.sameerasw.overcast.weather.provider.WeatherProviders
 import com.sameerasw.overcast.weather.MoonPhase
@@ -2391,32 +2393,31 @@ private fun SkyEventsSection(snapshot: WeatherSnapshot, palette: WeatherPalette,
     val context = LocalContext.current
     val now by rememberMinuteClock()
     val location = remember(snapshot.updatedAt) { WeatherRepository.lastFetchLocation() }
-    val auroraKp by produceState(emptyList<Pair<Long, Double>>(), location) {
-        if (location == null || abs(location.latitude) < AURORA_MIN_LATITUDE) return@produceState
-        value = try {
-            AuroraForecast.kpForecast()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            emptyList()
-        }
-    }
+    val auroraKp by rememberAuroraForecast(location)
     val events = remember(snapshot, location, auroraKp, now / (60 * 60_000L)) {
         SkyEvents.upcoming(context, snapshot, location?.latitude, auroraKp, now)
     }
     if (events.isEmpty()) return
-    var opened by remember { mutableStateOf<SkyPick?>(null) }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (location != null) SkyViewfinderCard(palette, Modifier.rainSurface("sky_viewfinder")) { opened = SkyPick.All }
+        if (location != null) SkyViewfinderCard(palette, Modifier.rainSurface("sky_viewfinder")) { SkyViewfinderActivity.open(context, SkyPick.All) }
         RoundedCardContainer(modifier = Modifier.rainSurface("sky_events"), spacing = 2.dp, cornerRadius = 28.dp) {
             events.forEach { event ->
-                SkyEventRow(event, palette, now, onShowSky = if (event.target != null && location != null) ({ opened = SkyPick.Event(event) }) else null)
+                SkyEventRow(event, palette, now, onShowSky = if (event.target != null && location != null) ({ SkyViewfinderActivity.open(context, SkyPick.Event(event)) }) else null)
             }
         }
     }
-    val shown = opened ?: return
-    if (location == null) return
-    SkyViewScreen(initial = shown, events = events, location = location, snapshot = snapshot, onDismiss = { opened = null })
+}
+
+@Composable
+internal fun rememberAuroraForecast(location: WeatherLocation?): State<List<Pair<Long, Double>>> = produceState(emptyList(), location) {
+    if (location == null || abs(location.latitude) < AURORA_MIN_LATITUDE) return@produceState
+    value = try {
+        AuroraForecast.kpForecast()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        emptyList()
+    }
 }
 
 @Composable

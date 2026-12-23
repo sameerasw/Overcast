@@ -110,6 +110,7 @@ import com.sameerasw.overcast.utils.HapticUtil
 import com.sameerasw.overcast.weather.SolarTimes
 import com.sameerasw.overcast.weather.WeatherFormat
 import com.sameerasw.overcast.weather.WeatherRepository
+import com.sameerasw.overcast.ui.activities.SkyViewfinderActivity
 import com.sameerasw.overcast.weather.WeatherTime
 import com.sameerasw.overcast.weather.WeatherUnits
 import com.sameerasw.overcast.weather.model.WeatherLocation
@@ -215,7 +216,6 @@ private class DialModel(
     val eveningGolden: SolarTimes.Window?,
     val eveningBlue: SolarTimes.Window?,
     val location: WeatherLocation?,
-    val snapshot: WeatherSnapshot,
 ) {
     fun degrees(millis: Long) = wrap((millis - midnight) * 360f / DAY_MS)
     val nowDegrees get() = degrees(now)
@@ -303,7 +303,6 @@ private fun rememberDialModel(snapshot: WeatherSnapshot, now: Long): DialModel? 
         eveningGolden = upcoming(days.mapNotNull { it.solar?.eveningGolden }).firstOrNull(),
         eveningBlue = upcoming(days.mapNotNull { it.solar?.eveningBlue }).firstOrNull(),
         location = location,
-        snapshot = snapshot,
     )
 }
 
@@ -856,7 +855,6 @@ private fun DialReadout(model: DialModel, turn: () -> Float, forward: () -> Bool
     val nearEvent = if (nearMarker != null) null else {
         dial.events.firstOrNull { pointed in it.start..it.end || abs(it.peak - pointed) <= MARKER_REACH_MS }
     }
-    var opened by remember { mutableStateOf<EventArc?>(null) }
     val view = LocalView.current
 
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
@@ -881,7 +879,7 @@ private fun DialReadout(model: DialModel, turn: () -> Float, forward: () -> Bool
                 AssistChip(
                     onClick = {
                         HapticUtil.performVirtualKeyHaptic(view)
-                        if (target != null) opened = nearEvent else searchSkyEvent(context, nearEvent.label, nearEvent.event)
+                        if (target != null) SkyViewfinderActivity.open(context, SkyPick.Event(nearEvent.event)) else searchSkyEvent(context, nearEvent.label, nearEvent.event)
                     },
                     enabled = opens,
                     label = { Text(nearEvent.label) },
@@ -897,11 +895,6 @@ private fun DialReadout(model: DialModel, turn: () -> Float, forward: () -> Bool
             }
         }
     }
-
-    val shown = opened ?: return
-    val location = model.location ?: return
-    val events = remember(shown) { SkyEvents.upcoming(context, model.snapshot, location.latitude, emptyList(), now) }
-    SkyViewScreen(initial = SkyPick.Event(shown.event), events = events, location = location, snapshot = model.snapshot, onDismiss = { opened = null })
 }
 
 // The forecast for whatever time the dial points at.

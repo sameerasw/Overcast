@@ -230,6 +230,13 @@
     <string name="map_layer_clouds">云层</string>
     <string name="map_layer_satellite">卫星云图</string>
     <string name="location_visualization_title">地点可视化</string>
+    <string name="scene_globe_title">场景地球</string>
+    <string name="scene_credit">作者：%1$s</string>
+    <string name="scene_contribute">贡献</string>
+    <string name="scene_contribute_message">将以你的账号打开一个公开的 GitHub 议题，你可以在其中添加照片。只会填入你选择的地点。</string>
+    <string name="scene_contribute_open">打开 GitHub</string>
+    <string name="scene_contribute_exists">已在地球上</string>
+    <string name="scene_contribute_search_failed">无法搜索地点</string>
     <string name="dev_simulate_location_title">模拟地点类型</string>
     <string name="precise_location_title">提高定位精度</string>
     <string name="precise_location_on">精确</string>

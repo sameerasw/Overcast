@@ -104,6 +104,14 @@ fun LicensesBottomSheet(onDismissRequest: () -> Unit) {
                 links = listOf(context.getString(R.string.action_website) to "https://open-meteo.com"),
             ),
             LicenseSection(
+                title = "Natural Earth",
+                iconRes = R.drawable.rounded_globe_24,
+                description = "Coastlines drawn on the scene globe.",
+                licenseType = "Public Domain",
+                licenseColor = getLicenseColor("public domain"),
+                links = listOf(context.getString(R.string.action_website) to "https://www.naturalearthdata.com"),
+            ),
+            LicenseSection(
                 title = "Meteocons",
                 iconRes = R.drawable.rounded_partly_cloudy_day_24,
                 description = "Weather icon set by Bas Milius, available as an icon style.",

@@ -40,12 +40,16 @@ import com.sameerasw.overcast.weather.effects.WeatherEffectSpec
 import com.sameerasw.overcast.weather.effects.WeatherEffectsRenderer
 import com.sameerasw.overcast.weather.effects.WeatherSimulation
 import com.sameerasw.overcast.weather.model.WeatherSnapshot
+import com.sameerasw.overcast.weather.scene.LocationScene
+import com.sameerasw.overcast.weather.scene.SceneCatalog
+import com.sameerasw.overcast.weather.scene.SceneDrawable
 import com.sameerasw.overcast.weather.scene.SceneRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlin.math.sqrt
 
@@ -132,6 +136,7 @@ class OvercastWallpaperService : WallpaperService() {
         override fun onCreate(surfaceHolder: SurfaceHolder) {
             super.onCreate(surfaceHolder)
             settings.registerChangeListener(settingsListener)
+            scope.launch { SceneCatalog.scenes.drop(1).collect { loadScene() } }
             scope.launch {
                 WeatherRepository.ensureLoaded(applicationContext)
                 if (WeatherRepository.isStale(applicationContext)) launch { WeatherRepository.refresh(applicationContext) }
@@ -148,8 +153,12 @@ class OvercastWallpaperService : WallpaperService() {
             val current = realSnapshot ?: return
             sceneJob?.cancel()
             sceneJob = scope.launch {
-                val type = runCatching { SceneRepository.current(applicationContext, current.locationName) }.getOrNull()
-                sceneDrawable = type?.let { ContextCompat.getDrawable(applicationContext, it.drawableRes)?.mutate() }
+                val scene = runCatching { SceneRepository.current(applicationContext, current.locationName) }.getOrNull()
+                sceneDrawable = when (scene) {
+                    is LocationScene.Generic -> ContextCompat.getDrawable(applicationContext, scene.type.drawableRes)?.mutate()
+                    is LocationScene.Place -> SceneDrawable(scene.place.scene)
+                    null -> null
+                }
             }
         }
 

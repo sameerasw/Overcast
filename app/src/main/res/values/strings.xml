@@ -235,6 +235,13 @@
     <string name="map_layer_clouds">Clouds</string>
     <string name="map_layer_satellite">Satellite</string>
     <string name="location_visualization_title">Location visualization</string>
+    <string name="scene_globe_title">Scene globe</string>
+    <string name="scene_credit">By %1$s</string>
+    <string name="scene_contribute">Contribute</string>
+    <string name="scene_contribute_message">This opens a public GitHub issue under your account, where you can add your photo. Only the place you picked is filled in.</string>
+    <string name="scene_contribute_open">Open GitHub</string>
+    <string name="scene_contribute_exists">Already on the globe</string>
+    <string name="scene_contribute_search_failed">Couldn\'t search for places</string>
     <string name="dev_simulate_location_title">Simulate location type</string>
     <string name="precise_location_title">Improve location accuracy</string>
     <string name="precise_location_on">Precise</string>

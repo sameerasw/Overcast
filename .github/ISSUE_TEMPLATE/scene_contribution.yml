@@ -1,0 +1,60 @@
+name: Scene Contribution
+description: Suggest a place for Overcast's location scenes
+title: "[Scene]: "
+labels: ["enhancement"]
+assignees: ["sameerasw"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Share a photo of a place and it can become a layered silhouette scene in Overcast.
+        This issue and its photos are public. Photos can carry hidden details such as where they were taken, so remove those first if you don't want to share them.
+  - type: input
+    id: place
+    attributes:
+      label: Place
+      placeholder: e.g., Kandy
+    validations:
+      required: true
+  - type: input
+    id: country
+    attributes:
+      label: Country
+      placeholder: e.g., Sri Lanka
+    validations:
+      required: true
+  - type: input
+    id: coordinates
+    attributes:
+      label: Coordinates
+      description: Latitude and longitude of the city or landmark, not of your own location.
+      placeholder: e.g., 7.2906, 80.6337
+    validations:
+      required: true
+  - type: textarea
+    id: photos
+    attributes:
+      label: Photos
+      description: Drag in one or more photos of the skyline or landmark. A clear outline against the sky works best.
+    validations:
+      required: true
+  - type: input
+    id: landmark
+    attributes:
+      label: Landmark
+      description: What should stand on the globe for this place?
+      placeholder: e.g., Temple of the Tooth
+  - type: input
+    id: credit
+    attributes:
+      label: Credit
+      description: The name to show in the app. Leave empty for no credit.
+  - type: checkboxes
+    id: rights
+    attributes:
+      label: Permission
+      options:
+        - label: I took these photos, or I have the right to share them for this use.
+          required: true
+        - label: Overcast may create artwork based on them, including with AI tools, and distribute it with the app.
+          required: true

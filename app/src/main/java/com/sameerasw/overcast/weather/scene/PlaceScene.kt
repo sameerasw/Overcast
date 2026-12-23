@@ -1,0 +1,86 @@
+package com.sameerasw.overcast.weather.scene
+
+import androidx.compose.ui.graphics.vector.PathNode
+import androidx.compose.ui.graphics.vector.addPathNodes
+import com.google.gson.JsonObject
+import com.google.gson.JsonParser
+import kotlin.math.asin
+import kotlin.math.cos
+import kotlin.math.sin
+import kotlin.math.sqrt
+
+data class SceneLayer(val alpha: Float, val path: String, val evenOdd: Boolean = false) {
+    val nodes: List<PathNode> by lazy { addPathNodes(path) }
+}
+
+data class PlaceScene(
+    val id: String,
+    val name: String,
+    val country: String,
+    val latitude: Double,
+    val longitude: Double,
+    val radiusKm: Double,
+    val credit: String,
+    val scene: List<SceneLayer>,
+    val landmark: List<SceneLayer>,
+) {
+    companion object {
+        const val SCENE_WIDTH = 360f
+        const val SCENE_HEIGHT = 140f
+        const val LANDMARK_SIZE = 64f
+    }
+}
+
+class SceneCatalogData(val revision: Int, val scenes: List<PlaceScene>) {
+    companion object {
+        private const val FORMAT = 1
+
+        // Skips entries it can't draw, so one bad upload doesn't take the other scenes down with it.
+        fun parse(json: String): SceneCatalogData? = runCatching {
+            val root = JsonParser.parseString(json).asJsonObject
+            require(root["format"].asInt == FORMAT)
+            val scenes = root["scenes"].asJsonArray.mapNotNull { runCatching { place(it.asJsonObject) }.getOrNull() }
+            require(scenes.isNotEmpty())
+            SceneCatalogData(root["revision"].asInt, scenes.distinctBy { it.id })
+        }.getOrNull()
+
+        private fun place(o: JsonObject): PlaceScene {
+            val latitude = o["latitude"].asDouble
+            val longitude = o["longitude"].asDouble
+            val radiusKm = o["radiusKm"].asDouble
+            require(latitude in -90.0..90.0 && longitude in -180.0..180.0 && radiusKm > 0)
+            return PlaceScene(
+                id = o["id"].asString,
+                name = o["name"].asString,
+                country = o["country"].asString,
+                latitude = latitude,
+                longitude = longitude,
+                radiusKm = radiusKm,
+                credit = o["credit"]?.asString.orEmpty(),
+                scene = layers(o, "scene"),
+                landmark = layers(o, "landmark"),
+            )
+        }
+
+        private fun layers(o: JsonObject, key: String): List<SceneLayer> = o[key].asJsonArray.map { element ->
+            val layer = element.asJsonObject
+            SceneLayer(layer["alpha"].asFloat.coerceIn(0f, 1f), layer["path"].asString, layer["evenOdd"]?.asBoolean == true)
+                .also { require(it.nodes.isNotEmpty()) }
+        }.also { require(it.isNotEmpty()) }
+    }
+}
+
+private const val EARTH_RADIUS_KM = 6371.0
+
+internal fun distanceKm(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
+    val dLat = sin(Math.toRadians(lat2 - lat1) / 2)
+    val dLon = sin(Math.toRadians(lon2 - lon1) / 2)
+    val h = dLat * dLat + cos(Math.toRadians(lat1)) * cos(Math.toRadians(lat2)) * dLon * dLon
+    return 2 * EARTH_RADIUS_KM * asin(sqrt(h.coerceIn(0.0, 1.0)))
+}
+
+fun List<PlaceScene>.nearestTo(latitude: Double, longitude: Double): PlaceScene? =
+    map { it to distanceKm(latitude, longitude, it.latitude, it.longitude) }
+        .filter { (scene, distance) -> distance <= scene.radiusKm }
+        .minByOrNull { it.second }
+        ?.first

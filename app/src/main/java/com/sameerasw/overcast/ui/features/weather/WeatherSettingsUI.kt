@@ -111,6 +111,7 @@ private val COMPATIBILITY_OPTIONS = listOf(
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun WeatherSettingsUI(
+    onOpenSceneGlobe: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -678,6 +679,12 @@ fun WeatherSettingsUI(
                         locationScene = it
                         settings.setLocationSceneEnabled(it)
                     },
+                )
+                IconToggleItem(
+                    iconRes = R.drawable.rounded_globe_24,
+                    title = stringResource(R.string.scene_globe_title),
+                    showToggle = false,
+                    onClick = onOpenSceneGlobe,
                 )
                 IconToggleItem(
                     iconRes = R.drawable.rounded_location_on_24,

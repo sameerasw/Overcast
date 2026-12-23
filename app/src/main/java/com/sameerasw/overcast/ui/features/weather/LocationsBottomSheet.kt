@@ -371,7 +371,7 @@ fun LocationsBottomSheet(
 }
 
 @Composable
-private fun LocationSearchField(
+internal fun LocationSearchField(
     query: String,
     searching: Boolean,
     onQueryChange: (String) -> Unit,

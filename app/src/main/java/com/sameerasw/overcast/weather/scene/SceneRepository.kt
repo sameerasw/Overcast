@@ -2,6 +2,7 @@ package com.sameerasw.overcast.weather.scene
 
 import android.content.Context
 import com.sameerasw.overcast.data.repository.SettingsRepository
+import com.sameerasw.overcast.weather.DemoMode
 import com.sameerasw.overcast.weather.WeatherRepository
 import com.sameerasw.overcast.weather.provider.ProviderHttp
 import kotlinx.coroutines.CancellationException
@@ -25,15 +26,21 @@ object SceneRepository {
     private const val BIG_CITY = 300_000L
     private const val TOWN = 50_000L
 
-    suspend fun current(context: Context, placeName: String): SceneType? {
+    suspend fun current(context: Context, placeName: String): LocationScene? {
         val settings = SettingsRepository(context)
         if (!settings.isLocationSceneEnabled()) return null
-        settings.getSimulatedScene()?.let { id -> SceneType.entries.firstOrNull { it.name == id }?.let { return it } }
+        settings.getSimulatedScene()?.let { id -> LocationScene.simulated(id, SceneCatalog.load(context))?.let { return it } }
         val location = WeatherRepository.lastKnownLocation(context) ?: return null
         return sceneFor(context, location.latitude, location.longitude, placeName)
     }
 
-    suspend fun sceneFor(context: Context, latitude: Double, longitude: Double, placeName: String): SceneType? {
+    suspend fun sceneFor(context: Context, latitude: Double, longitude: Double, placeName: String): LocationScene? {
+        SceneCatalog.refreshIfDue(context)
+        val place = if (DemoMode.enabled) null else SceneCatalog.load(context).nearestTo(latitude, longitude)
+        return place?.let(LocationScene::Place) ?: genericFor(context, latitude, longitude, placeName)?.let(LocationScene::Generic)
+    }
+
+    private suspend fun genericFor(context: Context, latitude: Double, longitude: Double, placeName: String): SceneType? {
         val lat = String.format(Locale.US, "%.2f", latitude).toDouble()
         val lon = String.format(Locale.US, "%.2f", longitude).toDouble()
         val key = "$lat,$lon"

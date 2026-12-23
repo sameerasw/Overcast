@@ -16,10 +16,10 @@ private const val HOURLY_REACH_MS = 2 * 60 * 60_000L
 private const val CALM_DRIFT = 0.006f
 private const val DRIFT_PER_KPH = 0.0006f
 
-/** Cover, fog and gloom run from 0 to 1; drift is how far the clouds move east and north each second. */
-class SkyWeather(val cover: Float, val fog: Float, val gloom: Float, val driftEast: Float, val driftNorth: Float) {
+/** Cover, fog, gloom and rain run from 0 to 1; drift is how far the clouds move east and north each second. */
+class SkyWeather(val cover: Float, val fog: Float, val gloom: Float, val driftEast: Float, val driftNorth: Float, val rain: Float) {
     companion object {
-        val Clear = SkyWeather(0f, 0f, 0f, CALM_DRIFT, 0f)
+        val Clear = SkyWeather(0f, 0f, 0f, CALM_DRIFT, 0f, 0f)
     }
 }
 
@@ -36,13 +36,14 @@ fun WeatherSnapshot.skyWeatherAt(millis: Long, now: Long = System.currentTimeMil
 fun WeatherSimulationPreset.skyWeather(snapshot: WeatherSnapshot): SkyWeather {
     val clouds = spec.layers.firstOrNull { it is WeatherEffectLayer.Clouds }?.intensity
     val fog = spec.layers.firstOrNull { it is WeatherEffectLayer.Fog }?.intensity ?: 0f
+    val rain = spec.layers.firstOrNull { it is WeatherEffectLayer.Rain }?.intensity ?: 0f
     val base = skyWeather(
         condition = WeatherSimulation.apply(snapshot, this).condition,
         cloudCover = clouds?.let { (it * 100).roundToInt() },
         windKph = snapshot.windKph,
         windFrom = snapshot.extras?.windDirectionDeg,
     )
-    return SkyWeather(base.cover, fog, base.gloom, base.driftEast, base.driftNorth)
+    return SkyWeather(base.cover, fog, base.gloom, base.driftEast, base.driftNorth, rain)
 }
 
 private fun skyWeather(condition: WeatherCondition, cloudCover: Int?, windKph: Double?, windFrom: Double?): SkyWeather {
@@ -62,6 +63,14 @@ private fun skyWeather(condition: WeatherCondition, cloudCover: Int?, windKph: D
         WeatherCondition.THUNDERSTORM -> 0.9f
         else -> 0f
     }
+    val rain = when (condition) {
+        WeatherCondition.DRIZZLE -> 0.3f
+        WeatherCondition.SLEET -> 0.45f
+        WeatherCondition.RAIN -> 0.6f
+        WeatherCondition.THUNDERSTORM -> 0.8f
+        WeatherCondition.HEAVY_RAIN -> 1f
+        else -> 0f
+    }
     val speed = CALM_DRIFT + DRIFT_PER_KPH * (windKph ?: 0.0).toFloat()
     // Wind direction is where it blows from.
     val heading = Math.toRadians((windFrom ?: 270.0) + 180.0)
@@ -71,5 +80,6 @@ private fun skyWeather(condition: WeatherCondition, cloudCover: Int?, windKph: D
         gloom = gloom,
         driftEast = speed * sin(heading).toFloat(),
         driftNorth = speed * cos(heading).toFloat(),
+        rain = rain,
     )
 }

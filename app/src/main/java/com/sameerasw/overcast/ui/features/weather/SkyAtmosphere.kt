@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import com.sameerasw.overcast.utils.CompatibilityMode
 import com.sameerasw.overcast.weather.effects.FPS_CALM
+import com.sameerasw.overcast.weather.effects.FPS_MAX
 import com.sameerasw.overcast.weather.effects.ambientTicks
 import com.sameerasw.overcast.weather.sky.SkyWeather
 import com.sameerasw.overcast.weather.sky.StarCatalog
@@ -32,6 +33,8 @@ private const val STAR_BANDS = 6
 private const val STAR_TONES = 3
 private const val STAR_HORIZON = 0.02f
 private const val NEAR_PLANE = 0.15f
+private const val WETTING_RATE = 1.4f
+private const val DRYING_RATE = 0.6f
 private val STAR_COLORS = listOf(Color(0xFFCBD9FF), Color(0xFFFFFFFF), Color(0xFFFFD6A8))
 
 private val NIGHT_ZENITH = Color(0xFF000003)
@@ -71,20 +74,27 @@ internal class SkyTones(sunAltitude: Float, cover: Float, gloom: Float) {
 
 internal class SkyClock {
     var time by mutableFloatStateOf(0f)
+    var wet by mutableFloatStateOf(0f)
     var driftEast = 0f
     var driftNorth = 0f
 }
 
 @Composable
-internal fun rememberSkyClock(weather: SkyWeather): SkyClock {
+internal fun rememberSkyClock(weather: SkyWeather, exposure: () -> Float): SkyClock {
     val clock = remember { SkyClock() }
     val current by rememberUpdatedState(weather)
+    val currentExposure by rememberUpdatedState(exposure)
     val still = CompatibilityMode.stillEffects
     LaunchedEffect(still) {
         if (still) return@LaunchedEffect
-        ambientTicks({ FPS_CALM }, clock.time) { now, dt, _ ->
+        ambientTicks({ if (current.rain > 0f || clock.wet > 0f) FPS_MAX else FPS_CALM }, clock.time) { now, dt, _ ->
             clock.driftEast += current.driftEast * dt
             clock.driftNorth += current.driftNorth * dt
+            // The screen gets wet quickly and dries slowly.
+            val target = current.rain * currentExposure()
+            val rate = if (target > clock.wet) WETTING_RATE else DRYING_RATE
+            val wet = clock.wet + (target - clock.wet) * (rate * dt).coerceAtMost(1f)
+            clock.wet = if (target == 0f && wet < 0.01f) 0f else wet
             clock.time = now
         }
     }

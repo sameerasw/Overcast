@@ -91,6 +91,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
@@ -175,6 +176,7 @@ private val MOON_COLOR = Color(0xFFFFFFFF)
 private val AURORA_COLOR = Color(0xFF33FF8A)
 private val METEOR_COLOR = Color(0xFF00E5FF)
 private val ZENITH_COLOR = Color(0xFF000003)
+private val NIGHT_SHINE = Color(0xFF9FB0CC)
 private val MOON_SHADE = Color(0xFF0B1430)
 private val COMPASS = listOf(
     R.string.compass_n, R.string.compass_ne, R.string.compass_e, R.string.compass_se,
@@ -808,7 +810,9 @@ private fun SkyCanvas(
     val labelStyle = MaterialTheme.typography.titleMedium.copy(color = Color.White, shadow = Shadow(Color.Black.copy(alpha = 0.7f), blurRadius = 8f))
     val field = remember { SkyField() }
     val clouds = rememberCloudLayer()
-    val clock = rememberSkyClock(weather)
+    val clock = rememberSkyClock(weather) { if (overCamera) 0f else orientation.value?.let { lookingUp(it.matrix) } ?: 0f }
+    val rainField = remember { RainField() }
+    val rain by animateFloatAsState(weather.rain, tween(WEATHER_FADE_MS), label = "skyRain")
     val stars by produceState<StarLayer?>(null) {
         val catalog = StarCatalog.load(context)
         value = StarLayer(StarField(catalog), Constellations.load(context, catalog), FigurePainter(catalog))
@@ -845,7 +849,13 @@ private fun SkyCanvas(
         }
     }
 
-    Canvas(modifier.then(taps)) {
+    val drops = Modifier.dropsOnScreen(
+        clock = clock,
+        matrix = { orientation.value?.matrix },
+        shine = { lerp(NIGHT_SHINE, Color.White, smoothStep(-8f, 8f, currentScene.sun.altitude.toFloat())) },
+    )
+
+    Canvas(modifier.then(taps).then(drops)) {
         val matrix = orientation.value?.matrix ?: return@Canvas
         val focal = focalFor(size.width, size.height, overCamera)
         val sun = direction(scene.sun.azimuth - declination, scene.sun.altitude)
@@ -899,6 +909,7 @@ private fun SkyCanvas(
             if (findingMoon && moonAt != null && maxOf(cover, fog) > 0.02f) {
                 drawMoonDisc(moonAt, towardsSun, scene.moonPhase, tones.moonShade, MOON_THROUGH_CLOUD)
             }
+            if (rain > 0.01f && !CompatibilityMode.stillEffects) rainField.draw(this, matrix, focal, weather, rain, lerp(NIGHT_SHINE, Color.White, smoothStep(-8f, 8f, scene.sun.altitude.toFloat())), time)
         } else if (findingMoon && moonAt != null) {
             drawCircle(MOON_COLOR, MOON_DISC_DP.dp.toPx(), moonAt, style = Stroke(3.dp.toPx()))
         }

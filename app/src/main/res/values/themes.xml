@@ -14,6 +14,12 @@
         <item name="android:windowLightNavigationBar">false</item>
     </style>
 
+    <style name="Theme.Overcast.Viewfinder" parent="Theme.Overcast.Weather">
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowAnimationStyle">@null</item>
+    </style>
+
     <style name="Theme.Overcast.Splash" parent="Theme.SplashScreen">
         <item name="android:windowNoTitle">true</item>
         <item name="android:windowActionBar">false</item>

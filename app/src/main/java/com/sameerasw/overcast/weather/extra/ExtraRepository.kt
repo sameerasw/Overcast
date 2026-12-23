@@ -7,6 +7,7 @@ import com.sameerasw.overcast.weather.model.WeatherLocation
 import com.sameerasw.overcast.weather.provider.ProviderHttp
 import java.text.SimpleDateFormat
 import java.util.Calendar
+import java.util.Date
 import java.util.Locale
 import kotlin.math.sqrt
 import org.json.JSONObject
@@ -40,6 +41,9 @@ object ExtraRepository {
     private const val NORMAL_YEARS = 10
     private const val NORMAL_WINDOW_DAYS = 7
     private const val HISTORY_DAYS = 30
+    private const val OUTLOOK_DAYS = 30
+    private const val REGULAR_FORECAST_DAYS = 16
+    private const val DAY_FIELDS = "temperature_2m_max,temperature_2m_min,precipitation_sum"
 
     private class Entry<T>(val key: String, val at: Long, val value: T)
 
@@ -48,8 +52,11 @@ object ExtraRepository {
     @Volatile private var confidenceCache: Entry<ForecastConfidence?>? = null
     @Volatile private var normalsCache: Entry<Map<Int, Double>>? = null
     @Volatile private var historyCache: Entry<List<HistoryDay>?>? = null
+    @Volatile private var outlookCache: Entry<List<HistoryDay>?>? = null
 
     private fun key(loc: WeatherLocation) = "%.2f,%.2f".format(Locale.US, loc.latitude, loc.longitude)
+
+    private fun dateFormat() = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { timeZone = WeatherTime.timeZone }
 
     private inline fun <T> cached(entry: Entry<T>?, key: String, maxAge: Long): Entry<T>? =
         entry?.takeIf { it.key == key && System.currentTimeMillis() - it.at < maxAge }
@@ -106,7 +113,7 @@ object ExtraRepository {
         val today = WeatherTime.calendar()
         val key = key(loc) + ":" + today.get(Calendar.DAY_OF_YEAR)
         cached(normalsCache, key, CACHE_MS * 24)?.let { return it.value }
-        val format = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { timeZone = WeatherTime.timeZone }
+        val format = dateFormat()
         val end = (today.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, -NORMAL_WINDOW_DAYS - 7) }
         val start = (today.clone() as Calendar).apply { add(Calendar.YEAR, -NORMAL_YEARS) }
         val daily = JSONObject(
@@ -147,31 +154,63 @@ object ExtraRepository {
         val daily = JSONObject(
             ProviderHttp.get(
                 "https://api.open-meteo.com/v1/forecast?latitude=${loc.latitude}&longitude=${loc.longitude}" +
-                    "&daily=temperature_2m_max,temperature_2m_min,precipitation_sum&past_days=$HISTORY_DAYS&forecast_days=1&timeformat=unixtime&timezone=auto",
+                    "&daily=$DAY_FIELDS&past_days=$HISTORY_DAYS&forecast_days=1&timezone=auto",
             ),
         ).optJSONObject("daily")
-        val times = daily?.optJSONArray("time")
-        val highs = daily?.optJSONArray("temperature_2m_max")
-        val lows = daily?.optJSONArray("temperature_2m_min")
-        val rains = daily?.optJSONArray("precipitation_sum")
-        val cal = WeatherTime.calendar()
-        val days = if (times == null || highs == null) {
-            emptyList()
-        } else {
-            (0 until times.length()).filter { !highs.isNull(it) }.map { i ->
-                val millis = times.getLong(i) * 1000L
-                cal.timeInMillis = millis
-                HistoryDay(
-                    dayMillis = millis,
-                    highC = highs.getDouble(i),
-                    normalHighC = normals[cal.get(Calendar.DAY_OF_YEAR)],
-                    lowC = lows?.takeIf { !it.isNull(i) }?.getDouble(i),
-                    precipitationMm = rains?.takeIf { !it.isNull(i) }?.getDouble(i),
-                )
-            }
-        }
-        val result = days.takeIf { it.size >= 7 }
+        val result = parseDays(daily, normals).takeIf { it.size >= 7 }
         if (result != null) historyCache = Entry(key, System.currentTimeMillis(), result)
+        return result
+    }
+
+    // Dates rather than unixtime: Open-Meteo applies today's UTC offset to every day, which lands on the wrong date across a DST change.
+    private fun parseDays(daily: JSONObject?, normals: Map<Int, Double>): List<HistoryDay> {
+        val dates = daily?.optJSONArray("time") ?: return emptyList()
+        val highs = daily.optJSONArray("temperature_2m_max") ?: return emptyList()
+        val lows = daily.optJSONArray("temperature_2m_min")
+        val rains = daily.optJSONArray("precipitation_sum")
+        val format = dateFormat()
+        val cal = WeatherTime.calendar()
+        return (0 until dates.length()).filter { !highs.isNull(it) }.mapNotNull { i ->
+            val date = format.parse(dates.getString(i)) ?: return@mapNotNull null
+            cal.time = date
+            HistoryDay(
+                dayMillis = date.time,
+                highC = highs.getDouble(i),
+                normalHighC = normals[cal.get(Calendar.DAY_OF_YEAR)],
+                lowC = lows?.takeIf { !it.isNull(i) }?.getDouble(i),
+                precipitationMm = rains?.takeIf { !it.isNull(i) }?.getDouble(i),
+            )
+        }
+    }
+
+    suspend fun outlook(context: Context): List<HistoryDay>? {
+        val loc = WeatherRepository.lastKnownLocation(context) ?: return null
+        val format = dateFormat()
+        val provided = WeatherRepository.state.value.snapshot?.daily.orEmpty().associateBy { format.format(Date(it.dayMillis)) }
+        return modelOutlook(loc)?.map { day ->
+            val own = provided[format.format(Date(day.dayMillis))] ?: return@map day
+            day.copy(highC = own.highC, lowC = own.lowC, precipitationMm = own.precipitationMm ?: day.precipitationMm)
+        }
+    }
+
+    // The regular forecast ends at 16 days, so the ECMWF ensemble mean fills in the rest.
+    private suspend fun modelOutlook(loc: WeatherLocation): List<HistoryDay>? {
+        val key = key(loc) + ":" + WeatherTime.calendar().get(Calendar.DAY_OF_YEAR)
+        cached(outlookCache, key, CACHE_MS * 6)?.let { return it.value }
+        val normals = runCatching { normals(loc) }.getOrDefault(emptyMap())
+        val query = "latitude=${loc.latitude}&longitude=${loc.longitude}&daily=$DAY_FIELDS&timezone=auto"
+        val extended = JSONObject(
+            ProviderHttp.get(
+                "https://seasonal-api.open-meteo.com/v1/seasonal?$query" +
+                    "&models=ecmwf_seasonal_ensemble_mean_seamless&forecast_days=$OUTLOOK_DAYS",
+            ),
+        ).optJSONObject("daily")
+        val regular = runCatching {
+            JSONObject(ProviderHttp.get("https://api.open-meteo.com/v1/forecast?$query&forecast_days=$REGULAR_FORECAST_DAYS")).optJSONObject("daily")
+        }.getOrNull()
+        val nearer = parseDays(regular, normals).associateBy { it.dayMillis }
+        val result = parseDays(extended, normals).map { nearer[it.dayMillis] ?: it }.takeIf { it.size >= 7 }
+        if (result != null && regular != null) outlookCache = Entry(key, System.currentTimeMillis(), result)
         return result
     }
 

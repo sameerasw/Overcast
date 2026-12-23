@@ -8,6 +8,8 @@ import com.sameerasw.overcast.weather.model.WeatherSnapshot
 import com.sameerasw.overcast.weather.provider.ProviderHttp
 import com.sameerasw.overcast.weather.provider.WeatherProviderException
 import java.util.Locale
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -22,8 +24,13 @@ class AiException(val reason: Reason, message: String? = null) : Exception(messa
 
 object AiAdvisor {
     private const val CACHE_PREFS = "ai_advice_cache"
-    private const val KEY_SIGNATURE = "signature"
-    private const val KEY_TEXT = "text"
+    private const val KEY_TEXT = "text:"
+    private const val KEY_TIME = "time:"
+    private const val KEY_BLOCKED = "blocked:"
+    private const val MAX_AGE_MS = 60 * 60_000L
+    private const val RATE_LIMIT_COOLDOWN_MS = 15 * 60_000L
+
+    private val mutex = Mutex()
     private const val SYSTEM_PROMPT = "You are a concise weather assistant."
     private const val BRIEF_HOURS = 12
 
@@ -54,17 +61,26 @@ object AiAdvisor {
 
     fun cached(context: Context, snapshot: WeatherSnapshot, units: WeatherUnits): String? {
         val prefs = cachePrefs(context)
-        val signature = signature(SettingsRepository(context), snapshot, units) ?: return null
-        return prefs.getString(KEY_TEXT, null)?.takeIf { prefs.getString(KEY_SIGNATURE, null) == signature }
+        val settings = SettingsRepository(context)
+        val signature = signature(settings, snapshot, units) ?: return null
+        if (!settings.isApiFrozen() && System.currentTimeMillis() - prefs.getLong(KEY_TIME + signature, 0L) >= MAX_AGE_MS) return null
+        return prefs.getString(KEY_TEXT + signature, null)
     }
 
-    suspend fun advise(context: Context, snapshot: WeatherSnapshot, units: WeatherUnits, force: Boolean = false): String {
+    suspend fun advise(context: Context, snapshot: WeatherSnapshot, units: WeatherUnits, force: Boolean = false): String = mutex.withLock {
+        request(context, snapshot, units, force)
+    }
+
+    private suspend fun request(context: Context, snapshot: WeatherSnapshot, units: WeatherUnits, force: Boolean): String {
         if (!force) cached(context, snapshot, units)?.let { return it }
         val settings = SettingsRepository(context)
         val provider = AiProviders.byId(settings.getAiProvider())
         val apiKey = settings.getAiApiKey(provider.id)
         if (provider.isOff || (provider.requiresApiKey && apiKey == null)) throw AiException(AiException.Reason.NOT_CONFIGURED)
         val model = settings.getAiModel(provider.id) ?: provider.defaultModel
+        if (!force && System.currentTimeMillis() < cachePrefs(context).getLong(KEY_BLOCKED + provider.id, 0L)) {
+            throw AiException(AiException.Reason.RATE_LIMITED)
+        }
         val prompt = buildPrompt(snapshot, units)
         val signature = signature(settings, snapshot, units)
         val text = try {
@@ -74,15 +90,29 @@ object AiAdvisor {
                 else -> adviseOpenAiCompatible(settings.getAiBaseUrl(provider.id) ?: provider.defaultBaseUrl.orEmpty(), apiKey.orEmpty(), model, prompt)
             }
         } catch (e: AiException) {
+            if (e.reason == AiException.Reason.RATE_LIMITED) {
+                cachePrefs(context).edit().putLong(KEY_BLOCKED + provider.id, System.currentTimeMillis() + RATE_LIMIT_COOLDOWN_MS).apply()
+            }
             _lastError.value = e
             throw e
         }
         _lastError.value = null
-        signature?.let {
-            cachePrefs(context).edit().putString(KEY_SIGNATURE, it).putString(KEY_TEXT, text).apply()
-        }
+        signature?.let { store(context, it, text) }
         _version.update { it + 1 }
         return text
+    }
+
+    private fun store(context: Context, signature: String, text: String) {
+        val prefs = cachePrefs(context)
+        val now = System.currentTimeMillis()
+        val editor = prefs.edit()
+        val frozen = SettingsRepository(context).isApiFrozen()
+        prefs.all.forEach { (key, value) ->
+            if (!frozen && key.startsWith(KEY_TIME) && now - (value as Long) >= MAX_AGE_MS) {
+                editor.remove(key).remove(KEY_TEXT + key.removePrefix(KEY_TIME))
+            }
+        }
+        editor.putString(KEY_TEXT + signature, text).putLong(KEY_TIME + signature, now).apply()
     }
 
     private fun signature(settings: SettingsRepository, snapshot: WeatherSnapshot, units: WeatherUnits): String? {
@@ -92,7 +122,7 @@ object AiAdvisor {
             "brief-no-place",
             provider.id,
             model,
-            snapshot.updatedAt,
+            snapshot.condition.name,
             snapshot.locationName,
             Locale.getDefault().toLanguageTag(),
             units.temperature.id,

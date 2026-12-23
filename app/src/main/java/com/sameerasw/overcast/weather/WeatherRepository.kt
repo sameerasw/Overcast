@@ -96,6 +96,7 @@ object WeatherRepository {
         ensureLoaded(app)
         return mutex.withLock {
             val current = _state.value.snapshot
+            if (current != null && SettingsRepository(app).isApiFrozen()) return@withLock false
             if (!force && current != null && System.currentTimeMillis() - current.updatedAt < MIN_INTERVAL_MS) {
                 return@withLock false
             }

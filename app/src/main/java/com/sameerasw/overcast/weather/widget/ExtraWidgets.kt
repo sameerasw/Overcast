@@ -1,5 +1,6 @@
 package com.sameerasw.overcast.weather.widget
 
+import com.sameerasw.overcast.ui.theme.SystemFontState
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -23,7 +24,6 @@ import androidx.glance.LocalGlanceId
 import androidx.glance.LocalSize
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetManager
-import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
@@ -40,12 +40,10 @@ import androidx.glance.ColorFilter
 import androidx.glance.layout.ContentScale
 import com.sameerasw.overcast.R
 import com.sameerasw.overcast.weather.Nowcast
-import com.sameerasw.overcast.weather.WeatherRepository
 import com.sameerasw.overcast.weather.aqi.AqiCategory
 import com.sameerasw.overcast.weather.aqi.AqiData
 import com.sameerasw.overcast.weather.aqi.AqiRepository
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.withTimeoutOrNull
 
 private fun widgetModeAndSpacing(context: Context, glanceId: GlanceId): Pair<WidgetBackground, Dp> {
     val id = GlanceAppWidgetManager(context).getAppWidgetId(glanceId)
@@ -73,17 +71,14 @@ private fun rainBars(slots: List<Double>, widthPx: Int, heightPx: Int): Bitmap {
 
 class NowcastWidget : GlanceAppWidget() {
     override val sizeMode = SizeMode.Exact
+    override val previewSizeMode = widePreview
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         if (!id.isHostedBy(context, NowcastWidgetReceiver::class.java)) return
-        if (WeatherRepository.isStale(context)) {
-            withTimeoutOrNull(4000L) {
-                runCatching { WeatherRepository.refresh(context, fallbackToSaved = true) }
-            }
-        }
-        WidgetHub.refresh(context)
+        WidgetHub.ensureLoaded(context)
         provideContent {
             GlanceTheme {
+                WeatherWidgetUpdater.ConfirmResize()
                 NowcastRoot()
             }
         }
@@ -106,29 +101,8 @@ class NowcastWidget : GlanceAppWidget() {
     }
 }
 
-class NowcastWidgetReceiver : GlanceAppWidgetReceiver() {
+class NowcastWidgetReceiver : WeatherWidgetProvider() {
     override val glanceAppWidget: GlanceAppWidget = NowcastWidget()
-
-    override fun onEnabled(context: Context) {
-        super.onEnabled(context)
-        WidgetAlarmScheduler.scheduleNext(context)
-    }
-
-    override fun onDisabled(context: Context) {
-        super.onDisabled(context)
-        if (!hasActiveWidgets(context)) {
-            WidgetAlarmScheduler.cancel(context)
-        }
-    }
-
-    override fun onDeleted(context: Context, appWidgetIds: IntArray) {
-        super.onDeleted(context, appWidgetIds)
-        val store = WidgetConfigStore(context)
-        appWidgetIds.forEach { store.remove(it) }
-        if (!hasActiveWidgets(context)) {
-            WidgetAlarmScheduler.cancel(context)
-        }
-    }
 }
 
 @Composable
@@ -157,15 +131,16 @@ private fun NowcastContent(
     val size = LocalSize.current
     val density = context.resources.displayMetrics.density
     val shadow = mode == WidgetBackground.NONE
-    val widthPx = ((size.width - spacing * 2).value * density).toInt()
-    val textBitmap = remember(message, widthPx, shadow) {
+    val padding = size.fitSpacing(spacing)
+    val widthPx = ((size.width - padding * 2).value * density).toInt()
+    val textBitmap = remember(message, widthPx, shadow, SystemFontState.enabled) {
         WidgetTemperatureRenderer.renderText(context, message, 15f * density * context.resources.configuration.fontScale, widthPx, WIDGET_TEXT_ARGB, shadow = shadow)
     }
-    val barsHeightPx = (((size.height - spacing * 2).value * 0.5f) * density).toInt()
+    val barsHeightPx = (((size.height - padding * 2).value * 0.5f) * density).toInt()
     val bars = remember(slots, widthPx, barsHeightPx) { rainBars(slots, widthPx, barsHeightPx) }
     WidgetSurface(mode, weather, background) {
         Column(
-            modifier = GlanceModifier.fillMaxSize().padding(spacing),
+            modifier = GlanceModifier.fillMaxSize().padding(padding),
             verticalAlignment = Alignment.CenterVertically,
             horizontalAlignment = Alignment.Start,
         ) {
@@ -176,7 +151,7 @@ private fun NowcastContent(
                     ImageProvider(bars),
                     contentDescription = null,
                     contentScale = ContentScale.FillBounds,
-                    colorFilter = if (mode == WidgetBackground.MATERIAL) ColorFilter.tint(GlanceTheme.colors.primary) else null,
+                    colorFilter = if (mode.plated) ColorFilter.tint(GlanceTheme.colors.primary) else null,
                     modifier = GlanceModifier.fillMaxWidth().defaultWeight(),
                 )
             }
@@ -186,15 +161,11 @@ private fun NowcastContent(
 
 class AqiWidget : GlanceAppWidget() {
     override val sizeMode = SizeMode.Exact
+    override val previewSizeMode = squarePreview
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         if (!id.isHostedBy(context, AqiWidgetReceiver::class.java)) return
-        if (WeatherRepository.isStale(context)) {
-            withTimeoutOrNull(4000L) {
-                runCatching { WeatherRepository.refresh(context, fallbackToSaved = true) }
-            }
-        }
-        WidgetHub.refresh(context)
+        WidgetHub.ensureLoaded(context)
         val aqi = try {
             AqiRepository.current(context)
         } catch (e: CancellationException) {
@@ -204,6 +175,7 @@ class AqiWidget : GlanceAppWidget() {
         }
         provideContent {
             GlanceTheme {
+                WeatherWidgetUpdater.ConfirmResize()
                 AqiRoot(aqi)
             }
         }
@@ -226,29 +198,8 @@ class AqiWidget : GlanceAppWidget() {
     }
 }
 
-class AqiWidgetReceiver : GlanceAppWidgetReceiver() {
+class AqiWidgetReceiver : WeatherWidgetProvider() {
     override val glanceAppWidget: GlanceAppWidget = AqiWidget()
-
-    override fun onEnabled(context: Context) {
-        super.onEnabled(context)
-        WidgetAlarmScheduler.scheduleNext(context)
-    }
-
-    override fun onDisabled(context: Context) {
-        super.onDisabled(context)
-        if (!hasActiveWidgets(context)) {
-            WidgetAlarmScheduler.cancel(context)
-        }
-    }
-
-    override fun onDeleted(context: Context, appWidgetIds: IntArray) {
-        super.onDeleted(context, appWidgetIds)
-        val store = WidgetConfigStore(context)
-        appWidgetIds.forEach { store.remove(it) }
-        if (!hasActiveWidgets(context)) {
-            WidgetAlarmScheduler.cancel(context)
-        }
-    }
 }
 
 private fun aqiArgb(category: AqiCategory): Int = when (category) {
@@ -298,17 +249,18 @@ private fun AqiContent(
     val size = LocalSize.current
     val density = context.resources.displayMetrics.density
     val shadow = mode == WidgetBackground.NONE
-    val widthPx = ((size.width - spacing * 2).value * density).toInt()
-    val heightPx = ((size.height - spacing * 2).value * density).toInt()
-    val numberBitmap = remember(number, widthPx, heightPx, shadow) {
+    val padding = size.fitSpacing(spacing)
+    val widthPx = ((size.width - padding * 2).value * density).toInt()
+    val heightPx = ((size.height - padding * 2).value * density).toInt()
+    val numberBitmap = remember(number, widthPx, heightPx, shadow, SystemFontState.enabled) {
         WidgetTemperatureRenderer.render(context, number, widthPx, (heightPx * 0.6f).toInt(), aqiArgb(category), shadow = shadow)
     }
-    val labelBitmap = remember(label, widthPx, shadow) {
+    val labelBitmap = remember(label, widthPx, shadow, SystemFontState.enabled) {
         WidgetTemperatureRenderer.renderText(context, label, 13f * density * context.resources.configuration.fontScale, widthPx, WIDGET_TEXT_ARGB, shadow = shadow)
     }
     WidgetSurface(mode, weather, background) {
         Column(
-            modifier = GlanceModifier.fillMaxSize().padding(spacing),
+            modifier = GlanceModifier.fillMaxSize().padding(padding),
             verticalAlignment = Alignment.CenterVertically,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {

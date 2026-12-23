@@ -100,7 +100,7 @@ class WeatherWidgetConfigActivity : ComponentActivity() {
                                         if (isPill) store.setTheme(appWidgetId, theme) else store.setBackground(appWidgetId, selected)
                                         if (supportsForecast) store.setForecast(appWidgetId, forecast)
                                         spacing?.let { store.setSpacing(appWidgetId, it) }
-                                        WeatherWidgetUpdater.updateAll(context)
+                                        WeatherWidgetUpdater.applyConfiguration(context, appWidgetId)
                                         setResult(Activity.RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId))
                                         finish()
                                     },
@@ -137,7 +137,7 @@ class WeatherWidgetConfigActivity : ComponentActivity() {
                             SectionTitle(R.string.widget_config_section_background)
                             RoundedCardContainer(spacing = 2.dp, cornerRadius = 24.dp) {
                                 SegmentedPicker(
-                                    items = WidgetBackground.entries.toList(),
+                                    items = WidgetBackground.available,
                                     selectedItem = selected,
                                     onItemSelected = { selected = it },
                                     labelProvider = { context.getString(it.labelRes) },

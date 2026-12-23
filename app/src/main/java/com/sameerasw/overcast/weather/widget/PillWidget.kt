@@ -1,5 +1,6 @@
 package com.sameerasw.overcast.weather.widget
 
+import com.sameerasw.overcast.ui.theme.SystemFontState
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -30,7 +31,6 @@ import androidx.glance.LocalSize
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetManager
-import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.provideContent
@@ -43,7 +43,7 @@ import androidx.glance.layout.size
 import androidx.glance.unit.ColorProvider
 import com.sameerasw.overcast.R
 import com.sameerasw.overcast.data.repository.SettingsRepository
-import com.sameerasw.overcast.ui.activities.WeatherActivity
+import com.sameerasw.overcast.ui.activities.MainActivity
 import com.sameerasw.overcast.weather.WeatherFormat
 import com.sameerasw.overcast.weather.WeatherIconSlot
 import com.sameerasw.overcast.weather.WeatherIconStyle
@@ -57,9 +57,10 @@ class PillWidget : GlanceAppWidget() {
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         if (!id.isHostedBy(context, PillWidgetReceiver::class.java)) return
-        WidgetHub.refresh(context)
+        WidgetHub.ensureLoaded(context)
         provideContent {
             GlanceTheme {
+                WeatherWidgetUpdater.ConfirmResize()
                 PillRoot()
             }
         }
@@ -75,24 +76,8 @@ class PillWidget : GlanceAppWidget() {
     }
 }
 
-class PillWidgetReceiver : GlanceAppWidgetReceiver() {
+class PillWidgetReceiver : WeatherWidgetProvider() {
     override val glanceAppWidget: GlanceAppWidget = PillWidget()
-
-    override fun onEnabled(context: Context) {
-        super.onEnabled(context)
-        WidgetAlarmScheduler.scheduleNext(context)
-    }
-
-    override fun onDisabled(context: Context) {
-        super.onDisabled(context)
-        if (!hasActiveWidgets(context)) WidgetAlarmScheduler.cancel(context)
-    }
-
-    override fun onDeleted(context: Context, appWidgetIds: IntArray) {
-        super.onDeleted(context, appWidgetIds)
-        val store = WidgetConfigStore(context)
-        appWidgetIds.forEach { store.remove(it) }
-    }
 }
 
 @Composable
@@ -152,7 +137,7 @@ private fun PillContent(temperature: String, icon: Int, tintable: Boolean, theme
     val iconSize = side * 0.38f
 
     val shape = remember(sidePx) { capsule(sidePx) }
-    val tempBitmap = remember(temperature, sidePx) {
+    val tempBitmap = remember(temperature, sidePx, SystemFontState.enabled) {
         WidgetTemperatureRenderer.render(
             context, temperature, (side.value * 0.48f * density).toInt(), (tempHeight.value * density).toInt(),
             WIDGET_TEXT_ARGB, widthAxis = 100, weightAxis = 300, shadow = false,
@@ -162,7 +147,7 @@ private fun PillContent(temperature: String, icon: Int, tintable: Boolean, theme
     val tempBitmapHeight = (tempBitmap.height / density).dp
 
     Box(
-        modifier = GlanceModifier.fillMaxSize().clickable(actionStartActivity(Intent(context, WeatherActivity::class.java))),
+        modifier = GlanceModifier.fillMaxSize().clickable(actionStartActivity(Intent(context, MainActivity::class.java))),
         contentAlignment = Alignment.Center,
     ) {
         Box(modifier = GlanceModifier.size(side)) {

@@ -1,5 +1,6 @@
 package com.sameerasw.overcast.weather.widget
 
+import com.sameerasw.overcast.ui.theme.SystemFontState
 import com.sameerasw.overcast.weather.WeatherTime
 import android.content.Context
 import android.text.format.DateFormat
@@ -35,7 +36,7 @@ private const val MAX_ITEMS = 14
 internal class ForecastItem(val label: String, val icon: Int, val primary: String, val secondary: String? = null)
 
 internal fun hourlyItems(context: Context, weather: WidgetWeather): List<ForecastItem> {
-    val now = System.currentTimeMillis()
+    val now = weather.now
     val pattern = if (DateFormat.is24HourFormat(context)) "HH:mm" else "ha"
     val format = WeatherTime.formatter(pattern)
     return weather.snapshot?.upcomingHours(now).orEmpty()
@@ -55,7 +56,7 @@ internal fun hourlyItems(context: Context, weather: WidgetWeather): List<Forecas
 
 internal fun dailyItems(context: Context, weather: WidgetWeather): List<ForecastItem> {
     val format = WeatherTime.formatter("EEE")
-    return weather.snapshot?.upcomingDays().orEmpty().take(MAX_ITEMS).mapIndexed { index, day ->
+    return weather.snapshot?.upcomingDays(weather.now).orEmpty().take(MAX_ITEMS).mapIndexed { index, day ->
         ForecastItem(
             label = if (index == 0) context.getString(R.string.weather_detail_today) else format.format(Date(day.dayMillis)),
             icon = weather.style.icon(day.condition, true),
@@ -92,6 +93,10 @@ internal fun ForecastRow(
     val tempHeight = (height * 0.2f).coerceIn(16.dp, 34.dp)
     val lowHeight = tempHeight * 0.8f
     val labelSp = (height.value * 0.13f).coerceIn(10f, 14f)
+    // Scale the whole stack together when the minimum icon and text sizes would clip.
+    val labelHeight = (labelSp * fontScale * 1.5f).dp
+    val stackHeight = labelHeight + gap * 2 + iconSize + tempHeight + (if (hasSecondary) lowHeight else 0.dp)
+    val scale = (height / stackHeight).coerceIn(0f, 1f)
     val tempWidthPx = (itemWidth.value * 0.8f * density).toInt()
     val labelWidthPx = (itemWidth.value * density).toInt()
     val mutedArgb = ColorUtils.setAlphaComponent(textArgb, 170)
@@ -102,14 +107,14 @@ internal fun ForecastRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         items.take(count).forEach { item ->
-            val labelBitmap = remember(item.label, labelSp, labelWidthPx, textArgb, shadow) {
+            val labelBitmap = remember(item.label, labelSp, labelWidthPx, textArgb, shadow, SystemFontState.enabled) {
                 WidgetTemperatureRenderer.renderText(context, item.label, labelSp * density * fontScale, labelWidthPx, textArgb, shadow = shadow)
             }
-            val primaryBitmap = remember(item.primary, tempWidthPx, tempHeight, textArgb, shadow) {
+            val primaryBitmap = remember(item.primary, tempWidthPx, tempHeight, textArgb, shadow, SystemFontState.enabled) {
                 WidgetTemperatureRenderer.render(context, item.primary, tempWidthPx, (tempHeight.value * density).toInt(), textArgb, widthAxis = 60, weightAxis = 300, shadow = shadow)
             }
             val secondaryBitmap = item.secondary?.let { low ->
-                remember(low, tempWidthPx, lowHeight, mutedArgb, shadow) {
+                remember(low, tempWidthPx, lowHeight, mutedArgb, shadow, SystemFontState.enabled) {
                     WidgetTemperatureRenderer.render(context, low, tempWidthPx, (lowHeight.value * density).toInt(), mutedArgb, widthAxis = 60, weightAxis = 300, shadow = shadow)
                 }
             }
@@ -118,21 +123,26 @@ internal fun ForecastRow(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Image(provider = ImageProvider(labelBitmap), contentDescription = item.label, colorFilter = textTint)
-                Spacer(GlanceModifier.height(gap))
+                Image(
+                    provider = ImageProvider(labelBitmap),
+                    contentDescription = item.label,
+                    colorFilter = textTint,
+                    modifier = GlanceModifier.fillMaxWidth().height(labelHeight * scale),
+                )
+                Spacer(GlanceModifier.height(gap * scale))
                 Image(
                     provider = ImageProvider(item.icon),
                     contentDescription = null,
                     colorFilter = if (tintable) ColorFilter.tint(textColor) else null,
-                    modifier = GlanceModifier.size(iconSize),
+                    modifier = GlanceModifier.size(iconSize * scale),
                 )
-                Spacer(GlanceModifier.height(gap))
+                Spacer(GlanceModifier.height(gap * scale))
                 Image(
                     provider = ImageProvider(primaryBitmap),
                     contentDescription = item.primary,
                     contentScale = ContentScale.Fit,
                     colorFilter = textTint,
-                    modifier = GlanceModifier.fillMaxWidth().height(tempHeight),
+                    modifier = GlanceModifier.fillMaxWidth().height(tempHeight * scale),
                 )
                 if (secondaryBitmap != null) {
                     Image(
@@ -140,7 +150,7 @@ internal fun ForecastRow(
                         contentDescription = item.secondary,
                         contentScale = ContentScale.Fit,
                         colorFilter = textTint,
-                        modifier = GlanceModifier.fillMaxWidth().height(lowHeight),
+                        modifier = GlanceModifier.fillMaxWidth().height(lowHeight * scale),
                     )
                 }
             }

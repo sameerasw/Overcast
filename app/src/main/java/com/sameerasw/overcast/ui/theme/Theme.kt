@@ -85,7 +85,7 @@ fun OvercastTheme(
     CompositionLocalProvider(LocalHapticFeedback provides gatedHaptics) {
         MaterialTheme(
             colorScheme = colorScheme,
-            typography = Typography,
+            typography = AppTypography,
             shapes = Shapes,
             content = content,
         )

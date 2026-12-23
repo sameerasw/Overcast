@@ -1,5 +1,6 @@
 package com.sameerasw.overcast.weather.widget
 
+import com.sameerasw.overcast.ui.theme.SystemFontState
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -18,7 +19,6 @@ import androidx.glance.LocalGlanceId
 import androidx.glance.LocalSize
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetManager
-import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
@@ -32,23 +32,18 @@ import com.sameerasw.overcast.R
 import com.sameerasw.overcast.data.repository.SettingsRepository
 import com.sameerasw.overcast.weather.WeatherIconSlot
 import com.sameerasw.overcast.weather.WeatherIconStyle
-import com.sameerasw.overcast.weather.WeatherRepository
-import kotlinx.coroutines.withTimeoutOrNull
 
 class HourlyWidget : GlanceAppWidget() {
     // The visible hours are worked out from the live width, so widening the widget reveals more of them.
     override val sizeMode = SizeMode.Exact
+    override val previewSizeMode = widePreview
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         if (!id.isHostedBy(context, HourlyWidgetReceiver::class.java)) return
-        if (WeatherRepository.isStale(context)) {
-            withTimeoutOrNull(4000L) {
-                runCatching { WeatherRepository.refresh(context, fallbackToSaved = true) }
-            }
-        }
-        WidgetHub.refresh(context)
+        WidgetHub.ensureLoaded(context)
         provideContent {
             GlanceTheme {
+                WeatherWidgetUpdater.ConfirmResize()
                 HourlyRoot()
             }
         }
@@ -80,29 +75,8 @@ class HourlyWidget : GlanceAppWidget() {
     }
 }
 
-class HourlyWidgetReceiver : GlanceAppWidgetReceiver() {
+class HourlyWidgetReceiver : WeatherWidgetProvider() {
     override val glanceAppWidget: GlanceAppWidget = HourlyWidget()
-
-    override fun onEnabled(context: Context) {
-        super.onEnabled(context)
-        WidgetAlarmScheduler.scheduleNext(context)
-    }
-
-    override fun onDisabled(context: Context) {
-        super.onDisabled(context)
-        if (!hasActiveWidgets(context)) {
-            WidgetAlarmScheduler.cancel(context)
-        }
-    }
-
-    override fun onDeleted(context: Context, appWidgetIds: IntArray) {
-        super.onDeleted(context, appWidgetIds)
-        val store = WidgetConfigStore(context)
-        appWidgetIds.forEach { store.remove(it) }
-        if (!hasActiveWidgets(context)) {
-            WidgetAlarmScheduler.cancel(context)
-        }
-    }
 }
 
 @Composable
@@ -131,13 +105,13 @@ internal fun ForecastWidgetContent(
     val context = LocalContext.current
     val size = LocalSize.current
     val density = context.resources.displayMetrics.density
-    val padding = spacing
+    val padding = size.fitSpacing(spacing)
     val shadow = mode == WidgetBackground.NONE
 
     WidgetSurface(mode, weather, background) {
         if (items.isEmpty()) {
             val textArgb = WIDGET_TEXT_ARGB
-            val message = remember(emptyText, textArgb, shadow) {
+            val message = remember(emptyText, textArgb, shadow, SystemFontState.enabled) {
                 WidgetTemperatureRenderer.renderText(
                     context, emptyText.ifEmpty { " " }, 14f * density * context.resources.configuration.fontScale,
                     (size.width.value * density).toInt(), textArgb, shadow = shadow,
@@ -157,7 +131,7 @@ internal fun ForecastWidgetContent(
                 mode = mode,
                 width = size.width - padding * 2,
                 height = size.height - padding * 2,
-                gap = spacing * 0.35f,
+                gap = padding * 0.35f,
                 modifier = GlanceModifier.fillMaxSize().padding(padding),
             )
         }

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:configure="com.sameerasw.overcast.ui.activities.WeatherWidgetConfigActivity"
     android:description="@string/widget_card_description"
     android:initialLayout="@layout/glance_default_loading_layout"
@@ -11,6 +12,8 @@
     android:resizeMode="horizontal|vertical"
     android:targetCellWidth="4"
     android:targetCellHeight="2"
-    android:updatePeriodMillis="1800000"
+    android:updatePeriodMillis="0"
     android:widgetCategory="home_screen"
-    android:widgetFeatures="reconfigurable" />
+    android:widgetFeatures="reconfigurable"
+    app:widgetSize="large"
+    app:widgetStyle="colorful" />

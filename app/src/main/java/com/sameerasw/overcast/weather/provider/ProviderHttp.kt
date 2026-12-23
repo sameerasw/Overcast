@@ -16,7 +16,8 @@ internal object ProviderHttp {
 
     fun encode(value: String): String = URLEncoder.encode(value, "UTF-8")
 
-    suspend fun get(url: String, headers: Map<String, String> = emptyMap()): String = request(url, headers, null)
+    suspend fun get(url: String, headers: Map<String, String> = emptyMap(), fresh: Boolean = false): String =
+        HttpCache.get(url, headers, fresh) { request(url, headers, null) }
 
     suspend fun post(url: String, body: String, headers: Map<String, String> = emptyMap()): String = request(url, headers, body)
 

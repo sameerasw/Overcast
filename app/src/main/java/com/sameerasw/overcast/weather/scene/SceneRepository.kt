@@ -10,15 +10,16 @@ import kotlinx.coroutines.coroutineScope
 import org.json.JSONObject
 import java.time.LocalDate
 import java.util.Locale
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.hypot
 
-enum class SceneType { CITY, COASTAL_CITY, COAST, MOUNTAINS, HILLS, FOREST, FIELDS, DESERT }
+enum class SceneType { CITY, COASTAL_CITY, COAST, MOUNTAINS, SNOWY_MOUNTAINS, HILLS, FOREST, FIELDS, DESERT }
 
 private class PlaceSignals(val seaPoints: Int, val peakM: Double, val reliefM: Double, val population: Long, val rainMm: Double)
 
 object SceneRepository {
-    private const val PREFS = "location_scene_v2"
+    private const val PREFS = "location_scene_v3"
     private const val GRID = 2
     private const val GRID_STEP_KM = 4.0
     private const val BIG_CITY = 300_000L
@@ -39,7 +40,7 @@ object SceneRepository {
         val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         prefs.getString(key, null)?.let { cached -> SceneType.entries.firstOrNull { it.name == cached }?.let { return it } }
         val scene = try {
-            classify(detect(lat, lon, placeName))
+            classify(detect(lat, lon, placeName), lat)
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
@@ -49,15 +50,18 @@ object SceneRepository {
         return scene
     }
 
-    private fun classify(s: PlaceSignals): SceneType = when {
+    private fun classify(s: PlaceSignals, latitude: Double): SceneType = when {
         s.population >= BIG_CITY -> SceneType.CITY
         s.seaPoints > 0 -> if (s.population >= TOWN) SceneType.COASTAL_CITY else SceneType.COAST
-        s.peakM > 1500 || s.reliefM > 800 -> SceneType.MOUNTAINS
+        s.peakM > 1500 || s.reliefM > 800 -> if (s.peakM >= snowLineM(latitude)) SceneType.SNOWY_MOUNTAINS else SceneType.MOUNTAINS
         s.rainMm in 0.0..250.0 -> SceneType.DESERT
         s.reliefM > 250 -> SceneType.HILLS
         s.rainMm > 1800 -> SceneType.FOREST
         else -> SceneType.FIELDS
     }
+
+    // Rough height that sees snow for at least part of the year: none below 4500 m in the tropics, dropping towards the poles.
+    private fun snowLineM(latitude: Double): Double = (4500.0 - (abs(latitude) - 23.5).coerceAtLeast(0.0) * 130.0).coerceAtLeast(0.0)
 
     private suspend fun detect(lat: Double, lon: Double, placeName: String): PlaceSignals = coroutineScope {
         val population = async { runCatching { population(lat, lon, placeName) }.getOrDefault(0L) }

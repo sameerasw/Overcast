@@ -3,15 +3,22 @@ package com.sameerasw.overcast.weather.widget
 import android.content.Context
 import androidx.annotation.StringRes
 import com.sameerasw.overcast.R
+import com.sameerasw.overcast.utils.DeviceUtils
 
 enum class WidgetBackground(val id: String, @StringRes val labelRes: Int) {
     NONE("none", R.string.widget_bg_none),
     AMBIENT("ambient", R.string.widget_bg_ambient),
     MATERIAL("material", R.string.widget_bg_material),
+    BLUR("blur", R.string.widget_bg_blur),
     ;
 
+    // Draws its own surface, so content takes the theme colours rather than white.
+    val plated: Boolean get() = this == MATERIAL || this == BLUR
+
     companion object {
-        fun fromId(id: String?): WidgetBackground = entries.firstOrNull { it.id == id } ?: NONE
+        val available: List<WidgetBackground> get() = entries.filter { it != BLUR || DeviceUtils.supportsWidgetBlur }
+
+        fun fromId(id: String?): WidgetBackground = available.firstOrNull { it.id == id } ?: NONE
     }
 }
 

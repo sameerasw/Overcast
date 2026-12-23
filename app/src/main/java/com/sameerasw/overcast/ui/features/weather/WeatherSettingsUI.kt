@@ -9,9 +9,11 @@
 
 package com.sameerasw.overcast.ui.features.weather
 
+import com.sameerasw.overcast.ui.theme.SystemFontState
 import com.sameerasw.overcast.ui.core.pickers.SegmentedPicker
 import android.app.WallpaperManager
 import android.content.ComponentName
+import com.sameerasw.overcast.weather.DemoMode
 import com.sameerasw.overcast.weather.wallpaper.OvercastWallpaperService
 import android.Manifest
 import android.os.Build
@@ -25,7 +27,6 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.runtime.DisposableEffect
-import android.provider.Settings
 import android.view.ViewTreeObserver
 import com.sameerasw.overcast.weather.location.DeviceLocationSource
 import androidx.compose.foundation.layout.Arrangement
@@ -136,6 +137,7 @@ fun WeatherSettingsUI(
     var shapedDetails by remember { mutableStateOf(settings.isShapedDetailsEnabled()) }
     var themeMode by remember { mutableStateOf(settings.getThemeMode()) }
     var fullLight by remember { mutableStateOf(settings.isFullLightModeEnabled()) }
+    var immersiveMode by remember { mutableStateOf(settings.isImmersiveModeEnabled()) }
     var locationAtTop by remember { mutableStateOf(settings.isLocationAtTopEnabled()) }
     var locationsExpanded by remember { mutableStateOf(settings.isLocationsExpandedByDefault()) }
     var weatherHaptics by remember { mutableStateOf(settings.isWeatherHapticsEnabled()) }
@@ -158,7 +160,7 @@ fun WeatherSettingsUI(
             RoundedCardContainer(spacing = 2.dp, cornerRadius = 24.dp) {
                 var locationTick by remember { mutableIntStateOf(0) }
                 val locationLabel = remember(locationTick) {
-                    settings.getWeatherManualLocation()?.third?.takeIf { settings.getWeatherLocationMode() == "manual" }
+                    settings.getWeatherManualLocation()?.third?.takeIf { settings.getWeatherLocationMode() == "manual" }?.let { DemoMode.name(it) }
                 }
                 IconToggleItem(
                     iconRes = R.drawable.rounded_location_on_24,
@@ -572,6 +574,25 @@ fun WeatherSettingsUI(
                     )
                 }
                 IconToggleItem(
+                    iconRes = R.drawable.rounded_format_size_24,
+                    title = stringResource(R.string.system_font_title),
+                    isChecked = SystemFontState.enabled,
+                    onCheckedChange = {
+                        HapticUtil.performVirtualKeyHaptic(view)
+                        settings.setSystemFontEnabled(it)
+                    },
+                )
+                IconToggleItem(
+                    iconRes = R.drawable.rounded_fullscreen_24,
+                    title = stringResource(R.string.immersive_mode_title),
+                    isChecked = immersiveMode,
+                    onCheckedChange = {
+                        HapticUtil.performVirtualKeyHaptic(view)
+                        immersiveMode = it
+                        settings.setImmersiveModeEnabled(it)
+                    },
+                )
+                IconToggleItem(
                     iconRes = R.drawable.rounded_drag_handle_24,
                     title = stringResource(R.string.reorder_tabs_title),
                     showToggle = false,
@@ -894,13 +915,6 @@ private fun SectionsSheet(settings: SettingsRepository, onDismiss: () -> Unit) {
             Spacer(Modifier.size(8.dp))
         }
     }
-}
-
-private fun openAppSettings(context: Context) {
-    context.startActivity(
-        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-    )
 }
 
 @Composable

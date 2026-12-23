@@ -20,7 +20,8 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.sameerasw.overcast.R
 import com.sameerasw.overcast.data.repository.SettingsRepository
-import com.sameerasw.overcast.ui.activities.WeatherActivity
+import com.sameerasw.overcast.ui.activities.MainActivity
+import com.sameerasw.overcast.weather.DemoMode
 import com.sameerasw.overcast.weather.WeatherFormat
 import com.sameerasw.overcast.weather.WeatherRepository
 import com.sameerasw.overcast.weather.WeatherTime
@@ -77,7 +78,7 @@ object WeatherNotifications {
         val open = PendingIntent.getActivity(
             context,
             id,
-            Intent(context, WeatherActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+            Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val notification = NotificationCompat.Builder(context, channel)
@@ -165,7 +166,7 @@ object WeatherNotifications {
             context,
             CHANNEL_SUMMARY,
             ID_SUMMARY,
-            context.getString(R.string.notify_summary_title, snapshot.locationName),
+            context.getString(R.string.notify_summary_title, DemoMode.name(snapshot.locationName)),
             parts.joinToString(" · "),
             picture,
         )
@@ -261,7 +262,8 @@ class MorningSummaryWorker(context: Context, params: WorkerParameters) : Corouti
     override suspend fun doWork(): Result {
         WeatherRepository.refresh(applicationContext, force = true)
         val snapshot = WeatherRepository.state.value.snapshot ?: return Result.retry()
-        WeatherNotifications.postSummary(applicationContext, snapshot)
+        val current = snapshot.atTime(System.currentTimeMillis()) { WeatherFormat.conditionLabel(applicationContext, it) }
+        WeatherNotifications.postSummary(applicationContext, current)
         return Result.success()
     }
 }

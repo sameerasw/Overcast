@@ -42,7 +42,7 @@ fun rememberLocationPermissionRequest(onResult: (Boolean) -> Unit = {}): () -> U
     return remember(launcher) { { launcher.launch(LOCATION_PERMISSIONS) } }
 }
 
-private fun Context.findActivity(): Activity? {
+internal fun Context.findActivity(): Activity? {
     var current: Context? = this
     while (current is ContextWrapper) {
         if (current is Activity) return current
@@ -51,7 +51,7 @@ private fun Context.findActivity(): Activity? {
     return null
 }
 
-private fun openAppSettings(context: Context) {
+internal fun openAppSettings(context: Context) {
     try {
         context.startActivity(
             Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))

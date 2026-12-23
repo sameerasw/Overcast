@@ -1,5 +1,6 @@
 package com.sameerasw.overcast.utils
 
+import android.os.Build
 import android.app.ActivityManager
 import android.content.Context
 import android.os.PowerManager
@@ -20,4 +21,8 @@ object DeviceUtils {
         val info = ActivityManager.MemoryInfo().also { manager.getMemoryInfo(it) }
         return info.totalMem in 1 until LOW_RAM_BYTES
     }
+
+    // One UI 7 is the first whose launcher blurs behind third party widgets.
+    val supportsWidgetBlur: Boolean
+        get() = Build.MANUFACTURER.equals("samsung", ignoreCase = true) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM
 }

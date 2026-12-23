@@ -183,7 +183,7 @@ fun WeatherEffects(
     ink: Color = Color.White,
 ) {
     if (CompatibilityMode.stillEffects) {
-        if (!spec.isEmpty) StillWeatherEffects(spec, modifier, strength, clearTop)
+        if (!spec.isEmpty) StillWeatherEffects(spec, modifier, strength, clearTop, sunAnchor)
         return
     }
     val density = LocalDensity.current
@@ -387,17 +387,18 @@ private fun StillWeatherEffects(
     modifier: Modifier,
     strength: Float,
     clearTop: Dp,
+    sunAnchor: DrawScope.() -> SunAnchor? = { null },
 ) {
     Canvas(
         modifier
             .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
             .clearTopMask(clearTop),
     ) {
-        drawWeatherEffectsStill(spec, strength, areaScale = 1f)
+        drawWeatherEffectsStill(spec, strength, areaScale = 1f, anchor = sunAnchor())
     }
 }
 
-internal fun DrawScope.drawWeatherEffectsStill(spec: WeatherEffectSpec, strength: Float, areaScale: Float) {
+internal fun DrawScope.drawWeatherEffectsStill(spec: WeatherEffectSpec, strength: Float, areaScale: Float, anchor: SunAnchor? = null) {
     precipitationInk = Color.White
     val snowState = SnowState()
     spec.layers.forEachIndexed { index, layer ->
@@ -413,7 +414,7 @@ internal fun DrawScope.drawWeatherEffectsStill(spec: WeatherEffectSpec, strength
             is WeatherEffectLayer.Hail -> drawHail(state, layer.intensity, STILL_TIME_S, strength)
             is WeatherEffectLayer.Clouds -> drawClouds(state, STILL_TIME_S, layer.intensity, strength, fog = false)
             is WeatherEffectLayer.Fog -> drawClouds(state, STILL_TIME_S, layer.intensity, strength, fog = true)
-            is WeatherEffectLayer.SunGlow -> drawSunGlow(state, STILL_TIME_S, layer.intensity, strength)
+            is WeatherEffectLayer.SunGlow -> drawSunGlow(state, STILL_TIME_S, layer.intensity, strength, anchor)
             is WeatherEffectLayer.Stars -> drawStars(state, STILL_TIME_S, layer.intensity, strength)
             // A full-strength flash would wash the whole widget out, so the frozen frame is the flash at a gentle strength.
             is WeatherEffectLayer.Lightning -> drawLightning(lightningStrike(0) + 0.05f, layer.intensity, strength * 0.35f)

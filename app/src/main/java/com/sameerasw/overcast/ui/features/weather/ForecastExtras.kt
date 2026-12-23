@@ -1,5 +1,6 @@
 package com.sameerasw.overcast.ui.features.weather
 
+import com.sameerasw.overcast.weather.extra.PlaceConditions
 import com.sameerasw.overcast.weather.location.WeatherPlace
 import android.content.Context
 import android.text.format.DateUtils
@@ -261,7 +262,6 @@ internal sealed interface ForecastSheetTarget {
         override val details: List<Detail>,
         override val key: String,
         override val shape: Shape,
-        val anchorRect: Rect? = null,
     ) : ForecastSheetTarget
 
     data class Day(
@@ -290,21 +290,18 @@ internal fun MorphSource(
     content: @Composable (Modifier) -> Unit,
 ) {
     val transition = host.transition
-    val active = host.pendingAnchor != null || transition.currentState != null || transition.targetState != null
+    val involved = transition.targetState ?: transition.currentState
+    val active = involved != null && isOpen(involved)
     Box {
         CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
-            if (!active) {
-                content(Modifier)
-            } else {
-                if (isOpen(transition.currentState) || isOpen(transition.targetState)) {
-                    CompositionLocalProvider(LocalSheetAnimatedVisibilityScope provides null) {
-                        content(Modifier.alpha(0f))
-                    }
+            if (active) {
+                CompositionLocalProvider(LocalSheetAnimatedVisibilityScope provides null) {
+                    content(Modifier.alpha(0f))
                 }
-                transition.AnimatedVisibility(visible = { !isOpen(it) }, enter = fadeIn(), exit = fadeOut()) {
-                    CompositionLocalProvider(LocalSheetAnimatedVisibilityScope provides this) {
-                        content(Modifier.sheetSharedContainer(sharedKey, shape))
-                    }
+            }
+            transition.AnimatedVisibility(visible = { !isOpen(it) }, enter = fadeIn(), exit = fadeOut()) {
+                CompositionLocalProvider(LocalSheetAnimatedVisibilityScope provides this) {
+                    content(Modifier.sheetSharedContainer(sharedKey, shape))
                 }
             }
         }
@@ -313,7 +310,6 @@ internal fun MorphSource(
 
 internal class ForecastSheetHost(
     val transition: Transition<ForecastSheetTarget?>,
-    val pendingAnchor: ForecastSheetTarget?,
     val open: (ForecastSheetTarget) -> Unit,
     val close: () -> Unit,
 )
@@ -331,13 +327,14 @@ internal fun BoxScope.ForecastDetailSheetOverlay(
     refreshing: Boolean,
     onRefresh: () -> Unit,
     onShare: () -> Unit,
+    places: List<PlaceConditions>,
     units: WeatherUnits,
     onOpenLocations: () -> Unit,
     onSelectPlace: (WeatherPlace) -> Unit,
     onOpenSettings: () -> Unit,
 ) {
     val transition = host.transition
-    val isOpen = transition.targetState != null || transition.currentState != null || host.pendingAnchor != null
+    val isOpen = transition.targetState != null || transition.currentState != null
     if (!isOpen) return
 
     val backProgress = remember { Animatable(0f) }
@@ -369,75 +366,19 @@ internal fun BoxScope.ForecastDetailSheetOverlay(
             modifier = Modifier
                 .fillMaxSize()
                 .background(BottomSheetDefaults.ScrimColor)
-                .clickable(interactionSource = null, indication = null, onClick = host.close),
+                .then(
+                    if (transition.targetState != null) {
+                        Modifier.clickable(interactionSource = null, indication = null, onClick = host.close)
+                    } else {
+                        Modifier
+                    },
+                ),
         )
     }
 
     val maxHeight = (LocalConfiguration.current.screenHeightDp * 0.82f).dp
     val sheetShape = RoundedCornerShape(28.dp)
-    val shown = transition.targetState ?: transition.currentState ?: host.pendingAnchor
     val density = LocalDensity.current
-
-    if (shown is ForecastSheetTarget.Hour && shown.anchorRect != null) {
-        val rect = shown.anchorRect
-        val localX = (rect.left - overlayOrigin.x).roundToInt()
-        val localY = (rect.top - overlayOrigin.y).roundToInt()
-        val widthDp = with(density) { rect.width.toDp() }
-        val heightDp = with(density) { rect.height.toDp() }
-        transition.AnimatedVisibility(
-            visible = { it == null },
-            enter = fadeIn(),
-            exit = fadeOut(),
-            modifier = Modifier
-                .offset { IntOffset(localX, localY) }
-                .size(widthDp, heightDp),
-        ) {
-            CompositionLocalProvider(LocalSheetAnimatedVisibilityScope provides this) {
-                Column(
-                    Modifier
-                        .fillMaxSize()
-                        .sheetSharedContainer(shown.key, shown.shape)
-                        .clip(shown.shape)
-                        .background(palette.card)
-                        .padding(vertical = 16.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Text(
-                        shown.hourLabel,
-                        color = palette.onBaseMuted,
-                        style = MaterialTheme.typography.labelLarge,
-                        maxLines = 1,
-                        softWrap = false,
-                        modifier = Modifier.sheetSharedText("hour_title_${shown.hour.timeMillis}"),
-                    )
-                    WeatherIcon(
-                        shown.hour.condition,
-                        shown.hour.isDay,
-                        palette.accent,
-                        Modifier
-                            .size(32.dp)
-                            .sheetSharedBounds("hour_icon_${shown.hour.timeMillis}"),
-                    )
-                    Text(
-                        shown.tempLabel,
-                        color = palette.onBase,
-                        style = MaterialTheme.typography.titleLarge,
-                        maxLines = 1,
-                        softWrap = false,
-                        modifier = Modifier.sheetSharedText("hour_temp_${shown.hour.timeMillis}"),
-                    )
-                    Text(
-                        if (shown.hour.chanceOfRain > 0) "${shown.hour.chanceOfRain}%" else " ",
-                        color = palette.accent,
-                        style = MaterialTheme.typography.labelMedium,
-                        maxLines = 1,
-                        softWrap = false,
-                    )
-                }
-            }
-        }
-    }
 
     transition.AnimatedVisibility(
         visible = { it != null },
@@ -573,6 +514,7 @@ internal fun BoxScope.ForecastDetailSheetOverlay(
                                             palette = palette.raised(),
                                             refreshing = refreshing,
                                             onRefresh = onRefresh,
+                                            places = places,
                                             units = units,
                                             onOpenLocations = {
                                                 host.close()
@@ -624,6 +566,7 @@ private fun MenuSheetContent(
     palette: WeatherPalette,
     refreshing: Boolean,
     onRefresh: () -> Unit,
+    places: List<PlaceConditions>,
     units: WeatherUnits,
     onOpenLocations: () -> Unit,
     onSelectPlace: (WeatherPlace) -> Unit,
@@ -652,7 +595,7 @@ private fun MenuSheetContent(
             .padding(bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        MenuLocationCard(snapshot, units, palette, onOpenLocations, onSelectPlace)
+        MenuLocationCard(snapshot, places, units, palette, onOpenLocations, onSelectPlace)
         RoundedCardContainer(cornerRadius = 24.dp, spacing = 2.dp) {
             ListItem(
                 headlineContent = {

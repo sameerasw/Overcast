@@ -37,6 +37,8 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
@@ -45,6 +47,7 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
@@ -80,6 +83,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.lerp
+import kotlin.math.abs
 import com.sameerasw.overcast.R
 import com.sameerasw.overcast.ui.components.WeatherIcon
 import com.sameerasw.overcast.utils.HapticUtil
@@ -113,6 +118,58 @@ private fun pillCoverage(bounds: Pair<Float, Float>?, pillLeft: Float, pillRight
     return (overlap / width).coerceIn(0f, 1f)
 }
 
+@Composable
+internal fun BoxScope.ImmersivePageIndicator(
+    visible: Boolean,
+    pageCount: Int,
+    currentPage: Int,
+    pageOffsetFraction: Float,
+    palette: WeatherPalette,
+    leftPaneFraction: Float? = null,
+) {
+    if (pageCount <= 1) return
+    val pagePos = (currentPage + pageOffsetFraction).coerceIn(0f, (pageCount - 1).toFloat())
+    Box(
+        modifier = if (leftPaneFraction != null) {
+            Modifier
+                .align(Alignment.BottomStart)
+                .fillMaxWidth(leftPaneFraction)
+        } else {
+            Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+        },
+        contentAlignment = Alignment.BottomCenter,
+    ) {
+        AnimatedVisibility(
+            visible = visible,
+            enter = fadeIn(tween(160)) + scaleIn(tween(180), initialScale = 0.88f),
+            exit = fadeOut(tween(280)) + scaleOut(tween(280), targetScale = 0.88f),
+        ) {
+            Row(
+                modifier = Modifier
+                    .windowInsetsPadding(WindowInsets.navigationBars)
+                    .padding(bottom = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                repeat(pageCount) { index ->
+                    val active = 1f - abs(index - pagePos).coerceIn(0f, 1f)
+                    val dotWidth = lerp(6.dp, 18.dp, active)
+                    val dotColor = lerp(palette.onBase.copy(alpha = 0.35f), palette.onBase, active)
+                    Box(
+                        modifier = Modifier
+                            .width(dotWidth)
+                            .height(6.dp)
+                            .clip(CircleShape)
+                            .background(dotColor),
+                    )
+                }
+            }
+        }
+    }
+}
+
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun BoxScope.OvercastToolbar(
@@ -126,45 +183,59 @@ internal fun BoxScope.OvercastToolbar(
     palette: WeatherPalette,
     host: ForecastSheetHost,
     onOpenMenu: () -> Unit,
+    leftPaneFraction: Float? = null,
+    modifier: Modifier = Modifier,
 ) {
     val view = LocalView.current
-    AnimatedVisibility(
-        visible = visible,
-        modifier = Modifier.align(Alignment.BottomCenter),
-        enter = fadeIn(tween(200)) + slideInVertically(tween(220)) { it / 2 },
-        exit = fadeOut(tween(160)) + slideOutVertically(tween(180)) { it / 2 },
+    Box(
+        modifier = modifier.then(if (leftPaneFraction != null) {
+            Modifier
+                .align(Alignment.BottomStart)
+                .fillMaxWidth(leftPaneFraction)
+        } else {
+            Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+        }),
+        contentAlignment = Alignment.BottomCenter,
     ) {
-        Row(
-            modifier = Modifier
-                .windowInsetsPadding(WindowInsets.navigationBars)
-                .padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        AnimatedVisibility(
+            visible = visible,
+            enter = fadeIn(tween(450)) + slideInVertically(tween(500)) { it / 2 },
+            exit = fadeOut(tween(160)) + slideOutVertically(tween(180)) { it / 2 },
         ) {
-            HorizontalFloatingToolbar(
-                expanded = true,
-                modifier = Modifier.height(TOOLBAR_HEIGHT),
-                contentPadding = PaddingValues(4.dp),
-                colors = FloatingToolbarDefaults.vibrantFloatingToolbarColors(
-                    toolbarContentColor = palette.base,
-                    toolbarContainerColor = palette.accent,
-                ),
+            Row(
+                modifier = Modifier
+                    .windowInsetsPadding(WindowInsets.navigationBars)
+                    .padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                ToolbarTabs(tabs, selectedIndex, onSelect, onReorder, condition, isDay, palette)
-            }
-            MorphSource(host, SHEET_MENU_SURFACE_KEY, MaterialTheme.shapes.large, { it is ForecastSheetTarget.Menu }) { morph ->
-                FloatingActionButton(
-                    onClick = {
-                        HapticUtil.performUIHaptic(view)
-                        onOpenMenu()
-                    },
-                    modifier = morph.size(TOOLBAR_HEIGHT),
-                    containerColor = lerp(palette.base, palette.accent, 0.35f),
-                    contentColor = palette.onBase,
-                    shape = MaterialTheme.shapes.large,
-                    elevation = FloatingActionButtonDefaults.elevation(0.dp, 0.dp, 0.dp, 0.dp),
+                HorizontalFloatingToolbar(
+                    expanded = true,
+                    modifier = Modifier.height(TOOLBAR_HEIGHT),
+                    contentPadding = PaddingValues(4.dp),
+                    colors = FloatingToolbarDefaults.vibrantFloatingToolbarColors(
+                        toolbarContentColor = palette.base,
+                        toolbarContainerColor = palette.accent,
+                    ),
                 ) {
-                    Icon(painterResource(R.drawable.rounded_menu_24), stringResource(R.string.action_menu), Modifier.size(ICON_SIZE))
+                    ToolbarTabs(tabs, selectedIndex, onSelect, onReorder, condition, isDay, palette)
+                }
+                MorphSource(host, SHEET_MENU_SURFACE_KEY, MaterialTheme.shapes.large, { it is ForecastSheetTarget.Menu }) { morph ->
+                    FloatingActionButton(
+                        onClick = {
+                            HapticUtil.performUIHaptic(view)
+                            onOpenMenu()
+                        },
+                        modifier = morph.size(TOOLBAR_HEIGHT),
+                        containerColor = lerp(palette.base, palette.accent, 0.35f),
+                        contentColor = palette.onBase,
+                        shape = MaterialTheme.shapes.large,
+                        elevation = FloatingActionButtonDefaults.elevation(0.dp, 0.dp, 0.dp, 0.dp),
+                    ) {
+                        Icon(painterResource(R.drawable.rounded_menu_24), stringResource(R.string.action_menu), Modifier.size(ICON_SIZE))
+                    }
                 }
             }
         }

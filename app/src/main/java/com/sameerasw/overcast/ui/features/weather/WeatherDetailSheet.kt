@@ -1520,7 +1520,7 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                 },
                 onOpenSettings = onOpenSettings,
             )
-            FullscreenMapOverlay(mapHost, palette)
+            FullscreenMapOverlay(mapHost)
             FullscreenDayTrendOverlay(mapHost.dayTrend, units, palette)
             FullscreenDialOverlay(mapHost, units, palette)
             if (showTabOrder) {

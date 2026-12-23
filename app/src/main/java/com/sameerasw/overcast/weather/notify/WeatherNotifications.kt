@@ -209,7 +209,7 @@ object WeatherNotifications {
                 SkyEventKind.AURORA -> until in -3 * HOUR_MS..12 * HOUR_MS
                 SkyEventKind.FIRST_SNOW, SkyEventKind.SOLAR_ECLIPSE, SkyEventKind.LUNAR_ECLIPSE -> until in 0..24 * HOUR_MS
                 SkyEventKind.SOLSTICE, SkyEventKind.EQUINOX -> until in -6 * HOUR_MS..12 * HOUR_MS
-                SkyEventKind.NEW_MOON -> false
+                SkyEventKind.NEW_MOON, SkyEventKind.MOON -> false
             }
             if (!due || (quiet && event.kind != SkyEventKind.AURORA)) return@forEach
             val key = "${event.kind.name}:${event.timeMillis / HOUR_MS}"

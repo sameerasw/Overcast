@@ -2407,6 +2407,10 @@ private fun SkyEventsSection(snapshot: WeatherSnapshot, palette: WeatherPalette,
     if (events.isEmpty()) return
     var domeEvent by remember { mutableStateOf<SkyEvent?>(null) }
     RoundedCardContainer(modifier = modifier.rainSurface("sky_events"), spacing = 2.dp, cornerRadius = 28.dp) {
+        if (location != null) {
+            val phase = snapshot.moonPhaseAt(now)
+            SkyEventRow(SkyEvents.moon(phase, now), palette, now, onShowSky = { domeEvent = SkyEvents.moon(phase, System.currentTimeMillis()) })
+        }
         events.forEach { event ->
             SkyEventRow(event, palette, now, onShowSky = if (event.target != null && location != null) ({ domeEvent = event }) else null)
         }

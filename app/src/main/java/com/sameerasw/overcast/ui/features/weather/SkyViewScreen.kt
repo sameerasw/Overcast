@@ -7,6 +7,7 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import android.text.format.DateFormat
 import android.text.format.DateUtils
 import android.view.Surface as DisplaySurface
 import androidx.activity.BackEventCompat
@@ -52,6 +53,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -130,6 +132,7 @@ private const val AURORA_HALF_SPAN = 40.0
 private const val GLOW_STRENGTH = 0.65f
 private const val BACK_SCALE = 0.1f
 private const val ENTER_SCALE = 0.08f
+private const val MOON_DISC_DP = 22
 private val SUN_COLOR = Color(0xFFFFC400)
 private val MOON_COLOR = Color(0xFFFFFFFF)
 private val AURORA_COLOR = Color(0xFF33FF8A)
@@ -141,6 +144,8 @@ private val COMPASS = listOf(
     R.string.compass_n, R.string.compass_ne, R.string.compass_e, R.string.compass_se,
     R.string.compass_s, R.string.compass_sw, R.string.compass_w, R.string.compass_nw,
 )
+
+private class MoonDisc(val phase: Double, val sun: SkyPosition)
 
 private class Orientation(val matrix: FloatArray, val needsCalibration: Boolean)
 
@@ -162,7 +167,15 @@ internal fun SkyViewScreen(
         }
         var index by remember(event) { mutableIntStateOf(initialIndex(event, target, location, times, positions)) }
         val selected = index.coerceIn(positions.indices)
-        val position = positions[selected]
+        val live = event.kind == SkyEventKind.MOON && selected == 0
+        val now by rememberSecondClock(live)
+        val moment = if (live) now else times[selected]
+        val position = if (live) SkyPositions.of(target, moment, location.latitude, location.longitude) else positions[selected]
+        val moonDisc = if (target.body == SkyBody.MOON) {
+            MoonDisc(SkyPositions.moonPhase(moment), SkyPositions.of(SkyTarget(SkyBody.SUN), moment, location.latitude, location.longitude))
+        } else {
+            null
+        }
         val moves = target.body != SkyBody.POLE
         val declination = remember(location) {
             GeomagneticField(location.latitude.toFloat(), location.longitude.toFloat(), 0f, System.currentTimeMillis()).declination.toDouble()
@@ -231,7 +244,7 @@ internal fun SkyViewScreen(
                 .background(ZENITH_COLOR),
         ) {
             if (cameraOn) CameraBackground(onError = { cameraOn = false }, Modifier.fillMaxSize())
-            SkyCanvas(target, position, if (moves) positions else emptyList(), declination, orientation, color, cameraOn, Modifier.fillMaxSize())
+            SkyCanvas(target, position, moonDisc, if (moves) positions else emptyList(), declination, orientation, color, cameraOn, Modifier.fillMaxSize())
 
             FloorEgg(orientation, Modifier.align(Alignment.Center))
 
@@ -248,7 +261,7 @@ internal fun SkyViewScreen(
                 Column(Modifier.weight(1f)) {
                     Text(title, color = Color.White, style = MaterialTheme.typography.titleLarge)
                     Text(
-                        WeatherTime.formatter("EEE d MMM").format(Date(times[selected])),
+                        WeatherTime.formatter("EEE d MMM").format(Date(moment)),
                         color = Color.White.copy(alpha = 0.66f),
                         style = MaterialTheme.typography.bodyMedium,
                     )
@@ -283,14 +296,14 @@ internal fun SkyViewScreen(
                 }
                 Row(Modifier.fillMaxWidth()) {
                     val compass = stringResource(COMPASS[((position.azimuth + 22.5) / 45.0).toInt() % COMPASS.size])
-                    Reading(stringResource(R.string.sky_dome_direction), if (moves) "$compass ${position.azimuth.roundToInt()}°" else compass, Modifier.weight(1f))
+                    Reading(stringResource(R.string.sky_dome_direction), if (moves) "$compass ${formatDegrees(position.azimuth, live)}" else compass, Modifier.weight(1f))
                     if (moves) {
                         Reading(
                             stringResource(R.string.sky_dome_height),
-                            if (position.altitude < 0) stringResource(R.string.sky_dome_below) else "${position.altitude.roundToInt()}°",
+                            if (position.altitude < 0) stringResource(R.string.sky_dome_below) else formatDegrees(position.altitude, live),
                             Modifier.weight(1f),
                         )
-                        Reading(stringResource(R.string.sky_dome_time), formatTime(context, times[selected]), Modifier.weight(1f))
+                        Reading(stringResource(if (live) R.string.sky_now else R.string.sky_dome_time), if (live) formatSeconds(context, moment) else formatTime(context, moment), Modifier.weight(1f))
                     }
                 }
                 if (moves) {
@@ -304,6 +317,22 @@ internal fun SkyViewScreen(
             }
         }
     }
+}
+
+@Composable
+private fun rememberSecondClock(running: Boolean): State<Long> = produceState(System.currentTimeMillis(), running) {
+    while (running) {
+        value = System.currentTimeMillis()
+        delay(1000L - value % 1000L)
+    }
+}
+
+private fun formatDegrees(value: Double, precise: Boolean): String =
+    if (precise) "%.2f°".format(value) else "${value.roundToInt()}°"
+
+private fun formatSeconds(context: Context, millis: Long): String {
+    val pattern = if (DateFormat.is24HourFormat(context)) "HH:mm:ss" else "h:mm:ss a"
+    return WeatherTime.formatter(pattern).format(Date(millis))
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -504,6 +533,7 @@ private fun direction(azimuth: Double, altitude: Double): FloatArray {
 private fun SkyCanvas(
     target: SkyTarget,
     position: SkyPosition,
+    moonDisc: MoonDisc?,
     path: List<SkyPosition>,
     declination: Double,
     orientation: State<Orientation?>,
@@ -575,9 +605,28 @@ private fun SkyCanvas(
 
         val centre = centres[centres.size / 2]
         val point = project(centre)
+        if (moonDisc != null && point != null) {
+            val sun = direction(moonDisc.sun.azimuth - declination, moonDisc.sun.altitude)
+            val towardsSun = project(FloatArray(3) { centre[it] + (sun[it] - centre[it]) * 0.01f })
+            drawMoonDisc(point, towardsSun, moonDisc.phase, overCamera)
+        }
         if (point == null || point.x !in 0f..size.width || point.y !in 0f..size.height) {
             drawGuide(matrix, centre, color)
         }
+    }
+}
+
+// Drawn far larger than life. Over the camera it is only a ring, so the real moon stays visible inside.
+private fun DrawScope.drawMoonDisc(at: Offset, towardsSun: Offset?, phase: Double, ringOnly: Boolean) {
+    val radius = MOON_DISC_DP.dp.toPx()
+    if (ringOnly) {
+        drawCircle(MOON_COLOR, radius, at, style = Stroke(3.dp.toPx()))
+        return
+    }
+    val degrees = towardsSun?.let { Math.toDegrees(atan2(it.y - at.y, it.x - at.x).toDouble()).toFloat() } ?: 0f
+    // The waxing shape is lit on the right, so turning it that way points the bright side at the sun.
+    rotate(degrees, pivot = at) {
+        drawMoonPhase(at, radius, minOf(phase, 1.0 - phase), MOON_COLOR, litAlpha = 1f, darkAlpha = 0.8f, darkColor = HORIZON_COLOR)
     }
 }
 
@@ -664,6 +713,7 @@ private class SkyField {
 private fun timeWindow(event: SkyEvent, target: SkyTarget): List<Long> {
     val (start, end) = when {
         target.body == SkyBody.RADIANT -> event.timeMillis - 4 * HOUR_MS to event.timeMillis + 8 * HOUR_MS
+        event.kind == SkyEventKind.MOON -> event.timeMillis to event.timeMillis + DateUtils.DAY_IN_MILLIS
         event.kind == SkyEventKind.SOLAR_ECLIPSE -> event.timeMillis - 4 * HOUR_MS to event.timeMillis + 4 * HOUR_MS
         event.kind == SkyEventKind.LUNAR_ECLIPSE -> event.timeMillis - 6 * HOUR_MS to event.timeMillis + 6 * HOUR_MS
         target.body == SkyBody.POLE -> event.timeMillis to event.timeMillis

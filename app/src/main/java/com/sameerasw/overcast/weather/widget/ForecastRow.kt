@@ -1,5 +1,6 @@
 package com.sameerasw.overcast.weather.widget
 
+import com.sameerasw.overcast.ui.theme.SystemFontState
 import com.sameerasw.overcast.weather.WeatherTime
 import android.content.Context
 import android.text.format.DateFormat
@@ -106,14 +107,14 @@ internal fun ForecastRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         items.take(count).forEach { item ->
-            val labelBitmap = remember(item.label, labelSp, labelWidthPx, textArgb, shadow) {
+            val labelBitmap = remember(item.label, labelSp, labelWidthPx, textArgb, shadow, SystemFontState.enabled) {
                 WidgetTemperatureRenderer.renderText(context, item.label, labelSp * density * fontScale, labelWidthPx, textArgb, shadow = shadow)
             }
-            val primaryBitmap = remember(item.primary, tempWidthPx, tempHeight, textArgb, shadow) {
+            val primaryBitmap = remember(item.primary, tempWidthPx, tempHeight, textArgb, shadow, SystemFontState.enabled) {
                 WidgetTemperatureRenderer.render(context, item.primary, tempWidthPx, (tempHeight.value * density).toInt(), textArgb, widthAxis = 60, weightAxis = 300, shadow = shadow)
             }
             val secondaryBitmap = item.secondary?.let { low ->
-                remember(low, tempWidthPx, lowHeight, mutedArgb, shadow) {
+                remember(low, tempWidthPx, lowHeight, mutedArgb, shadow, SystemFontState.enabled) {
                     WidgetTemperatureRenderer.render(context, low, tempWidthPx, (lowHeight.value * density).toInt(), mutedArgb, widthAxis = 60, weightAxis = 300, shadow = shadow)
                 }
             }

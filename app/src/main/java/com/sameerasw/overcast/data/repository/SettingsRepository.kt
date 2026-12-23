@@ -54,12 +54,14 @@ class SettingsRepository(
         const val KEY_WEATHER_HAPTICS = "weather_haptics"
         const val KEY_LOCATION_SCENE = "location_scene"
         const val KEY_SHAPED_DETAILS = "shaped_details"
+        const val KEY_DETAIL_ORDER = "detail_order"
         const val KEY_THEME_MODE = "theme_mode"
         const val KEY_TAB_ORDER = "tab_order"
         const val THEME_SYSTEM = "system"
         const val THEME_LIGHT = "light"
         const val THEME_DARK = "dark"
         const val KEY_FULL_LIGHT_MODE = "full_light_mode"
+        const val KEY_USE_SYSTEM_FONT = "use_system_font"
         const val KEY_IMMERSIVE_MODE = "immersive_mode"
         const val KEY_LOCATION_AT_TOP = "location_at_top"
         const val KEY_LOCATIONS_EXPANDED = "locations_expanded"
@@ -142,10 +144,18 @@ class SettingsRepository(
     fun setThemeMode(mode: String) = putString(KEY_THEME_MODE, mode)
     fun isFullLightModeEnabled(): Boolean = getBoolean(KEY_FULL_LIGHT_MODE, false)
     fun setFullLightModeEnabled(enabled: Boolean) = putBoolean(KEY_FULL_LIGHT_MODE, enabled)
+    fun isSystemFontEnabled(): Boolean = getBoolean(KEY_USE_SYSTEM_FONT, false)
+    fun setSystemFontEnabled(enabled: Boolean) {
+        putBoolean(KEY_USE_SYSTEM_FONT, enabled)
+        WeatherWidgetUpdater.updateAll(appContext)
+        WeatherWidgetUpdater.refreshPreview(appContext)
+    }
     fun isImmersiveModeEnabled(): Boolean = getBoolean(KEY_IMMERSIVE_MODE, false)
     fun setImmersiveModeEnabled(enabled: Boolean) = putBoolean(KEY_IMMERSIVE_MODE, enabled)
-    fun isShapedDetailsEnabled(): Boolean = getBoolean(KEY_SHAPED_DETAILS, false)
+    fun isShapedDetailsEnabled(): Boolean = getBoolean(KEY_SHAPED_DETAILS, true)
     fun setShapedDetailsEnabled(enabled: Boolean) = putBoolean(KEY_SHAPED_DETAILS, enabled)
+    fun getDetailOrder(): List<String> = getString(KEY_DETAIL_ORDER)?.split(",").orEmpty()
+    fun setDetailOrder(order: List<String>) = putString(KEY_DETAIL_ORDER, order.joinToString(","))
     fun isLocationSceneEnabled(): Boolean = getBoolean(KEY_LOCATION_SCENE, false)
     fun setLocationSceneEnabled(enabled: Boolean) = putBoolean(KEY_LOCATION_SCENE, enabled)
 

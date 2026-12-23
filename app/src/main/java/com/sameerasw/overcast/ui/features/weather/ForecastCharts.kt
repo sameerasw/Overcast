@@ -10,6 +10,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.updateTransition
 import androidx.compose.animation.fadeIn
@@ -23,6 +24,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -39,6 +41,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -46,10 +49,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -69,20 +74,27 @@ import androidx.compose.ui.graphics.blur.BlurRadiusSpec
 import androidx.compose.ui.graphics.blur.BlurStop
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
+import androidx.compose.ui.util.lerp
 import com.sameerasw.overcast.R
 import com.sameerasw.overcast.ui.core.containers.RoundedCardContainer
+import com.sameerasw.overcast.ui.core.pickers.SegmentedPicker
 import com.sameerasw.overcast.ui.core.sheets.LocalSheetAnimatedVisibilityScope
 import com.sameerasw.overcast.ui.core.sheets.sheetSharedBounds
 import com.sameerasw.overcast.ui.core.sheets.sheetSharedContainer
@@ -93,10 +105,11 @@ import com.sameerasw.overcast.utils.DeviceUtils
 import com.sameerasw.overcast.utils.HapticUtil
 import com.sameerasw.overcast.weather.effects.EffectQuality
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
+import kotlin.math.floor
 import kotlin.math.roundToInt
 import com.sameerasw.overcast.weather.extra.HistoryDay
-import com.sameerasw.overcast.weather.extra.ExtraRepository
 import com.sameerasw.overcast.weather.TemperatureUnit
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.Color
@@ -107,6 +120,7 @@ import com.sameerasw.overcast.weather.WeatherFormat
 import com.sameerasw.overcast.weather.WeatherUnits
 import com.sameerasw.overcast.weather.model.WeatherSnapshot
 import java.util.Calendar
+import java.util.Date
 
 private const val TREND_HOURS = 24
 
@@ -118,6 +132,7 @@ internal fun WeatherCard(
     palette: WeatherPalette,
     modifier: Modifier = Modifier,
     trailing: String? = null,
+    header: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     Surface(
@@ -125,13 +140,25 @@ internal fun WeatherCard(
         shape = MaterialTheme.shapes.extraLarge,
         modifier = modifier.rainSurface(surfaceKey).fillMaxWidth(),
     ) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Icon(painterResource(iconRes), contentDescription = null, tint = palette.accent, modifier = Modifier.size(24.dp))
-                Text(title, color = palette.onBase, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                trailing?.let { Text(it, color = palette.onBaseMuted, style = MaterialTheme.typography.labelLarge) }
+        Column {
+            if (header != null) {
+                Box(Modifier.padding(start = 12.dp, end = 12.dp, top = 12.dp)) {
+                    CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) { header() }
+                }
             }
-            content()
+            Column(
+                Modifier.padding(start = 20.dp, end = 20.dp, top = if (header != null) 14.dp else 20.dp, bottom = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                if (header == null) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Icon(painterResource(iconRes), contentDescription = null, tint = palette.accent, modifier = Modifier.size(24.dp))
+                        Text(title, color = palette.onBase, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                        trailing?.let { Text(it, color = palette.onBaseMuted, style = MaterialTheme.typography.labelLarge) }
+                    }
+                }
+                content()
+            }
         }
     }
 }
@@ -217,104 +244,75 @@ private const val HISTORY_ATTEMPTS = 4
 private const val HISTORY_RETRY_MS = 5_000L
 
 @Composable
-fun HistorySection(snapshot: WeatherSnapshot, units: WeatherUnits, palette: WeatherPalette, modifier: Modifier = Modifier) {
+internal fun DayTrendSection(snapshot: WeatherSnapshot, units: WeatherUnits, palette: WeatherPalette, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val view = LocalView.current
-    val host = LocalMapFullscreenHost.current
-    val scope = rememberCoroutineScope()
-    var days by remember { mutableStateOf<List<HistoryDay>?>(null) }
-    LaunchedEffect(snapshot.locationName, snapshot.updatedAt / (6 * 60 * 60_000L)) {
+    val state = LocalMapFullscreenHost.current?.dayTrend ?: remember { DayTrendState() }
+    LaunchedEffect(state, snapshot.locationName, snapshot.updatedAt) {
         for (attempt in 1..HISTORY_ATTEMPTS) {
-            val loaded = try {
-                ExtraRepository.recentVsNormal(context)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                null
-            }
-            if (loaded != null) {
-                days = loaded
-                break
-            }
+            if (state.load(context, snapshot.locationName)) break
             delay(HISTORY_RETRY_MS * attempt)
         }
     }
-    val history = days ?: return
-    val anomalies = history.mapNotNull { day -> day.normalHighC?.let { day.highC - it } }
-    val average = anomalies.takeIf { it.isNotEmpty() }?.average()
-    val trailing = average?.let {
-        val delta = if (units.temperature == TemperatureUnit.FAHRENHEIT) it * 9 / 5 else it
-        "%+.1f°".format(delta)
-    }
-    LaunchedEffect(host, history, average) {
-        if (host != null) host.historyData = history to average
-    }
-    val historyTransition = host?.historyTransition
-
-    val measurer = rememberTextMeasurer()
-    val labelStyle = MaterialTheme.typography.labelSmall.copy(color = palette.onBaseMuted)
+    val data = state.data ?: return
+    val selectedView = state.view.takeIf { it in data.views } ?: data.views.first()
+    val transition = state.transition
+    val dayCount = data.count(selectedView)
+    val daysLabel = pluralStringResource(R.plurals.day_trend_days, dayCount, dayCount)
+    val anomalyLabel = data.averageAnomalyC(selectedView)?.let { anomalyText(it, units) }
     val cardShape = RoundedCornerShape(28.dp)
-    val isInFullscreen = historyTransition?.let { it.currentState || it.targetState } ?: false
+    val isInFullscreen = transition?.let { it.currentState || it.targetState } ?: false
 
     @Composable
-    fun HistoryCardContent(cardModifier: Modifier) {
+    fun CardContent(cardModifier: Modifier) {
         WeatherCard(
-            "history",
-            R.drawable.rounded_history_24,
-            stringResource(R.string.history_title),
-            palette,
-            cardModifier.then(
-                if (host != null) {
+            surfaceKey = "day_trend",
+            iconRes = selectedView.iconRes,
+            title = stringResource(selectedView.labelRes),
+            palette = palette,
+            modifier = cardModifier.then(
+                if (transition != null) {
                     Modifier.clickable {
                         HapticUtil.performVirtualKeyHaptic(view)
-                        host.historyData = history to average
-                        host.historyFullscreen = true
+                        state.fullscreen = true
                     }
                 } else {
                     Modifier
                 },
             ),
-            trailing,
+            header = if (data.views.size > 1) {
+                {
+                    SegmentedPicker(
+                        items = data.views,
+                        selectedItem = selectedView,
+                        onItemSelected = { state.view = it },
+                        labelProvider = { context.getString(it.labelRes) },
+                        modifier = Modifier.fillMaxWidth(),
+                        containerColor = Color.Transparent,
+                        contentPadding = PaddingValues(0.dp),
+                    )
+                }
+            } else {
+                null
+            },
         ) {
-            Canvas(
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text(daysLabel, color = palette.onBase, style = MaterialTheme.typography.titleMedium)
+                anomalyLabel?.let { Text(it, color = palette.onBaseMuted, style = MaterialTheme.typography.labelLarge) }
+            }
+            DayTrendCardGraph(
+                data,
+                selectedView,
+                palette,
                 Modifier
                     .fillMaxWidth()
                     .height(120.dp)
-                    .sheetSharedElement(HISTORY_GRAPH_KEY),
-            ) {
-                val labelBand = 18.dp.toPx()
-                val top = 6.dp.toPx()
-                val bottom = size.height - labelBand
-                val values = history.map { it.highC } + history.mapNotNull { it.normalHighC }
-                val low = values.min()
-                val span = (values.max() - low).coerceAtLeast(1.0)
-                val step = size.width / (history.size - 1).coerceAtLeast(1)
-                fun y(temp: Double) = (bottom - (temp - low) / span * (bottom - top)).toFloat()
-                fun line(selector: (HistoryDay) -> Double?): Path {
-                    val path = Path()
-                    var started = false
-                    history.forEachIndexed { index, day ->
-                        val value = selector(day) ?: return@forEachIndexed
-                        if (!started) path.moveTo(index * step, y(value)) else path.lineTo(index * step, y(value))
-                        started = true
-                    }
-                    return path
-                }
-                drawPath(
-                    line { it.normalHighC },
-                    palette.onBaseMuted.copy(alpha = 0.6f),
-                    style = Stroke(width = 2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(8.dp.toPx(), 6.dp.toPx()))),
-                )
-                drawPath(line { it.highC }, palette.accent, style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round))
-                listOf(0, history.lastIndex).forEach { index ->
-                    val layout = measurer.measure(dayName(history[index].dayMillis), labelStyle)
-                    drawText(layout, topLeft = Offset((index * step - layout.size.width / 2f).coerceIn(0f, size.width - layout.size.width), size.height - layout.size.height))
-                }
-            }
+                    .sheetSharedElement(DAY_TREND_GRAPH_KEY),
+            )
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .sheetSharedBounds(HISTORY_LEGEND_KEY),
+                    .sheetSharedBounds(DAY_TREND_LEGEND_KEY),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -322,7 +320,7 @@ fun HistorySection(snapshot: WeatherSnapshot, units: WeatherUnits, palette: Weat
                     Legend(palette.accent, stringResource(R.string.history_actual), palette)
                     Legend(palette.onBaseMuted, stringResource(R.string.history_usual), palette)
                 }
-                if (host != null) {
+                if (transition != null) {
                     Icon(
                         painterResource(R.drawable.rounded_fullscreen_24),
                         contentDescription = null,
@@ -334,35 +332,99 @@ fun HistorySection(snapshot: WeatherSnapshot, units: WeatherUnits, palette: Weat
         }
     }
 
-    if (host == null || historyTransition == null) {
-        HistoryCardContent(modifier)
+    if (transition == null) {
+        CardContent(modifier)
     } else {
         Box(modifier) {
             if (isInFullscreen) {
                 CompositionLocalProvider(LocalSheetAnimatedVisibilityScope provides null) {
-                    HistoryCardContent(Modifier.alpha(0f))
+                    CardContent(Modifier.alpha(0f))
                 }
             }
-            historyTransition.AnimatedVisibility(
+            transition.AnimatedVisibility(
                 visible = { !it },
                 enter = fadeIn(),
                 exit = fadeOut(),
             ) {
                 CompositionLocalProvider(LocalSheetAnimatedVisibilityScope provides this) {
-                    HistoryCardContent(Modifier.sheetSharedContainer(HISTORY_CARD_KEY, cardShape))
+                    CardContent(Modifier.sheetSharedContainer(DAY_TREND_CARD_KEY, cardShape))
                 }
             }
         }
     }
 }
 
+private fun anomalyText(anomalyC: Double, units: WeatherUnits): String =
+    "%+.1f°".format(if (units.temperature == TemperatureUnit.FAHRENHEIT) anomalyC * 9 / 5 else anomalyC)
+
+// A window onto one side of the timeline; switching views slides it across today.
 @Composable
-internal fun FullscreenHistoryOverlay(
-    host: MapFullscreenHost,
+private fun DayTrendCardGraph(data: DayTrendData, selectedView: DayTrendView, palette: WeatherPalette, modifier: Modifier) {
+    val measurer = rememberTextMeasurer()
+    val labelStyle = MaterialTheme.typography.labelSmall.copy(color = palette.onBaseMuted)
+    val todayLabel = stringResource(R.string.weather_detail_today)
+    val pan by animateFloatAsState(
+        targetValue = if (selectedView == DayTrendView.UPCOMING) 1f else 0f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow),
+        label = "dayTrendPan",
+    )
+    val days = data.days
+    val today = data.todayIndex
+    val temps = remember(data) { days.map { it.highC } + days.mapNotNull { it.normalHighC } }
+    val low = remember(temps) { temps.min() }
+    val span = remember(temps) { (temps.max() - low).coerceAtLeast(1.0) }
+    val firstLabel = remember(data) { WeatherTime.formatter("d MMM").format(Date(days.first().dayMillis)) }
+    val lastLabel = remember(data) { WeatherTime.formatter("d MMM").format(Date(days.last().dayMillis)) }
+
+    Canvas(modifier) {
+        val top = 6.dp.toPx()
+        val bottom = size.height - 18.dp.toPx()
+        val bleed = 4.dp.toPx()
+        val step = lerp(
+            size.width / today.coerceAtLeast(1),
+            size.width / (days.lastIndex - today).coerceAtLeast(1),
+            pan,
+        )
+        fun x(index: Int) = (index - today * pan) * step
+        fun y(temp: Double) = (bottom - (temp - low) / span * (bottom - top)).toFloat()
+        fun line(selector: (HistoryDay) -> Double?): Path {
+            val path = Path()
+            var started = false
+            days.forEachIndexed { index, day ->
+                val value = selector(day) ?: return@forEachIndexed
+                if (!started) path.moveTo(x(index), y(value)) else path.lineTo(x(index), y(value))
+                started = true
+            }
+            return path
+        }
+        clipRect(left = -bleed, right = size.width + bleed) {
+            drawPath(
+                line { it.normalHighC },
+                palette.onBaseMuted.copy(alpha = 0.6f),
+                style = Stroke(width = 2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(8.dp.toPx(), 6.dp.toPx()))),
+            )
+            drawPath(line { it.highC }, palette.accent, style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round))
+            drawCircle(palette.accent, radius = 4.dp.toPx(), center = Offset(x(today), y(days[today].highC)))
+        }
+        fun label(text: String, index: Int, alpha: Float) {
+            if (alpha <= 0f) return
+            val layout = measurer.measure(text, labelStyle)
+            val left = (x(index) - layout.size.width / 2f).coerceIn(0f, (size.width - layout.size.width).coerceAtLeast(0f))
+            drawText(layout, topLeft = Offset(left, size.height - layout.size.height), alpha = alpha)
+        }
+        label(todayLabel, today, 1f)
+        if (today > 0) label(firstLabel, 0, (1f - pan * 2f).coerceIn(0f, 1f))
+        if (today < days.lastIndex) label(lastLabel, days.lastIndex, (pan * 2f - 1f).coerceIn(0f, 1f))
+    }
+}
+
+@Composable
+internal fun FullscreenDayTrendOverlay(
+    host: DayTrendState,
     units: WeatherUnits,
     palette: WeatherPalette,
 ) {
-    val transition = host.historyTransition ?: return
+    val transition = host.transition ?: return
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val backProgress = remember { Animatable(0f) }
@@ -374,25 +436,17 @@ internal fun FullscreenHistoryOverlay(
         }
     }
 
-    LaunchedEffect(host.historyFullscreen) {
-        if (host.historyFullscreen && host.historyData == null) {
-            val loaded = runCatching { ExtraRepository.recentVsNormal(context) }.getOrNull()
-            if (loaded != null) {
-                val avg = loaded.mapNotNull { day -> day.normalHighC?.let { day.highC - it } }
-                    .takeIf { it.isNotEmpty() }
-                    ?.average()
-                host.historyData = loaded to avg
-            }
-        }
+    LaunchedEffect(host.fullscreen) {
+        if (host.fullscreen && host.data == null) host.load(context, host.place)
     }
 
-    PredictiveBackHandler(enabled = host.historyFullscreen) { events ->
+    PredictiveBackHandler(enabled = host.fullscreen) { events ->
         try {
             events.collect { event ->
                 backFromLeftEdge = event.swipeEdge == BackEventCompat.EDGE_LEFT
                 backProgress.snapTo(event.progress)
             }
-            host.historyFullscreen = false
+            host.fullscreen = false
         } catch (e: CancellationException) {
             scope.launch { backProgress.animateTo(0f, spring(dampingRatio = Spring.DampingRatioMediumBouncy)) }
             throw e
@@ -400,39 +454,44 @@ internal fun FullscreenHistoryOverlay(
     }
 
     if (!transition.currentState && !transition.targetState) return
-    val (history, averageAnomalyC) = host.historyData ?: return
+    val data = host.data ?: return
     FullscreenHistory(
+        data = data,
+        selectedView = host.view.takeIf { it in data.views } ?: data.views.first(),
         transition = transition,
         backProgress = { backProgress.value },
         backFromLeftEdge = { backFromLeftEdge },
-        history = history,
-        averageAnomalyC = averageAnomalyC,
         units = units,
         palette = palette,
-        onExit = { host.historyFullscreen = false },
+        onExit = { host.fullscreen = false },
     )
 }
 
-private const val HISTORY_CARD_KEY = "history_card"
-private const val HISTORY_GRAPH_KEY = "history_graph"
-private const val HISTORY_LEGEND_KEY = "history_legend"
+private const val DAY_TREND_CARD_KEY = "day_trend_card"
+private const val DAY_TREND_GRAPH_KEY = "day_trend_graph"
+private const val DAY_TREND_LEGEND_KEY = "day_trend_legend"
 private const val HISTORY_BACK_WIDTH_DROP = 0.08f
 private val HISTORY_BACK_LEAN = 16.dp
+private val EXPANDED_DAY_WIDTH = 44.dp
+private val EXPANDED_LEFT_INSET = 48.dp
+private const val DAY_TICK_GAP_MS = 35L
 
 @Composable
 private fun FullscreenHistory(
+    data: DayTrendData,
+    selectedView: DayTrendView,
     transition: androidx.compose.animation.core.Transition<Boolean>,
     backProgress: () -> Float,
     backFromLeftEdge: () -> Boolean,
-    history: List<HistoryDay>,
-    averageAnomalyC: Double?,
     units: WeatherUnits,
     palette: WeatherPalette,
     onExit: () -> Unit,
 ) {
     val view = LocalView.current
-    var selectedIndex by rememberSaveable(history.size) { mutableIntStateOf(history.lastIndex.coerceAtLeast(0)) }
-    val selectedDay = history.getOrNull(selectedIndex) ?: history.last()
+    val history = data.days
+    var selectedMillis by rememberSaveable { mutableLongStateOf(history[data.todayIndex].dayMillis) }
+    val selectedIndex = history.indexOfFirst { it.dayMillis == selectedMillis }.takeIf { it >= 0 } ?: data.todayIndex
+    val selectedDay = history[selectedIndex]
     val warmest = remember(history) { history.maxByOrNull { it.highC } }
     val coolest = remember(history) { history.minByOrNull { it.lowC ?: it.highC } }
     val totalRainMm = remember(history) { history.mapNotNull { it.precipitationMm }.sum() }
@@ -466,7 +525,7 @@ private fun FullscreenHistory(
                             placeable.place(x = narrowPx / 2 + leanPx.roundToInt(), y = 0)
                         }
                     }
-                    .sheetSharedContainer(HISTORY_CARD_KEY, fullShape),
+                    .sheetSharedContainer(DAY_TREND_CARD_KEY, fullShape),
             ) {
                 Column(
                     Modifier
@@ -483,18 +542,17 @@ private fun FullscreenHistory(
                     ) {
                         Column(Modifier.weight(1f)) {
                             Text(
-                                stringResource(R.string.history_title),
+                                stringResource(if (data.views.size > 1) R.string.day_trend_title else selectedView.labelRes),
                                 color = palette.onBase,
                                 style = MaterialTheme.typography.headlineSmall,
                             )
-                            averageAnomalyC?.let { avg ->
-                                val delta = if (units.temperature == TemperatureUnit.FAHRENHEIT) avg * 9 / 5 else avg
-                                Text(
-                                    "${stringResource(R.string.history_avg_anomaly)}: %+.1f°".format(delta),
-                                    color = palette.accent,
-                                    style = MaterialTheme.typography.labelLarge,
-                                )
-                            }
+                            val daysLabel = pluralStringResource(R.plurals.day_trend_days, data.totalCount, data.totalCount)
+                            val anomalyLabel = data.averageAnomalyC()?.let { "${stringResource(R.string.history_avg_anomaly)}: ${anomalyText(it, units)}" }
+                            Text(
+                                listOfNotNull(daysLabel, anomalyLabel).joinToString(" · "),
+                                color = palette.accent,
+                                style = MaterialTheme.typography.labelLarge,
+                            )
                         }
                         Surface(
                             onClick = {
@@ -523,23 +581,24 @@ private fun FullscreenHistory(
                                 verticalArrangement = Arrangement.spacedBy(10.dp),
                             ) {
                                 HistoryScrollableChart(
+                                    data = data,
+                                    selectedView = selectedView,
                                     transition = transition,
-                                    history = history,
                                     selectedIndex = selectedIndex,
                                     units = units,
                                     palette = palette,
                                     modifier = Modifier
                                         .weight(1f)
                                         .fillMaxWidth()
-                                        .sheetSharedElement(HISTORY_GRAPH_KEY),
+                                        .sheetSharedElement(DAY_TREND_GRAPH_KEY),
                                     onSelect = { index ->
                                         if (index != selectedIndex) {
                                             HapticUtil.performVirtualKeyHaptic(view)
-                                            selectedIndex = index
+                                            selectedMillis = history[index].dayMillis
                                         }
                                     },
                                 )
-                                HistoryLegendRow(palette, Modifier.sheetSharedBounds(HISTORY_LEGEND_KEY))
+                                HistoryLegendRow(palette, Modifier.sheetSharedBounds(DAY_TREND_LEGEND_KEY))
                             }
                             Column(
                                 modifier = Modifier
@@ -554,23 +613,24 @@ private fun FullscreenHistory(
                         }
                     } else {
                         HistoryScrollableChart(
+                            data = data,
+                            selectedView = selectedView,
                             transition = transition,
-                            history = history,
                             selectedIndex = selectedIndex,
                             units = units,
                             palette = palette,
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxWidth()
-                                .sheetSharedElement(HISTORY_GRAPH_KEY),
+                                .sheetSharedElement(DAY_TREND_GRAPH_KEY),
                             onSelect = { index ->
                                 if (index != selectedIndex) {
                                     HapticUtil.performVirtualKeyHaptic(view)
-                                    selectedIndex = index
+                                    selectedMillis = history[index].dayMillis
                                 }
                             },
                         )
-                        HistoryLegendRow(palette, Modifier.sheetSharedBounds(HISTORY_LEGEND_KEY))
+                        HistoryLegendRow(palette, Modifier.sheetSharedBounds(DAY_TREND_LEGEND_KEY))
                         HistorySelectedDayCard(selectedDay, units, palette.raised())
                         HistorySummaryCard(warmest, coolest, totalRainMm, units, palette.raised())
                     }
@@ -595,7 +655,7 @@ private fun HistoryLegendRow(palette: WeatherPalette, modifier: Modifier = Modif
 
 @Composable
 private fun HistorySelectedDayCard(selectedDay: HistoryDay, units: WeatherUnits, palette: WeatherPalette) {
-    val dateLabel = remember(selectedDay.dayMillis) { WeatherTime.formatter("EEEE, d MMM").format(java.util.Date(selectedDay.dayMillis)) }
+    val dateLabel = remember(selectedDay.dayMillis) { WeatherTime.formatter("EEEE, d MMM").format(Date(selectedDay.dayMillis)) }
     val dayAnomaly = selectedDay.normalHighC?.let { selectedDay.highC - it }
     RoundedCardContainer(spacing = 2.dp, cornerRadius = 24.dp) {
         Surface(color = palette.card, shape = MaterialTheme.shapes.extraSmall, modifier = Modifier.fillMaxWidth()) {
@@ -660,7 +720,7 @@ private fun HistorySummaryCard(
                         style = MaterialTheme.typography.titleLarge,
                     )
                     warmest?.let {
-                        Text(WeatherTime.formatter("d MMM").format(java.util.Date(it.dayMillis)), color = palette.onBaseMuted, style = MaterialTheme.typography.labelSmall)
+                        Text(WeatherTime.formatter("d MMM").format(Date(it.dayMillis)), color = palette.onBaseMuted, style = MaterialTheme.typography.labelSmall)
                     }
                 }
             }
@@ -673,7 +733,7 @@ private fun HistorySummaryCard(
                         style = MaterialTheme.typography.titleLarge,
                     )
                     coolest?.let {
-                        Text(WeatherTime.formatter("d MMM").format(java.util.Date(it.dayMillis)), color = palette.onBaseMuted, style = MaterialTheme.typography.labelSmall)
+                        Text(WeatherTime.formatter("d MMM").format(Date(it.dayMillis)), color = palette.onBaseMuted, style = MaterialTheme.typography.labelSmall)
                     }
                 }
             }
@@ -703,8 +763,9 @@ private fun HistoryStatCell(
 
 @Composable
 private fun HistoryScrollableChart(
+    data: DayTrendData,
+    selectedView: DayTrendView,
     transition: androidx.compose.animation.core.Transition<Boolean>,
-    history: List<HistoryDay>,
     selectedIndex: Int,
     units: WeatherUnits,
     palette: WeatherPalette,
@@ -719,7 +780,10 @@ private fun HistoryScrollableChart(
         label = "historyGraphStretch",
     ) { if (it) 1f else 0f }
     val detailAlpha = ((expandProgress - 0.2f) / 0.8f).coerceIn(0f, 1f)
-    val hScroll = rememberScrollState(Int.MAX_VALUE)
+    val hScroll = rememberScrollState()
+    val history = data.days
+    val todayIndex = data.todayIndex
+    val todayLabel = stringResource(R.string.weather_detail_today)
 
     val allTemps = remember(history) {
         buildList {
@@ -762,19 +826,55 @@ private fun HistoryScrollableChart(
         modifier = modifier,
     ) {
         BoxWithConstraints(Modifier.fillMaxSize().padding(vertical = 14.dp)) {
-            val compressedStep = ((maxWidth - 16.dp) / history.size.coerceAtLeast(1)).coerceAtLeast(8.dp)
-            val stepDp = lerp(compressedStep, 44.dp, expandProgress)
-            val leftInsetDp = lerp(8.dp, 48.dp, expandProgress)
+            val viewDays = if (selectedView == DayTrendView.UPCOMING) history.size - todayIndex else todayIndex + 1
+            val compressedStep = ((maxWidth - 16.dp) / viewDays).coerceAtLeast(8.dp)
+            val stepDp = lerp(compressedStep, EXPANDED_DAY_WIDTH, expandProgress)
+            val leftInsetDp = lerp(8.dp, EXPANDED_LEFT_INSET, expandProgress)
             val totalWidth = leftInsetDp + stepDp * history.size.coerceAtLeast(1) + rightPadDp
 
-            // Keep today anchored on the right until the opening stretch transition settles.
-            var settled by remember { mutableStateOf(false) }
-            LaunchedEffect(transition.currentState, transition.targetState) {
-                if (transition.currentState && transition.targetState) settled = true
-                if (!transition.targetState) settled = false
+            // Opens on the half the card was showing, then drifts today to the centre as the days spread out on both sides.
+            val density = LocalDensity.current
+            val viewport = maxWidth
+            fun centredScroll(step: Dp, inset: Dp): Dp = inset + step * (todayIndex + 0.5f) - viewport / 2
+            fun scrollLimit(step: Dp, inset: Dp): Dp = (inset + step * history.size + rightPadDp - viewport).coerceAtLeast(0.dp)
+            val cardScroll = if (selectedView == DayTrendView.UPCOMING) {
+                leftInsetDp + stepDp * todayIndex - 8.dp
+            } else {
+                leftInsetDp + stepDp * (todayIndex + 1) + 8.dp - viewport
             }
-            LaunchedEffect(hScroll.maxValue) {
-                if (!settled) hScroll.scrollTo(hScroll.maxValue)
+            val restingScrollPx = with(density) {
+                centredScroll(EXPANDED_DAY_WIDTH, EXPANDED_LEFT_INSET).coerceIn(0.dp, scrollLimit(EXPANDED_DAY_WIDTH, EXPANDED_LEFT_INSET)).toPx()
+            }
+            var settled by remember { mutableStateOf(false) }
+            var closingOffsetPx by remember { mutableFloatStateOf(0f) }
+            LaunchedEffect(transition.currentState, transition.targetState, todayIndex, history.size) {
+                if (transition.currentState && transition.targetState) {
+                    hScroll.scrollTo((restingScrollPx + closingOffsetPx).roundToInt())
+                    closingOffsetPx = 0f
+                    settled = true
+                } else if (!transition.targetState && settled) {
+                    closingOffsetPx = hScroll.value - restingScrollPx
+                    settled = false
+                }
+            }
+            val animatedScrollPx = with(density) {
+                val target = lerp(cardScroll, centredScroll(stepDp, leftInsetDp), expandProgress).toPx() + closingOffsetPx * expandProgress
+                target.coerceIn(0f, scrollLimit(stepDp, leftInsetDp).toPx())
+            }
+
+            val view = LocalView.current
+            val scope = rememberCoroutineScope()
+            val todayCentre by rememberUpdatedState(restingScrollPx.takeIf { data.views.size > 1 })
+            val detent = remember(hScroll, density) {
+                TodayDetent(context, scope, hScroll, density.density) { todayCentre.takeIf { settled } }
+            }
+            LaunchedEffect(detent, history.size, density, viewport) {
+                val stepPx = with(density) { EXPANDED_DAY_WIDTH.toPx() }
+                val originPx = with(density) { (viewport / 2 - EXPANDED_LEFT_INSET).toPx() }
+                snapshotFlow { floor((hScroll.value - detent.lag + originPx) / stepPx).toInt() }.drop(1).collect {
+                    if (settled && hScroll.isScrollInProgress && !detent.holding) HapticUtil.performSliderHaptic(view)
+                    delay(DAY_TICK_GAP_MS)
+                }
             }
 
             // Horizontally scrollable multi-layer chart with immersive left-edge progressive blur & fade
@@ -814,12 +914,14 @@ private fun HistoryScrollableChart(
                     }
                     .then(leftEdgeBlurModifier)
                     .containHorizontalScroll()
+                    .nestedScroll(detent)
                     .horizontalScroll(hScroll),
             ) {
                 Canvas(
                     Modifier
                         .width(totalWidth)
                         .fillMaxHeight()
+                        .graphicsLayer { translationX = if (settled) detent.lag else hScroll.value - animatedScrollPx }
                         .pointerInput(history, stepDp, leftInsetDp) {
                             detectTapGestures { offset ->
                                 val stepPx = stepDp.toPx()
@@ -844,6 +946,15 @@ private fun HistoryScrollableChart(
                     val py = plotBottom - frac * (plotBottom - topPad)
                     drawLine(palette.onBaseMuted.copy(alpha = 0.12f * detailAlpha), Offset(0f, py), Offset(size.width, py), strokeWidth = 1.dp.toPx())
                 }
+
+                val todayX = x(todayIndex)
+                drawLine(
+                    palette.onBaseMuted.copy(alpha = 0.5f * detailAlpha),
+                    Offset(todayX, topPad),
+                    Offset(todayX, plotBottom),
+                    strokeWidth = 1.5.dp.toPx(),
+                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx())),
+                )
 
                 // Selected day vertical highlight
                 val selX = x(selectedIndex)
@@ -910,6 +1021,7 @@ private fun HistoryScrollableChart(
                 }
 
                 // Actual high line + dots
+                val dayFormat = WeatherTime.formatter("d")
                 drawPath(linePath { it.highC }, palette.accent, style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round))
                 if (detailAlpha > 0f) {
                     history.forEachIndexed { i, day ->
@@ -921,7 +1033,7 @@ private fun HistoryScrollableChart(
                         } else {
                             drawCircle(palette.accent.copy(alpha = detailAlpha), radius = 2.5.dp.toPx(), center = Offset(cx, cy))
                         }
-                        val dateText = WeatherTime.formatter("d").format(java.util.Date(day.dayMillis))
+                        val dateText = if (i == todayIndex) todayLabel else dayFormat.format(Date(day.dayMillis))
                         val layout = measurer.measure(dateText, if (i == selectedIndex) selectedStyle else labelStyle)
                         drawText(layout, topLeft = Offset(cx - layout.size.width / 2f, size.height - layout.size.height), alpha = detailAlpha)
                     }

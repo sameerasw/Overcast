@@ -1,5 +1,6 @@
 package com.sameerasw.overcast.weather.widget
 
+import com.sameerasw.overcast.ui.theme.SystemFontState
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -110,7 +111,7 @@ internal fun ForecastWidgetContent(
     WidgetSurface(mode, weather, background) {
         if (items.isEmpty()) {
             val textArgb = WIDGET_TEXT_ARGB
-            val message = remember(emptyText, textArgb, shadow) {
+            val message = remember(emptyText, textArgb, shadow, SystemFontState.enabled) {
                 WidgetTemperatureRenderer.renderText(
                     context, emptyText.ifEmpty { " " }, 14f * density * context.resources.configuration.fontScale,
                     (size.width.value * density).toInt(), textArgb, shadow = shadow,

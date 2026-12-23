@@ -9,6 +9,7 @@
 
 package com.sameerasw.overcast.ui.features.weather
 
+import com.sameerasw.overcast.ui.theme.SystemFontState
 import com.sameerasw.overcast.ui.core.pickers.SegmentedPicker
 import android.app.WallpaperManager
 import android.content.ComponentName
@@ -572,6 +573,15 @@ fun WeatherSettingsUI(
                         },
                     )
                 }
+                IconToggleItem(
+                    iconRes = R.drawable.rounded_format_size_24,
+                    title = stringResource(R.string.system_font_title),
+                    isChecked = SystemFontState.enabled,
+                    onCheckedChange = {
+                        HapticUtil.performVirtualKeyHaptic(view)
+                        settings.setSystemFontEnabled(it)
+                    },
+                )
                 IconToggleItem(
                     iconRes = R.drawable.rounded_fullscreen_24,
                     title = stringResource(R.string.immersive_mode_title),

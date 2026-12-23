@@ -1,5 +1,6 @@
 package com.sameerasw.overcast.weather.widget
 
+import com.sameerasw.overcast.ui.theme.SystemFontState
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -136,7 +137,7 @@ private fun PillContent(temperature: String, icon: Int, tintable: Boolean, theme
     val iconSize = side * 0.38f
 
     val shape = remember(sidePx) { capsule(sidePx) }
-    val tempBitmap = remember(temperature, sidePx) {
+    val tempBitmap = remember(temperature, sidePx, SystemFontState.enabled) {
         WidgetTemperatureRenderer.render(
             context, temperature, (side.value * 0.48f * density).toInt(), (tempHeight.value * density).toInt(),
             WIDGET_TEXT_ARGB, widthAxis = 100, weightAxis = 300, shadow = false,

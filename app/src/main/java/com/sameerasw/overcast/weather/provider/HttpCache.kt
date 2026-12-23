@@ -46,7 +46,7 @@ internal object HttpCache {
 
     private fun maxAge(url: String): Long = when {
         "archive-api." in url || "geocod" in url || "/geo/1.0/" in url || "/cities/" in url || "/v1/elevation" in url -> DAY_MS
-        "ensemble-api." in url || "flood-api." in url || "swpc.noaa.gov" in url -> 3 * HOUR_MS
+        "ensemble-api." in url || "seasonal-api." in url || "flood-api." in url || "swpc.noaa.gov" in url -> 3 * HOUR_MS
         "past_days=" in url -> 6 * HOUR_MS
         "marine-api." in url -> HOUR_MS
         "air-quality-api." in url || "cloud_cover,precipitation&forecast_hours" in url -> 30 * MINUTE_MS

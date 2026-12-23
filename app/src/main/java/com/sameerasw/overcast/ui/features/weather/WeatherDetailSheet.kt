@@ -114,6 +114,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -129,7 +130,9 @@ import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.foundation.layout.PaddingValues
 import com.sameerasw.overcast.ui.core.containers.RoundedCardContainer
 import com.sameerasw.overcast.ui.theme.Shapes
-import com.sameerasw.overcast.ui.theme.Typography
+import com.sameerasw.overcast.ui.theme.AppTypography
+import com.sameerasw.overcast.ui.theme.SystemFontState
+import com.sameerasw.overcast.ui.theme.systemTypeface
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Button
@@ -444,25 +447,27 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
             background = palette.base,
             onBackground = palette.onBase,
         ),
-        typography = Typography,
+        typography = AppTypography,
         shapes = Shapes,
     ) {
         val mapHost = remember { MapFullscreenHost() }
         var savedRadarFullscreen by rememberSaveable { mutableStateOf(false) }
-        var savedHistoryFullscreen by rememberSaveable { mutableStateOf(false) }
+        var savedDayTrendFullscreen by rememberSaveable { mutableStateOf(false) }
+        var savedDayTrendView by rememberSaveable { mutableStateOf(DayTrendView.UPCOMING) }
         var savedDialFullscreen by rememberSaveable { mutableStateOf(false) }
         LaunchedEffect(Unit) {
             mapHost.radarFullscreen = savedRadarFullscreen
-            mapHost.historyFullscreen = savedHistoryFullscreen
+            mapHost.dayTrend.view = savedDayTrendView
+            mapHost.dayTrend.fullscreen = savedDayTrendFullscreen
             mapHost.dialFullscreen = savedDialFullscreen
         }
-        LaunchedEffect(mapHost.radarFullscreen, mapHost.historyFullscreen, mapHost.dialFullscreen) {
+        LaunchedEffect(mapHost.radarFullscreen, mapHost.dayTrend.fullscreen, mapHost.dayTrend.view, mapHost.dialFullscreen) {
             savedRadarFullscreen = mapHost.radarFullscreen
-            savedHistoryFullscreen = mapHost.historyFullscreen
+            savedDayTrendFullscreen = mapHost.dayTrend.fullscreen
+            savedDayTrendView = mapHost.dayTrend.view
             savedDialFullscreen = mapHost.dialFullscreen
         }
-        val historyTransition = updateTransition(mapHost.historyFullscreen, label = "history_fullscreen")
-        mapHost.historyTransition = historyTransition
+        mapHost.dayTrend.transition = updateTransition(mapHost.dayTrend.fullscreen, label = "day_trend_fullscreen")
         var showShare by rememberSaveable { mutableStateOf(false) }
         var savedSheetKey by rememberSaveable { mutableStateOf<String?>(null) }
         var forecastSheetTarget by remember { mutableStateOf<ForecastSheetTarget?>(null) }
@@ -1184,6 +1189,7 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                                                 hasFold = hasFold,
                                                 leftFraction = leftFraction,
                                                 hingeFraction = hingeFraction,
+                                                scrollState = scrollState,
                                             )
                                             WeatherTab.ACTIVITIES -> {
                                                 ActivitySection(
@@ -1249,12 +1255,12 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                                         if (MainSection.TREND in visibleSections) TrendSection(snapshot, units, palette, Modifier.padding(horizontal = SIDE_PADDING))
                                         snapshot.upcomingDays().takeIf { it.isNotEmpty() }
                                             ?.let { DailySection(it, units, palette, Modifier.padding(horizontal = SIDE_PADDING)) }
+                                        if (MainSection.HISTORY in visibleSections) DayTrendSection(state.snapshot ?: snapshot, units, palette, Modifier.padding(horizontal = SIDE_PADDING))
                                         if (!shapedDetails && MainSection.DETAILS in visibleSections) DetailsSection(snapshot, units, palette, Modifier.padding(horizontal = SIDE_PADDING))
                                         if (MainSection.RADAR in visibleSections) RadarSection(state.snapshot ?: snapshot, units, palette, Modifier.padding(horizontal = SIDE_PADDING))
                                         if (MainSection.AIR_QUALITY in visibleSections) AqiSection(state.snapshot ?: snapshot, palette, Modifier.padding(horizontal = SIDE_PADDING))
                                         if (MainSection.MARINE in visibleSections) MarineSection(state.snapshot ?: snapshot, units, palette, Modifier.padding(horizontal = SIDE_PADDING))
                                         if (MainSection.RIVER in visibleSections) RiverSection(state.snapshot ?: snapshot, palette, Modifier.padding(horizontal = SIDE_PADDING))
-                                        if (MainSection.HISTORY in visibleSections) HistorySection(state.snapshot ?: snapshot, units, palette, Modifier.padding(horizontal = SIDE_PADDING))
                                         ConfidencePill(state.snapshot ?: snapshot, palette, Modifier.padding(horizontal = SIDE_PADDING))
                                     }
                                 } else {
@@ -1294,7 +1300,7 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                                                 when (section) {
                                                     MainSection.SUN -> SunSection(snapshot, palette, sectionModifier)
                                                     MainSection.SKY_EVENTS -> SkyEventsSection(snapshot, palette, sectionModifier)
-                                                    MainSection.HISTORY -> HistorySection(live, units, palette, sectionModifier)
+                                                    MainSection.HISTORY -> DayTrendSection(live, units, palette, sectionModifier)
                                                     MainSection.ACTIVITIES -> ActivitySection(snapshot, units, palette, sectionModifier)
                                                     MainSection.RADAR -> RadarSection(live, units, palette, sectionModifier)
                                                     MainSection.AIR_QUALITY -> AqiSection(live, palette, sectionModifier)
@@ -1516,8 +1522,8 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                 },
                 onOpenSettings = onOpenSettings,
             )
-            FullscreenMapOverlay(mapHost, palette)
-            FullscreenHistoryOverlay(mapHost, units, palette)
+            FullscreenMapOverlay(mapHost)
+            FullscreenDayTrendOverlay(mapHost.dayTrend, units, palette)
             FullscreenDialOverlay(mapHost, units, palette)
             if (showTabOrder) {
                 TabOrderSheet(tabs, onDismissRequest = { showTabOrder = false })
@@ -1648,11 +1654,11 @@ private val BALANCED_SECTIONS = listOf(
     MainSection.ACTIVITIES,
     MainSection.SUN,
     MainSection.SKY_EVENTS,
+    MainSection.HISTORY,
     MainSection.RADAR,
     MainSection.AIR_QUALITY,
     MainSection.MARINE,
     MainSection.RIVER,
-    MainSection.HISTORY,
 )
 private const val BOTTOM_CHROME_RETURN_MS = 600L
 private const val CONTENT_FADE_MS = 500
@@ -1720,10 +1726,12 @@ private fun EdgeBlurBox(topFade: () -> Float, bottomFade: () -> Float, bottomStr
 }
 
 private val temperatureFonts = ConcurrentHashMap<Int, FontFamily>()
+private val systemTemperatureFonts = ConcurrentHashMap<Int, FontFamily>()
 
 @OptIn(ExperimentalTextApi::class)
-internal fun temperatureFont(widthAxis: Int, weightAxis: Int): FontFamily =
-    temperatureFonts.getOrPut(widthAxis * 10_000 + weightAxis) {
+internal fun temperatureFont(widthAxis: Int, weightAxis: Int): FontFamily {
+    if (SystemFontState.enabled) return systemTemperatureFonts.getOrPut(weightAxis) { FontFamily(systemTypeface(weightAxis)) }
+    return temperatureFonts.getOrPut(widthAxis * 10_000 + weightAxis) {
         FontFamily(
             Font(
                 R.font.google_sans_flex,
@@ -1736,6 +1744,7 @@ internal fun temperatureFont(widthAxis: Int, weightAxis: Int): FontFamily =
             ),
         )
     }
+}
 
 @Composable
 internal fun Header(snapshot: WeatherSnapshot, unit: TemperatureUnit, palette: WeatherPalette, progressOf: () -> Float, ambientOf: () -> Float, modifier: Modifier) {
@@ -2299,6 +2308,7 @@ private fun DetailsSection(
     hasFold: Boolean = false,
     leftFraction: Float = 0.5f,
     hingeFraction: Float = 0f,
+    scrollState: ScrollState? = null,
 ) {
     val context = LocalContext.current
     val extras = snapshot.extras
@@ -2343,6 +2353,7 @@ private fun DetailsSection(
             hasFold = hasFold,
             leftFraction = leftFraction,
             hingeFraction = hingeFraction,
+            scrollState = scrollState,
         )
         return
     }

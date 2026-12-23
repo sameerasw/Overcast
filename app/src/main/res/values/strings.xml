@@ -425,7 +425,13 @@
     <string name="widget_nowcast_description">Rain in the next 2 hours</string>
     <string name="widget_aqi_label">Overcast air quality</string>
     <string name="widget_aqi_description">Current air quality index</string>
-    <string name="history_title">Last 30 days</string>
+    <string name="day_trend_title">History and upcoming</string>
+    <string name="day_trend_upcoming">Upcoming</string>
+    <string name="day_trend_history">History</string>
+    <plurals name="day_trend_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
     <string name="history_actual">Daily high</string>
     <string name="history_usual">Usual</string>
     <string name="history_low">Daily low</string>
@@ -463,6 +469,7 @@
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
     <string name="full_light_title">Full light mode</string>
+    <string name="system_font_title">Use system font</string>
     <string name="reorder_tabs_title">Reorder tabs</string>
     <string name="content_desc_drag_reorder">Drag to reorder</string>
     <string name="island_dynamic_info">Dynamic info display</string>

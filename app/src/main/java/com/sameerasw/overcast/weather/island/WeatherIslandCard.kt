@@ -30,11 +30,11 @@ import com.sameerasw.island.sdk.HostInfo
 import com.sameerasw.island.sdk.compose.islandSnapshot
 import com.sameerasw.overcast.R
 import com.sameerasw.overcast.ui.components.WeatherIcon
-import com.sameerasw.overcast.ui.theme.GoogleSansFlexRounded
+import com.sameerasw.overcast.ui.theme.AppFontFamily
 import com.sameerasw.overcast.weather.WeatherFormat
 
-private val large = TextStyle(color = Color.White, fontWeight = FontWeight.SemiBold, fontFamily = GoogleSansFlexRounded)
-private val small = TextStyle(color = Color.White.copy(alpha = 0.7f), fontSize = 13.sp, fontFamily = GoogleSansFlexRounded)
+private val large get() = TextStyle(color = Color.White, fontWeight = FontWeight.SemiBold, fontFamily = AppFontFamily)
+private val small get() = TextStyle(color = Color.White.copy(alpha = 0.7f), fontSize = 13.sp, fontFamily = AppFontFamily)
 
 @Composable
 fun WeatherIslandCard(host: HostInfo?, square: Boolean, onSnapshot: (Bitmap) -> Unit) {

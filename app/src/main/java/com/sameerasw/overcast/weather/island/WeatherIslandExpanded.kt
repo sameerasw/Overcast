@@ -66,7 +66,7 @@ import androidx.compose.ui.unit.sp
 import com.sameerasw.island.sdk.HostInfo
 import com.sameerasw.island.sdk.compose.islandSnapshot
 import com.sameerasw.overcast.R
-import com.sameerasw.overcast.ui.theme.GoogleSansFlexRounded
+import com.sameerasw.overcast.ui.theme.AppFontFamily
 import com.sameerasw.overcast.data.repository.SettingsRepository
 import com.sameerasw.overcast.ui.components.WeatherIcon
 import com.sameerasw.overcast.weather.WeatherFormat
@@ -86,8 +86,8 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-private val body = TextStyle(color = Color.White.copy(alpha = 0.7f), fontSize = 13.sp, fontFamily = GoogleSansFlexRounded)
-private val title = TextStyle(color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, fontFamily = GoogleSansFlexRounded)
+private val body get() = TextStyle(color = Color.White.copy(alpha = 0.7f), fontSize = 13.sp, fontFamily = AppFontFamily)
+private val title get() = TextStyle(color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, fontFamily = AppFontFamily)
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable

@@ -420,7 +420,13 @@
     <string name="widget_nowcast_description">未来 2 小时降雨情况</string>
     <string name="widget_aqi_label">Overcast 空气质量</string>
     <string name="widget_aqi_description">当前空气质量指数</string>
-    <string name="history_title">近 30 天记录</string>
+    <string name="day_trend_title">历史与未来</string>
+    <string name="day_trend_upcoming">未来</string>
+    <string name="day_trend_history">历史</string>
+    <plurals name="day_trend_days">
+        <item quantity="one">%1$d 天</item>
+        <item quantity="other">%1$d 天</item>
+    </plurals>
     <string name="history_actual">当日最高温</string>
     <string name="history_usual">常年平均</string>
     <string name="nowcast_now">现在</string>
@@ -452,6 +458,7 @@
     <string name="theme_light">浅色</string>
     <string name="theme_dark">深色</string>
     <string name="full_light_title">完整浅色模式</string>
+    <string name="system_font_title">使用系统字体</string>
     <string name="reorder_tabs_title">调整标签顺序</string>
     <string name="content_desc_drag_reorder">拖动排序</string>
     <string name="island_dynamic_info">动态信息显示</string>

@@ -262,7 +262,8 @@ class MorningSummaryWorker(context: Context, params: WorkerParameters) : Corouti
     override suspend fun doWork(): Result {
         WeatherRepository.refresh(applicationContext, force = true)
         val snapshot = WeatherRepository.state.value.snapshot ?: return Result.retry()
-        WeatherNotifications.postSummary(applicationContext, snapshot)
+        val current = snapshot.atTime(System.currentTimeMillis()) { WeatherFormat.conditionLabel(applicationContext, it) }
+        WeatherNotifications.postSummary(applicationContext, current)
         return Result.success()
     }
 }

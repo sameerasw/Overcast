@@ -1,5 +1,6 @@
 package com.sameerasw.overcast.weather.widget
 
+import com.sameerasw.overcast.weather.model.WeatherCondition
 import com.sameerasw.overcast.ui.theme.SystemFontState
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
@@ -43,10 +44,8 @@ import androidx.glance.layout.padding
 import androidx.glance.layout.size
 import androidx.glance.layout.width
 import com.sameerasw.overcast.R
-import com.sameerasw.overcast.data.repository.SettingsRepository
 import com.sameerasw.overcast.weather.WeatherFormat
 import com.sameerasw.overcast.weather.WeatherIconSlot
-import com.sameerasw.overcast.weather.WeatherIconStyle
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
@@ -75,17 +74,16 @@ class WeatherWidget : GlanceAppWidget() {
 
     // Android 15+ asks for this when it shows the widget picker; it follows the chosen icon style.
     override suspend fun providePreview(context: Context, widgetCategory: Int) {
-        val style = WeatherIconStyle.fromId(SettingsRepository(context).getWeatherIconStyle())
-        val icon = style.icon(WeatherIconSlot.PARTLY_CLOUDY_DAY)
+        val sample = WidgetSample(context, WeatherCondition.PARTLY_CLOUDY, hour = 7.1f)
         provideContent {
             GlanceTheme {
                 WeatherWidgetContent(
-                    temperature = "21°",
-                    subtitle = "Partly cloudy",
-                    icon = icon,
-                    tintable = style.tintable,
-                    mode = WidgetBackground.NONE,
-                    weather = null,
+                    temperature = sample.temperature,
+                    subtitle = context.getString(R.string.condition_partly_cloudy),
+                    icon = sample.icon,
+                    tintable = sample.style.tintable,
+                    mode = WidgetBackground.AMBIENT,
+                    weather = sample.weather,
                 )
             }
         }
@@ -289,6 +287,16 @@ private fun InlineWeather(
 }
 
 abstract class WeatherWidgetProvider : GlanceAppWidgetReceiver() {
+    override fun onEnabled(context: Context) {
+        super.onEnabled(context)
+        WidgetRedraw.schedule(context)
+    }
+
+    override fun onDisabled(context: Context) {
+        super.onDisabled(context)
+        WidgetRedraw.cancelIfUnused(context)
+    }
+
     override fun onAppWidgetOptionsChanged(
         context: Context,
         appWidgetManager: AppWidgetManager,
@@ -314,10 +322,17 @@ object WeatherWidgetUpdater {
     // Cheap to call from anywhere; does nothing when no widget is placed.
     fun updateAll(context: Context) {
         val app = context.applicationContext
-        scope.launch {
-            runCatching { WidgetHub.refresh(app) }
-            runCatching { updateHosted(app) }
-        }
+        scope.launch { redrawAll(app) }
+    }
+
+    internal suspend fun redrawAll(app: Context) {
+        runCatching { WidgetHub.refresh(app) }
+        runCatching { updateHosted(app) }
+    }
+
+    internal fun hasWidgets(context: Context): Boolean {
+        val manager = AppWidgetManager.getInstance(context) ?: return false
+        return hosts.any { (receiver, _) -> manager.getAppWidgetIds(ComponentName(context, receiver)).isNotEmpty() }
     }
 
     private val hosts = listOf(

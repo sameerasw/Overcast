@@ -1,14 +1,13 @@
 package com.sameerasw.overcast.weather.widget
 
+import com.sameerasw.overcast.weather.model.WeatherCondition
 import com.sameerasw.overcast.ui.theme.SystemFontState
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.GlanceTheme
@@ -20,18 +19,13 @@ import androidx.glance.LocalSize
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.SizeMode
-import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
 import androidx.glance.background
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Column
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.padding
-import androidx.glance.unit.ColorProvider
 import com.sameerasw.overcast.R
-import com.sameerasw.overcast.data.repository.SettingsRepository
-import com.sameerasw.overcast.weather.WeatherIconSlot
-import com.sameerasw.overcast.weather.WeatherIconStyle
 
 class HourlyWidget : GlanceAppWidget() {
     // The visible hours are worked out from the live width, so widening the widget reveals more of them.
@@ -51,24 +45,24 @@ class HourlyWidget : GlanceAppWidget() {
 
     // Android 15+ asks for this when it shows the widget picker.
     override suspend fun providePreview(context: Context, widgetCategory: Int) {
-        val style = WeatherIconStyle.fromId(SettingsRepository(context).getWeatherIconStyle())
-        val sample = listOf(
-            Triple(context.getString(R.string.widget_hourly_now), "21°", WeatherIconSlot.PARTLY_CLOUDY_DAY),
-            Triple("1pm", "22°", WeatherIconSlot.CLEAR_DAY),
-            Triple("2pm", "23°", WeatherIconSlot.CLEAR_DAY),
-            Triple("3pm", "22°", WeatherIconSlot.CLOUDY),
-            Triple("4pm", "20°", WeatherIconSlot.RAIN),
-            Triple("5pm", "19°", WeatherIconSlot.RAIN),
-        ).map { ForecastItem(it.first, style.icon(it.third), it.second) }
+        val sample = WidgetSample(context, WeatherCondition.CLEAR, hour = 14.65f, tempC = 23.0)
+        val items = sample.hours(
+            23.0 to WeatherCondition.CLEAR,
+            24.0 to WeatherCondition.CLEAR,
+            23.0 to WeatherCondition.PARTLY_CLOUDY,
+            22.0 to WeatherCondition.CLOUDY,
+            20.0 to WeatherCondition.RAIN,
+            19.0 to WeatherCondition.PARTLY_CLOUDY,
+            18.0 to WeatherCondition.CLEAR,
+        )
         provideContent {
             GlanceTheme {
                 ForecastWidgetContent(
-                    items = sample,
-                    tintable = style.tintable,
+                    items = items,
+                    tintable = sample.style.tintable,
                     emptyText = "",
-                    mode = WidgetBackground.NONE,
-                    weather = null,
-                    background = GlanceModifier.background(ColorProvider(Color(0xFF14609F))).cornerRadius(WIDGET_CORNER),
+                    mode = WidgetBackground.AMBIENT,
+                    weather = sample.weather,
                 )
             }
         }
@@ -100,7 +94,6 @@ internal fun ForecastWidgetContent(
     mode: WidgetBackground,
     weather: WidgetWeather?,
     spacing: Dp = widgetPadding(mode),
-    background: GlanceModifier = GlanceModifier,
 ) {
     val context = LocalContext.current
     val size = LocalSize.current
@@ -108,7 +101,7 @@ internal fun ForecastWidgetContent(
     val padding = size.fitSpacing(spacing)
     val shadow = mode == WidgetBackground.NONE
 
-    WidgetSurface(mode, weather, background) {
+    WidgetSurface(mode, weather) {
         if (items.isEmpty()) {
             val textArgb = WIDGET_TEXT_ARGB
             val message = remember(emptyText, textArgb, shadow, SystemFontState.enabled) {

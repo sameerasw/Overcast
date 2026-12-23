@@ -1,5 +1,6 @@
 package com.sameerasw.overcast.weather.widget
 
+import com.sameerasw.overcast.weather.model.WeatherCondition
 import com.sameerasw.overcast.ui.theme.SystemFontState
 import android.content.Context
 import android.content.Intent
@@ -41,12 +42,9 @@ import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.padding
 import androidx.glance.layout.size
 import androidx.glance.unit.ColorProvider
-import com.sameerasw.overcast.R
-import com.sameerasw.overcast.data.repository.SettingsRepository
 import com.sameerasw.overcast.ui.activities.MainActivity
 import com.sameerasw.overcast.weather.WeatherFormat
 import com.sameerasw.overcast.weather.WeatherIconSlot
-import com.sameerasw.overcast.weather.WeatherIconStyle
 import kotlin.math.min
 
 private const val CAPSULE_LENGTH = 1.11f
@@ -54,6 +52,7 @@ private const val CAPSULE_WIDTH = 0.73f
 
 class PillWidget : GlanceAppWidget() {
     override val sizeMode = SizeMode.Exact
+    override val previewSizeMode = squarePreview
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         if (!id.isHostedBy(context, PillWidgetReceiver::class.java)) return
@@ -67,10 +66,10 @@ class PillWidget : GlanceAppWidget() {
     }
 
     override suspend fun providePreview(context: Context, widgetCategory: Int) {
-        val style = WeatherIconStyle.fromId(SettingsRepository(context).getWeatherIconStyle())
+        val sample = WidgetSample(context, WeatherCondition.PARTLY_CLOUDY, hour = 21f, tempC = 11.0)
         provideContent {
             GlanceTheme {
-                PillContent("11°", style.icon(WeatherIconSlot.PARTLY_CLOUDY_NIGHT), style.tintable, WidgetTheme.SYSTEM)
+                PillContent(sample.temperature, sample.icon, sample.style.tintable, WidgetTheme.SYSTEM)
             }
         }
     }

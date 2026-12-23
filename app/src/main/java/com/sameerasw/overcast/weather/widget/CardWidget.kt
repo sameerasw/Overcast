@@ -1,5 +1,6 @@
 package com.sameerasw.overcast.weather.widget
 
+import com.sameerasw.overcast.weather.model.WeatherCondition
 import com.sameerasw.overcast.ui.theme.SystemFontState
 import android.content.Context
 import android.graphics.Bitmap
@@ -38,11 +39,9 @@ import androidx.glance.layout.height
 import androidx.glance.layout.padding
 import androidx.glance.layout.size
 import com.sameerasw.overcast.R
-import com.sameerasw.overcast.data.repository.SettingsRepository
 import com.sameerasw.overcast.weather.DemoMode
 import com.sameerasw.overcast.weather.WeatherFormat
 import com.sameerasw.overcast.weather.WeatherIconSlot
-import com.sameerasw.overcast.weather.WeatherIconStyle
 import com.sameerasw.overcast.weather.WeatherRepository
 import androidx.core.graphics.ColorUtils
 
@@ -69,24 +68,30 @@ class CardWidget : GlanceAppWidget() {
     }
 
     override suspend fun providePreview(context: Context, widgetCategory: Int) {
-        val style = WeatherIconStyle.fromId(SettingsRepository(context).getWeatherIconStyle())
-        val hours = listOf("11 AM" to "32°", "12 PM" to "32°", "1 PM" to "31°", "2 PM" to "31°", "3 PM" to "31°", "4 PM" to "31°")
-            .map { ForecastItem(it.first, style.icon(WeatherIconSlot.PARTLY_CLOUDY_DAY), it.second) }
+        val sample = WidgetSample(context, WeatherCondition.PARTLY_CLOUDY, hour = 18.15f, tempC = 26.0)
         provideContent {
             GlanceTheme {
                 CardContent(
                     data = CardData(
                         location = "New York, NY",
-                        temperature = "32°",
-                        highLow = context.getString(R.string.weather_high_low, "32°", "26°"),
-                        condition = "Mostly cloudy",
-                        icon = style.icon(WeatherIconSlot.PARTLY_CLOUDY_DAY),
-                        tintable = style.tintable,
-                        hours = hours,
+                        temperature = sample.temperature,
+                        highLow = context.getString(R.string.weather_high_low, sample.temperature(28.0), sample.temperature(19.0)),
+                        condition = context.getString(R.string.condition_partly_cloudy),
+                        icon = sample.icon,
+                        tintable = sample.style.tintable,
+                        hours = sample.hours(
+                            26.0 to WeatherCondition.PARTLY_CLOUDY,
+                            25.0 to WeatherCondition.CLEAR,
+                            23.0 to WeatherCondition.CLEAR,
+                            22.0 to WeatherCondition.PARTLY_CLOUDY,
+                            21.0 to WeatherCondition.CLOUDY,
+                            20.0 to WeatherCondition.RAIN,
+                            20.0 to WeatherCondition.RAIN,
+                        ),
                     ),
-                    mode = CARD_DEFAULT_BACKGROUND,
-                    weather = null,
-                    spacing = defaultWidgetSpacing(CARD_DEFAULT_BACKGROUND).dp,
+                    mode = WidgetBackground.AMBIENT,
+                    weather = sample.weather,
+                    spacing = widgetPadding(WidgetBackground.AMBIENT),
                 )
             }
         }
@@ -169,7 +174,6 @@ private fun CardContent(
     mode: WidgetBackground,
     weather: WidgetWeather?,
     spacing: Dp,
-    background: GlanceModifier = GlanceModifier,
 ) {
     val context = LocalContext.current
     val size = LocalSize.current
@@ -222,7 +226,7 @@ private fun CardContent(
     }
     val artSize = (midHeight - (subSp + 6).dp).coerceIn(28.dp, 76.dp)
 
-    WidgetSurface(mode, weather, background) {
+    WidgetSurface(mode, weather) {
         Column(
             modifier = GlanceModifier.fillMaxSize().padding(padding),
             horizontalAlignment = Alignment.Start,

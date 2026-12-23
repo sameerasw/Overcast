@@ -12,11 +12,13 @@ import com.sameerasw.overcast.data.repository.SettingsRepository
 import com.sameerasw.overcast.weather.WeatherRepository
 import com.sameerasw.overcast.weather.notify.WeatherNotifications
 import com.sameerasw.overcast.weather.provider.WeatherProviders
+import com.sameerasw.overcast.weather.widget.WidgetRedraw
 import java.util.concurrent.TimeUnit
 
 class WeatherRefreshWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
-        WeatherRepository.refresh(applicationContext)
+        // A successful refresh redraws the widgets itself.
+        if (!WeatherRepository.refresh(applicationContext)) WidgetRedraw.redraw(applicationContext)
         WeatherRepository.state.value.snapshot?.let {
             WeatherNotifications.checkRainSoon(applicationContext, it)
             WeatherNotifications.checkSkyEvents(applicationContext, it)

@@ -159,6 +159,10 @@
         </receiver>
 
         <receiver
+            android:name=".weather.widget.WidgetRedrawReceiver"
+            android:exported="false" />
+
+        <receiver
             android:name=".weather.notify.MorningSummaryReceiver"
             android:exported="false">
             <intent-filter>

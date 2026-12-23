@@ -33,6 +33,7 @@ import com.sameerasw.overcast.ui.features.weather.drawableRes
 import com.sameerasw.overcast.ui.features.weather.sceneTint
 import com.sameerasw.overcast.ui.features.weather.skySunAnchor
 import com.sameerasw.overcast.utils.DeviceUtils
+import com.sameerasw.overcast.weather.WeatherFormat
 import com.sameerasw.overcast.weather.WeatherRepository
 import com.sameerasw.overcast.weather.effects.SunAnchor
 import com.sameerasw.overcast.weather.effects.WeatherEffectSpec
@@ -198,7 +199,10 @@ class OvercastWallpaperService : WallpaperService() {
             val timeOverride = settings.getSimulatedTimeOfDay()
             val tempOverride = settings.getSimulatedTempC()
             val fetched = realSnapshot
-                ?.let { real -> simulation?.let { WeatherSimulation.apply(real, it) } ?: real }
+                ?.let { real ->
+                    simulation?.let { WeatherSimulation.apply(real, it) }
+                        ?: real.atTime(WeatherSimulation.timeFor(real, timeOverride, now)) { WeatherFormat.conditionLabel(applicationContext, it) }
+                }
                 ?.let { WeatherSimulation.withTimeOfDay(it, timeOverride) }
                 ?.let { s -> tempOverride?.let { s.copy(tempC = it) } ?: s }
             val clock = WeatherSimulation.timeFor(fetched, timeOverride, now)

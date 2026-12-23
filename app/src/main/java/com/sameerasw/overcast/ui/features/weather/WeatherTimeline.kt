@@ -4,7 +4,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.draw.drawWithContent
 import android.content.Context
-import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.Animatable
@@ -40,7 +39,7 @@ import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
-import com.sameerasw.overcast.R
+import com.sameerasw.overcast.weather.WeatherFormat
 import com.sameerasw.overcast.weather.model.WeatherCondition
 import com.sameerasw.overcast.weather.model.WeatherSnapshot
 import kotlinx.coroutines.CoroutineScope
@@ -242,9 +241,4 @@ internal fun rememberAnimatedAvailable(target: Int): () -> Int {
     return { animated.value.roundToInt() }
 }
 
-@StringRes
-internal fun conditionLabelRes(condition: WeatherCondition): Int =
-    com.sameerasw.overcast.weather.WeatherFormat.conditionLabelRes(condition)
-
-internal fun conditionLabel(context: Context, condition: WeatherCondition): String =
-    com.sameerasw.overcast.weather.WeatherFormat.conditionLabel(context, condition)
+internal fun conditionLabel(context: Context, condition: WeatherCondition): String = WeatherFormat.conditionLabel(context, condition)

@@ -3,6 +3,7 @@ package com.sameerasw.overcast.weather.widget
 import android.content.Context
 import com.sameerasw.overcast.data.repository.SettingsRepository
 import com.sameerasw.overcast.ui.features.weather.atSkyTime
+import com.sameerasw.overcast.weather.WeatherFormat
 import com.sameerasw.overcast.weather.WeatherIconStyle
 import com.sameerasw.overcast.weather.WeatherRepository
 import com.sameerasw.overcast.weather.WeatherUnits
@@ -31,7 +32,7 @@ internal suspend fun loadWidgetWeather(context: Context): WidgetWeather {
     val alertOverride = settings.getSimulatedAlertId()
     val real = WeatherRepository.state.value.snapshot
     val now = WeatherSimulation.timeFor(real, timeOverride, System.currentTimeMillis())
-    val resolved = real?.let { if (simulation == null) it.atTime(now, context) else it }
+    val resolved = real?.let { if (simulation == null) it.atTime(now) { condition -> WeatherFormat.conditionLabel(context, condition) } else it }
     val simulated = resolved?.let { r -> simulation?.let { WeatherSimulation.apply(r, it) } ?: r }
     val snapshot = simulated?.let { WeatherSimulation.withTimeOfDay(it, timeOverride) }
         ?.let { s -> tempOverride?.let { s.copy(tempC = it) } ?: s }

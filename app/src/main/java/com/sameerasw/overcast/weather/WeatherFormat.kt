@@ -1,5 +1,7 @@
 package com.sameerasw.overcast.weather
 
+import android.content.Context
+import androidx.annotation.StringRes
 import com.sameerasw.overcast.R
 import com.sameerasw.overcast.weather.model.WeatherCondition
 import java.util.Locale
@@ -54,6 +56,7 @@ object WeatherFormat {
         }
     }
 
+    @StringRes
     fun conditionLabelRes(condition: WeatherCondition): Int = when (condition) {
         WeatherCondition.CLEAR -> R.string.condition_clear
         WeatherCondition.PARTLY_CLOUDY -> R.string.condition_partly_cloudy
@@ -69,6 +72,6 @@ object WeatherFormat {
         WeatherCondition.UNKNOWN -> R.string.condition_unknown
     }
 
-    fun conditionLabel(context: android.content.Context, condition: WeatherCondition): String =
+    fun conditionLabel(context: Context, condition: WeatherCondition): String =
         context.getString(conditionLabelRes(condition))
 }

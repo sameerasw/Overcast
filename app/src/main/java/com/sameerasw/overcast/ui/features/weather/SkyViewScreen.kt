@@ -16,6 +16,7 @@ import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -23,6 +24,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -47,18 +49,15 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
-import androidx.compose.material3.SplitButtonDefaults
-import androidx.compose.material3.SplitButtonLayout
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -159,6 +158,8 @@ private const val GLOW_STRENGTH = 0.65f
 private const val BACK_SCALE = 0.1f
 private const val ENTER_SCALE = 0.08f
 private const val HIDDEN_EYE_ALPHA = 0.5f
+private val GROUP_OUTER_CORNER = 20.dp
+private val GROUP_INNER_CORNER = 4.dp
 private const val MOON_DISC_DP = 22
 private const val EVENT_REACH_MS = 12 * HOUR_MS
 private const val TAP_REACH_DEGREES = 7.0
@@ -373,36 +374,39 @@ internal fun SkyViewScreen(
         )
 
         val title = pickTitle(pick)
-        AnimatedVisibility(!controlsHidden, enter = fadeIn(), exit = fadeOut()) {
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .background(Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.85f), 0.55f to Color.Black.copy(alpha = 0.55f), 1f to Color.Transparent))
-                    .windowInsetsPadding(bars.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
-                    .padding(start = 16.dp, top = 16.dp, end = 76.dp, bottom = if (landscape) 24.dp else 48.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
+        val controlsAlpha by animateFloatAsState(if (controlsHidden) 0f else 1f, label = "controlsAlpha")
+        // The row outlives the other controls so the eye button never moves.
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .drawBehind {
+                    drawRect(
+                        Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.85f), 0.55f to Color.Black.copy(alpha = 0.55f), 1f to Color.Transparent),
+                        alpha = controlsAlpha,
+                    )
+                }
+                .windowInsetsPadding(bars.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+                .padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = if (landscape) 24.dp else 48.dp)
+                .heightIn(min = 48.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            AnimatedVisibility(!controlsHidden, enter = fadeIn(), exit = fadeOut()) {
                 RoundButton(R.drawable.rounded_close_24, R.string.sky_view_close, close)
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        if (pick == SkyPick.All) stringResource(R.string.sky_viewfinder) else title,
-                        color = Color.White,
-                        style = MaterialTheme.typography.titleLarge,
-                    )
-                    Text(
-                        WeatherTime.formatter("EEE d MMM").format(Date(moment)),
-                        color = Color.White.copy(alpha = 0.66f),
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                }
-                val onSearch: (() -> Unit)? = event?.takeIf { it.searchable }?.let { { searchSkyEvent(context, title, it) } }
-                when {
-                    cameraAllowed && onSearch != null -> CameraSearchButtons(cameraOn, toggleCamera, onSearch)
-                    cameraAllowed -> RoundButton(R.drawable.rounded_photo_camera_24, R.string.sky_view_camera, toggleCamera)
-                    onSearch != null -> RoundButton(R.drawable.rounded_search_24, R.string.sky_dome_search, onSearch)
-                }
             }
+            Box(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                HeaderTitle(
+                    title = if (pick == SkyPick.All) stringResource(R.string.sky_viewfinder) else title,
+                    date = WeatherTime.formatter("EEE d MMM").format(Date(moment)),
+                    visible = !controlsHidden,
+                )
+            }
+            HeaderButtons(
+                cameraOn = cameraOn,
+                onCamera = toggleCamera.takeIf { cameraAllowed },
+                onSearch = event?.takeIf { it.searchable }?.let { { searchSkyEvent(context, title, it) } },
+                hidden = controlsHidden,
+                onHide = { controlsHidden = !controlsHidden },
+            )
         }
 
         AnimatedVisibility(!controlsHidden, Modifier.align(Alignment.BottomCenter), enter = fadeIn(), exit = fadeOut()) {
@@ -474,20 +478,57 @@ internal fun SkyViewScreen(
                 PickRow(picks, pick) { pickKey = it.key }
             }
         }
+    }
+}
 
-        val eyeAlpha by animateFloatAsState(if (controlsHidden) HIDDEN_EYE_ALPHA else 1f, label = "eyeAlpha")
-        Box(
-            Modifier
-                .align(Alignment.TopEnd)
-                .windowInsetsPadding(bars.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
-                .padding(16.dp)
-                .graphicsLayer { alpha = eyeAlpha },
-        ) {
-            RoundButton(
-                if (controlsHidden) R.drawable.rounded_visibility_24 else R.drawable.rounded_visibility_off_24,
-                if (controlsHidden) R.string.sky_view_show_controls else R.string.sky_view_hide_controls,
-            ) { controlsHidden = !controlsHidden }
+@Composable
+private fun HeaderTitle(title: String, date: String, visible: Boolean) {
+    AnimatedVisibility(visible, enter = fadeIn(), exit = fadeOut()) {
+        Column {
+            Text(title, color = Color.White, style = MaterialTheme.typography.titleMedium, maxLines = 1, modifier = Modifier.basicMarquee())
+            Text(date, color = Color.White.copy(alpha = 0.66f), style = MaterialTheme.typography.bodySmall, maxLines = 1)
         }
+    }
+}
+
+// A joined group that folds away to just the eye button.
+@Composable
+private fun HeaderButtons(cameraOn: Boolean, onCamera: (() -> Unit)?, onSearch: (() -> Unit)?, hidden: Boolean, onHide: () -> Unit) {
+    val eyeAlpha by animateFloatAsState(if (hidden) HIDDEN_EYE_ALPHA else 1f, label = "eyeAlpha")
+    val alone = hidden || (onCamera == null && onSearch == null)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        AnimatedVisibility(!hidden && onCamera != null) {
+            GroupButton(R.drawable.rounded_photo_camera_24, R.string.sky_view_camera, first = true, last = false, active = cameraOn) { onCamera?.invoke() }
+        }
+        AnimatedVisibility(!hidden && onSearch != null) {
+            GroupButton(R.drawable.rounded_search_24, R.string.sky_dome_search, first = onCamera == null, last = false) { onSearch?.invoke() }
+        }
+        GroupButton(
+            if (hidden) R.drawable.rounded_visibility_24 else R.drawable.rounded_visibility_off_24,
+            if (hidden) R.string.sky_view_show_controls else R.string.sky_view_hide_controls,
+            first = alone,
+            last = true,
+            modifier = Modifier.graphicsLayer { alpha = eyeAlpha },
+            onClick = onHide,
+        )
+    }
+}
+
+@Composable
+private fun GroupButton(icon: Int, description: Int, first: Boolean, last: Boolean, modifier: Modifier = Modifier, active: Boolean = false, onClick: () -> Unit) {
+    val view = LocalView.current
+    val start by animateDpAsState(if (first) GROUP_OUTER_CORNER else GROUP_INNER_CORNER, label = "groupStart")
+    val end = if (last) GROUP_OUTER_CORNER else GROUP_INNER_CORNER
+    FilledTonalIconButton(
+        onClick = {
+            HapticUtil.performVirtualKeyHaptic(view)
+            onClick()
+        },
+        modifier = modifier.padding(end = if (last) 0.dp else 2.dp).size(width = 48.dp, height = 40.dp),
+        shape = RoundedCornerShape(topStart = start, bottomStart = start, topEnd = end, bottomEnd = end),
+        colors = if (active) IconButtonDefaults.filledIconButtonColors() else IconButtonDefaults.filledTonalIconButtonColors(),
+    ) {
+        Icon(painterResource(icon), contentDescription = stringResource(description))
     }
 }
 
@@ -627,51 +668,6 @@ private fun AimHaptics(orientation: State<Orientation?>, position: SkyPosition, 
 private fun angleBetween(first: FloatArray, second: FloatArray): Double {
     val dot = first[0] * second[0] + first[1] * second[1] + first[2] * second[2]
     return Math.toDegrees(acos(dot.toDouble().coerceIn(-1.0, 1.0)))
-}
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun CameraSearchButtons(cameraOn: Boolean, onCamera: () -> Unit, onSearch: () -> Unit) {
-    val view = LocalView.current
-    val height = SplitButtonDefaults.SmallContainerHeight
-    SplitButtonLayout(
-        leadingButton = {
-            SplitButtonDefaults.LeadingButton(
-                onClick = {
-                    HapticUtil.performVirtualKeyHaptic(view)
-                    onCamera()
-                },
-                shapes = SplitButtonDefaults.leadingButtonShapesFor(height),
-                colors = if (cameraOn) ButtonDefaults.buttonColors() else ButtonDefaults.filledTonalButtonColors(),
-                contentPadding = SplitButtonDefaults.leadingButtonContentPaddingFor(height),
-                modifier = Modifier.heightIn(min = height),
-            ) {
-                Icon(
-                    painterResource(R.drawable.rounded_photo_camera_24),
-                    contentDescription = stringResource(R.string.sky_view_camera),
-                    modifier = Modifier.size(SplitButtonDefaults.leadingButtonIconSizeFor(height)),
-                )
-            }
-        },
-        trailingButton = {
-            SplitButtonDefaults.TrailingButton(
-                onClick = {
-                    HapticUtil.performVirtualKeyHaptic(view)
-                    onSearch()
-                },
-                shapes = SplitButtonDefaults.trailingButtonShapesFor(height),
-                colors = ButtonDefaults.filledTonalButtonColors(),
-                contentPadding = SplitButtonDefaults.trailingButtonContentPaddingFor(height),
-                modifier = Modifier.heightIn(min = height),
-            ) {
-                Icon(
-                    painterResource(R.drawable.rounded_search_24),
-                    contentDescription = stringResource(R.string.sky_dome_search),
-                    modifier = Modifier.size(SplitButtonDefaults.trailingButtonIconSizeFor(height)),
-                )
-            }
-        },
-    )
 }
 
 @Composable

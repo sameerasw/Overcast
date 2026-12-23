@@ -112,6 +112,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.sameerasw.overcast.R
+import com.sameerasw.overcast.utils.CompatibilityMode
 import com.sameerasw.overcast.utils.HapticUtil
 import com.sameerasw.overcast.weather.MoonPhase
 import com.sameerasw.overcast.weather.WeatherTime
@@ -252,18 +253,29 @@ internal fun SkyViewScreen(
     val now by rememberSecondClock(live, timeOffset)
     val moment = if (live) now else timeline.times[selected]
     val moves = timeline.times.size > 1
+    val glide = remember(pick.key) { Animatable(selected.toFloat()) }
+    LaunchedEffect(glide, selected) {
+        if (CompatibilityMode.reducedMotion) glide.snapTo(selected.toFloat()) else glide.animateTo(selected.toFloat(), spring(stiffness = Spring.StiffnessMediumLow))
+    }
+    // The time shown keeps to the steps while the sky glides between them, starting from the live moment when there is one.
+    val skyMoment = if (glide.value < 1f && moves) {
+        val from = if (event == null) now else timeline.times[0]
+        from + ((timeline.times[1] - from) * glide.value.coerceAtLeast(0f)).toLong()
+    } else {
+        timeline.times[0] + (glide.value * STEP_MS).toLong()
+    }
     val declination = remember(location) {
         GeomagneticField(location.latitude.toFloat(), location.longitude.toFloat(), 0f, System.currentTimeMillis()).declination.toDouble()
     }
-    val scene = remember(moment, location, declination) {
+    val scene = remember(skyMoment, location, declination) {
         SkyScene(
-            sun = SkyPositions.of(SkyTarget(SkyBody.SUN), moment, location.latitude, location.longitude),
-            moon = SkyPositions.of(SkyTarget(SkyBody.MOON), moment, location.latitude, location.longitude),
-            starTurn = SkyPositions.starTurn(moment, location.latitude, location.longitude, declination),
-            moonPhase = SkyPositions.moonPhase(moment),
+            sun = SkyPositions.of(SkyTarget(SkyBody.SUN), skyMoment, location.latitude, location.longitude),
+            moon = SkyPositions.of(SkyTarget(SkyBody.MOON), skyMoment, location.latitude, location.longitude),
+            starTurn = SkyPositions.starTurn(skyMoment, location.latitude, location.longitude, declination),
+            moonPhase = SkyPositions.moonPhase(skyMoment),
         )
     }
-    val focus = target?.let { SkyMark(it.body, SkyPositions.of(it, moment, location.latitude, location.longitude)) }
+    val focus = target?.let { SkyMark(it.body, SkyPositions.of(it, skyMoment, location.latitude, location.longitude)) }
     val marks = when {
         focus != null -> listOf(focus)
         pick == SkyPick.All -> buildList {
@@ -271,13 +283,13 @@ internal fun SkyViewScreen(
             add(SkyMark(SkyBody.MOON, scene.moon, stringResource(R.string.weather_detail_moon)))
             events.forEach { nearby ->
                 val body = nearby.target?.takeIf { it.body == SkyBody.RADIANT || it.body == SkyBody.POLE } ?: return@forEach
-                if (abs(nearby.timeMillis - moment) > EVENT_REACH_MS) return@forEach
-                add(SkyMark(body.body, SkyPositions.of(body, moment, location.latitude, location.longitude), skyEventTitle(nearby)))
+                if (abs(nearby.timeMillis - skyMoment) > EVENT_REACH_MS) return@forEach
+                add(SkyMark(body.body, SkyPositions.of(body, skyMoment, location.latitude, location.longitude), skyEventTitle(nearby)))
             }
         }
         else -> emptyList()
     }
-    val weather = remember(snapshot, moment / SKY_WEATHER_STEP_MS) { weatherAt(moment) }
+    val weather = remember(snapshot, skyMoment / SKY_WEATHER_STEP_MS) { weatherAt(skyMoment) }
     val orientation = rememberOrientation()
     val sensorMissing by remember(orientation) { derivedStateOf { orientation.value == null } }
     val needsCalibration by remember(orientation) { derivedStateOf { orientation.value?.needsCalibration == true } }
@@ -435,7 +447,7 @@ internal fun SkyViewScreen(
                     if (summary.isNotEmpty()) {
                         Text(summary.joinToString(" · "), color = color, style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center)
                     }
-                    if (moves) PeakSlider(index, timeline.times.lastIndex, timeline.peak, color) { index = it }
+                    if (moves) PeakSlider(index, glide.value, timeline.times.lastIndex, timeline.peak, color) { index = it }
                 }
             }
             Column(
@@ -616,10 +628,10 @@ private fun formatSeconds(context: Context, millis: Long): String {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun PeakSlider(index: Int, last: Int, peak: Int?, color: Color, onChange: (Int) -> Unit) {
+private fun PeakSlider(index: Int, position: Float, last: Int, peak: Int?, color: Color, onChange: (Int) -> Unit) {
     val colors = SliderDefaults.colors(thumbColor = color, activeTrackColor = color, inactiveTrackColor = Color.White.copy(alpha = 0.3f))
     Slider(
-        value = index.toFloat(),
+        value = position.coerceIn(0f, last.toFloat()),
         onValueChange = {
             val next = it.roundToInt()
             if (next != index) onChange(next)

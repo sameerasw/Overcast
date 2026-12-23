@@ -16,6 +16,7 @@ import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.hypot
 import kotlin.math.min
+import kotlin.math.sin
 
 internal class GlobeMarker(val scene: PlaceScene) {
     val point = UnitPoint.of(scene.latitude, scene.longitude)
@@ -27,6 +28,8 @@ internal class GlobeMarker(val scene: PlaceScene) {
     var x = 0f
     var y = 0f
     var depth = -1f
+    var targetTilt = 0f
+    var tilt = 0f
     var shown = false
     var pop = 0f
     var popVelocity = 0f
@@ -108,8 +111,11 @@ internal class GlobeState {
         val origin = center
         val scale = radius
         markers.forEach {
-            it.x = origin.x + projection.x(it.point.x, it.point.y) * scale
-            it.y = origin.y - projection.y(it.point.x, it.point.y, it.point.z) * scale
+            val x = projection.x(it.point.x, it.point.y)
+            val y = projection.y(it.point.x, it.point.y, it.point.z)
+            it.x = origin.x + x * scale
+            it.y = origin.y - y * scale
+            it.targetTilt = outwardAngle(x, y)
             it.depth = projection.depth(it.point.x, it.point.y, it.point.z)
         }
         val standing = ArrayList<GlobeMarker>()
@@ -124,6 +130,8 @@ internal class GlobeState {
 
     private fun GlobeMarker.animate(dt: Float, reducedMotion: Boolean) {
         val target = if (shown) 1f else 0f
+        val turn = wrapRadians(targetTilt - tilt)
+        tilt = wrapRadians(tilt + if (reducedMotion || pop < 0.01f) turn else turn * (1f - exp(-TILT_SPEED * dt)))
         if (reducedMotion) {
             pop = target
             popVelocity = 0f
@@ -141,7 +149,13 @@ internal class GlobeState {
         val half = MARKER_SIZE * density / 2f
         val dot = DOT_REACH * density
         return markers
-            .filter { it.shown && abs(position.x - it.x) < half && position.y in (it.y - half * 2f)..(it.y + dot / 2f) }
+            .filter {
+                val dx = position.x - it.x
+                val dy = position.y - it.y
+                val along = dx * sin(it.tilt) - dy * cos(it.tilt)
+                val across = dx * cos(it.tilt) + dy * sin(it.tilt)
+                it.shown && abs(across) < half && along in (-dot / 2f)..(half * 2f)
+            }
             .maxByOrNull { it.depth }
             ?: markers
                 .filter { it.depth > 0f }
@@ -171,6 +185,7 @@ internal class GlobeState {
         private const val IDLE_DELAY = 2.5f
         private const val IDLE_EASE = 2f
         private const val IDLE_SPIN = 5f
+        private const val TILT_SPEED = 8f
         private const val POP_STIFFNESS = 210f
         private const val POP_DAMPING = 15f
     }

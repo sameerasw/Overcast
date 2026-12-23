@@ -323,11 +323,11 @@ private fun Globe(
             radius,
             center,
         )
-        markers.sortedBy { it.depth }.forEach { drawMarker(it, it === selected, center, radius, colors.primary, colors.surfaceContainerLowest) }
+        markers.sortedBy { it.depth }.forEach { drawMarker(it, it === selected, colors.primary, colors.surfaceContainerLowest) }
     }
 }
 
-private fun DrawScope.drawMarker(marker: GlobeMarker, selected: Boolean, center: Offset, radius: Float, color: Color, shade: Color) {
+private fun DrawScope.drawMarker(marker: GlobeMarker, selected: Boolean, color: Color, shade: Color) {
     if (marker.depth <= 0f) return
     val base = Offset(marker.x, marker.y)
     val fade = (marker.depth / 0.2f).coerceIn(0f, 1f)
@@ -338,11 +338,14 @@ private fun DrawScope.drawMarker(marker: GlobeMarker, selected: Boolean, center:
     }
     if (marker.pop <= 0f) return
     val scale = marker.pop * (0.75f + 0.25f * marker.depth) * (if (selected) 1.25f else 1f) * GlobeState.MARKER_SIZE.dp.toPx() / PlaceScene.LANDMARK_SIZE
-    val shadow = Size(38f * scale, 8f * scale)
-    drawOval(shade, base - Offset(shadow.width / 2f, shadow.height / 2f), shadow, alpha = 0.45f * fade)
+    val shadow = Size(38f * scale, 10f * scale)
+    val tilt = Math.toDegrees(marker.tilt.toDouble()).toFloat()
+    withTransform({ rotate(tilt, base) }) {
+        drawOval(shade, base - Offset(shadow.width / 2f, shadow.height / 2f), shadow, alpha = 0.45f * fade)
+    }
     withTransform({
         translate(base.x, base.y)
-        rotate((marker.x - center.x) / radius * MAX_TILT, Offset.Zero)
+        rotate(tilt, Offset.Zero)
         scale(scale, scale, Offset.Zero)
         translate(-PlaceScene.LANDMARK_SIZE / 2f, -LANDMARK_BASE)
     }) {
@@ -486,5 +489,4 @@ private suspend fun loadLand(context: Context): List<LandRing> = withContext(Dis
 
 private const val STARS = 700
 private const val BRIGHT_STARS = 90
-private const val MAX_TILT = 38f
 private const val LANDMARK_BASE = 62f

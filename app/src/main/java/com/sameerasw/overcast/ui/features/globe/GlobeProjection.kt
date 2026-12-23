@@ -4,6 +4,7 @@ import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
+import kotlin.math.hypot
 import kotlin.math.sin
 
 internal class UnitPoint(val x: Float, val y: Float, val z: Float) {
@@ -46,6 +47,18 @@ internal fun wrapRadians(radians: Float): Float {
     if (wrapped <= -PI) wrapped += full
     return wrapped
 }
+
+// Radians clockwise from up. Upright around the middle of the globe, easing to point away from its centre towards the rim.
+internal fun outwardAngle(x: Float, y: Float): Float {
+    val distance = hypot(x, y)
+    if (distance <= UPRIGHT_RADIUS) return 0f
+    val t = ((distance - UPRIGHT_RADIUS) / (OUTWARD_RADIUS - UPRIGHT_RADIUS)).coerceAtMost(1f)
+    val outward = t * t * (3f - 2f * t)
+    return atan2(x / distance * outward, y / distance * outward + 1f - outward)
+}
+
+private const val UPRIGHT_RADIUS = 0.35f
+private const val OUTWARD_RADIUS = 0.7f
 
 internal class LandRing(val longitude: FloatArray, val latitude: FloatArray) {
     val size: Int get() = longitude.size

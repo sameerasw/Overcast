@@ -51,6 +51,20 @@ class GlobeProjectionTest {
         assertEquals(180f, wrapDegrees(-180f), 1e-4f)
     }
 
+    @Test fun landmarksPointAwayFromTheCentre() {
+        val quarter = (Math.PI / 2).toFloat()
+        assertEquals(0f, outwardAngle(0f, 0.8f), 1e-4f)
+        assertEquals(quarter, outwardAngle(0.8f, 0f), 1e-4f)
+        assertEquals(-quarter, outwardAngle(-0.8f, 0f), 1e-4f)
+        assertEquals(2 * quarter, outwardAngle(0f, -0.8f), 1e-4f)
+    }
+
+    @Test fun landmarksStayUprightAroundTheMiddle() {
+        assertEquals(0f, outwardAngle(0f, 0f), 1e-4f)
+        assertEquals(0f, outwardAngle(0f, -0.3f), 1e-4f)
+        assertEquals(0f, outwardAngle(0.2f, -0.2f), 1e-4f)
+    }
+
     @Test fun hiddenLandIsNotDrawn() {
         val recorder = Recorder()
         traceRing(box(-10f, -10f, 10f, 10f), GlobeProjection(0f, 180f), 0f, 180f, recorder)

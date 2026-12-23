@@ -14,14 +14,14 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 
 internal enum class DayTrendView(val iconRes: Int, val labelRes: Int) {
-    UPCOMING(R.drawable.rounded_insights_24, R.string.day_trend_upcoming),
     HISTORY(R.drawable.rounded_history_24, R.string.day_trend_history),
+    UPCOMING(R.drawable.rounded_insights_24, R.string.day_trend_upcoming),
 }
 
 internal class DayTrendData(val days: List<HistoryDay>, val todayIndex: Int) {
     val views: List<DayTrendView> = buildList {
-        if (todayIndex < days.lastIndex) add(DayTrendView.UPCOMING)
         if (todayIndex > 0) add(DayTrendView.HISTORY)
+        if (todayIndex < days.lastIndex) add(DayTrendView.UPCOMING)
     }
     val totalCount: Int get() = views.sumOf(::count)
 

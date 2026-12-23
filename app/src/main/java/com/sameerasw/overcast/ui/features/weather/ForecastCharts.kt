@@ -41,6 +41,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -53,6 +54,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -74,6 +76,7 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
@@ -102,7 +105,9 @@ import com.sameerasw.overcast.utils.DeviceUtils
 import com.sameerasw.overcast.utils.HapticUtil
 import com.sameerasw.overcast.weather.effects.EffectQuality
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
+import kotlin.math.floor
 import kotlin.math.roundToInt
 import com.sameerasw.overcast.weather.extra.HistoryDay
 import com.sameerasw.overcast.weather.TemperatureUnit
@@ -135,17 +140,25 @@ internal fun WeatherCard(
         shape = MaterialTheme.shapes.extraLarge,
         modifier = modifier.rainSurface(surfaceKey).fillMaxWidth(),
     ) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column {
             if (header != null) {
-                header()
-            } else {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Icon(painterResource(iconRes), contentDescription = null, tint = palette.accent, modifier = Modifier.size(24.dp))
-                    Text(title, color = palette.onBase, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                    trailing?.let { Text(it, color = palette.onBaseMuted, style = MaterialTheme.typography.labelLarge) }
+                Box(Modifier.padding(start = 12.dp, end = 12.dp, top = 12.dp)) {
+                    CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) { header() }
                 }
             }
-            content()
+            Column(
+                Modifier.padding(start = 20.dp, end = 20.dp, top = if (header != null) 14.dp else 20.dp, bottom = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                if (header == null) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Icon(painterResource(iconRes), contentDescription = null, tint = palette.accent, modifier = Modifier.size(24.dp))
+                        Text(title, color = palette.onBase, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                        trailing?.let { Text(it, color = palette.onBaseMuted, style = MaterialTheme.typography.labelLarge) }
+                    }
+                }
+                content()
+            }
         }
     }
 }
@@ -461,6 +474,7 @@ private const val HISTORY_BACK_WIDTH_DROP = 0.08f
 private val HISTORY_BACK_LEAN = 16.dp
 private val EXPANDED_DAY_WIDTH = 44.dp
 private val EXPANDED_LEFT_INSET = 48.dp
+private const val DAY_TICK_GAP_MS = 35L
 
 @Composable
 private fun FullscreenHistory(
@@ -848,6 +862,21 @@ private fun HistoryScrollableChart(
                 target.coerceIn(0f, scrollLimit(stepDp, leftInsetDp).toPx())
             }
 
+            val view = LocalView.current
+            val scope = rememberCoroutineScope()
+            val todayCentre by rememberUpdatedState(restingScrollPx.takeIf { data.views.size > 1 })
+            val detent = remember(hScroll, density) {
+                TodayDetent(context, scope, hScroll, density.density) { todayCentre.takeIf { settled } }
+            }
+            LaunchedEffect(detent, history.size, density, viewport) {
+                val stepPx = with(density) { EXPANDED_DAY_WIDTH.toPx() }
+                val originPx = with(density) { (viewport / 2 - EXPANDED_LEFT_INSET).toPx() }
+                snapshotFlow { floor((hScroll.value - detent.lag + originPx) / stepPx).toInt() }.drop(1).collect {
+                    if (settled && hScroll.isScrollInProgress && !detent.holding) HapticUtil.performSliderHaptic(view)
+                    delay(DAY_TICK_GAP_MS)
+                }
+            }
+
             // Horizontally scrollable multi-layer chart with immersive left-edge progressive blur & fade
             Box(
                 Modifier
@@ -885,13 +914,14 @@ private fun HistoryScrollableChart(
                     }
                     .then(leftEdgeBlurModifier)
                     .containHorizontalScroll()
+                    .nestedScroll(detent)
                     .horizontalScroll(hScroll),
             ) {
                 Canvas(
                     Modifier
                         .width(totalWidth)
                         .fillMaxHeight()
-                        .graphicsLayer { translationX = if (settled) 0f else hScroll.value - animatedScrollPx }
+                        .graphicsLayer { translationX = if (settled) detent.lag else hScroll.value - animatedScrollPx }
                         .pointerInput(history, stepDp, leftInsetDp) {
                             detectTapGestures { offset ->
                                 val stepPx = stepDp.toPx()

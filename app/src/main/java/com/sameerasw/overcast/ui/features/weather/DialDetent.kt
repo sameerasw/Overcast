@@ -42,19 +42,18 @@ internal class DialDetent(
 ) {
     private val follow = Animatable(0f)
     private var followJob: Job? = null
-    private var idle: Job? = null
+    private val rumble = PullRumble(context, scope)
     private var anchor: Float? = null
     private var home = TODAY
     private var raw = 0f
     private var pull = 0f
     private var felt = 0f
-    private var lastRumble = 0L
     private var detached = false
 
     val holding get() = anchor != null && !detached
 
     fun start() {
-        stopRumble()
+        rumble.stop()
         followJob?.cancel()
         scope.launch(start = CoroutineStart.UNDISPATCHED) { turn.stop() }
         raw = turn.value
@@ -92,7 +91,7 @@ internal class DialDetent(
         val threshold = threshold()
         if (!detached && distance >= threshold) {
             detached = true
-            stopRumble()
+            rumble.stop()
             HapticUtil.performDetachHaptic(context, if (pull.sign == home) 0.7f else 1f)
             followTo(1f, spring(0.6f, 700f))
         } else if (detached && distance < threshold * REATTACH) {
@@ -107,12 +106,12 @@ internal class DialDetent(
             if (distance > 180f) anchor = null
         } else if (abs(pull - felt) >= DEAD_ZONE) {
             felt = pull
-            rumble((distance / threshold()).coerceIn(0f, 1f))
+            rumble.press((distance / threshold()).coerceIn(0f, 1f))
         }
     }
 
     fun end(velocity: Float) {
-        stopRumble()
+        rumble.stop()
         followJob?.cancel()
         val held = anchor
         if (held != null && !detached) {
@@ -161,23 +160,29 @@ internal class DialDetent(
         followJob?.cancel()
         followJob = scope.launch { follow.animateTo(target, animation) { move() } }
     }
+}
 
-    private fun rumble(pressure: Float) {
+// A buzz that builds with how hard something is being pulled, and dies away once the finger holds still.
+internal class PullRumble(private val context: Context, private val scope: CoroutineScope) {
+    private var idle: Job? = null
+    private var lastPulse = 0L
+
+    fun press(pressure: Float) {
         val now = SystemClock.uptimeMillis()
-        if (now - lastRumble >= RUMBLE_UPDATE_MS) {
-            lastRumble = now
+        if (now - lastPulse >= RUMBLE_UPDATE_MS) {
+            lastPulse = now
             HapticUtil.performRumblePulse(context, 0.04f + 0.4f * pressure * pressure, RUMBLE_PULSE_MS)
         }
         idle?.cancel()
         idle = scope.launch {
             delay(RUMBLE_IDLE_MS)
-            stopRumble()
+            stop()
         }
     }
 
-    private fun stopRumble() {
+    fun stop() {
         idle?.cancel()
-        lastRumble = 0L
+        lastPulse = 0L
         HapticUtil.stopHoldHaptic(context)
     }
 }

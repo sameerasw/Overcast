@@ -373,7 +373,9 @@ internal fun SkyViewScreen(
             marks = marks,
             focus = focus,
             scene = scene,
-            weather = weather,
+            // Anything other than All is about finding one thing, so the weather clears out of the way.
+            weather = if (pick == SkyPick.All) weather else SkyWeather.Clear,
+            sheltered = cameraOn || pick != SkyPick.All,
             path = timeline.path,
             declination = declination,
             orientation = orientation,
@@ -752,7 +754,7 @@ private fun rememberOrientation(): State<Orientation?> {
     return state
 }
 
-private fun direction(azimuth: Double, altitude: Double): FloatArray {
+internal fun direction(azimuth: Double, altitude: Double): FloatArray {
     val a = Math.toRadians(azimuth)
     val h = Math.toRadians(altitude)
     return floatArrayOf((cos(h) * sin(a)).toFloat(), (cos(h) * cos(a)).toFloat(), sin(h).toFloat())
@@ -794,6 +796,7 @@ private fun SkyCanvas(
     focus: SkyMark?,
     scene: SkyScene,
     weather: SkyWeather,
+    sheltered: Boolean,
     path: List<SkyPosition>,
     declination: Double,
     orientation: State<Orientation?>,
@@ -810,9 +813,21 @@ private fun SkyCanvas(
     val labelStyle = MaterialTheme.typography.titleMedium.copy(color = Color.White, shadow = Shadow(Color.Black.copy(alpha = 0.7f), blurRadius = 8f))
     val field = remember { SkyField() }
     val clouds = rememberCloudLayer()
-    val clock = rememberSkyClock(weather, sheltered = overCamera) { orientation.value?.matrix }
-    val rainField = remember { RainField() }
+    val clock = rememberSkyClock(weather, sheltered = sheltered) { orientation.value?.matrix }
+    val rainField = remember { RainField.rain() }
+    val hailField = remember { RainField.hail() }
+    val snowField = remember { SnowField() }
+    val view = LocalView.current
+    ShakeEffect(enabled = !sheltered) {
+        if (clock.drops.active) {
+            HapticUtil.performHeavyHaptic(view)
+            clock.drops.fling()
+        }
+    }
     val rain by animateFloatAsState(weather.rain, tween(WEATHER_FADE_MS), label = "skyRain")
+    val snow by animateFloatAsState(weather.snow, tween(WEATHER_FADE_MS), label = "skySnow")
+    val hail by animateFloatAsState(weather.hail, tween(WEATHER_FADE_MS), label = "skyHail")
+    val storm by animateFloatAsState(weather.lightning, tween(WEATHER_FADE_MS), label = "skyStorm")
     val stars by produceState<StarLayer?>(null) {
         val catalog = StarCatalog.load(context)
         value = StarLayer(StarField(catalog), Constellations.load(context, catalog), FigurePainter(catalog))
@@ -908,7 +923,15 @@ private fun SkyCanvas(
             if (findingMoon && moonAt != null && maxOf(cover, fog) > 0.02f) {
                 drawMoonDisc(moonAt, towardsSun, scene.moonPhase, tones.moonShade, MOON_THROUGH_CLOUD)
             }
-            if (rain > 0.01f && !CompatibilityMode.stillEffects) rainField.draw(this, matrix, focal, weather, rain, lerp(NIGHT_SHINE, Color.White, smoothStep(-8f, 8f, scene.sun.altitude.toFloat())), time)
+            if (!CompatibilityMode.stillEffects) {
+                clock.drops.resize(size.width / density, size.height / density)
+                val shine = lerp(NIGHT_SHINE, Color.White, smoothStep(-8f, 8f, scene.sun.altitude.toFloat()))
+                clock.lightning.draw(this, time, storm, ::project)
+                rainField.draw(this, matrix, focal, weather, rain, shine, time)
+                snowField.draw(this, matrix, focal, weather, snow, shine, time)
+                hailField.draw(this, matrix, focal, weather, hail, shine, time)
+                clock.drops.drawSolids(this, shine)
+            }
         } else if (findingMoon && moonAt != null) {
             drawCircle(MOON_COLOR, MOON_DISC_DP.dp.toPx(), moonAt, style = Stroke(3.dp.toPx()))
         }

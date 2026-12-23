@@ -16,10 +16,20 @@ private const val HOURLY_REACH_MS = 2 * 60 * 60_000L
 private const val CALM_DRIFT = 0.006f
 private const val DRIFT_PER_KPH = 0.0006f
 
-/** Cover, fog, gloom and rain run from 0 to 1; drift is how far the clouds move east and north each second. */
-class SkyWeather(val cover: Float, val fog: Float, val gloom: Float, val driftEast: Float, val driftNorth: Float, val rain: Float) {
+/** Everything runs from 0 to 1 except drift, which is how far the clouds move east and north each second. */
+class SkyWeather(
+    val cover: Float = 0f,
+    val fog: Float = 0f,
+    val gloom: Float = 0f,
+    val driftEast: Float = CALM_DRIFT,
+    val driftNorth: Float = 0f,
+    val rain: Float = 0f,
+    val snow: Float = 0f,
+    val hail: Float = 0f,
+    val lightning: Float = 0f,
+) {
     companion object {
-        val Clear = SkyWeather(0f, 0f, 0f, CALM_DRIFT, 0f, 0f)
+        val Clear = SkyWeather()
     }
 }
 
@@ -36,14 +46,23 @@ fun WeatherSnapshot.skyWeatherAt(millis: Long, now: Long = System.currentTimeMil
 fun WeatherSimulationPreset.skyWeather(snapshot: WeatherSnapshot): SkyWeather {
     val clouds = spec.layers.firstOrNull { it is WeatherEffectLayer.Clouds }?.intensity
     val fog = spec.layers.firstOrNull { it is WeatherEffectLayer.Fog }?.intensity ?: 0f
-    val rain = spec.layers.firstOrNull { it is WeatherEffectLayer.Rain }?.intensity ?: 0f
     val base = skyWeather(
         condition = WeatherSimulation.apply(snapshot, this).condition,
         cloudCover = clouds?.let { (it * 100).roundToInt() },
         windKph = snapshot.windKph,
         windFrom = snapshot.extras?.windDirectionDeg,
     )
-    return SkyWeather(base.cover, fog, base.gloom, base.driftEast, base.driftNorth, rain)
+    return SkyWeather(
+        cover = base.cover,
+        fog = fog,
+        gloom = base.gloom,
+        driftEast = base.driftEast,
+        driftNorth = base.driftNorth,
+        rain = spec.layers.firstOrNull { it is WeatherEffectLayer.Rain }?.intensity ?: 0f,
+        snow = spec.layers.firstOrNull { it is WeatherEffectLayer.Snow }?.intensity ?: 0f,
+        hail = spec.layers.firstOrNull { it is WeatherEffectLayer.Hail }?.intensity ?: 0f,
+        lightning = spec.layers.firstOrNull { it is WeatherEffectLayer.Lightning }?.intensity ?: 0f,
+    )
 }
 
 private fun skyWeather(condition: WeatherCondition, cloudCover: Int?, windKph: Double?, windFrom: Double?): SkyWeather {
@@ -81,5 +100,12 @@ private fun skyWeather(condition: WeatherCondition, cloudCover: Int?, windKph: D
         driftEast = speed * sin(heading).toFloat(),
         driftNorth = speed * cos(heading).toFloat(),
         rain = rain,
+        snow = when (condition) {
+            WeatherCondition.SNOW -> 0.75f
+            WeatherCondition.SLEET -> 0.4f
+            else -> 0f
+        },
+        hail = if (condition == WeatherCondition.HAIL) 0.8f else 0f,
+        lightning = if (condition == WeatherCondition.THUNDERSTORM) 1f else 0f,
     )
 }

@@ -73,6 +73,7 @@ internal class SkyTones(sunAltitude: Float, cover: Float, gloom: Float) {
 internal class SkyClock {
     var time by mutableFloatStateOf(0f)
     val drops = ScreenDrops()
+    val lightning = LightningShow()
     var driftEast = 0f
     var driftNorth = 0f
 }
@@ -86,13 +87,13 @@ internal fun rememberSkyClock(weather: SkyWeather, sheltered: Boolean, matrix: (
     val still = CompatibilityMode.stillEffects
     LaunchedEffect(still) {
         if (still) return@LaunchedEffect
-        ambientTicks({ if (current.rain > 0f || clock.drops.active) FPS_MAX else FPS_CALM }, clock.time) { now, dt, _ ->
+        ambientTicks({ if (current.rain + current.snow + current.hail + current.lightning > 0f || clock.drops.active) FPS_MAX else FPS_CALM }, clock.time) { now, dt, _ ->
             clock.driftEast += current.driftEast * dt
             clock.driftNorth += current.driftNorth * dt
             currentMatrix()?.let { m ->
-                val caught = if (currentSheltered || !screenDropsSupported) 0f else current.rain * lookingUp(m)
-                clock.drops.step(dt, caught, -m[6], m[7])
+                clock.drops.step(dt, current, lookingUp(m), currentSheltered, screenDropsSupported, -m[6], m[7])
             }
+            clock.lightning.step(now, current.lightning)
             clock.time = now
         }
     }

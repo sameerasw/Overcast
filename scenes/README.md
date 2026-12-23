@@ -16,4 +16,10 @@ After changing anything, pack the catalogue:
 python3 tools/build_scenes.py
 ```
 
-This checks every folder, writes `app/src/main/assets/scenes.json` and raises its revision. Publish the same file to `https://sameerasw.com/overcast/scenes.json` to reach installed apps, which ignore a revision they already have.
+This checks every folder, writes `app/src/main/assets/scenes.json` and raises its revision. To reach installed apps, copy it to `public/overcast-scenes.json` in the sameerasw.com repo and push:
+
+```bash
+cp app/src/main/assets/scenes.json ../sameerasw.com/public/overcast-scenes.json
+```
+
+The push syncs it to Cloudflare KV, which serves it at `https://sameerasw.com/overcast/scenes.json`. Apps ignore a revision they already have.

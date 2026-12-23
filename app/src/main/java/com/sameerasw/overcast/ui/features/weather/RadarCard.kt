@@ -277,8 +277,7 @@ fun RadarSection(snapshot: WeatherSnapshot, units: WeatherUnits, palette: Weathe
 
 internal class MapFullscreenHost {
     var radarFullscreen by mutableStateOf(false)
-    val history = DayTrendState(DayTrend.HISTORY)
-    val outlook = DayTrendState(DayTrend.OUTLOOK)
+    val dayTrend = DayTrendState()
     var radarBounds by mutableStateOf(Rect.Zero)
     var radarView by mutableStateOf<(@Composable (Modifier, Boolean) -> Unit)?>(null)
     var dialFullscreen by mutableStateOf(false)
@@ -286,7 +285,7 @@ internal class MapFullscreenHost {
     val dialAnchors = mutableStateMapOf<String, Rect>()
     var dialData by mutableStateOf<Pair<WeatherSnapshot, Long>?>(null)
     val dialTurn = Animatable(0f)
-    val active: Boolean get() = radarFullscreen || history.fullscreen || outlook.fullscreen || dialFullscreen
+    val active: Boolean get() = radarFullscreen || dayTrend.fullscreen || dialFullscreen
 }
 
 @Composable

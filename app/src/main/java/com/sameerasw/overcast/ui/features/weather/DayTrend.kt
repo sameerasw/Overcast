@@ -2,32 +2,83 @@ package com.sameerasw.overcast.ui.features.weather
 
 import android.content.Context
 import androidx.compose.animation.core.Transition
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.sameerasw.overcast.R
 import com.sameerasw.overcast.weather.extra.ExtraRepository
 import com.sameerasw.overcast.weather.extra.HistoryDay
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 
-internal enum class DayTrend(val key: String, val iconRes: Int, val titleRes: Int) {
-    HISTORY("history", R.drawable.rounded_history_24, R.string.history_title),
-    OUTLOOK("outlook", R.drawable.rounded_insights_24, R.string.outlook_title),
-    ;
+internal enum class DayTrendView(val iconRes: Int, val labelRes: Int) {
+    UPCOMING(R.drawable.rounded_insights_24, R.string.day_trend_upcoming),
+    HISTORY(R.drawable.rounded_history_24, R.string.day_trend_history),
+}
 
-    val cardKey = "${key}_card"
-    val graphKey = "${key}_graph"
-    val legendKey = "${key}_legend"
+internal class DayTrendData(val days: List<HistoryDay>, val todayIndex: Int) {
+    val views: List<DayTrendView> = buildList {
+        if (todayIndex < days.lastIndex) add(DayTrendView.UPCOMING)
+        if (todayIndex > 0) add(DayTrendView.HISTORY)
+    }
+    val totalCount: Int get() = views.sumOf(::count)
 
-    fun todayIndex(days: List<HistoryDay>): Int = if (this == HISTORY) days.lastIndex.coerceAtLeast(0) else 0
+    // Today counts as upcoming, though both views draw it.
+    fun count(view: DayTrendView): Int = if (view == DayTrendView.UPCOMING) days.size - todayIndex else todayIndex
 
-    suspend fun load(context: Context): List<HistoryDay>? = when (this) {
-        HISTORY -> ExtraRepository.recentVsNormal(context)
-        OUTLOOK -> ExtraRepository.outlook(context)
+    fun averageAnomalyC(view: DayTrendView? = null): Double? {
+        val shown = when (view) {
+            DayTrendView.UPCOMING -> days.drop(todayIndex)
+            DayTrendView.HISTORY -> days.take(todayIndex + 1)
+            null -> days
+        }
+        return shown.mapNotNull { day -> day.normalHighC?.let { day.highC - it } }.takeIf { it.isNotEmpty() }?.average()
+    }
+
+    companion object {
+        fun merge(history: List<HistoryDay>?, outlook: List<HistoryDay>?): DayTrendData? {
+            val upcoming = outlook.orEmpty()
+            val today = upcoming.firstOrNull()?.dayMillis
+            val past = history.orEmpty().filter { today == null || it.dayMillis < today }
+            val days = past + upcoming
+            if (days.size < 2) return null
+            return DayTrendData(days, if (upcoming.isEmpty()) past.lastIndex else past.size)
+        }
     }
 }
 
-internal class DayTrendState(val trend: DayTrend) {
+internal class DayTrendState {
     var fullscreen by mutableStateOf(false)
-    var data by mutableStateOf<Pair<List<HistoryDay>, Double?>?>(null)
+    var view by mutableStateOf(DayTrendView.UPCOMING)
     var transition by mutableStateOf<Transition<Boolean>?>(null)
+    var place: String? = null
+        private set
+    private var history by mutableStateOf<List<HistoryDay>?>(null)
+    private var outlook by mutableStateOf<List<HistoryDay>?>(null)
+    val data by derivedStateOf { DayTrendData.merge(history, outlook) }
+
+    // Returns true once both halves are in. They are swapped together so the graph never mixes two places.
+    suspend fun load(context: Context, place: String?): Boolean {
+        val (past, ahead) = coroutineScope {
+            val past = async { attempt { ExtraRepository.recentVsNormal(context) } }
+            val ahead = async { attempt { ExtraRepository.outlook(context) } }
+            past.await() to ahead.await()
+        }
+        if (past == null && ahead == null) return false
+        val moved = place != this.place
+        if (past != null || moved) history = past
+        if (ahead != null || moved) outlook = ahead
+        this.place = place
+        return past != null && ahead != null
+    }
+
+    private suspend fun attempt(load: suspend () -> List<HistoryDay>?): List<HistoryDay>? = try {
+        load()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        null
+    }
 }

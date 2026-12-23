@@ -8,6 +8,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -29,6 +31,8 @@ import com.sameerasw.overcast.weather.DemoMode
 import com.sameerasw.overcast.weather.WeatherRepository
 import com.sameerasw.overcast.weather.effects.WeatherSimulation
 import com.sameerasw.overcast.weather.notify.WeatherNotifications
+import com.sameerasw.overcast.weather.scene.LocationScene
+import com.sameerasw.overcast.weather.scene.SceneCatalog
 import com.sameerasw.overcast.weather.scene.SceneType
 import com.sameerasw.overcast.weather.widget.WeatherWidgetUpdater
 
@@ -44,6 +48,9 @@ fun WeatherExperimentsUI(modifier: Modifier = Modifier) {
     var simulatedAlert by remember { mutableStateOf(settings.getString(SettingsRepository.KEY_DEBUG_SIMULATED_ALERT, WeatherSimulation.OFF) ?: WeatherSimulation.OFF) }
     var simulatedTime by remember { mutableStateOf(settings.getString(SettingsRepository.KEY_DEBUG_SIMULATED_TIME, "auto") ?: "auto") }
     var simulatedScene by remember { mutableStateOf(settings.getString(SettingsRepository.KEY_DEBUG_SIMULATED_SCENE, "auto") ?: "auto") }
+    val placeScenes by SceneCatalog.scenes.collectAsState()
+    LaunchedEffect(Unit) { SceneCatalog.load(context) }
+    val sceneOptions = remember(placeScenes) { SceneType.entries.map { it.name to it.label } + placeScenes.map { LocationScene.simulationId(it) to it.name } }
     var simulatedTemp by remember { mutableStateOf(settings.getString(SettingsRepository.KEY_DEBUG_SIMULATED_TEMP, "auto") ?: "auto") }
 
     var simulatedRain by remember { mutableStateOf(settings.getString(SettingsRepository.KEY_DEBUG_SIMULATED_RAIN, WeatherSimulation.OFF) ?: WeatherSimulation.OFF) }
@@ -149,12 +156,12 @@ fun WeatherExperimentsUI(modifier: Modifier = Modifier) {
         ConfigPickerItem(
             title = stringResource(R.string.dev_simulate_location_title),
             iconRes = R.drawable.rounded_landscape_24,
-            selectedValue = SceneType.entries.firstOrNull { it.name == simulatedScene }?.label ?: stringResource(R.string.weather_sim_time_auto),
+            selectedValue = sceneOptions.firstOrNull { it.first == simulatedScene }?.second ?: stringResource(R.string.weather_sim_time_auto),
             modifier = Modifier.fillMaxWidth(),
         ) {
-            (listOf("auto") + SceneType.entries.map { it.name }).forEach { id ->
+            (listOf("auto" to stringResource(R.string.weather_sim_time_auto)) + sceneOptions).forEach { (id, label) ->
                 SegmentedDropdownMenuItem(
-                    text = { Text(SceneType.entries.firstOrNull { it.name == id }?.label ?: stringResource(R.string.weather_sim_time_auto)) },
+                    text = { Text(label) },
                     onClick = {
                         HapticUtil.performVirtualKeyHaptic(view)
                         simulatedScene = id

@@ -19,8 +19,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
 import com.sameerasw.overcast.ui.features.weather.WeatherPalette
 import com.sameerasw.overcast.ui.features.weather.drawSkyBody
-import com.sameerasw.overcast.ui.features.weather.drawableRes
 import com.sameerasw.overcast.ui.features.weather.rememberLocationScene
+import com.sameerasw.overcast.ui.features.weather.rememberScenePainter
 import com.sameerasw.overcast.ui.features.weather.rememberMinuteClock
 import com.sameerasw.overcast.ui.features.weather.sceneTint
 import androidx.compose.foundation.clickable
@@ -217,7 +217,7 @@ private fun IslandSky(snapshot: WeatherSnapshot, clearTop: Dp, modifier: Modifie
         Canvas(Modifier.matchParentSize()) { drawSkyBody(snapshot, now) }
         if (scene != null) {
             Image(
-                painter = painterResource(scene.drawableRes),
+                painter = rememberScenePainter(scene),
                 contentDescription = null,
                 contentScale = ContentScale.FillWidth,
                 colorFilter = ColorFilter.tint(sceneTint(palette)),

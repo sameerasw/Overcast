@@ -102,7 +102,7 @@ import com.sameerasw.overcast.weather.effects.WeatherEffectSpec
 import com.sameerasw.overcast.weather.effects.drawWeatherEffectsStill
 import com.sameerasw.overcast.weather.model.HourlyForecast
 import com.sameerasw.overcast.weather.model.WeatherSnapshot
-import com.sameerasw.overcast.weather.scene.SceneType
+import com.sameerasw.overcast.weather.scene.LocationScene
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -420,7 +420,7 @@ private fun saveToGallery(context: Context, bitmap: Bitmap): Boolean {
 }
 
 @Composable
-private fun ShareCardContent(moment: ShareMoment, units: WeatherUnits, scene: SceneType?, extras: Set<String>) {
+private fun ShareCardContent(moment: ShareMoment, units: WeatherUnits, scene: LocationScene?, extras: Set<String>) {
     val context = LocalContext.current
     val snapshot = moment.snapshot
     val palette = moment.palette
@@ -441,7 +441,7 @@ private fun ShareCardContent(moment: ShareMoment, units: WeatherUnits, scene: Sc
         SkyBody(snapshot, { moment.timeMillis }, { 0f })
         if (scene != null && ShareExtra.LANDSCAPE.name in extras) {
             Image(
-                painter = painterResource(scene.drawableRes),
+                painter = rememberScenePainter(scene),
                 contentDescription = null,
                 contentScale = ContentScale.FillWidth,
                 colorFilter = ColorFilter.tint(sceneTint(palette)),

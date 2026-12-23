@@ -1,0 +1,125 @@
+package com.sameerasw.overcast.weather.scene
+
+import android.content.Context
+import com.sameerasw.overcast.data.repository.SettingsRepository
+import com.sameerasw.overcast.weather.provider.ProviderHttp
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.io.IOException
+import java.io.InputStream
+import java.net.HttpURLConnection
+import java.net.URL
+
+// Everyone downloads the same whole catalogue and the place is matched on the device, so requests never hint at a location.
+object SceneCatalog {
+    private const val URL_CATALOG = "https://sameerasw.com/overcast/scenes.json"
+    private const val FILE = "scenes.json"
+    private const val PREFS = "scene_catalog"
+    private const val KEY_NEXT_CHECK = "next_check"
+    private const val KEY_ETAG = "etag"
+    private const val CHECK_INTERVAL_MS = 24 * 60 * 60_000L
+    private const val RETRY_INTERVAL_MS = 60 * 60_000L
+    private const val TIMEOUT_MS = 15_000
+    private const val MAX_BYTES = 8 * 1024 * 1024
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val loadMutex = Mutex()
+    private val refreshMutex = Mutex()
+    private val _scenes = MutableStateFlow<List<PlaceScene>>(emptyList())
+    val scenes: StateFlow<List<PlaceScene>> = _scenes
+
+    @Volatile private var revision = -1
+
+    suspend fun load(context: Context): List<PlaceScene> {
+        if (revision >= 0) return _scenes.value
+        return loadMutex.withLock {
+            if (revision < 0) {
+                val app = context.applicationContext
+                val newest = withContext(Dispatchers.IO) {
+                    val bundled = runCatching { app.assets.open(FILE).bufferedReader().use { it.readText() } }.getOrNull()?.let(SceneCatalogData::parse)
+                    val downloaded = runCatching { file(app).takeIf { it.exists() }?.readText() }.getOrNull()?.let(SceneCatalogData::parse)
+                    listOfNotNull(downloaded, bundled).maxByOrNull { it.revision }
+                }
+                _scenes.value = newest?.scenes.orEmpty()
+                revision = newest?.revision ?: 0
+            }
+            _scenes.value
+        }
+    }
+
+    fun refreshIfDue(context: Context) {
+        val app = context.applicationContext
+        scope.launch {
+            if (!refreshMutex.tryLock()) return@launch
+            try {
+                refresh(app)
+            } finally {
+                refreshMutex.unlock()
+            }
+        }
+    }
+
+    private suspend fun refresh(context: Context) {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val now = System.currentTimeMillis()
+        val next = prefs.getLong(KEY_NEXT_CHECK, 0L)
+        if (now < next && next - now <= CHECK_INTERVAL_MS) return
+        if (SettingsRepository(context).isApiFrozen()) return
+        load(context)
+        val etag = prefs.getString(KEY_ETAG, null)?.takeIf { file(context).exists() }
+        val succeeded = runCatching { download(etag)?.let { (json, newTag) -> store(context, json, newTag) } }.isSuccess
+        prefs.edit().putLong(KEY_NEXT_CHECK, now + if (succeeded) CHECK_INTERVAL_MS else RETRY_INTERVAL_MS).apply()
+    }
+
+    private fun store(context: Context, json: String, etag: String?) {
+        val data = SceneCatalogData.parse(json) ?: throw IOException("Unreadable scene catalogue")
+        if (data.revision <= revision) return
+        val temp = File(context.filesDir, "$FILE.tmp")
+        temp.writeText(json)
+        if (!temp.renameTo(file(context))) throw IOException("Can't save scene catalogue")
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_ETAG, etag).apply()
+        revision = data.revision
+        _scenes.value = data.scenes
+    }
+
+    // Null when the server says the saved copy is still current.
+    private fun download(etag: String?): Pair<String, String?>? {
+        val connection = URL(URL_CATALOG).openConnection() as HttpURLConnection
+        try {
+            connection.connectTimeout = TIMEOUT_MS
+            connection.readTimeout = TIMEOUT_MS
+            connection.setRequestProperty("User-Agent", ProviderHttp.USER_AGENT)
+            etag?.let { connection.setRequestProperty("If-None-Match", it) }
+            return when (val code = connection.responseCode) {
+                HttpURLConnection.HTTP_NOT_MODIFIED -> null
+                HttpURLConnection.HTTP_OK -> connection.inputStream.use { it.readLimited() } to connection.getHeaderField("ETag")
+                else -> throw IOException("HTTP $code")
+            }
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    private fun InputStream.readLimited(): String {
+        val out = ByteArrayOutputStream()
+        val buffer = ByteArray(16 * 1024)
+        while (true) {
+            val count = read(buffer)
+            if (count < 0) break
+            if (out.size() + count > MAX_BYTES) throw IOException("Scene catalogue is too large")
+            out.write(buffer, 0, count)
+        }
+        return out.toString("UTF-8")
+    }
+
+    private fun file(context: Context) = File(context.filesDir, FILE)
+}

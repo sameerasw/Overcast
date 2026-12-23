@@ -10,6 +10,7 @@ sealed interface OvercastRoute {
     data object Onboarding : OvercastRoute
     data object Weather : OvercastRoute
     data object Settings : OvercastRoute
+    data object SceneGlobe : OvercastRoute
 }
 
 class OvercastNavigationViewModel : ViewModel() {
@@ -46,6 +47,13 @@ class OvercastNavigationViewModel : ViewModel() {
             lastNavWasPop = false
             backStack.add(route)
         }
+    }
+
+    // Stacks on top of the open detail pane, where navigate() would replace it.
+    fun push(route: OvercastRoute) {
+        if (backStack.lastOrNull() == route) return
+        lastNavWasPop = false
+        backStack.add(route)
     }
 
     fun pop() {

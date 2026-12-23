@@ -3,6 +3,7 @@ package com.sameerasw.overcast.ui.activities
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
@@ -27,6 +28,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,6 +54,7 @@ import com.sameerasw.overcast.ui.components.ReusableTopAppBar
 import com.sameerasw.overcast.ui.components.SupportBanner
 import com.sameerasw.overcast.ui.components.dialogs.AboutSection
 import com.sameerasw.overcast.ui.core.containers.RoundedCardContainer
+import com.sameerasw.overcast.ui.features.globe.SceneGlobeScreen
 import com.sameerasw.overcast.ui.features.weather.AiSettingsUI
 import com.sameerasw.overcast.ui.features.weather.WeatherExperimentsUI
 import com.sameerasw.overcast.ui.features.weather.WeatherSettingsUI
@@ -64,14 +67,20 @@ class SettingsActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         setContent {
-            SettingsScreen(onBack = { finish() })
+            var showGlobe by rememberSaveable { mutableStateOf(false) }
+            if (showGlobe) {
+                BackHandler { showGlobe = false }
+                SceneGlobeScreen(onBack = { showGlobe = false })
+            } else {
+                SettingsScreen(onBack = { finish() }, onOpenSceneGlobe = { showGlobe = true })
+            }
         }
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(onBack: () -> Unit) {
+fun SettingsScreen(onBack: () -> Unit, onOpenSceneGlobe: () -> Unit) {
     OvercastTheme {
         val context = LocalContext.current
         val density = LocalDensity.current
@@ -128,7 +137,7 @@ fun SettingsScreen(onBack: () -> Unit) {
                         SupportBanner(Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp))
                     }
                     SupporterSection(Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp))
-                    WeatherSettingsUI(modifier = Modifier.padding(top = 16.dp))
+                    WeatherSettingsUI(onOpenSceneGlobe = onOpenSceneGlobe, modifier = Modifier.padding(top = 16.dp))
 
                     AiSettingsUI(modifier = Modifier.padding(top = 16.dp))
 

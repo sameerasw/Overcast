@@ -20,6 +20,7 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.sameerasw.overcast.data.repository.SettingsRepository
+import com.sameerasw.overcast.ui.features.globe.SceneGlobeScreen
 import com.sameerasw.overcast.ui.features.onboarding.OnboardingScreen
 import com.sameerasw.overcast.ui.features.weather.WeatherScreen
 import com.sameerasw.overcast.ui.navigation.AppNavTransitions
@@ -124,7 +125,17 @@ class MainActivity : ComponentActivity() {
                             ) {
                                 SettingsScreen(
                                     onBack = { navViewModel.pop() },
+                                    onOpenSceneGlobe = { navViewModel.push(OvercastRoute.SceneGlobe) },
                                 )
+                            }
+                        }
+                        entry<OvercastRoute.SceneGlobe>(metadata = mapOf(ROUTE_METADATA_KEY to OvercastRoute.SceneGlobe)) {
+                            UnderlayBlur(
+                                route = OvercastRoute.SceneGlobe,
+                                backStack = backStack,
+                                lastNavWasPop = navViewModel.lastNavWasPop,
+                            ) {
+                                SceneGlobeScreen(onBack = { navViewModel.pop() })
                             }
                         }
                     },

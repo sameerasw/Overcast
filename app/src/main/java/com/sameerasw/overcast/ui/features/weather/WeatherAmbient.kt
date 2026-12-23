@@ -15,11 +15,19 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.PathFillType
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import com.sameerasw.overcast.R
 import com.sameerasw.overcast.weather.WeatherRepository
+import com.sameerasw.overcast.weather.scene.LocationScene
+import com.sameerasw.overcast.weather.scene.PlaceScene
+import com.sameerasw.overcast.weather.scene.SceneCatalog
 import com.sameerasw.overcast.weather.scene.SceneRepository
 import com.sameerasw.overcast.weather.scene.SceneType
 import androidx.compose.runtime.LaunchedEffect
@@ -42,6 +50,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.State
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -107,11 +116,11 @@ internal fun BoxScope.WeatherSkyBackground(
 @Composable
 private fun LocationScene(snapshot: WeatherSnapshot?, palette: WeatherPalette, collapse: () -> Float) {
     val scene = rememberLocationScene(snapshot)
-    Crossfade(scene, animationSpec = tween(1200), label = "locationScene") { type ->
-        if (type == null) return@Crossfade
+    Crossfade(scene, animationSpec = tween(1200), label = "locationScene") { shown ->
+        if (shown == null) return@Crossfade
         Box(Modifier.fillMaxWidth().height(SKY_HEIGHT + SCENE_DROP)) {
             Image(
-                painter = painterResource(type.drawableRes),
+                painter = rememberScenePainter(shown),
                 contentDescription = null,
                 contentScale = ContentScale.FillWidth,
                 colorFilter = ColorFilter.tint(sceneTint(palette)),
@@ -133,7 +142,7 @@ private fun LocationScene(snapshot: WeatherSnapshot?, palette: WeatherPalette, c
 }
 
 @Composable
-internal fun rememberLocationScene(snapshot: WeatherSnapshot?): SceneType? {
+internal fun rememberLocationScene(snapshot: WeatherSnapshot?): LocationScene? {
     val context = LocalContext.current
     val settings = remember { SettingsRepository(context) }
     var settingsVersion by remember { mutableIntStateOf(0) }
@@ -143,10 +152,12 @@ internal fun rememberLocationScene(snapshot: WeatherSnapshot?): SceneType? {
         onDispose { settings.unregisterChangeListener(listener) }
     }
     val enabled = remember(settingsVersion) { settings.isLocationSceneEnabled() }
-    val simulated = remember(settingsVersion) { settings.getSimulatedScene()?.let { id -> SceneType.entries.firstOrNull { it.name == id } } }
-    val scene by produceState<SceneType?>(null, snapshot?.locationName, enabled, simulated) {
+    val places by SceneCatalog.scenes.collectAsState()
+    val simulatedId = remember(settingsVersion) { settings.getSimulatedScene() }
+    val scene by produceState<LocationScene?>(null, snapshot?.locationName, enabled, simulatedId, places) {
         value = null
         if (!enabled) return@produceState
+        val simulated = simulatedId?.let { LocationScene.simulated(it, SceneCatalog.load(context)) }
         if (simulated != null) {
             value = simulated
             return@produceState
@@ -157,6 +168,26 @@ internal fun rememberLocationScene(snapshot: WeatherSnapshot?): SceneType? {
     }
     return scene
 }
+
+@Composable
+internal fun rememberScenePainter(scene: LocationScene): Painter = when (scene) {
+    is LocationScene.Generic -> painterResource(scene.type.drawableRes)
+    is LocationScene.Place -> rememberVectorPainter(remember(scene.place) { scene.place.sceneVector() })
+}
+
+private fun PlaceScene.sceneVector(): ImageVector =
+    ImageVector.Builder(id, PlaceScene.SCENE_WIDTH.dp, PlaceScene.SCENE_HEIGHT.dp, PlaceScene.SCENE_WIDTH, PlaceScene.SCENE_HEIGHT)
+        .apply {
+            scene.forEach { layer ->
+                addPath(
+                    pathData = layer.nodes,
+                    pathFillType = if (layer.evenOdd) PathFillType.EvenOdd else PathFillType.NonZero,
+                    fill = SolidColor(Color.Black),
+                    fillAlpha = layer.alpha,
+                )
+            }
+        }
+        .build()
 
 private const val SCENE_ALPHA = 0.85f
 private val SCENE_DROP = 150.dp

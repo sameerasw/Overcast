@@ -810,7 +810,7 @@ private fun SkyCanvas(
     val labelStyle = MaterialTheme.typography.titleMedium.copy(color = Color.White, shadow = Shadow(Color.Black.copy(alpha = 0.7f), blurRadius = 8f))
     val field = remember { SkyField() }
     val clouds = rememberCloudLayer()
-    val clock = rememberSkyClock(weather) { if (overCamera) 0f else orientation.value?.let { lookingUp(it.matrix) } ?: 0f }
+    val clock = rememberSkyClock(weather, sheltered = overCamera) { orientation.value?.matrix }
     val rainField = remember { RainField() }
     val rain by animateFloatAsState(weather.rain, tween(WEATHER_FADE_MS), label = "skyRain")
     val stars by produceState<StarLayer?>(null) {
@@ -851,7 +851,6 @@ private fun SkyCanvas(
 
     val drops = Modifier.dropsOnScreen(
         clock = clock,
-        matrix = { orientation.value?.matrix },
         shine = { lerp(NIGHT_SHINE, Color.White, smoothStep(-8f, 8f, currentScene.sun.altitude.toFloat())) },
     )
 

@@ -15,7 +15,9 @@ import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -68,6 +70,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.asImageBitmap
@@ -95,15 +98,20 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.sameerasw.overcast.R
 import com.sameerasw.overcast.utils.HapticUtil
+import com.sameerasw.overcast.weather.MoonPhase
 import com.sameerasw.overcast.weather.WeatherTime
 import com.sameerasw.overcast.weather.effects.DeviceWeatherHaptics
 import com.sameerasw.overcast.weather.model.WeatherLocation
+import com.sameerasw.overcast.weather.model.WeatherSnapshot
 import com.sameerasw.overcast.weather.sky.SkyBody
 import com.sameerasw.overcast.weather.sky.SkyEvent
 import com.sameerasw.overcast.weather.sky.SkyEventKind
 import com.sameerasw.overcast.weather.sky.SkyPosition
 import com.sameerasw.overcast.weather.sky.SkyPositions
 import com.sameerasw.overcast.weather.sky.SkyTarget
+import com.sameerasw.overcast.weather.sky.SkyWeather
+import com.sameerasw.overcast.weather.sky.StarCatalog
+import com.sameerasw.overcast.weather.sky.skyWeatherAt
 import java.util.Calendar
 import java.util.Date
 import kotlin.coroutines.cancellation.CancellationException
@@ -133,19 +141,21 @@ private const val GLOW_STRENGTH = 0.65f
 private const val BACK_SCALE = 0.1f
 private const val ENTER_SCALE = 0.08f
 private const val MOON_DISC_DP = 22
+private const val MOON_THROUGH_CLOUD = 0.35f
+private const val SKY_WEATHER_STEP_MS = 5 * 60_000L
+private const val WEATHER_FADE_MS = 700
 private val SUN_COLOR = Color(0xFFFFC400)
 private val MOON_COLOR = Color(0xFFFFFFFF)
 private val AURORA_COLOR = Color(0xFF33FF8A)
 private val METEOR_COLOR = Color(0xFF00E5FF)
 private val ZENITH_COLOR = Color(0xFF000003)
-private val HORIZON_COLOR = Color(0xFF0B1430)
-private val GROUND_COLOR = Color(0xFF2B1D10)
+private val MOON_SHADE = Color(0xFF0B1430)
 private val COMPASS = listOf(
     R.string.compass_n, R.string.compass_ne, R.string.compass_e, R.string.compass_se,
     R.string.compass_s, R.string.compass_sw, R.string.compass_w, R.string.compass_nw,
 )
 
-private class MoonDisc(val phase: Double, val sun: SkyPosition)
+private class SkyScene(val sun: SkyPosition, val starTurn: FloatArray, val moonPhase: Double?)
 
 private class Orientation(val matrix: FloatArray, val needsCalibration: Boolean)
 
@@ -154,6 +164,7 @@ internal fun SkyViewScreen(
     event: SkyEvent,
     target: SkyTarget,
     location: WeatherLocation,
+    snapshot: WeatherSnapshot,
     title: String,
     onSearch: (() -> Unit)?,
     onDismiss: () -> Unit,
@@ -171,15 +182,18 @@ internal fun SkyViewScreen(
         val now by rememberSecondClock(live)
         val moment = if (live) now else times[selected]
         val position = if (live) SkyPositions.of(target, moment, location.latitude, location.longitude) else positions[selected]
-        val moonDisc = if (target.body == SkyBody.MOON) {
-            MoonDisc(SkyPositions.moonPhase(moment), SkyPositions.of(SkyTarget(SkyBody.SUN), moment, location.latitude, location.longitude))
-        } else {
-            null
-        }
         val moves = target.body != SkyBody.POLE
         val declination = remember(location) {
             GeomagneticField(location.latitude.toFloat(), location.longitude.toFloat(), 0f, System.currentTimeMillis()).declination.toDouble()
         }
+        val scene = remember(moment, location, declination) {
+            SkyScene(
+                sun = SkyPositions.of(SkyTarget(SkyBody.SUN), moment, location.latitude, location.longitude),
+                starTurn = SkyPositions.starTurn(moment, location.latitude, location.longitude, declination),
+                moonPhase = if (target.body == SkyBody.MOON) SkyPositions.moonPhase(moment) else null,
+            )
+        }
+        val weather = remember(snapshot, moment / SKY_WEATHER_STEP_MS) { snapshot.skyWeatherAt(moment) }
         val orientation = rememberOrientation()
         val color = when (target.body) {
             SkyBody.SUN -> SUN_COLOR
@@ -244,7 +258,7 @@ internal fun SkyViewScreen(
                 .background(ZENITH_COLOR),
         ) {
             if (cameraOn) CameraBackground(onError = { cameraOn = false }, Modifier.fillMaxSize())
-            SkyCanvas(target, position, moonDisc, if (moves) positions else emptyList(), declination, orientation, color, cameraOn, Modifier.fillMaxSize())
+            SkyCanvas(target, position, scene, weather, if (moves) positions else emptyList(), declination, orientation, color, cameraOn, Modifier.fillMaxSize())
 
             FloorEgg(orientation, Modifier.align(Alignment.Center))
 
@@ -533,7 +547,8 @@ private fun direction(azimuth: Double, altitude: Double): FloatArray {
 private fun SkyCanvas(
     target: SkyTarget,
     position: SkyPosition,
-    moonDisc: MoonDisc?,
+    scene: SkyScene,
+    weather: SkyWeather,
     path: List<SkyPosition>,
     declination: Double,
     orientation: State<Orientation?>,
@@ -545,7 +560,7 @@ private fun SkyCanvas(
     val cameraHalfTan = remember { cameraLongHalfTan(context) }
     val textMeasurer = rememberTextMeasurer()
     val compass = COMPASS.map { stringResource(it) }
-    val labelStyle = MaterialTheme.typography.titleMedium.copy(color = Color.White)
+    val labelStyle = MaterialTheme.typography.titleMedium.copy(color = Color.White, shadow = Shadow(Color.Black.copy(alpha = 0.7f), blurRadius = 8f))
     // Meteors streak across a wide patch around their source; the sun and moon are exactly where they are.
     val spread = when (target.body) {
         SkyBody.RADIANT -> 45.0
@@ -553,6 +568,12 @@ private fun SkyCanvas(
         SkyBody.SUN, SkyBody.MOON -> 12.0
     }
     val field = remember { SkyField() }
+    val clouds = rememberCloudLayer()
+    val clock = rememberSkyClock(weather)
+    val stars by produceState<StarField?>(null) { value = StarField(StarCatalog.load(context)) }
+    val cover by animateFloatAsState(weather.cover, tween(WEATHER_FADE_MS), label = "skyCover")
+    val fog by animateFloatAsState(weather.fog, tween(WEATHER_FADE_MS), label = "skyFog")
+    val gloom by animateFloatAsState(weather.gloom, tween(WEATHER_FADE_MS), label = "skyGloom")
 
     Canvas(modifier) {
         val matrix = orientation.value?.matrix ?: return@Canvas
@@ -566,7 +587,11 @@ private fun SkyCanvas(
         } else {
             listOf(direction(position.azimuth - declination, position.altitude))
         }
-        field.draw(this, matrix, focal, centres, spread, color, overCamera)
+        val sun = direction(scene.sun.azimuth - declination, scene.sun.altitude)
+        // Without the cloud shader the whole sky greys over instead.
+        val haze = if (clouds == null) maxOf(cover, fog) else fog
+        val tones = SkyTones(scene.sun.altitude.toFloat(), maxOf(cover, fog), gloom)
+        field.draw(this, matrix, focal, centres, spread, color, tones, sun, overCamera)
 
         fun project(vector: FloatArray): Offset? {
             val x = matrix[0] * vector[0] + matrix[3] * vector[1] + matrix[6] * vector[2]
@@ -590,6 +615,29 @@ private fun SkyCanvas(
             drawPath(shape, lineColor, style = stroke)
         }
 
+        val body = project(centres[centres.size / 2])
+        val towardsSun = project(FloatArray(3) { centres[centres.size / 2][it] * 0.99f + sun[it] * 0.01f })
+        if (!overCamera) {
+            val time = clock.time
+            val starFade = tones.starlight * (1f - haze) * (1f - smoothStep(0.85f, 1f, cover))
+            stars?.draw(this, matrix, scene.starTurn, focal, starFade, time)
+            if (scene.moonPhase != null && body != null) drawMoonDisc(body, towardsSun, scene.moonPhase, tones.moonShade, 1f)
+            if (clouds != null) {
+                val centre = centres[centres.size / 2]
+                val light = if (target.body == SkyBody.MOON && scene.sun.altitude < 0 && centre[2] > 0f) {
+                    CloudLight(centre, MOON_COLOR, 0.35f * MoonPhase.illumination(scene.moonPhase ?: 0.0).toFloat())
+                } else {
+                    CloudLight(sun, SUN_COLOR, 0.35f * smoothStep(-8f, 4f, scene.sun.altitude.toFloat()) * (1f - 0.7f * cover))
+                }
+                clouds.draw(this, matrix, focal, tones, cover, fog, clock.driftEast, clock.driftNorth, light)
+            }
+            if (scene.moonPhase != null && body != null && maxOf(cover, fog) > 0.02f) {
+                drawMoonDisc(body, towardsSun, scene.moonPhase, tones.moonShade, MOON_THROUGH_CLOUD)
+            }
+        } else if (scene.moonPhase != null && body != null) {
+            drawCircle(MOON_COLOR, MOON_DISC_DP.dp.toPx(), body, style = Stroke(3.dp.toPx()))
+        }
+
         line((0..360 step 5).map { project(direction(it.toDouble(), 0.0)) }, Stroke(2.5.dp.toPx()), Color.White.copy(alpha = 0.85f))
         compass.forEachIndexed { index, label ->
             project(direction(index * 45.0 - declination, 0.0))?.let { drawLabel(textMeasurer, label, labelStyle, it) }
@@ -604,29 +652,19 @@ private fun SkyCanvas(
         }
 
         val centre = centres[centres.size / 2]
-        val point = project(centre)
-        if (moonDisc != null && point != null) {
-            val sun = direction(moonDisc.sun.azimuth - declination, moonDisc.sun.altitude)
-            val towardsSun = project(FloatArray(3) { centre[it] + (sun[it] - centre[it]) * 0.01f })
-            drawMoonDisc(point, towardsSun, moonDisc.phase, overCamera)
-        }
-        if (point == null || point.x !in 0f..size.width || point.y !in 0f..size.height) {
+        if (body == null || body.x !in 0f..size.width || body.y !in 0f..size.height) {
             drawGuide(matrix, centre, color)
         }
     }
 }
 
-// Drawn far larger than life. Over the camera it is only a ring, so the real moon stays visible inside.
-private fun DrawScope.drawMoonDisc(at: Offset, towardsSun: Offset?, phase: Double, ringOnly: Boolean) {
+// Drawn far larger than life.
+private fun DrawScope.drawMoonDisc(at: Offset, towardsSun: Offset?, phase: Double, shade: Float, strength: Float) {
     val radius = MOON_DISC_DP.dp.toPx()
-    if (ringOnly) {
-        drawCircle(MOON_COLOR, radius, at, style = Stroke(3.dp.toPx()))
-        return
-    }
     val degrees = towardsSun?.let { Math.toDegrees(atan2(it.y - at.y, it.x - at.x).toDouble()).toFloat() } ?: 0f
     // The waxing shape is lit on the right, so turning it that way points the bright side at the sun.
     rotate(degrees, pivot = at) {
-        drawMoonPhase(at, radius, minOf(phase, 1.0 - phase), MOON_COLOR, litAlpha = 1f, darkAlpha = 0.8f, darkColor = HORIZON_COLOR)
+        drawMoonPhase(at, radius, minOf(phase, 1.0 - phase), MOON_COLOR, litAlpha = strength, darkAlpha = shade * strength, darkColor = MOON_SHADE)
     }
 }
 
@@ -659,7 +697,7 @@ private class SkyField {
     private var bitmap: Bitmap? = null
     private var pixels = IntArray(0)
 
-    fun draw(scope: DrawScope, matrix: FloatArray, focal: Float, centres: List<FloatArray>, spread: Double, color: Color, overCamera: Boolean) = with(scope) {
+    fun draw(scope: DrawScope, matrix: FloatArray, focal: Float, centres: List<FloatArray>, spread: Double, color: Color, tones: SkyTones, sun: FloatArray, overCamera: Boolean) = with(scope) {
         val height = (FIELD_WIDTH * size.height / size.width).roundToInt().coerceIn(1, FIELD_WIDTH * 3)
         val target = bitmap?.takeIf { it.height == height }
             ?: Bitmap.createBitmap(FIELD_WIDTH, height, Bitmap.Config.ARGB_8888).also {
@@ -668,9 +706,10 @@ private class SkyField {
             }
         val limit = cos(Math.toRadians(spread)).toFloat()
         val glow = color.toArgb()
-        val zenith = ZENITH_COLOR.toArgb()
-        val horizon = HORIZON_COLOR.toArgb()
-        val ground = GROUND_COLOR.toArgb()
+        val zenith = tones.zenith.toArgb()
+        val horizon = tones.horizon.toArgb()
+        val ground = tones.ground.toArgb()
+        val dusk = tones.dusk.toArgb()
         for (row in 0 until height) {
             val dy = -((row + 0.5f) / height * size.height - center.y) / focal
             for (column in 0 until FIELD_WIDTH) {
@@ -683,7 +722,14 @@ private class SkyField {
                 for (centre in centres) {
                     closest = maxOf(closest, east * centre[0] + north * centre[1] + up * centre[2])
                 }
-                val base = if (up >= 0f) mix(horizon, zenith, sqrt(up.coerceAtMost(1f))) else ground
+                val base = if (up >= 0f) {
+                    val height = sqrt(up.coerceAtMost(1f))
+                    val facing = 0.5f + 0.5f * (east * sun[0] + north * sun[1] + up * sun[2])
+                    val warmth = tones.duskStrength * (1f - height) * facing * facing
+                    mix(mix(horizon, zenith, height), dusk, warmth.coerceIn(0f, 1f))
+                } else {
+                    ground
+                }
                 var strength = 0f
                 if (closest > limit) {
                     val near = 1f - (acos(closest.coerceAtMost(1f)) / Math.toRadians(spread).toFloat())

@@ -30,6 +30,27 @@ object SkyPositions {
         }
     }
 
+    // Rows turn an equatorial unit vector into east, north and up. The offset rotates the horizon, for magnetic declination.
+    fun starTurn(millis: Long, latitude: Double, longitude: Double, azimuthOffset: Double): FloatArray {
+        val days = millis / DAY_MS + UNIX_EPOCH_JD - J2000_JD
+        val sidereal = siderealDegrees(days) + longitude
+        val east = doubleArrayOf(-sinDeg(sidereal), cosDeg(sidereal), 0.0)
+        val north = doubleArrayOf(-sinDeg(latitude) * cosDeg(sidereal), -sinDeg(latitude) * sinDeg(sidereal), cosDeg(latitude))
+        val up = doubleArrayOf(cosDeg(latitude) * cosDeg(sidereal), cosDeg(latitude) * sinDeg(sidereal), sinDeg(latitude))
+        val cosine = cosDeg(azimuthOffset)
+        val sine = sinDeg(azimuthOffset)
+        return FloatArray(9) {
+            val column = it % 3
+            when (it / 3) {
+                0 -> east[column] * cosine - north[column] * sine
+                1 -> north[column] * cosine + east[column] * sine
+                else -> up[column]
+            }.toFloat()
+        }
+    }
+
+    private fun siderealDegrees(days: Double) = 280.46061837 + 360.98564736629 * days
+
     // Fraction of the lunar cycle, 0 at new moon and 0.5 at full.
     fun moonPhase(millis: Long): Double {
         val days = millis / DAY_MS + UNIX_EPOCH_JD - J2000_JD
@@ -88,7 +109,7 @@ object SkyPositions {
     }
 
     private fun horizontal(rightAscension: Double, declination: Double, days: Double, latitude: Double, longitude: Double): SkyPosition {
-        val hourAngle = 280.46061837 + 360.98564736629 * days + longitude - rightAscension
+        val hourAngle = siderealDegrees(days) + longitude - rightAscension
         val altitude = asinDeg(sinDeg(latitude) * sinDeg(declination) + cosDeg(latitude) * cosDeg(declination) * cosDeg(hourAngle))
         val azimuth = atan2Deg(
             -cosDeg(declination) * sinDeg(hourAngle),

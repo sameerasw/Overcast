@@ -215,6 +215,7 @@ private class DialModel(
     val eveningGolden: SolarTimes.Window?,
     val eveningBlue: SolarTimes.Window?,
     val location: WeatherLocation?,
+    val snapshot: WeatherSnapshot,
 ) {
     fun degrees(millis: Long) = wrap((millis - midnight) * 360f / DAY_MS)
     val nowDegrees get() = degrees(now)
@@ -302,6 +303,7 @@ private fun rememberDialModel(snapshot: WeatherSnapshot, now: Long): DialModel? 
         eveningGolden = upcoming(days.mapNotNull { it.solar?.eveningGolden }).firstOrNull(),
         eveningBlue = upcoming(days.mapNotNull { it.solar?.eveningBlue }).firstOrNull(),
         location = location,
+        snapshot = snapshot,
     )
 }
 
@@ -903,6 +905,7 @@ private fun DialReadout(model: DialModel, turn: () -> Float, forward: () -> Bool
         event = shown.event,
         target = target,
         location = location,
+        snapshot = model.snapshot,
         title = shown.label,
         onSearch = if (shown.event.searchable) ({ searchSkyEvent(context, shown.label, shown.event) }) else null,
         onDismiss = { opened = null },

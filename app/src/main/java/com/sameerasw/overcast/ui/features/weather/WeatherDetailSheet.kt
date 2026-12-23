@@ -450,19 +450,22 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
         val mapHost = remember { MapFullscreenHost() }
         var savedRadarFullscreen by rememberSaveable { mutableStateOf(false) }
         var savedHistoryFullscreen by rememberSaveable { mutableStateOf(false) }
+        var savedOutlookFullscreen by rememberSaveable { mutableStateOf(false) }
         var savedDialFullscreen by rememberSaveable { mutableStateOf(false) }
         LaunchedEffect(Unit) {
             mapHost.radarFullscreen = savedRadarFullscreen
-            mapHost.historyFullscreen = savedHistoryFullscreen
+            mapHost.history.fullscreen = savedHistoryFullscreen
+            mapHost.outlook.fullscreen = savedOutlookFullscreen
             mapHost.dialFullscreen = savedDialFullscreen
         }
-        LaunchedEffect(mapHost.radarFullscreen, mapHost.historyFullscreen, mapHost.dialFullscreen) {
+        LaunchedEffect(mapHost.radarFullscreen, mapHost.history.fullscreen, mapHost.outlook.fullscreen, mapHost.dialFullscreen) {
             savedRadarFullscreen = mapHost.radarFullscreen
-            savedHistoryFullscreen = mapHost.historyFullscreen
+            savedHistoryFullscreen = mapHost.history.fullscreen
+            savedOutlookFullscreen = mapHost.outlook.fullscreen
             savedDialFullscreen = mapHost.dialFullscreen
         }
-        val historyTransition = updateTransition(mapHost.historyFullscreen, label = "history_fullscreen")
-        mapHost.historyTransition = historyTransition
+        mapHost.history.transition = updateTransition(mapHost.history.fullscreen, label = "history_fullscreen")
+        mapHost.outlook.transition = updateTransition(mapHost.outlook.fullscreen, label = "outlook_fullscreen")
         var showShare by rememberSaveable { mutableStateOf(false) }
         var savedSheetKey by rememberSaveable { mutableStateOf<String?>(null) }
         var forecastSheetTarget by remember { mutableStateOf<ForecastSheetTarget?>(null) }
@@ -1249,12 +1252,13 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                                         if (MainSection.TREND in visibleSections) TrendSection(snapshot, units, palette, Modifier.padding(horizontal = SIDE_PADDING))
                                         snapshot.upcomingDays().takeIf { it.isNotEmpty() }
                                             ?.let { DailySection(it, units, palette, Modifier.padding(horizontal = SIDE_PADDING)) }
+                                        if (MainSection.OUTLOOK in visibleSections) DayTrendSection(DayTrend.OUTLOOK, state.snapshot ?: snapshot, units, palette, Modifier.padding(horizontal = SIDE_PADDING))
                                         if (!shapedDetails && MainSection.DETAILS in visibleSections) DetailsSection(snapshot, units, palette, Modifier.padding(horizontal = SIDE_PADDING))
                                         if (MainSection.RADAR in visibleSections) RadarSection(state.snapshot ?: snapshot, units, palette, Modifier.padding(horizontal = SIDE_PADDING))
                                         if (MainSection.AIR_QUALITY in visibleSections) AqiSection(state.snapshot ?: snapshot, palette, Modifier.padding(horizontal = SIDE_PADDING))
                                         if (MainSection.MARINE in visibleSections) MarineSection(state.snapshot ?: snapshot, units, palette, Modifier.padding(horizontal = SIDE_PADDING))
                                         if (MainSection.RIVER in visibleSections) RiverSection(state.snapshot ?: snapshot, palette, Modifier.padding(horizontal = SIDE_PADDING))
-                                        if (MainSection.HISTORY in visibleSections) HistorySection(state.snapshot ?: snapshot, units, palette, Modifier.padding(horizontal = SIDE_PADDING))
+                                        if (MainSection.HISTORY in visibleSections) DayTrendSection(DayTrend.HISTORY, state.snapshot ?: snapshot, units, palette, Modifier.padding(horizontal = SIDE_PADDING))
                                         ConfidencePill(state.snapshot ?: snapshot, palette, Modifier.padding(horizontal = SIDE_PADDING))
                                     }
                                 } else {
@@ -1294,7 +1298,8 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                                                 when (section) {
                                                     MainSection.SUN -> SunSection(snapshot, palette, sectionModifier)
                                                     MainSection.SKY_EVENTS -> SkyEventsSection(snapshot, palette, sectionModifier)
-                                                    MainSection.HISTORY -> HistorySection(live, units, palette, sectionModifier)
+                                                    MainSection.OUTLOOK -> DayTrendSection(DayTrend.OUTLOOK, live, units, palette, sectionModifier)
+                                                    MainSection.HISTORY -> DayTrendSection(DayTrend.HISTORY, live, units, palette, sectionModifier)
                                                     MainSection.ACTIVITIES -> ActivitySection(snapshot, units, palette, sectionModifier)
                                                     MainSection.RADAR -> RadarSection(live, units, palette, sectionModifier)
                                                     MainSection.AIR_QUALITY -> AqiSection(live, palette, sectionModifier)
@@ -1517,7 +1522,8 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                 onOpenSettings = onOpenSettings,
             )
             FullscreenMapOverlay(mapHost, palette)
-            FullscreenHistoryOverlay(mapHost, units, palette)
+            FullscreenDayTrendOverlay(mapHost.history, units, palette)
+            FullscreenDayTrendOverlay(mapHost.outlook, units, palette)
             FullscreenDialOverlay(mapHost, units, palette)
             if (showTabOrder) {
                 TabOrderSheet(tabs, onDismissRequest = { showTabOrder = false })
@@ -1648,6 +1654,7 @@ private val BALANCED_SECTIONS = listOf(
     MainSection.ACTIVITIES,
     MainSection.SUN,
     MainSection.SKY_EVENTS,
+    MainSection.OUTLOOK,
     MainSection.RADAR,
     MainSection.AIR_QUALITY,
     MainSection.MARINE,

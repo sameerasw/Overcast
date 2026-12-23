@@ -421,6 +421,7 @@
     <string name="widget_aqi_label">Overcast 空气质量</string>
     <string name="widget_aqi_description">当前空气质量指数</string>
     <string name="history_title">近 30 天记录</string>
+    <string name="outlook_title">未来 30 天</string>
     <string name="history_actual">当日最高温</string>
     <string name="history_usual">常年平均</string>
     <string name="nowcast_now">现在</string>

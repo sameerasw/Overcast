@@ -10,10 +10,8 @@ import android.content.Context
 import android.content.SharedPreferences
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.Transition
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.spring
-import com.sameerasw.overcast.weather.extra.HistoryDay
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -279,17 +277,16 @@ fun RadarSection(snapshot: WeatherSnapshot, units: WeatherUnits, palette: Weathe
 
 internal class MapFullscreenHost {
     var radarFullscreen by mutableStateOf(false)
-    var historyFullscreen by mutableStateOf(false)
+    val history = DayTrendState(DayTrend.HISTORY)
+    val outlook = DayTrendState(DayTrend.OUTLOOK)
     var radarBounds by mutableStateOf(Rect.Zero)
     var radarView by mutableStateOf<(@Composable (Modifier, Boolean) -> Unit)?>(null)
-    var historyData by mutableStateOf<Pair<List<HistoryDay>, Double?>?>(null)
-    var historyTransition by mutableStateOf<Transition<Boolean>?>(null)
     var dialFullscreen by mutableStateOf(false)
     var dialShown by mutableStateOf(false)
     val dialAnchors = mutableStateMapOf<String, Rect>()
     var dialData by mutableStateOf<Pair<WeatherSnapshot, Long>?>(null)
     val dialTurn = Animatable(0f)
-    val active: Boolean get() = radarFullscreen || historyFullscreen || dialFullscreen
+    val active: Boolean get() = radarFullscreen || history.fullscreen || outlook.fullscreen || dialFullscreen
 }
 
 @Composable

@@ -96,7 +96,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 import com.sameerasw.overcast.weather.extra.HistoryDay
-import com.sameerasw.overcast.weather.extra.ExtraRepository
 import com.sameerasw.overcast.weather.TemperatureUnit
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.Color
@@ -217,16 +216,16 @@ private const val HISTORY_ATTEMPTS = 4
 private const val HISTORY_RETRY_MS = 5_000L
 
 @Composable
-fun HistorySection(snapshot: WeatherSnapshot, units: WeatherUnits, palette: WeatherPalette, modifier: Modifier = Modifier) {
+internal fun DayTrendSection(trend: DayTrend, snapshot: WeatherSnapshot, units: WeatherUnits, palette: WeatherPalette, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val view = LocalView.current
-    val host = LocalMapFullscreenHost.current
-    val scope = rememberCoroutineScope()
+    val fullscreenHost = LocalMapFullscreenHost.current
+    val host = if (trend == DayTrend.HISTORY) fullscreenHost?.history else fullscreenHost?.outlook
     var days by remember { mutableStateOf<List<HistoryDay>?>(null) }
-    LaunchedEffect(snapshot.locationName, snapshot.updatedAt / (6 * 60 * 60_000L)) {
+    LaunchedEffect(snapshot.locationName, snapshot.updatedAt) {
         for (attempt in 1..HISTORY_ATTEMPTS) {
             val loaded = try {
-                ExtraRepository.recentVsNormal(context)
+                trend.load(context)
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
@@ -247,9 +246,9 @@ fun HistorySection(snapshot: WeatherSnapshot, units: WeatherUnits, palette: Weat
         "%+.1f°".format(delta)
     }
     LaunchedEffect(host, history, average) {
-        if (host != null) host.historyData = history to average
+        if (host != null) host.data = history to average
     }
-    val historyTransition = host?.historyTransition
+    val historyTransition = host?.transition
 
     val measurer = rememberTextMeasurer()
     val labelStyle = MaterialTheme.typography.labelSmall.copy(color = palette.onBaseMuted)
@@ -259,16 +258,16 @@ fun HistorySection(snapshot: WeatherSnapshot, units: WeatherUnits, palette: Weat
     @Composable
     fun HistoryCardContent(cardModifier: Modifier) {
         WeatherCard(
-            "history",
-            R.drawable.rounded_history_24,
-            stringResource(R.string.history_title),
+            trend.key,
+            trend.iconRes,
+            stringResource(trend.titleRes),
             palette,
             cardModifier.then(
                 if (host != null) {
                     Modifier.clickable {
                         HapticUtil.performVirtualKeyHaptic(view)
-                        host.historyData = history to average
-                        host.historyFullscreen = true
+                        host.data = history to average
+                        host.fullscreen = true
                     }
                 } else {
                     Modifier
@@ -280,7 +279,7 @@ fun HistorySection(snapshot: WeatherSnapshot, units: WeatherUnits, palette: Weat
                 Modifier
                     .fillMaxWidth()
                     .height(120.dp)
-                    .sheetSharedElement(HISTORY_GRAPH_KEY),
+                    .sheetSharedElement(trend.graphKey),
             ) {
                 val labelBand = 18.dp.toPx()
                 val top = 6.dp.toPx()
@@ -314,7 +313,7 @@ fun HistorySection(snapshot: WeatherSnapshot, units: WeatherUnits, palette: Weat
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .sheetSharedBounds(HISTORY_LEGEND_KEY),
+                    .sheetSharedBounds(trend.legendKey),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -349,7 +348,7 @@ fun HistorySection(snapshot: WeatherSnapshot, units: WeatherUnits, palette: Weat
                 exit = fadeOut(),
             ) {
                 CompositionLocalProvider(LocalSheetAnimatedVisibilityScope provides this) {
-                    HistoryCardContent(Modifier.sheetSharedContainer(HISTORY_CARD_KEY, cardShape))
+                    HistoryCardContent(Modifier.sheetSharedContainer(trend.cardKey, cardShape))
                 }
             }
         }
@@ -357,12 +356,12 @@ fun HistorySection(snapshot: WeatherSnapshot, units: WeatherUnits, palette: Weat
 }
 
 @Composable
-internal fun FullscreenHistoryOverlay(
-    host: MapFullscreenHost,
+internal fun FullscreenDayTrendOverlay(
+    host: DayTrendState,
     units: WeatherUnits,
     palette: WeatherPalette,
 ) {
-    val transition = host.historyTransition ?: return
+    val transition = host.transition ?: return
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val backProgress = remember { Animatable(0f) }
@@ -374,25 +373,25 @@ internal fun FullscreenHistoryOverlay(
         }
     }
 
-    LaunchedEffect(host.historyFullscreen) {
-        if (host.historyFullscreen && host.historyData == null) {
-            val loaded = runCatching { ExtraRepository.recentVsNormal(context) }.getOrNull()
+    LaunchedEffect(host.fullscreen) {
+        if (host.fullscreen && host.data == null) {
+            val loaded = runCatching { host.trend.load(context) }.getOrNull()
             if (loaded != null) {
                 val avg = loaded.mapNotNull { day -> day.normalHighC?.let { day.highC - it } }
                     .takeIf { it.isNotEmpty() }
                     ?.average()
-                host.historyData = loaded to avg
+                host.data = loaded to avg
             }
         }
     }
 
-    PredictiveBackHandler(enabled = host.historyFullscreen) { events ->
+    PredictiveBackHandler(enabled = host.fullscreen) { events ->
         try {
             events.collect { event ->
                 backFromLeftEdge = event.swipeEdge == BackEventCompat.EDGE_LEFT
                 backProgress.snapTo(event.progress)
             }
-            host.historyFullscreen = false
+            host.fullscreen = false
         } catch (e: CancellationException) {
             scope.launch { backProgress.animateTo(0f, spring(dampingRatio = Spring.DampingRatioMediumBouncy)) }
             throw e
@@ -400,8 +399,9 @@ internal fun FullscreenHistoryOverlay(
     }
 
     if (!transition.currentState && !transition.targetState) return
-    val (history, averageAnomalyC) = host.historyData ?: return
+    val (history, averageAnomalyC) = host.data ?: return
     FullscreenHistory(
+        trend = host.trend,
         transition = transition,
         backProgress = { backProgress.value },
         backFromLeftEdge = { backFromLeftEdge },
@@ -409,18 +409,16 @@ internal fun FullscreenHistoryOverlay(
         averageAnomalyC = averageAnomalyC,
         units = units,
         palette = palette,
-        onExit = { host.historyFullscreen = false },
+        onExit = { host.fullscreen = false },
     )
 }
 
-private const val HISTORY_CARD_KEY = "history_card"
-private const val HISTORY_GRAPH_KEY = "history_graph"
-private const val HISTORY_LEGEND_KEY = "history_legend"
 private const val HISTORY_BACK_WIDTH_DROP = 0.08f
 private val HISTORY_BACK_LEAN = 16.dp
 
 @Composable
 private fun FullscreenHistory(
+    trend: DayTrend,
     transition: androidx.compose.animation.core.Transition<Boolean>,
     backProgress: () -> Float,
     backFromLeftEdge: () -> Boolean,
@@ -431,7 +429,7 @@ private fun FullscreenHistory(
     onExit: () -> Unit,
 ) {
     val view = LocalView.current
-    var selectedIndex by rememberSaveable(history.size) { mutableIntStateOf(history.lastIndex.coerceAtLeast(0)) }
+    var selectedIndex by rememberSaveable(history.size) { mutableIntStateOf(trend.todayIndex(history)) }
     val selectedDay = history.getOrNull(selectedIndex) ?: history.last()
     val warmest = remember(history) { history.maxByOrNull { it.highC } }
     val coolest = remember(history) { history.minByOrNull { it.lowC ?: it.highC } }
@@ -466,7 +464,7 @@ private fun FullscreenHistory(
                             placeable.place(x = narrowPx / 2 + leanPx.roundToInt(), y = 0)
                         }
                     }
-                    .sheetSharedContainer(HISTORY_CARD_KEY, fullShape),
+                    .sheetSharedContainer(trend.cardKey, fullShape),
             ) {
                 Column(
                     Modifier
@@ -483,7 +481,7 @@ private fun FullscreenHistory(
                     ) {
                         Column(Modifier.weight(1f)) {
                             Text(
-                                stringResource(R.string.history_title),
+                                stringResource(trend.titleRes),
                                 color = palette.onBase,
                                 style = MaterialTheme.typography.headlineSmall,
                             )
@@ -523,6 +521,7 @@ private fun FullscreenHistory(
                                 verticalArrangement = Arrangement.spacedBy(10.dp),
                             ) {
                                 HistoryScrollableChart(
+                                    trend = trend,
                                     transition = transition,
                                     history = history,
                                     selectedIndex = selectedIndex,
@@ -531,7 +530,7 @@ private fun FullscreenHistory(
                                     modifier = Modifier
                                         .weight(1f)
                                         .fillMaxWidth()
-                                        .sheetSharedElement(HISTORY_GRAPH_KEY),
+                                        .sheetSharedElement(trend.graphKey),
                                     onSelect = { index ->
                                         if (index != selectedIndex) {
                                             HapticUtil.performVirtualKeyHaptic(view)
@@ -539,7 +538,7 @@ private fun FullscreenHistory(
                                         }
                                     },
                                 )
-                                HistoryLegendRow(palette, Modifier.sheetSharedBounds(HISTORY_LEGEND_KEY))
+                                HistoryLegendRow(palette, Modifier.sheetSharedBounds(trend.legendKey))
                             }
                             Column(
                                 modifier = Modifier
@@ -554,6 +553,7 @@ private fun FullscreenHistory(
                         }
                     } else {
                         HistoryScrollableChart(
+                            trend = trend,
                             transition = transition,
                             history = history,
                             selectedIndex = selectedIndex,
@@ -562,7 +562,7 @@ private fun FullscreenHistory(
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxWidth()
-                                .sheetSharedElement(HISTORY_GRAPH_KEY),
+                                .sheetSharedElement(trend.graphKey),
                             onSelect = { index ->
                                 if (index != selectedIndex) {
                                     HapticUtil.performVirtualKeyHaptic(view)
@@ -570,7 +570,7 @@ private fun FullscreenHistory(
                                 }
                             },
                         )
-                        HistoryLegendRow(palette, Modifier.sheetSharedBounds(HISTORY_LEGEND_KEY))
+                        HistoryLegendRow(palette, Modifier.sheetSharedBounds(trend.legendKey))
                         HistorySelectedDayCard(selectedDay, units, palette.raised())
                         HistorySummaryCard(warmest, coolest, totalRainMm, units, palette.raised())
                     }
@@ -703,6 +703,7 @@ private fun HistoryStatCell(
 
 @Composable
 private fun HistoryScrollableChart(
+    trend: DayTrend,
     transition: androidx.compose.animation.core.Transition<Boolean>,
     history: List<HistoryDay>,
     selectedIndex: Int,
@@ -719,7 +720,7 @@ private fun HistoryScrollableChart(
         label = "historyGraphStretch",
     ) { if (it) 1f else 0f }
     val detailAlpha = ((expandProgress - 0.2f) / 0.8f).coerceIn(0f, 1f)
-    val hScroll = rememberScrollState(Int.MAX_VALUE)
+    val hScroll = rememberScrollState(if (trend == DayTrend.HISTORY) Int.MAX_VALUE else 0)
 
     val allTemps = remember(history) {
         buildList {
@@ -767,14 +768,14 @@ private fun HistoryScrollableChart(
             val leftInsetDp = lerp(8.dp, 48.dp, expandProgress)
             val totalWidth = leftInsetDp + stepDp * history.size.coerceAtLeast(1) + rightPadDp
 
-            // Keep today anchored on the right until the opening stretch transition settles.
+            // Keep today anchored to its edge until the opening stretch transition settles.
             var settled by remember { mutableStateOf(false) }
             LaunchedEffect(transition.currentState, transition.targetState) {
                 if (transition.currentState && transition.targetState) settled = true
                 if (!transition.targetState) settled = false
             }
             LaunchedEffect(hScroll.maxValue) {
-                if (!settled) hScroll.scrollTo(hScroll.maxValue)
+                if (!settled) hScroll.scrollTo(if (trend == DayTrend.HISTORY) hScroll.maxValue else 0)
             }
 
             // Horizontally scrollable multi-layer chart with immersive left-edge progressive blur & fade

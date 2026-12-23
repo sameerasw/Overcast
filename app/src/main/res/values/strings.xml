@@ -426,6 +426,7 @@
     <string name="widget_aqi_label">Overcast air quality</string>
     <string name="widget_aqi_description">Current air quality index</string>
     <string name="history_title">Last 30 days</string>
+    <string name="outlook_title">Next 30 days</string>
     <string name="history_actual">Daily high</string>
     <string name="history_usual">Usual</string>
     <string name="history_low">Daily low</string>

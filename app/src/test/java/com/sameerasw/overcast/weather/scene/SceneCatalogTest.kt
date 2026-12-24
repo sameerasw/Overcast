@@ -42,6 +42,20 @@ class SceneCatalogTest {
         assertNull(SceneCatalogData.parse("""{"format":1,"revision":1,"scenes":[]}"""))
     }
 
+    @Test fun splitCataloguesListTheirPacks() {
+        val hash = "a".repeat(64)
+        val data = SceneCatalogData.parse("""{"format":1,"revision":9,"packs":[{"file":"scenes-2.json","sha256":"$hash"}]}""")
+        assertEquals(listOf(ScenePack("scenes-2.json", hash)), data?.packs)
+        assertEquals(listOf("a", "b"), SceneCatalogData.parsePack("""{"scenes":[${entry("a")},${entry("b")}]}""")?.map { it.id })
+    }
+
+    @Test fun unsafePackNamesAreRejected() {
+        val hash = "a".repeat(64)
+        listOf("../scenes.json", "https://example.com/a.json", "a/b.json", "scenes.json?x=1").forEach {
+            assertNull(it, SceneCatalogData.parse("""{"format":1,"revision":9,"scenes":[${entry("a")}],"packs":[{"file":"$it","sha256":"$hash"}]}"""))
+        }
+    }
+
     @Test fun bundledCatalogueIsComplete() {
         val file = listOf("src/main/assets/scenes.json", "app/src/main/assets/scenes.json").map(::File).first { it.exists() }
         val text = file.readText()

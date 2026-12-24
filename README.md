@@ -81,6 +81,8 @@ The debug APK is written to `app/build/outputs/apk/github/debug/`.
 
 Bug reports, feature requests and pull requests are welcome. Use the [issue templates](https://github.com/sameerasw/Overcast/issues/new/choose) to report a problem or suggest something.
 
+Help translate Overcast into your language on [Crowdin](https://crowdin.com/project/overcast).
+
 Please read the [code of conduct](CODE_OF_CONDUCT.md) and the [security policy](SECURITY.md) before contributing.
 
 ## Credits

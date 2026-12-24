@@ -1,5 +1,4 @@
 <resources>
-    <string name="app_name">Overcast</string>
     <string name="action_refresh">刷新</string>
     <string name="action_save">保存</string>
     <string name="action_search">搜索</string>
@@ -85,14 +84,7 @@
     <string name="weather_icon_style_title">图标风格</string>
     <string name="weather_icon_style_rounded">圆角</string>
     <string name="weather_icon_style_filled">实心</string>
-    <string name="weather_icon_style_meteocons">Meteocons</string>
-    <string name="weather_icon_style_weather_icons">Weather Icons</string>
-    <string name="weather_icon_style_fluent_3d">Fluent 3D</string>
-    <string name="weather_icon_style_noto_3d">Noto 3D</string>
-    <string name="weather_icon_style_phosphor">Phosphor</string>
-    <string name="weather_icon_style_tabler">Tabler</string>
     <string name="widget_weather_description">温度和天气状况，无背景</string>
-    <string name="widget_weather_label">Overcast</string>
     <string name="widget_hourly_label">Overcast 逐时</string>
     <string name="widget_hourly_description">逐时预报，拉宽小部件可显示更多时段</string>
     <string name="widget_hourly_now">现在</string>
@@ -131,19 +123,10 @@
     <string name="weather_refresh">刷新</string>
     <string name="weather_open_settings">设置</string>
     <string name="settings_activity_label">设置</string>
-    <string name="app_developer_name">Sameera Wijerathna</string>
-    <string name="developed_by_format">由 sameerasw 开发\n来自斯里兰卡 🇱🇰 with ❤️</string>
+    <string name="developed_by_format">由 %1$s 开发\n来自斯里兰卡 🇱🇰 with ❤️</string>
     <string name="action_website">官网</string>
     <string name="action_contact">联系开发者</string>
-    <string name="action_telegram">Telegram</string>
     <string name="label_other_apps">其他应用</string>
-    <string name="app_airsync">AirSync</string>
-    <string name="app_zenzero">ZenZero</string>
-    <string name="app_canvas">Canvas</string>
-    <string name="app_tasks">Tasks</string>
-    <string name="app_github_username">sameerasw</string>
-    <string name="app_repo_name">/ Overcast</string>
-    <string name="app_essentials">Essentials</string>
     <string name="action_licenses_and_credits">许可与致谢</string>
     <string name="send_email_chooser_title">发送邮件</string>
     <string name="error_no_email_app">没有可用的邮件应用</string>

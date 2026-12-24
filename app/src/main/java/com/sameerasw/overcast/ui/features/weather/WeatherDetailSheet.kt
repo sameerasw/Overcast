@@ -228,6 +228,7 @@ import com.sameerasw.overcast.weather.model.WeatherAlert
 import com.sameerasw.overcast.weather.model.WeatherError
 import com.sameerasw.overcast.weather.model.WeatherLocation
 import com.sameerasw.overcast.weather.model.WeatherSnapshot
+import com.sameerasw.overcast.weather.scene.SceneCatalog
 import com.sameerasw.overcast.weather.provider.WeatherProviders
 import com.sameerasw.overcast.weather.MoonPhase
 import com.sameerasw.overcast.weather.moonPhaseAt
@@ -384,6 +385,10 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
             WeatherRepository.clear(context)
             WeatherRepository.refresh(context, force = true)
         }
+    }
+    fun refreshNow() {
+        scope.launch { WeatherRepository.refresh(context, force = true) }
+        SceneCatalog.refreshNow(context)
     }
     val sectionHeights = remember { mutableStateMapOf<MainSection, Int>() }
     val leftFixedBottom = remember { mutableIntStateOf(0) }
@@ -768,7 +773,7 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                     isLandscape = isLandscape,
                     error = state.error,
                     refreshing = state.loading,
-                    onRefresh = { scope.launch { WeatherRepository.refresh(context, force = true) } },
+                    onRefresh = ::refreshNow,
                     onShare = {
                         settleDrawer(0f)
                         showShare = true
@@ -1036,7 +1041,7 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                             IconButton(
                                 onClick = {
                                     HapticUtil.performVirtualKeyHaptic(view)
-                                    scope.launch { WeatherRepository.refresh(context, force = true) }
+                                    refreshNow()
                                 },
                                 modifier = Modifier.size(96.dp),
                             ) {
@@ -1513,7 +1518,7 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                 snapshot = snapshot,
                 error = state.error,
                 refreshing = state.loading,
-                onRefresh = { scope.launch { WeatherRepository.refresh(context, force = true) } },
+                onRefresh = ::refreshNow,
                 onShare = { showShare = true },
                 places = shownPlaces,
                 units = units,

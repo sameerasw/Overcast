@@ -31,18 +31,37 @@ data class PlaceScene(
     }
 }
 
-class SceneCatalogData(val revision: Int, val scenes: List<PlaceScene>) {
+// A further file of scenes. It's named by its content, so an unchanged pack is never downloaded twice.
+data class ScenePack(val file: String, val sha256: String)
+
+class SceneCatalogData(val revision: Int, val scenes: List<PlaceScene>, val packs: List<ScenePack> = emptyList()) {
     companion object {
         private const val FORMAT = 1
+        private const val MAX_PACKS = 64
+        private val PACK_FILE = Regex("[a-z0-9-]+\\.json")
+        private val SHA256 = Regex("[0-9a-f]{64}")
 
         // Skips entries it can't draw, so one bad upload doesn't take the other scenes down with it.
         fun parse(json: String): SceneCatalogData? = runCatching {
             val root = JsonParser.parseString(json).asJsonObject
             require(root["format"].asInt == FORMAT)
-            val scenes = root["scenes"].asJsonArray.mapNotNull { runCatching { place(it.asJsonObject) }.getOrNull() }
-            require(scenes.isNotEmpty())
-            SceneCatalogData(root["revision"].asInt, scenes.distinctBy { it.id })
+            val scenes = readScenes(root)
+            val packs = root["packs"]?.asJsonArray?.map { pack(it.asJsonObject) }.orEmpty()
+            require(packs.size <= MAX_PACKS && (scenes.isNotEmpty() || packs.isNotEmpty()))
+            SceneCatalogData(root["revision"].asInt, scenes.distinctBy { it.id }, packs)
         }.getOrNull()
+
+        fun parsePack(json: String): List<PlaceScene>? =
+            runCatching { readScenes(JsonParser.parseString(json).asJsonObject) }.getOrNull()
+
+        private fun readScenes(o: JsonObject): List<PlaceScene> =
+            o["scenes"]?.asJsonArray?.mapNotNull { runCatching { place(it.asJsonObject) }.getOrNull() }.orEmpty()
+
+        private fun pack(o: JsonObject): ScenePack {
+            val pack = ScenePack(o["file"].asString, o["sha256"].asString)
+            require(PACK_FILE.matches(pack.file) && SHA256.matches(pack.sha256))
+            return pack
+        }
 
         private fun place(o: JsonObject): PlaceScene {
             val latitude = o["latitude"].asDouble

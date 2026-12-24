@@ -58,7 +58,7 @@
     <string name="weather_feels_like">体感温度 %1$s</string>
     <string name="weather_get_api_key">获取免费密钥</string>
     <string name="weather_grant_location">允许定位</string>
-    <string name="search_engine_title">搜索引擎</string>
+    <string name="search_engine_title">Search engine</string>
     <string name="weather_haptics_title">模拟触感反馈</string>
     <string name="weather_high_low">高：%1$s 低：%2$s</string>
     <string name="weather_interval_hours">%1$d 小时</string>
@@ -260,7 +260,7 @@
     <string name="dev_fetch_scenes_title">获取场景图形</string>
     <string name="dev_fetch_scenes_done">场景：%1$d，修订版本 %2$d</string>
     <string name="dev_fetch_scenes_failed">无法获取场景</string>
-    <!-- Yandex Weather terms (point 2.4) require this wording to be kept -->
+    <!-- Required by the Yandex Weather terms (point 2.4); keep the wording. -->
     <string name="weather_attribution_yandex">天气数据由 Yandex Weather 服务提供。</string>
     <string name="aqi_title">空气质量</string>
     <string name="aqi_provider_title">空气质量数据源</string>
@@ -292,13 +292,13 @@
     <string name="ai_error_download">无法下载端侧模型</string>
     <string name="ai_provider_on_device">端侧</string>
     <string name="ai_error_unavailable">AI 服务繁忙，请稍后重试</string>
-    <string name="ask_title">问问 Overcast</string>
-    <string name="ask_placeholder">询问天气预报</string>
-    <string name="ask_send">发送</string>
-    <string name="ask_disclaimer">AI 的回答可能不准确</string>
-    <string name="ask_example_umbrella">今天需要带伞吗？</string>
-    <string name="ask_example_wear">明天该穿什么？</string>
-    <string name="ask_example_outside">什么时候最适合外出？</string>
+    <string name="ask_title">Ask Overcast</string>
+    <string name="ask_placeholder">Ask about the forecast</string>
+    <string name="ask_send">Send</string>
+    <string name="ask_disclaimer">AI can be inaccurate</string>
+    <string name="ask_example_umbrella">Do I need an umbrella today?</string>
+    <string name="ask_example_wear">What should I wear tomorrow?</string>
+    <string name="ask_example_outside">When is the best time to go outside?</string>
     <string name="aqi_error">无法加载空气质量数据</string>
     <string name="compat_still_effects">静态天气特效</string>
     <string name="compat_no_blur">关闭模糊效果</string>

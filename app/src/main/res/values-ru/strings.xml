@@ -58,6 +58,7 @@
     <string name="weather_feels_like">Ощущается как\u00a0%1$s</string>
     <string name="weather_get_api_key">Получить бесплатный ключ</string>
     <string name="weather_grant_location">Разрешить геолокацию</string>
+    <string name="search_engine_title">Search engine</string>
     <string name="weather_haptics_title">Виброотклик погодных эффектов</string>
     <string name="weather_high_low">Макс.:\u00a0%1$s Мин.:\u00a0%2$s</string>
     <string name="weather_interval_hours">%1$d\u00a0ч</string>
@@ -291,6 +292,13 @@
     <string name="ai_error_download">Не\u00a0удалось скачать модель для\u00a0устройства</string>
     <string name="ai_provider_on_device">На\u00a0устройстве</string>
     <string name="ai_error_unavailable">Сервис ИИ занят. Попробуйте позже</string>
+    <string name="ask_title">Ask Overcast</string>
+    <string name="ask_placeholder">Ask about the forecast</string>
+    <string name="ask_send">Send</string>
+    <string name="ask_disclaimer">AI can be inaccurate</string>
+    <string name="ask_example_umbrella">Do I need an umbrella today?</string>
+    <string name="ask_example_wear">What should I wear tomorrow?</string>
+    <string name="ask_example_outside">When is the best time to go outside?</string>
     <string name="aqi_error">Не\u00a0удалось загрузить качество воздуха</string>
     <string name="compat_still_effects">Статичные погодные эффекты</string>
     <string name="compat_no_blur">Отключить размытие</string>

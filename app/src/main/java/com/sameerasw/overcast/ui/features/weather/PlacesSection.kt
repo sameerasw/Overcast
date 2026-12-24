@@ -9,6 +9,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.runtime.saveable.rememberSaveable
 import android.text.format.DateUtils
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -79,6 +80,7 @@ private val DRAWER_APP_ICON_SIZE = 44.dp
 private val CAROUSEL_ITEM_HEIGHT = 64.dp
 private val ACTION_BUTTON_SIZE = 64.dp
 private val PORTRAIT_ACTION_HEIGHT = 60.dp
+private val CURRENT_BORDER = 2.dp
 
 @Composable
 internal fun rememberImmersiveMode(): Boolean {
@@ -345,6 +347,10 @@ internal fun MenuLocationCard(
 }
 
 @Composable
+private fun rememberPlacePalette(item: PlaceConditions, screen: WeatherPalette): WeatherPalette =
+    remember(item.condition, item.isDay, screen.isLight) { WeatherPalette.from(item.condition, item.isDay, screen.isLight) }
+
+@Composable
 private fun DrawerHeader(
     palette: WeatherPalette,
     subtitle: String,
@@ -566,6 +572,7 @@ private fun LocationsCarousel(
         if (places.isNotEmpty()) {
             val carouselState = key(places.size) { rememberCarouselState { places.size } }
             val itemShape = RoundedCornerShape(24.dp)
+            val scenes = rememberKnownScenes(remember(places) { places.map { it.place } })
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -600,18 +607,22 @@ private fun LocationsCarousel(
                     } else {
                         palette.card
                     }
+                    val itemPalette = scenes?.let { rememberPlacePalette(item, palette) }
+                    val textPalette = itemPalette ?: palette
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
                             .maskClip(itemShape)
                             .background(cardColor)
+                            .then(if (itemPalette != null && current) Modifier.maskBorder(BorderStroke(CURRENT_BORDER, palette.accent), itemShape) else Modifier)
                             .clickable {
                                 HapticUtil.performVirtualKeyHaptic(view)
                                 onSelectPlace(item.place)
                             },
                         contentAlignment = Alignment.Center,
                     ) {
-                        Row(
+                        Box(
+                            contentAlignment = Alignment.Center,
                             modifier = Modifier
                                 .layout { measurable, constraints ->
                                     val rotatedConstraints = Constraints(
@@ -630,29 +641,34 @@ private fun LocationsCarousel(
                                         }
                                     }
                                 }
-                                .padding(horizontal = 16.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                .fillMaxSize(),
                         ) {
-                            Text(
-                                text = DemoMode.name(item.place.name),
-                                color = palette.onBase,
-                                style = MaterialTheme.typography.bodyLarge,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f),
-                            )
-                            WeatherIcon(
-                                condition = item.condition,
-                                isDay = item.isDay,
-                                tint = palette.accent,
-                                modifier = Modifier.size(26.dp),
-                            )
-                            Text(
-                                text = WeatherFormat.temperature(item.tempC, units.temperature),
-                                color = palette.onBase,
-                                style = MaterialTheme.typography.titleMedium,
-                            )
+                            if (itemPalette != null) PlaceCardBackground(itemPalette, scenes?.get(item.place.id))
+                            Row(
+                                modifier = Modifier.padding(horizontal = 16.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                Text(
+                                    text = DemoMode.name(item.place.name),
+                                    color = textPalette.onBase,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                WeatherIcon(
+                                    condition = item.condition,
+                                    isDay = item.isDay,
+                                    tint = textPalette.accent,
+                                    modifier = Modifier.size(26.dp),
+                                )
+                                Text(
+                                    text = WeatherFormat.temperature(item.tempC, units.temperature),
+                                    color = textPalette.onBase,
+                                    style = MaterialTheme.typography.titleMedium,
+                                )
+                            }
                         }
                     }
                 }

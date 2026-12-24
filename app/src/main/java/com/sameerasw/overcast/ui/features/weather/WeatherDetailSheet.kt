@@ -38,8 +38,6 @@ import com.sameerasw.overcast.ui.core.sheets.sheetSharedBounds
 import com.sameerasw.overcast.ui.core.sheets.sheetSharedContainer
 import com.sameerasw.overcast.ui.core.sheets.sheetSharedText
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import android.content.Intent
-import android.net.Uri
 import java.util.Calendar
 import com.sameerasw.overcast.weather.sky.AuroraForecast
 import com.sameerasw.overcast.weather.sky.SkyEvent
@@ -377,6 +375,8 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
     val effectSpec = presentation.effectSpec
     val effectHaptics = presentation.haptics
     val advice = rememberAiAdvice(state.snapshot, units)
+    var showAsk by remember { mutableStateOf(false) }
+    val openAsk: (() -> Unit)? = if (rememberAiAvailable()) ({ showAsk = true }) else null
     val visibleSections = rememberVisibleSections()
     fun selectPlace(place: WeatherPlace) {
         settings.setWeatherManualLocation(place.latitude, place.longitude, place.name)
@@ -1253,7 +1253,7 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                                             .padding(bottom = 120.dp),
                                         verticalArrangement = Arrangement.spacedBy(20.dp),
                                     ) {
-                                        WeatherBriefCard(advice, palette, Modifier.padding(horizontal = SIDE_PADDING))
+                                        WeatherBriefCard(advice, palette, Modifier.padding(horizontal = SIDE_PADDING), onAsk = openAsk)
                                         AlertsSection(snapshot.activeAlerts().sortedByDescending { it.severity.ordinal }, palette)
                                         NowcastBanner(snapshot, palette, Modifier.padding(horizontal = SIDE_PADDING))
                                         ChangesBanner(units, palette, Modifier.padding(horizontal = SIDE_PADDING))
@@ -1326,7 +1326,7 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                                                     Modifier.onGloballyPositioned { leftFixedBottom.intValue = (it.positionInRoot().y + it.size.height).roundToInt() },
                                                     verticalArrangement = Arrangement.spacedBy(20.dp),
                                                 ) {
-                                                    WeatherBriefCard(advice, palette, Modifier.padding(horizontal = SIDE_PADDING))
+                                                    WeatherBriefCard(advice, palette, Modifier.padding(horizontal = SIDE_PADDING), onAsk = openAsk)
                                                     AlertsSection(snapshot.activeAlerts().sortedByDescending { it.severity.ordinal }, palette)
                                                     NowcastBanner(snapshot, palette, Modifier.padding(horizontal = SIDE_PADDING))
                                                     ChangesBanner(units, palette, Modifier.padding(horizontal = SIDE_PADDING))
@@ -1533,6 +1533,9 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
             FullscreenDialOverlay(mapHost, units, palette)
             if (showTabOrder) {
                 TabOrderSheet(tabs, onDismissRequest = { showTabOrder = false })
+            }
+            if (showAsk && snapshot != null) {
+                AskSheet(snapshot, units, onDismiss = { showAsk = false })
             }
             if (showShare && snapshot != null) {
                 ShareSheet(snapshot, units, WeatherPalette.from(snapshot, now), effectSpec, onDismiss = { showShare = false })
@@ -2463,8 +2466,7 @@ internal fun skyEventTitle(event: SkyEvent): String =
 
 internal fun searchSkyEvent(context: Context, title: String, event: SkyEvent) {
     val year = WeatherTime.calendar(event.timeMillis).get(Calendar.YEAR)
-    val query = Uri.encode("$title $year")
-    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/search?q=$query")))
+    openUrl(context, SettingsRepository(context).getSearchEngine().urlFor("$title $year"))
 }
 
 @Composable

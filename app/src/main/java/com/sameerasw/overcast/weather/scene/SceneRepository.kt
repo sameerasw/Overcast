@@ -40,10 +40,22 @@ object SceneRepository {
         return place?.let(LocationScene::Place) ?: genericFor(context, latitude, longitude, placeName)?.let(LocationScene::Generic)
     }
 
+    // Only what the device already knows, so lists of places can show scenes without any requests.
+    suspend fun knownScene(context: Context, latitude: Double, longitude: Double): LocationScene? {
+        if (DemoMode.enabled) return null
+        SceneCatalog.load(context).nearestTo(latitude, longitude)?.let { return LocationScene.Place(it) }
+        val saved = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(cacheKey(latitude, longitude), null)
+        return SceneType.entries.firstOrNull { it.name == saved }?.let(LocationScene::Generic)
+    }
+
+    private fun rounded(degrees: Double): Double = String.format(Locale.US, "%.2f", degrees).toDouble()
+
+    private fun cacheKey(latitude: Double, longitude: Double): String = "${rounded(latitude)},${rounded(longitude)}"
+
     private suspend fun genericFor(context: Context, latitude: Double, longitude: Double, placeName: String): SceneType? {
-        val lat = String.format(Locale.US, "%.2f", latitude).toDouble()
-        val lon = String.format(Locale.US, "%.2f", longitude).toDouble()
-        val key = "$lat,$lon"
+        val lat = rounded(latitude)
+        val lon = rounded(longitude)
+        val key = cacheKey(latitude, longitude)
         val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         prefs.getString(key, null)?.let { cached -> SceneType.entries.firstOrNull { it.name == cached }?.let { return it } }
         val scene = try {

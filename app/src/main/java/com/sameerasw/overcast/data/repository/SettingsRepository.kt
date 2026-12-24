@@ -1,5 +1,6 @@
 package com.sameerasw.overcast.data.repository
 
+import com.sameerasw.overcast.utils.SearchEngine
 import android.content.Context
 import android.content.SharedPreferences
 import com.sameerasw.overcast.ui.features.weather.MainSection
@@ -30,6 +31,7 @@ class SettingsRepository(
         const val KEY_WEATHER_PROVIDER = "weather_provider"
         const val KEY_WEATHER_API_KEY = "weather_api_key"
         const val KEY_WEATHER_OPENMETEO_MODEL = "weather_openmeteo_model"
+        const val KEY_SEARCH_ENGINE = "search_engine"
         const val KEY_WEATHER_LOCATION_MODE = "weather_location_mode"
         const val KEY_WEATHER_MANUAL_LOCATION = "weather_manual_location"
         const val KEY_WEATHER_SAVED_PLACES = "weather_saved_places"
@@ -195,6 +197,9 @@ class SettingsRepository(
 
     fun getWeatherOpenMeteoModel(): String? = getString(KEY_WEATHER_OPENMETEO_MODEL, null)?.takeIf { it.isNotBlank() }
     fun setWeatherOpenMeteoModel(model: String?) = putString(KEY_WEATHER_OPENMETEO_MODEL, model.orEmpty())
+
+    fun getSearchEngine(): SearchEngine = SearchEngine.fromId(getString(KEY_SEARCH_ENGINE, null))
+    fun setSearchEngine(engine: SearchEngine) = putString(KEY_SEARCH_ENGINE, engine.id)
 
     fun getWeatherApiKey(providerId: String): String? =
         getString(weatherApiKeyName(providerId), null)?.takeIf { it.isNotBlank() }

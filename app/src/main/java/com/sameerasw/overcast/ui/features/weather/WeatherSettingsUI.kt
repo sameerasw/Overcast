@@ -10,6 +10,7 @@
 package com.sameerasw.overcast.ui.features.weather
 
 import com.sameerasw.overcast.ui.theme.SystemFontState
+import com.sameerasw.overcast.utils.SearchEngine
 import com.sameerasw.overcast.ui.core.pickers.SegmentedPicker
 import android.app.WallpaperManager
 import android.content.ComponentName
@@ -141,6 +142,7 @@ fun WeatherSettingsUI(
     var immersiveMode by remember { mutableStateOf(settings.isImmersiveModeEnabled()) }
     var locationAtTop by remember { mutableStateOf(settings.isLocationAtTopEnabled()) }
     var locationsExpanded by remember { mutableStateOf(settings.isLocationsExpandedByDefault()) }
+    var searchEngine by remember { mutableStateOf(settings.getSearchEngine()) }
     var weatherHaptics by remember { mutableStateOf(settings.isWeatherHapticsEnabled()) }
     var refreshMinutes by remember { mutableIntStateOf(settings.getWeatherRefreshMinutes()) }
     var savedKey by remember { mutableStateOf(settings.getWeatherApiKey(providerId).orEmpty()) }
@@ -599,6 +601,22 @@ fun WeatherSettingsUI(
                     showToggle = false,
                     onClick = { showTabOrder = true },
                 )
+                ConfigPickerItem(
+                    title = stringResource(R.string.search_engine_title),
+                    selectedValue = searchEngine.label,
+                    iconRes = R.drawable.rounded_search_24,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    SearchEngine.entries.forEach { option ->
+                        SegmentedDropdownMenuItem(
+                            text = { Text(option.label) },
+                            onClick = {
+                                searchEngine = option
+                                settings.setSearchEngine(option)
+                            },
+                        )
+                    }
+                }
                 IconToggleItem(
                     iconRes = R.drawable.rounded_vibration_24,
                     title = stringResource(R.string.weather_haptics_title),

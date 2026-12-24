@@ -209,6 +209,9 @@ private fun guidance(context: Context, snapshot: WeatherSnapshot, units: Weather
     return result
 }
 
+internal fun guidanceFacts(context: Context, snapshot: WeatherSnapshot, units: WeatherUnits, now: Long): List<String> =
+    guidance(context, snapshot, units, now).map { "${context.getString(it.questionRes)} ${it.answer}" }
+
 @Composable
 fun ActivitySection(
     snapshot: WeatherSnapshot,

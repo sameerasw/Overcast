@@ -5,8 +5,6 @@ import com.sameerasw.overcast.data.repository.SettingsRepository
 import com.sameerasw.overcast.weather.WeatherFormat
 import com.sameerasw.overcast.weather.WeatherUnits
 import com.sameerasw.overcast.weather.model.WeatherSnapshot
-import com.sameerasw.overcast.weather.provider.ProviderHttp
-import com.sameerasw.overcast.weather.provider.WeatherProviderException
 import java.util.Locale
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -14,13 +12,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
-import org.json.JSONArray
-import org.json.JSONException
-import org.json.JSONObject
-
-class AiException(val reason: Reason, message: String? = null) : Exception(message) {
-    enum class Reason { NOT_CONFIGURED, UNSUPPORTED, DOWNLOAD_FAILED, INVALID_KEY, MODEL_NOT_FOUND, RATE_LIMITED, UNAVAILABLE, NETWORK, BAD_RESPONSE }
-}
 
 object AiAdvisor {
     private const val CACHE_PREFS = "ai_advice_cache"
@@ -75,20 +66,14 @@ object AiAdvisor {
         if (!force) cached(context, snapshot, units)?.let { return it }
         val settings = SettingsRepository(context)
         val provider = AiProviders.byId(settings.getAiProvider())
-        val apiKey = settings.getAiApiKey(provider.id)
-        if (provider.isOff || (provider.requiresApiKey && apiKey == null)) throw AiException(AiException.Reason.NOT_CONFIGURED)
-        val model = settings.getAiModel(provider.id) ?: provider.defaultModel
+        if (!settings.isAiAdviceAvailable()) throw AiException(AiException.Reason.NOT_CONFIGURED)
         if (!force && System.currentTimeMillis() < cachePrefs(context).getLong(KEY_BLOCKED + provider.id, 0L)) {
             throw AiException(AiException.Reason.RATE_LIMITED)
         }
         val prompt = buildPrompt(snapshot, units)
         val signature = signature(settings, snapshot, units)
         val text = try {
-            when {
-                provider.isOnDevice -> OnDeviceAi.generate("$SYSTEM_PROMPT\n\n$prompt")
-                provider.id == AiProviders.gemini.id -> adviseGemini(apiKey.orEmpty(), model, prompt)
-                else -> adviseOpenAiCompatible(settings.getAiBaseUrl(provider.id) ?: provider.defaultBaseUrl.orEmpty(), apiKey.orEmpty(), model, prompt)
-            }
+            AiClient.complete(settings, SYSTEM_PROMPT.takeIf { provider.id != AiProviders.gemini.id }, listOf(AiTurn(prompt, fromUser = true)))
         } catch (e: AiException) {
             if (e.reason == AiException.Reason.RATE_LIMITED) {
                 cachePrefs(context).edit().putLong(KEY_BLOCKED + provider.id, System.currentTimeMillis() + RATE_LIMIT_COOLDOWN_MS).apply()
@@ -132,60 +117,4 @@ object AiAdvisor {
 
     private fun cachePrefs(context: Context) =
         context.applicationContext.getSharedPreferences(CACHE_PREFS, Context.MODE_PRIVATE)
-
-    private suspend fun adviseGemini(apiKey: String, model: String, prompt: String): String {
-        val url = "https://generativelanguage.googleapis.com/v1beta/models/${ProviderHttp.encode(model)}:generateContent"
-        val body = JSONObject()
-            .put("contents", JSONArray().put(JSONObject().put("parts", JSONArray().put(JSONObject().put("text", prompt)))))
-            .toString()
-        val json = parse(post(url, body, mapOf("x-goog-api-key" to apiKey)))
-        return json.optJSONArray("candidates")
-            ?.optJSONObject(0)?.optJSONObject("content")
-            ?.optJSONArray("parts")?.optJSONObject(0)?.optString("text")?.trim()
-            ?.takeIf { it.isNotBlank() } ?: throw AiException(AiException.Reason.BAD_RESPONSE)
-    }
-
-    private suspend fun adviseOpenAiCompatible(baseUrl: String, apiKey: String, model: String, prompt: String): String {
-        val url = baseUrl.trimEnd('/') + "/chat/completions"
-        val body = JSONObject()
-            .put("model", model)
-            .put("max_tokens", 300)
-            .put("temperature", 0.6)
-            .put("messages", JSONArray()
-                .put(JSONObject().put("role", "system").put("content", SYSTEM_PROMPT))
-                .put(JSONObject().put("role", "user").put("content", prompt)))
-            .toString()
-        val json = parse(post(url, body, mapOf("Authorization" to "Bearer $apiKey")))
-        return json.optJSONArray("choices")
-            ?.optJSONObject(0)?.optJSONObject("message")?.optString("content")?.trim()
-            ?.takeIf { it.isNotBlank() } ?: throw AiException(AiException.Reason.BAD_RESPONSE)
-    }
-
-    private fun parse(raw: String): JSONObject = try {
-        JSONObject(raw)
-    } catch (e: JSONException) {
-        throw AiException(AiException.Reason.BAD_RESPONSE, e.message)
-    }
-
-    private suspend fun post(url: String, body: String, headers: Map<String, String>): String {
-        val response = try {
-            ProviderHttp.postForResponse(url, body, headers)
-        } catch (e: WeatherProviderException) {
-            throw AiException(AiException.Reason.NETWORK, e.message)
-        } catch (e: ClassCastException) {
-            throw AiException(AiException.Reason.BAD_RESPONSE, e.message)
-        }
-        if (response.code in 200..299) return response.body
-        val error = runCatching { JSONObject(response.body).optJSONObject("error") }.getOrNull()
-        val message = error?.optString("message")?.ifBlank { null } ?: "HTTP ${response.code}"
-        val keyRejected = response.body.contains("API_KEY_INVALID") || response.body.contains("invalid_api_key")
-        val reason = when {
-            response.code == 401 || response.code == 403 || keyRejected -> AiException.Reason.INVALID_KEY
-            response.code == 404 -> AiException.Reason.MODEL_NOT_FOUND
-            response.code == 429 -> AiException.Reason.RATE_LIMITED
-            response.code >= 500 -> AiException.Reason.UNAVAILABLE
-            else -> AiException.Reason.BAD_RESPONSE
-        }
-        throw AiException(reason, message)
-    }
 }

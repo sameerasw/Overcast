@@ -48,12 +48,12 @@ object OnDeviceAi {
         }
     }
 
-    suspend fun generate(prompt: String): String = withContext(Dispatchers.IO) {
+    suspend fun generate(prompt: String, creativity: Float = 0.6f): String = withContext(Dispatchers.IO) {
         val client = Generation.getClient()
         try {
             ensureModel(client)
             val request = generateContentRequest(TextPart(prompt)) {
-                temperature = 0.6f
+                temperature = creativity
                 maxOutputTokens = 256
             }
             val response = client.generateContent(request)

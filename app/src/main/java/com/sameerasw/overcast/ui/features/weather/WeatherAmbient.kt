@@ -6,6 +6,11 @@ import androidx.compose.runtime.DisposableEffect
 import com.sameerasw.overcast.data.repository.SettingsRepository
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,6 +27,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -68,6 +74,8 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.sameerasw.overcast.ui.components.LocalWeatherIconStyle
 import com.sameerasw.overcast.utils.CompatibilityMode
@@ -90,6 +98,20 @@ import androidx.compose.runtime.setValue
 import java.util.Calendar
 
 internal val AMBIENT_EDGE_GAP = 16.dp
+internal val AMBIENT_TEXT_GAP = 24.dp
+
+// The share of the width the temperature takes when the clock and forecast sit beside it.
+internal const val AMBIENT_SPLIT = 0.5f
+
+// The share of the height it may fill there, and the empty share above the digits in its text box.
+internal const val AMBIENT_SPLIT_FILL = 0.74f
+internal const val AMBIENT_TOP_BLANK = 0.09f
+private val AMBIENT_SPLIT_MAX_HEIGHT = 600.dp
+private val AMBIENT_SPLIT_MIN_WIDTH = 560.dp
+
+// A phone in landscape is too short to stack the clock, temperature and forecast.
+internal fun ambientSideBySide(width: Dp, height: Dp): Boolean =
+    height > 0.dp && width > height && height < AMBIENT_SPLIT_MAX_HEIGHT && width >= AMBIENT_SPLIT_MIN_WIDTH
 internal const val AMBIENT_SURFACE_PREFIX = "ambient-hourly"
 
 // The gradient and the sun or moon, shared by the main screen and the screensaver.
@@ -323,6 +345,44 @@ internal fun AmbientForecast(
     }
 }
 
+private fun Modifier.shrinkToFitHeight(): Modifier = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity))
+    val height = placeable.height.coerceAtMost(constraints.maxHeight)
+    val scale = if (placeable.height > height) height.toFloat() / placeable.height else 1f
+    layout(placeable.width, height) {
+        placeable.placeRelativeWithLayer(0, (height - placeable.height) / 2) {
+            scaleX = scale
+            scaleY = scale
+        }
+    }
+}
+
+// Places the clock and forecast above and below the temperature, or together in the other half of a short, wide screen.
+@Composable
+internal fun BoxScope.AmbientSurroundings(
+    split: Boolean,
+    clock: @Composable (Modifier) -> Unit,
+    forecast: @Composable (Modifier) -> Unit,
+) {
+    if (split) {
+        Column(
+            Modifier
+                .align(Alignment.CenterEnd)
+                .fillMaxWidth(1f - AMBIENT_SPLIT)
+                .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.End))
+                .shrinkToFitHeight(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(AMBIENT_EDGE_GAP),
+        ) {
+            clock(Modifier)
+            forecast(Modifier)
+        }
+    } else {
+        clock(Modifier.align(Alignment.TopCenter))
+        forecast(Modifier.align(Alignment.BottomCenter))
+    }
+}
+
 // The screensaver: the main screen's ambient mode, standing on its own.
 @Composable
 internal fun AmbientWeatherScene(
@@ -382,7 +442,16 @@ internal fun AmbientWeatherScene(
             )
             if (snapshot != null) {
                 val maxHeightPx = this@BoxWithConstraints.constraints.maxHeight
-                val forecastShown = showForecast && timeline == null && ambientForecastFits(maxHeightPx, clockPx.intValue, forecastPx.intValue)
+                val wantsForecast = showForecast && timeline == null
+                val split = (wantsForecast || timeline != null) && ambientSideBySide(maxWidth, maxHeight)
+                val forecastShown = wantsForecast && (split || ambientForecastFits(maxHeightPx, clockPx.intValue, forecastPx.intValue))
+                val available = with(LocalDensity.current) {
+                    if (split) {
+                        (maxHeightPx * AMBIENT_SPLIT_FILL).roundToInt()
+                    } else {
+                        ambientAvailable(maxHeightPx, clockPx.intValue, if (forecastShown || timeline != null) forecastPx.intValue else 0, AMBIENT_TEXT_GAP.roundToPx())
+                    }
+                }
                 Box(Modifier.fillMaxSize().offset(x = ((steps % 5) - 2).dp * 3, y = (((steps / 5) % 3) - 1).dp * 3)) {
                     Header(
                         snapshot,
@@ -391,40 +460,39 @@ internal fun AmbientWeatherScene(
                         { 0f },
                         { 1f },
                         Modifier
+                            .fillMaxWidth(if (split) AMBIENT_SPLIT else 1f)
                             .padding(horizontal = SIDE_PADDING)
-                            .ambientCenter({ 1f }, maxHeightPx, rememberAnimatedAvailable(ambientAvailable(maxHeightPx, clockPx.intValue, if (forecastShown || timeline != null) forecastPx.intValue else 0)))
+                            .ambientCenter({ 1f }, maxHeightPx, if (split) AMBIENT_TOP_BLANK else 0f, rememberAnimatedAvailable(available))
                             .graphicsLayer {
                                 val reveal = stage(0.15f, 0.65f)
                                 alpha = reveal
                                 translationY = (1f - reveal) * 48.dp.toPx()
                             },
                     )
-                    AmbientClock(
-                        { 0.4f + 0.6f * stage(0.3f, 0.75f) },
-                        presentation.palette,
-                        Modifier.align(Alignment.TopCenter).onSizeChanged { clockPx.intValue = it.height },
-                        timeMillis = presentation.clockLabel.takeIf { timeline != null },
-                        showReturn = showReturn && !autoAnimate,
-                        atNow = presentation.timelineAtNow,
-                        onReturn = { timeline?.animateTo(scope, 0f) },
+                    AmbientSurroundings(
+                        split = split,
+                        clock = { clockModifier ->
+                            AmbientClock(
+                                { 0.4f + 0.6f * stage(0.3f, 0.75f) },
+                                presentation.palette,
+                                clockModifier.onSizeChanged { clockPx.intValue = it.height },
+                                timeMillis = presentation.clockLabel.takeIf { timeline != null },
+                                showReturn = showReturn && !autoAnimate,
+                                atNow = presentation.timelineAtNow,
+                                onReturn = { timeline?.animateTo(scope, 0f) },
+                            )
+                        },
+                        forecast = { forecastModifier ->
+                            val measured = forecastModifier.onSizeChanged { forecastPx.intValue = it.height }
+                            val reveal = { 0.4f + 0.6f * stage(0.45f, 0.95f) }
+                            if (timeline != null) {
+                                TimelineRain(reveal, snapshot.chanceOfRain, presentation.palette, measured)
+                            }
+                            if (forecastShown) {
+                                AmbientForecast(reveal, snapshot, presentation.units.temperature, presentation.palette, measured)
+                            }
+                        },
                     )
-                    if (timeline != null) {
-                        TimelineRain(
-                            { 0.4f + 0.6f * stage(0.45f, 0.95f) },
-                            snapshot.chanceOfRain,
-                            presentation.palette,
-                            Modifier.align(Alignment.BottomCenter).onSizeChanged { forecastPx.intValue = it.height },
-                        )
-                    }
-                    if (forecastShown) {
-                        AmbientForecast(
-                            { 0.4f + 0.6f * stage(0.45f, 0.95f) },
-                            snapshot,
-                            presentation.units.temperature,
-                            presentation.palette,
-                            Modifier.align(Alignment.BottomCenter).onSizeChanged { forecastPx.intValue = it.height },
-                        )
-                    }
                 }
             }
         }

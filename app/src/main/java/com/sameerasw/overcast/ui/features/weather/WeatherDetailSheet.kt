@@ -492,7 +492,7 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                     hour?.let {
                         ForecastSheetTarget.Hour(
                             hour = it,
-                            hourLabel = formatHour(context, it.timeMillis),
+                            hourLabel = hourCardLabel(context, it.timeMillis),
                             tempLabel = WeatherFormat.temperature(it.tempC, units.temperature),
                             details = hourDetails(context, it, units),
                             key = key,
@@ -2069,7 +2069,7 @@ internal fun HourlySection(
         ) { index ->
             val hour = hours[index]
             val itemKey = "hour_${hour.timeMillis}"
-            val hourLabel = formatHour(context, hour.timeMillis)
+            val hourLabel = hourCardLabel(context, hour.timeMillis, now)
             val tempLabel = WeatherFormat.temperature(hour.tempC, unit)
             var itemWidth by remember { mutableIntStateOf(0) }
             // The carousel slides items with a layer, which shared element measurements ignore.
@@ -2604,6 +2604,11 @@ internal fun compass(degrees: Double): String {
     val points = listOf("N", "NE", "E", "SE", "S", "SW", "W", "NW")
     return points[(((degrees % 360 + 360) % 360) / 45.0).roundToInt() % 8]
 }
+
+private const val DAY_MS = 24 * 60 * 60_000L
+
+private fun hourCardLabel(context: Context, millis: Long, now: Long = System.currentTimeMillis()): String =
+    if (millis - now < DAY_MS) formatHour(context, millis) else "${dayName(millis)} ${formatHour(context, millis)}"
 
 internal fun dayName(millis: Long): String = WeatherTime.formatter("EEE").format(Date(millis))
 

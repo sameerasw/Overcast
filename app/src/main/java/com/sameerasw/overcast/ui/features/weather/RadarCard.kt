@@ -154,15 +154,18 @@ fun RadarSection(snapshot: WeatherSnapshot, units: WeatherUnits, palette: Weathe
     var providerId by remember { mutableStateOf(settings.getRadarProvider()) }
     var configVersion by remember { mutableIntStateOf(0) }
     DisposableEffect(context) {
-        val prefs = context.getSharedPreferences(SettingsRepository.PREFS_NAME, Context.MODE_PRIVATE)
         val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
             if (key == SettingsRepository.KEY_RADAR_PROVIDER || key?.startsWith(SettingsRepository.KEY_WEATHER_API_KEY) == true) {
                 providerId = settings.getRadarProvider()
                 configVersion++
             }
         }
-        prefs.registerOnSharedPreferenceChangeListener(listener)
-        onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
+        settings.registerChangeListener(listener)
+        settings.registerApiKeyListener(listener)
+        onDispose {
+            settings.unregisterChangeListener(listener)
+            settings.unregisterApiKeyListener(listener)
+        }
     }
     val enabled = RadarProviders.resolve(providerId) != RadarProviders.OFF_ID
     var map by remember { mutableStateOf<RadarMap?>(null) }

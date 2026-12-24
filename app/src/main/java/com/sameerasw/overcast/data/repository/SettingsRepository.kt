@@ -21,9 +21,14 @@ class SettingsRepository(
     private val appContext = context.applicationContext
     private val prefs: SharedPreferences =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    private val keyPrefs: SharedPreferences =
+        context.getSharedPreferences(API_KEYS_PREFS_NAME, Context.MODE_PRIVATE)
 
     companion object {
         const val PREFS_NAME = "overcast_prefs"
+
+        // Left out of Android backups by name in backup_rules.xml and data_extraction_rules.xml.
+        const val API_KEYS_PREFS_NAME = "overcast_api_keys"
 
         const val KEY_ONBOARDING_COMPLETED = "onboarding_completed"
         const val KEY_DEVELOPER_MODE_ENABLED = "developer_mode_enabled"
@@ -94,6 +99,18 @@ class SettingsRepository(
         const val WEATHER_UNITS_FAHRENHEIT = "fahrenheit"
 
         fun weatherApiKeyName(providerId: String) = "${KEY_WEATHER_API_KEY}_$providerId"
+
+        // Keys used to live with the other settings. An older cloud backup can bring them back, so this runs on every start.
+        fun moveApiKeys(context: Context) {
+            val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            val old = prefs.all.filterKeys { it.startsWith(KEY_WEATHER_API_KEY) || it.startsWith(KEY_AI_API_KEY) }
+            if (old.isEmpty()) return
+            val keyPrefs = context.getSharedPreferences(API_KEYS_PREFS_NAME, Context.MODE_PRIVATE)
+            val editor = keyPrefs.edit()
+            old.forEach { (name, value) -> if (value is String && !keyPrefs.contains(name)) editor.putString(name, value) }
+            if (!editor.commit()) return
+            prefs.edit().apply { old.keys.forEach { remove(it) } }.apply()
+        }
     }
 
     fun getBoolean(key: String, default: Boolean = false): Boolean = prefs.getBoolean(key, default)
@@ -132,6 +149,12 @@ class SettingsRepository(
 
     fun unregisterChangeListener(listener: SharedPreferences.OnSharedPreferenceChangeListener) =
         prefs.unregisterOnSharedPreferenceChangeListener(listener)
+
+    fun registerApiKeyListener(listener: SharedPreferences.OnSharedPreferenceChangeListener) =
+        keyPrefs.registerOnSharedPreferenceChangeListener(listener)
+
+    fun unregisterApiKeyListener(listener: SharedPreferences.OnSharedPreferenceChangeListener) =
+        keyPrefs.unregisterOnSharedPreferenceChangeListener(listener)
 
     fun isWeatherEffectsEnabled(): Boolean = getBoolean(KEY_WEATHER_EFFECTS, true)
     fun setWeatherEffectsEnabled(enabled: Boolean) = putBoolean(KEY_WEATHER_EFFECTS, enabled)
@@ -202,9 +225,10 @@ class SettingsRepository(
     fun setSearchEngine(engine: SearchEngine) = putString(KEY_SEARCH_ENGINE, engine.id)
 
     fun getWeatherApiKey(providerId: String): String? =
-        getString(weatherApiKeyName(providerId), null)?.takeIf { it.isNotBlank() }
+        keyPrefs.getString(weatherApiKeyName(providerId), null)?.takeIf { it.isNotBlank() }
 
-    fun setWeatherApiKey(providerId: String, key: String?) = putString(weatherApiKeyName(providerId), key?.trim().orEmpty())
+    fun setWeatherApiKey(providerId: String, key: String?) =
+        keyPrefs.edit().putString(weatherApiKeyName(providerId), key?.trim().orEmpty()).apply()
 
     fun getWeatherLocationMode(): String = getString(KEY_WEATHER_LOCATION_MODE, "device") ?: "device"
     fun setWeatherLocationMode(mode: String) = putString(KEY_WEATHER_LOCATION_MODE, mode)
@@ -308,9 +332,10 @@ class SettingsRepository(
     }
 
     fun getAiApiKey(providerId: String): String? =
-        getString(aiApiKeyName(providerId), null)?.takeIf { it.isNotBlank() }
+        keyPrefs.getString(aiApiKeyName(providerId), null)?.takeIf { it.isNotBlank() }
 
-    fun setAiApiKey(providerId: String, key: String?) = putString(aiApiKeyName(providerId), key?.trim().orEmpty())
+    fun setAiApiKey(providerId: String, key: String?) =
+        keyPrefs.edit().putString(aiApiKeyName(providerId), key?.trim().orEmpty()).apply()
 
     fun getAiModel(providerId: String): String? =
         getString("${KEY_AI_MODEL}_$providerId", null)?.takeIf { it.isNotBlank() }

@@ -1,6 +1,9 @@
 package com.sameerasw.overcast.weather.provider
 
+import androidx.annotation.StringRes
+import com.sameerasw.overcast.OvercastApp
 import com.sameerasw.overcast.R
+import com.sameerasw.overcast.weather.WeatherFormat
 import com.sameerasw.overcast.weather.model.CityResult
 import com.sameerasw.overcast.weather.model.WeatherExtras
 import com.sameerasw.overcast.weather.model.HourlyForecast
@@ -50,16 +53,16 @@ class MetNorwayProvider : WeatherProvider {
         for (i in 0 until series.length()) {
             val entry = series.getJSONObject(i)
             val time = Instant.parse(entry.getString("time")).toEpochMilli()
-            if (time > now + 24 * HOUR_MS) break
+            if (time > now + MAX_FORECAST_HOURS * HOUR_MS) break
             val data = entry.getJSONObject("data")
             val t = data.getJSONObject("instant").getJSONObject("details").optDouble("air_temperature", Double.NaN)
-            if (!t.isNaN()) next24 += t
+            if (!t.isNaN() && time <= now + 24 * HOUR_MS) next24 += t
             val next = data.optJSONObject("next_1_hours") ?: continue
             if (time + HOUR_MS <= now) continue
             val symbol = next.optJSONObject("summary")?.optString("symbol_code").orEmpty()
             val precip = next.optJSONObject("details")?.optDouble("precipitation_amount", 0.0) ?: 0.0
             val chance = chanceFor(precip)
-            if (hourly.size < HOURLY_COUNT) {
+            if (hourly.size < MAX_FORECAST_HOURS) {
                 hourly += HourlyForecast(
                     timeMillis = time,
                     tempC = t.takeUnless { it.isNaN() } ?: temp,
@@ -82,7 +85,7 @@ class MetNorwayProvider : WeatherProvider {
             tempC = temp,
             feelsLikeC = apparent(temp, humidity, windMs),
             condition = condition,
-            conditionText = textFor(condition),
+            conditionText = OvercastApp.context.getString(textFor(condition)),
             isDay = !currentSymbol.endsWith("_night"),
             humidity = humidity.toInt(),
             windKph = windMs * 3.6,
@@ -136,23 +139,11 @@ class MetNorwayProvider : WeatherProvider {
         }
     }
 
-    private fun textFor(condition: WeatherCondition): String = when (condition) {
-        WeatherCondition.CLEAR -> "Clear"
-        WeatherCondition.PARTLY_CLOUDY -> "Partly cloudy"
-        WeatherCondition.CLOUDY -> "Cloudy"
-        WeatherCondition.FOG -> "Fog"
-        WeatherCondition.DRIZZLE -> "Light rain"
-        WeatherCondition.RAIN -> "Rain"
-        WeatherCondition.HEAVY_RAIN -> "Heavy rain"
-        WeatherCondition.SLEET -> "Sleet"
-        WeatherCondition.SNOW -> "Snow"
-        WeatherCondition.HAIL -> "Hail"
-        WeatherCondition.THUNDERSTORM -> "Thunderstorm"
-        WeatherCondition.UNKNOWN -> "Unknown"
-    }
+    @StringRes
+    private fun textFor(condition: WeatherCondition): Int =
+        if (condition == WeatherCondition.DRIZZLE) R.string.condition_light_rain else WeatherFormat.conditionLabelRes(condition)
 
     private companion object {
         const val HOUR_MS = 60 * 60 * 1000L
-        const val HOURLY_COUNT = 24
     }
 }

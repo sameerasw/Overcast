@@ -1,7 +1,6 @@
 package com.sameerasw.overcast.ui.features.weather
 
 import androidx.compose.ui.draw.clip
-import android.content.Context
 import android.content.SharedPreferences
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -50,12 +49,16 @@ private fun rememberAiConfigVersion(): Int {
     val context = LocalContext.current
     var configVersion by remember { mutableIntStateOf(0) }
     DisposableEffect(context) {
-        val prefs = context.getSharedPreferences(SettingsRepository.PREFS_NAME, Context.MODE_PRIVATE)
+        val settings = SettingsRepository(context)
         val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
             if (key?.startsWith("ai_") == true) configVersion++
         }
-        prefs.registerOnSharedPreferenceChangeListener(listener)
-        onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
+        settings.registerChangeListener(listener)
+        settings.registerApiKeyListener(listener)
+        onDispose {
+            settings.unregisterChangeListener(listener)
+            settings.unregisterApiKeyListener(listener)
+        }
     }
     return configVersion
 }

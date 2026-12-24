@@ -173,6 +173,10 @@
             </intent-filter>
         </receiver>
 
+        <receiver
+            android:name=".weather.notify.RainCheckReceiver"
+            android:exported="false" />
+
         <service
             android:name=".weather.screensaver.OvercastDreamService"
             android:description="@string/screensaver_description"

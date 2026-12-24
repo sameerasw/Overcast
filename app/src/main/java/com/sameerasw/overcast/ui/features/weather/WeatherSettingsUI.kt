@@ -837,6 +837,7 @@ fun WeatherSettingsUI(
                         val apply: (Boolean) -> Unit = { allowed ->
                             rainAlerts = checked && allowed
                             settings.setRainAlertEnabled(rainAlerts)
+                            WeatherNotifications.enqueueRainCheck(context)
                         }
                         if (checked) withPermission(apply) else apply(true)
                     },

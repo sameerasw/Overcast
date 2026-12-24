@@ -1,7 +1,13 @@
 package com.sameerasw.overcast.weather.notify
 
+import com.sameerasw.overcast.weather.model.HourlyForecast
+import com.sameerasw.overcast.weather.model.MinutelyPrecipitation
+import com.sameerasw.overcast.weather.model.WeatherCondition
+import com.sameerasw.overcast.weather.model.WeatherExtras
+import com.sameerasw.overcast.weather.model.WeatherSnapshot
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 import java.util.Calendar
@@ -74,5 +80,68 @@ class WeatherNotificationsTest {
         assertEquals(8, nextCal.get(Calendar.DAY_OF_MONTH))
         assertEquals(7, nextCal.get(Calendar.HOUR_OF_DAY))
         assertEquals(0, nextCal.get(Calendar.MINUTE))
+    }
+
+    private val minute = 60_000L
+    private val now = 1_000_000 * minute
+
+    private fun snapshot(rainMm: List<Double>? = null, rainChance: List<Int> = emptyList()) = WeatherSnapshot(
+        locationName = "Test",
+        region = "",
+        tempC = 20.0,
+        feelsLikeC = 20.0,
+        condition = WeatherCondition.CLOUDY,
+        conditionText = "Cloudy",
+        isDay = true,
+        humidity = null,
+        windKph = 0.0,
+        chanceOfRain = null,
+        highC = 22.0,
+        lowC = 18.0,
+        hourly = rainChance.mapIndexed { i, chance -> HourlyForecast(now + (i * 60 - 10) * minute, 20.0, WeatherCondition.CLOUDY, true, chance) },
+        alerts = emptyList(),
+        updatedAt = now,
+        providerId = "test",
+        extras = rainMm?.let { WeatherExtras(minutely = it.mapIndexed { i, mm -> MinutelyPrecipitation(now + (i * 15 - 5) * minute, mm) }) },
+    )
+
+    @Test
+    fun rainAlreadyFallingIsNotAStart() {
+        val starts = WeatherNotifications.rainStarts(snapshot(listOf(0.5, 0.5, 0.0, 0.0, 0.4, 0.6)), now)
+        assertEquals(listOf(now + 55 * minute), starts)
+    }
+
+    @Test
+    fun hourlyChanceIsUsedWithoutANowcast() {
+        val starts = WeatherNotifications.rainStarts(snapshot(rainChance = listOf(10, 20, 80, 90)), now)
+        assertEquals(listOf(now + 110 * minute), starts)
+    }
+
+    @Test
+    fun nearbyRainAlertsRightAway() {
+        val plan = WeatherNotifications.rainAlertPlan(listOf(now + 30 * minute), 0L, now)
+        assertEquals(now + 30 * minute, plan.alertFor)
+        assertNull(plan.checkAt)
+    }
+
+    @Test
+    fun rainBetweenRefreshesGetsItsOwnCheck() {
+        val plan = WeatherNotifications.rainAlertPlan(listOf(now + 50 * minute), 0L, now)
+        assertNull(plan.alertFor)
+        assertEquals(now + 5 * minute, plan.checkAt)
+    }
+
+    @Test
+    fun theSameSpellIsNotAnnouncedTwice() {
+        val plan = WeatherNotifications.rainAlertPlan(listOf(now + 40 * minute, now + 100 * minute), now + 30 * minute, now)
+        assertNull(plan.alertFor)
+        assertNull(plan.checkAt)
+    }
+
+    @Test
+    fun aLaterSpellIsStillCheckedAfterAnAlert() {
+        val plan = WeatherNotifications.rainAlertPlan(listOf(now + 20 * minute, now + 240 * minute), 0L, now)
+        assertEquals(now + 20 * minute, plan.alertFor)
+        assertEquals(now + 195 * minute, plan.checkAt)
     }
 }

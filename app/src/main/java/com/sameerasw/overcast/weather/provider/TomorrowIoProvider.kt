@@ -1,5 +1,7 @@
 package com.sameerasw.overcast.weather.provider
 
+import androidx.annotation.StringRes
+import com.sameerasw.overcast.OvercastApp
 import com.sameerasw.overcast.R
 import com.sameerasw.overcast.weather.model.CityResult
 import com.sameerasw.overcast.weather.model.WeatherExtras
@@ -66,7 +68,7 @@ class TomorrowIoProvider : WeatherProvider {
                     ),
                 )
             }
-        }.take(HOURLY_COUNT)
+        }.take(MAX_FORECAST_HOURS)
 
         val today = days.getJSONObject(0).getJSONObject("values")
         fun num(o: JSONObject, name: String): Double? = if (o.has(name) && !o.isNull(name)) o.getDouble(name) else null
@@ -78,7 +80,7 @@ class TomorrowIoProvider : WeatherProvider {
             tempC = temp,
             feelsLikeC = currentValues.optDouble("temperatureApparent", temp),
             condition = conditionFor(code),
-            conditionText = textFor(code),
+            conditionText = OvercastApp.context.getString(textFor(code)),
             isDay = isDay(now),
             humidity = currentValues.optDouble("humidity", 0.0).toInt(),
             windKph = currentValues.optDouble("windSpeed", 0.0) * 3.6,
@@ -130,31 +132,31 @@ class TomorrowIoProvider : WeatherProvider {
         else -> WeatherCondition.UNKNOWN
     }
 
-    private fun textFor(code: Int): String = when (code) {
-        1000 -> "Clear"
-        1100 -> "Mostly clear"
-        1101 -> "Partly cloudy"
-        1102 -> "Mostly cloudy"
-        1001 -> "Cloudy"
-        2000 -> "Fog"
-        2100 -> "Light fog"
-        4000 -> "Drizzle"
-        4001 -> "Rain"
-        4200 -> "Light rain"
-        4201 -> "Heavy rain"
-        5000 -> "Snow"
-        5001 -> "Flurries"
-        5100 -> "Light snow"
-        5101 -> "Heavy snow"
-        6000, 6200 -> "Freezing drizzle"
-        6001, 6201 -> "Freezing rain"
-        7000, 7101, 7102 -> "Ice pellets"
-        8000 -> "Thunderstorm"
-        else -> "Unknown"
+    @StringRes
+    private fun textFor(code: Int): Int = when (code) {
+        1000 -> R.string.condition_clear
+        1100 -> R.string.condition_mostly_clear
+        1101 -> R.string.condition_partly_cloudy
+        1102 -> R.string.condition_mostly_cloudy
+        1001 -> R.string.condition_cloudy
+        2000 -> R.string.condition_fog
+        2100 -> R.string.condition_light_fog
+        4000 -> R.string.condition_drizzle
+        4001 -> R.string.condition_rain
+        4200 -> R.string.condition_light_rain
+        4201 -> R.string.condition_heavy_rain
+        5000 -> R.string.condition_snow
+        5001 -> R.string.condition_flurries
+        5100 -> R.string.condition_light_snow
+        5101 -> R.string.condition_heavy_snow
+        6000, 6200 -> R.string.condition_freezing_drizzle
+        6001, 6201 -> R.string.condition_freezing_rain
+        7000, 7101, 7102 -> R.string.condition_ice_pellets
+        8000 -> R.string.condition_thunderstorm
+        else -> R.string.condition_unknown
     }
 
     private companion object {
         const val HOUR_MS = 60 * 60 * 1000L
-        const val HOURLY_COUNT = 24
     }
 }

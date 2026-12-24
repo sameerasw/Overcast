@@ -114,7 +114,7 @@ class WeatherApiProvider : WeatherProvider {
                     )
                 }
             }
-        }.take(HOURLY_COUNT)
+        }.take(MAX_FORECAST_HOURS)
 
         val alertArray = json.optJSONObject("alerts")?.optJSONArray("alert") ?: JSONArray()
         val alerts = (0 until alertArray.length()).map { i ->
@@ -221,6 +221,5 @@ class WeatherApiProvider : WeatherProvider {
         const val BASE_URL = "https://api.weatherapi.com/v1"
         const val TIMEOUT_MS = 15_000
         const val HOUR_MS = 60 * 60 * 1000L
-        const val HOURLY_COUNT = 24
     }
 }

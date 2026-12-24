@@ -22,6 +22,7 @@ import com.sameerasw.overcast.R
 import com.sameerasw.overcast.data.repository.SettingsRepository
 import com.sameerasw.overcast.ui.activities.MainActivity
 import com.sameerasw.overcast.weather.DemoMode
+import com.sameerasw.overcast.weather.Nowcast
 import com.sameerasw.overcast.weather.WeatherFormat
 import com.sameerasw.overcast.weather.WeatherRepository
 import com.sameerasw.overcast.weather.WeatherTime
@@ -54,6 +55,9 @@ object WeatherNotifications {
     private const val RAIN_LOOK_AHEAD_MS = 45 * 60_000L
     // A new spell has to start this long after the last alerted one before it counts as new rain.
     private const val RAIN_COOLDOWN_MS = 3 * 60 * 60_000L
+    private const val RAIN_CHECK_WORK = "rain_check"
+    private const val RAIN_CHECK_REQUEST_CODE = 3102
+    private const val RAIN_CHECK_WINDOW_MS = 15 * 60_000L
 
     fun canPost(context: Context): Boolean =
         Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
@@ -172,22 +176,59 @@ object WeatherNotifications {
         )
     }
 
-    // Runs after every refresh; prefers the 15-minute nowcast and falls back to the next hour's rain chance.
     fun checkRainSoon(context: Context, snapshot: WeatherSnapshot) {
         val settings = SettingsRepository(context)
-        if (!settings.isRainAlertEnabled()) return
+        if (!settings.isRainAlertEnabled()) {
+            scheduleRainCheck(context, null)
+            return
+        }
         val now = System.currentTimeMillis()
-        val minutely = snapshot.extras?.minutely.orEmpty()
-        val startsAt = if (minutely.isNotEmpty()) {
-            if (minutely.first().mm >= RAIN_THRESHOLD_MM && minutely.first().timeMillis <= now) return
-            minutely.firstOrNull { it.mm >= RAIN_THRESHOLD_MM && it.timeMillis - now in 0..RAIN_LOOK_AHEAD_MS }?.timeMillis
+        val plan = rainAlertPlan(rainStarts(snapshot, now), settings.getLastRainAlertMillis(), now)
+        plan.alertFor?.let { startsAt ->
+            settings.setLastRainAlertMillis(startsAt)
+            val minutes = ((startsAt - now) / 60_000L).toInt().coerceAtLeast(5)
+            post(context, CHANNEL_RAIN, ID_RAIN, context.getString(R.string.notify_rain_title), context.getString(R.string.nowcast_rain_starting, minutes))
+        }
+        scheduleRainCheck(context, plan.checkAt)
+    }
+
+    internal class RainAlertPlan(val alertFor: Long?, val checkAt: Long?)
+
+    internal fun rainAlertPlan(starts: List<Long>, lastAlertFor: Long, now: Long): RainAlertPlan {
+        val due = starts.firstOrNull { it - lastAlertFor >= RAIN_COOLDOWN_MS && it - now <= RAIN_LOOK_AHEAD_MS }
+        val last = due ?: lastAlertFor
+        val next = starts.firstOrNull { it - last >= RAIN_COOLDOWN_MS && it - now > RAIN_LOOK_AHEAD_MS }
+        return RainAlertPlan(due, next?.let { it - RAIN_LOOK_AHEAD_MS })
+    }
+
+    // Prefers the 15-minute nowcast and falls back to the hourly rain chance.
+    internal fun rainStarts(snapshot: WeatherSnapshot, now: Long): List<Long> {
+        val slots = snapshot.extras?.minutely.orEmpty()
+            .filter { it.timeMillis + Nowcast.SLOT_MS > now }
+            .map { it.timeMillis to (it.mm >= RAIN_THRESHOLD_MM) }
+            .ifEmpty { snapshot.upcomingHours(now).map { it.timeMillis to (it.chanceOfRain >= RAIN_CHANCE) } }
+        return slots.filterIndexed { index, (time, wet) -> wet && time >= now && (index == 0 || !slots[index - 1].second) }.map { it.first }
+    }
+
+    private fun scheduleRainCheck(context: Context, atMillis: Long?) {
+        val alarmManager = context.getSystemService(AlarmManager::class.java) ?: return
+        val check = PendingIntent.getBroadcast(
+            context,
+            RAIN_CHECK_REQUEST_CODE,
+            Intent(context, RainCheckReceiver::class.java),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        if (atMillis == null) {
+            alarmManager.cancel(check)
         } else {
-            snapshot.upcomingHours(now).firstOrNull { it.chanceOfRain >= RAIN_CHANCE && it.timeMillis - now in 0..RAIN_LOOK_AHEAD_MS }?.timeMillis
-        } ?: return
-        if (startsAt - settings.getLastRainAlertMillis() < RAIN_COOLDOWN_MS) return
-        settings.setLastRainAlertMillis(startsAt)
-        val minutes = ((startsAt - now) / 60_000L).toInt().coerceAtLeast(5)
-        post(context, CHANNEL_RAIN, ID_RAIN, context.getString(R.string.notify_rain_title), context.getString(R.string.nowcast_rain_starting, minutes))
+            alarmManager.setWindow(AlarmManager.RTC_WAKEUP, atMillis, RAIN_CHECK_WINDOW_MS, check)
+        }
+    }
+
+    fun enqueueRainCheck(context: Context) {
+        val request = OneTimeWorkRequestBuilder<RainCheckWorker>().build()
+        WorkManager.getInstance(context.applicationContext)
+            .enqueueUniqueWork(RAIN_CHECK_WORK, ExistingWorkPolicy.REPLACE, request)
     }
 
     suspend fun checkSkyEvents(context: Context, snapshot: WeatherSnapshot) {
@@ -255,6 +296,18 @@ class MorningSummaryReceiver : BroadcastReceiver() {
             Intent.ACTION_MY_PACKAGE_REPLACED,
             -> WeatherNotifications.scheduleSummary(context)
         }
+    }
+}
+
+class RainCheckReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent?) = WeatherNotifications.enqueueRainCheck(context)
+}
+
+class RainCheckWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+    override suspend fun doWork(): Result {
+        WeatherRepository.refresh(applicationContext)
+        WeatherRepository.state.value.snapshot?.let { WeatherNotifications.checkRainSoon(applicationContext, it) }
+        return Result.success()
     }
 }
 

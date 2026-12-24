@@ -221,6 +221,7 @@
     <string name="location_visualization_title">Location visualization</string>
     <string name="scene_globe_title">Scene globe</string>
     <string name="scene_credit">By %1$s</string>
+    <string name="location_has_scene">Has its own scene</string>
     <string name="scene_contribute">Contribute</string>
     <string name="scene_contribute_message">This opens a public GitHub issue under your account, where you can add your photo. Only the place you picked is filled in.</string>
     <string name="scene_contribute_open">Open GitHub</string>
@@ -255,6 +256,9 @@
     <string name="demo_location_name">Location hidden %1$d</string>
     <string name="dev_reset_welcome_title">Reset welcome</string>
     <string name="dev_reset_welcome_done">Welcome will show again on next launch</string>
+    <string name="dev_fetch_scenes_title">Fetch scene graphics</string>
+    <string name="dev_fetch_scenes_done">Scenes: %1$d, revision %2$d</string>
+    <string name="dev_fetch_scenes_failed">Couldn\'t fetch scenes</string>
     <!-- Required by the Yandex Weather terms (point 2.4); keep the wording. -->
     <string name="weather_attribution_yandex">The data is provided by the Yandex Weather service.</string>
     <string name="aqi_title">Air quality</string>

@@ -13,6 +13,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -35,6 +36,7 @@ import com.sameerasw.overcast.weather.scene.LocationScene
 import com.sameerasw.overcast.weather.scene.SceneCatalog
 import com.sameerasw.overcast.weather.scene.SceneType
 import com.sameerasw.overcast.weather.widget.WeatherWidgetUpdater
+import kotlinx.coroutines.launch
 
 private val SceneType.label: String
     get() = name.lowercase().split('_').joinToString(" ") { it.replaceFirstChar(Char::uppercase) }
@@ -48,6 +50,8 @@ fun WeatherExperimentsUI(modifier: Modifier = Modifier) {
     var simulatedAlert by remember { mutableStateOf(settings.getString(SettingsRepository.KEY_DEBUG_SIMULATED_ALERT, WeatherSimulation.OFF) ?: WeatherSimulation.OFF) }
     var simulatedTime by remember { mutableStateOf(settings.getString(SettingsRepository.KEY_DEBUG_SIMULATED_TIME, "auto") ?: "auto") }
     var simulatedScene by remember { mutableStateOf(settings.getString(SettingsRepository.KEY_DEBUG_SIMULATED_SCENE, "auto") ?: "auto") }
+    val scope = rememberCoroutineScope()
+    var fetchingScenes by remember { mutableStateOf(false) }
     val placeScenes by SceneCatalog.scenes.collectAsState()
     LaunchedEffect(Unit) { SceneCatalog.load(context) }
     val sceneOptions = remember(placeScenes) { SceneType.entries.map { it.name to it.label } + placeScenes.map { LocationScene.simulationId(it) to it.name } }
@@ -199,6 +203,26 @@ fun WeatherExperimentsUI(modifier: Modifier = Modifier) {
                     notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
                 } else {
                     sendSummary()
+                }
+            },
+        )
+        IconToggleItem(
+            iconRes = R.drawable.rounded_download_24,
+            title = stringResource(R.string.dev_fetch_scenes_title),
+            showToggle = false,
+            onClick = {
+                if (!fetchingScenes) {
+                    fetchingScenes = true
+                    scope.launch {
+                        val revision = SceneCatalog.forceRefresh(context)
+                        fetchingScenes = false
+                        val message = if (revision == null) {
+                            context.getString(R.string.dev_fetch_scenes_failed)
+                        } else {
+                            context.getString(R.string.dev_fetch_scenes_done, SceneCatalog.scenes.value.size, revision)
+                        }
+                        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                    }
                 }
             },
         )

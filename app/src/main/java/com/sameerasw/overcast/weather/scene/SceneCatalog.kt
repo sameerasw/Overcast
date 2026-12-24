@@ -76,6 +76,13 @@ object SceneCatalog {
         launchRefresh(context) { prefs, now -> now - prefs.getLong(KEY_LAST_CHECK, 0L) !in 0 until MANUAL_INTERVAL_MS }
     }
 
+    // Skips every limit and the saved ETag. Returns the revision in use, or null when the download failed.
+    suspend fun forceRefresh(context: Context): Int? = withContext(Dispatchers.IO) {
+        val app = context.applicationContext
+        load(app)
+        refreshMutex.withLock { if (fetch(app, null)) revision else null }
+    }
+
     private fun launchRefresh(context: Context, isDue: (SharedPreferences, Long) -> Boolean) {
         val app = context.applicationContext
         scope.launch {
@@ -94,12 +101,17 @@ object SceneCatalog {
         if (!isDue(prefs, now)) return
         if (SettingsRepository(context).isApiFrozen()) return
         load(context)
-        val etag = prefs.getString(KEY_ETAG, null)?.takeIf { file(context).exists() }
+        fetch(context, prefs.getString(KEY_ETAG, null)?.takeIf { file(context).exists() })
+    }
+
+    private fun fetch(context: Context, etag: String?): Boolean {
+        val now = System.currentTimeMillis()
         val succeeded = runCatching { download(FILE, etag)?.let { (json, newTag) -> store(context, json, newTag) } }.isSuccess
-        prefs.edit()
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .putLong(KEY_LAST_CHECK, now)
             .putLong(KEY_NEXT_CHECK, now + if (succeeded) CHECK_INTERVAL_MS else RETRY_INTERVAL_MS)
             .apply()
+        return succeeded
     }
 
     private fun store(context: Context, json: String, etag: String?) {

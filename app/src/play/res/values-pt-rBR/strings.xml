@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="supporter_section">Supporter</string>
-    <string name="supporter_buy">Become a supporter</string>
-    <string name="supporter_active">You\'re a supporter</string>
-    <string name="supporter_pending">Pending</string>
-    <string name="supporter_restore">Restore purchase</string>
-    <string name="supporter_restored">Purchase restored</string>
-    <string name="supporter_none_found">No purchase found</string>
-    <string name="supporter_unavailable">Google Play purchases are unavailable right now</string>
-    <string name="app_icon_title">App icon</string>
-    <string name="app_icon_default">Default</string>
-    <string name="app_icon_dusk">Dusk</string>
-    <string name="app_icon_midnight">Midnight</string>
+    <string name="supporter_section">Apoiador</string>
+    <string name="supporter_buy">Torne-se um apoiador</string>
+    <string name="supporter_active">Você é um apoiador</string>
+    <string name="supporter_pending">Pendente</string>
+    <string name="supporter_restore">Restaurar compras</string>
+    <string name="supporter_restored">Compra restaurada</string>
+    <string name="supporter_none_found">Nenhuma compra encontrada</string>
+    <string name="supporter_unavailable">As compras da Google Play não estão disponíveis no momento</string>
+    <string name="app_icon_title">Ícone do app</string>
+    <string name="app_icon_default">Padrão</string>
+    <string name="app_icon_dusk">Anoitecer</string>
+    <string name="app_icon_midnight">Meia-noite</string>
     <string name="app_icon_aurora">Aurora</string>
-    <string name="app_icon_mono">Mono</string>
+    <string name="app_icon_mono">Monocromático</string>
 </resources>

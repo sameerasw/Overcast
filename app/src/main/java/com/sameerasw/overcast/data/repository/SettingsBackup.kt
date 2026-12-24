@@ -57,7 +57,7 @@ object SettingsBackup {
             HapticUtil.initialize(app)
         }
         WeatherScheduler.schedule(app, SettingsRepository(app).getWeatherRefreshMinutes())
-        WeatherNotifications.scheduleSummary(app)
+        WeatherNotifications.scheduleSummaries(app)
         WeatherRepository.clear(app)
         WeatherWidgetUpdater.updateAll(app)
         WeatherWidgetUpdater.refreshPreview(app)

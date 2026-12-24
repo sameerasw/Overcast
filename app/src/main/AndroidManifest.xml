@@ -163,7 +163,7 @@
             android:exported="false" />
 
         <receiver
-            android:name=".weather.notify.MorningSummaryReceiver"
+            android:name=".weather.notify.SummaryReceiver"
             android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />

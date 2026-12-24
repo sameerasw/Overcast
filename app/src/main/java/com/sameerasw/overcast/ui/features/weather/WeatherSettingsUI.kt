@@ -784,6 +784,8 @@ fun WeatherSettingsUI(
             RoundedCardContainer(spacing = 2.dp, cornerRadius = 24.dp) {
                 var summary by remember { mutableStateOf(settings.isMorningSummaryEnabled() && WeatherNotifications.canPost(context)) }
                 var summaryHour by remember { mutableIntStateOf(settings.getMorningSummaryHour()) }
+                var evening by remember { mutableStateOf(settings.isEveningSummaryEnabled() && WeatherNotifications.canPost(context)) }
+                var eveningHour by remember { mutableIntStateOf(settings.getEveningSummaryHour()) }
                 var severeAlerts by remember { mutableStateOf(settings.isSevereAlertEnabled() && WeatherNotifications.canPost(context)) }
                 var rainAlerts by remember { mutableStateOf(settings.isRainAlertEnabled() && WeatherNotifications.canPost(context)) }
                 var skyAlerts by remember { mutableStateOf(settings.isSkyAlertEnabled() && WeatherNotifications.canPost(context)) }
@@ -809,7 +811,7 @@ fun WeatherSettingsUI(
                         val apply: (Boolean) -> Unit = { allowed ->
                             summary = checked && allowed
                             settings.setMorningSummaryEnabled(summary)
-                            WeatherNotifications.scheduleSummary(context)
+                            WeatherNotifications.scheduleSummaries(context)
                         }
                         if (checked) withPermission(apply) else apply(true)
                     },
@@ -827,7 +829,41 @@ fun WeatherSettingsUI(
                                 onClick = {
                                     summaryHour = hour
                                     settings.setMorningSummaryHour(hour)
-                                    WeatherNotifications.scheduleSummary(context)
+                                    WeatherNotifications.scheduleSummaries(context)
+                                },
+                            )
+                        }
+                    }
+                }
+                IconToggleItem(
+                    iconRes = R.drawable.rounded_bedtime_24,
+                    title = stringResource(R.string.notify_evening_summary),
+                    isChecked = evening,
+                    onCheckedChange = { checked ->
+                        HapticUtil.performVirtualKeyHaptic(view)
+                        val apply: (Boolean) -> Unit = { allowed ->
+                            evening = checked && allowed
+                            settings.setEveningSummaryEnabled(evening)
+                            WeatherNotifications.scheduleSummaries(context)
+                        }
+                        if (checked) withPermission(apply) else apply(true)
+                    },
+                )
+                AnimatedVisibility(visible = evening) {
+                    ConfigPickerItem(
+                        title = stringResource(R.string.notify_summary_time),
+                        selectedValue = hourLabel(context, eveningHour),
+                        iconRes = R.drawable.rounded_schedule_24,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        (17..22).forEach { hour ->
+                            SegmentedDropdownMenuItem(
+                                text = { Text(hourLabel(context, hour)) },
+                                onClick = {
+                                    HapticUtil.performVirtualKeyHaptic(view)
+                                    eveningHour = hour
+                                    settings.setEveningSummaryHour(hour)
+                                    WeatherNotifications.scheduleSummaries(context)
                                 },
                             )
                         }

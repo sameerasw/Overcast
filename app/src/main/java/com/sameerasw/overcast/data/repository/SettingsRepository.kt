@@ -81,6 +81,8 @@ class SettingsRepository(
         const val KEY_RADAR_PROVIDER = "radar_provider"
         const val KEY_MORNING_SUMMARY = "morning_summary"
         const val KEY_MORNING_SUMMARY_HOUR = "morning_summary_hour"
+        const val KEY_EVENING_SUMMARY = "evening_summary"
+        const val KEY_EVENING_SUMMARY_HOUR = "evening_summary_hour"
         const val KEY_RAIN_ALERT = "rain_alert"
         const val KEY_SKY_ALERT = "sky_alert"
         const val KEY_SEVERE_ALERT = "severe_alert"
@@ -359,6 +361,10 @@ class SettingsRepository(
     fun setMorningSummaryEnabled(enabled: Boolean) = putBoolean(KEY_MORNING_SUMMARY, enabled)
     fun getMorningSummaryHour(): Int = getInt(KEY_MORNING_SUMMARY_HOUR, 7)
     fun setMorningSummaryHour(hour: Int) = putInt(KEY_MORNING_SUMMARY_HOUR, hour)
+    fun isEveningSummaryEnabled(): Boolean = getBoolean(KEY_EVENING_SUMMARY, false)
+    fun setEveningSummaryEnabled(enabled: Boolean) = putBoolean(KEY_EVENING_SUMMARY, enabled)
+    fun getEveningSummaryHour(): Int = getInt(KEY_EVENING_SUMMARY_HOUR, 20)
+    fun setEveningSummaryHour(hour: Int) = putInt(KEY_EVENING_SUMMARY_HOUR, hour)
     fun isRainAlertEnabled(): Boolean = getBoolean(KEY_RAIN_ALERT, false)
     fun setRainAlertEnabled(enabled: Boolean) = putBoolean(KEY_RAIN_ALERT, enabled)
     fun isWallpaperEffectsEnabled(): Boolean = getBoolean(KEY_WALLPAPER_EFFECTS, true)

@@ -37,7 +37,7 @@ class OvercastApp : Application() {
             WeatherRepository.ensureLoaded(applicationContext)
             WeatherWidgetUpdater.refreshPreview(applicationContext)
             WeatherScheduler.schedule(applicationContext, WeatherRepository.config(applicationContext).refreshIntervalMinutes)
-            WeatherNotifications.scheduleSummary(applicationContext)
+            WeatherNotifications.scheduleSummaries(applicationContext)
             WidgetRedraw.start(applicationContext)
             QuietTime.watch(applicationContext)
         }

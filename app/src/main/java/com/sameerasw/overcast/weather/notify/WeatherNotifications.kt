@@ -15,6 +15,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingWorkPolicy
+import androidx.work.OneTimeWorkRequest
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
@@ -23,6 +24,7 @@ import com.sameerasw.overcast.data.repository.SettingsRepository
 import com.sameerasw.overcast.ui.activities.MainActivity
 import com.sameerasw.overcast.weather.DemoMode
 import com.sameerasw.overcast.weather.Nowcast
+import com.sameerasw.overcast.weather.TemperatureUnit
 import com.sameerasw.overcast.weather.WeatherFormat
 import com.sameerasw.overcast.weather.WeatherRepository
 import com.sameerasw.overcast.weather.WeatherTime
@@ -50,9 +52,11 @@ import java.util.Calendar
 import java.util.Date
 import kotlinx.coroutines.CancellationException
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
 object WeatherNotifications {
     private const val CHANNEL_SUMMARY = "daily_summary"
+    private const val CHANNEL_EVENING = "evening_summary"
     private const val CHANNEL_RAIN = "rain_soon"
     private const val CHANNEL_SKY = "sky_events"
     private const val CHANNEL_SEVERE = "severe_weather"
@@ -65,6 +69,9 @@ object WeatherNotifications {
     private const val ID_RAIN = 3102
     private const val ID_SEVERE = 3103
     private const val ID_CONDITION = 3104
+    private const val ID_EVENING = 3105
+    private const val EVENING_RUN_WORK = "evening_summary_run"
+    private const val EVENING_PICTURE_FROM_HOUR = 6
     private const val SEVERE_PREFS = "severe_alerts"
     private const val CONDITION_PREFS = "condition_alerts"
     private const val HELD_PREFS = "held_alerts"
@@ -77,6 +84,7 @@ object WeatherNotifications {
     private const val SUMMARY_RUN_WORK = "morning_summary_run"
     private const val SUMMARY_ALARM_REQUEST_CODE = 3101
     internal const val ACTION_MORNING_SUMMARY = "com.sameerasw.overcast.action.MORNING_SUMMARY"
+    internal const val ACTION_EVENING_SUMMARY = "com.sameerasw.overcast.action.EVENING_SUMMARY"
     private const val RAIN_THRESHOLD_MM = 0.1
     private const val RAIN_CHANCE = 60
     private const val RAIN_LOOK_AHEAD_MS = 45 * 60_000L
@@ -94,6 +102,9 @@ object WeatherNotifications {
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
         manager.createNotificationChannel(
             NotificationChannel(CHANNEL_SUMMARY, context.getString(R.string.notify_channel_summary), NotificationManager.IMPORTANCE_DEFAULT),
+        )
+        manager.createNotificationChannel(
+            NotificationChannel(CHANNEL_EVENING, context.getString(R.string.notify_evening_summary), NotificationManager.IMPORTANCE_DEFAULT),
         )
         manager.createNotificationChannel(
             NotificationChannel(CHANNEL_RAIN, context.getString(R.string.notify_channel_rain), NotificationManager.IMPORTANCE_HIGH),
@@ -153,20 +164,24 @@ object WeatherNotifications {
         }
     }
 
-    fun scheduleSummary(context: Context) {
+    fun scheduleSummaries(context: Context) {
         val app = context.applicationContext
         val settings = SettingsRepository(app)
-        val work = WorkManager.getInstance(app)
         // Cancel any legacy periodic work so daily alerts are driven by local wall-clock alarms.
-        work.cancelUniqueWork(SUMMARY_WORK)
+        WorkManager.getInstance(app).cancelUniqueWork(SUMMARY_WORK)
+        scheduleSummary(app, settings.getMorningSummaryHour().takeIf { settings.isMorningSummaryEnabled() }, ACTION_MORNING_SUMMARY, SUMMARY_RUN_WORK)
+        scheduleSummary(app, settings.getEveningSummaryHour().takeIf { settings.isEveningSummaryEnabled() }, ACTION_EVENING_SUMMARY, EVENING_RUN_WORK)
+    }
+
+    private fun scheduleSummary(app: Context, hour: Int?, action: String, runWork: String) {
         val alarmManager = app.getSystemService(AlarmManager::class.java)
-        val pendingIntent = summaryPendingIntent(app)
-        if (!settings.isMorningSummaryEnabled()) {
+        val pendingIntent = summaryPendingIntent(app, action)
+        if (hour == null) {
             alarmManager?.cancel(pendingIntent)
-            work.cancelUniqueWork(SUMMARY_RUN_WORK)
+            WorkManager.getInstance(app).cancelUniqueWork(runWork)
             return
         }
-        val triggerAtMillis = nextSummaryMillis(settings.getMorningSummaryHour())
+        val triggerAtMillis = nextSummaryMillis(hour)
         if (alarmManager != null) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !alarmManager.canScheduleExactAlarms()) {
                 alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMillis, pendingIntent)
@@ -188,19 +203,53 @@ object WeatherNotifications {
         return next.timeInMillis
     }
 
-    internal fun enqueueSummaryRun(context: Context) {
-        val request = OneTimeWorkRequestBuilder<MorningSummaryWorker>().build()
-        WorkManager.getInstance(context.applicationContext)
-            .enqueueUniqueWork(SUMMARY_RUN_WORK, ExistingWorkPolicy.REPLACE, request)
+    internal fun enqueueMorningSummary(context: Context) = enqueueSummary(context, OneTimeWorkRequestBuilder<MorningSummaryWorker>().build(), SUMMARY_RUN_WORK)
+
+    internal fun enqueueEveningSummary(context: Context) = enqueueSummary(context, OneTimeWorkRequestBuilder<EveningSummaryWorker>().build(), EVENING_RUN_WORK)
+
+    private fun enqueueSummary(context: Context, request: OneTimeWorkRequest, runWork: String) {
+        WorkManager.getInstance(context.applicationContext).enqueueUniqueWork(runWork, ExistingWorkPolicy.REPLACE, request)
     }
 
-    private fun summaryPendingIntent(context: Context): PendingIntent =
+    private fun summaryPendingIntent(context: Context, action: String): PendingIntent =
         PendingIntent.getBroadcast(
             context,
             SUMMARY_ALARM_REQUEST_CODE,
-            Intent(context, MorningSummaryReceiver::class.java).setAction(ACTION_MORNING_SUMMARY),
+            Intent(context, SummaryReceiver::class.java).setAction(action),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
+
+    fun postEveningSummary(context: Context, snapshot: WeatherSnapshot): Boolean {
+        val units = WeatherUnits.from(SettingsRepository(context))
+        val zone = WeatherTime.zoneOf(snapshot)
+        val outlook = TomorrowOutlook.of(snapshot, System.currentTimeMillis(), zone) ?: return false
+        val condition = WeatherFormat.conditionLabel(context, outlook.condition)
+        val rainFrom = outlook.hours.firstOrNull { it.chanceOfRain >= RAIN_CHANCE }
+        val parts = listOfNotNull(
+            outlook.colderByC?.let {
+                val amount = if (units.temperature == TemperatureUnit.FAHRENHEIT) it * 9 / 5 else it
+                context.getString(R.string.notify_evening_colder, "${amount.roundToInt()}°")
+            },
+            if (outlook.muchWetter) context.getString(R.string.notify_evening_wetter) else null,
+            "${WeatherFormat.temperature(outlook.highC, units.temperature)} / ${WeatherFormat.temperature(outlook.lowC, units.temperature)}",
+            condition,
+            rainFrom?.let { context.getString(R.string.notify_rain_from, clockTime(it.timeMillis)) },
+        )
+        val morning = outlook.date.atTime(EVENING_PICTURE_FROM_HOUR, 0).atZone(zone).toInstant().toEpochMilli()
+        val tomorrow = snapshot.copy(highC = outlook.highC, lowC = outlook.lowC, condition = outlook.condition, conditionText = condition, isDay = true)
+        return post(
+            context,
+            CHANNEL_EVENING,
+            ID_EVENING,
+            context.getString(R.string.notify_evening_title, DemoMode.name(snapshot.locationName)),
+            parts.joinToString(" · "),
+            runCatching { DayPreviewRenderer.render(context, tomorrow, morning) }.getOrNull(),
+            iconRes = R.drawable.rounded_bedtime_24,
+        )
+    }
+
+    private fun clockTime(millis: Long): String =
+        DateFormat.getTimeInstance(DateFormat.SHORT).apply { timeZone = WeatherTime.timeZone }.format(Date(millis))
 
     fun postSummary(context: Context, snapshot: WeatherSnapshot): Boolean {
         val units = WeatherUnits.from(SettingsRepository(context))
@@ -209,7 +258,7 @@ object WeatherNotifications {
         val parts = buildList {
             add("${WeatherFormat.temperature(snapshot.todayHighC(now), units.temperature)} / ${WeatherFormat.temperature(snapshot.todayLowC(now), units.temperature)}")
             add(snapshot.conditionText)
-            rainFrom?.let { add(context.getString(R.string.notify_rain_from, DateFormat.getTimeInstance(DateFormat.SHORT).apply { timeZone = WeatherTime.timeZone }.format(Date(it.timeMillis)))) }
+            rainFrom?.let { add(context.getString(R.string.notify_rain_from, clockTime(it.timeMillis))) }
         }
         val picture = runCatching { DayPreviewRenderer.render(context, snapshot, now) }.getOrNull()
         return post(
@@ -463,7 +512,7 @@ object WeatherNotifications {
                 return@forEach
             }
             val title = event.name?.let { context.getString(event.titleRes, it) } ?: context.getString(event.titleRes)
-            val time = DateFormat.getTimeInstance(DateFormat.SHORT).apply { timeZone = WeatherTime.timeZone }.format(Date(event.timeMillis))
+            val time = clockTime(event.timeMillis)
             val text = when (event.kind) {
                 SkyEventKind.METEOR_SHOWER -> {
                     val cloud = snapshot.hourly.minByOrNull { abs(it.timeMillis - event.timeMillis) }?.cloudCover
@@ -490,19 +539,24 @@ object WeatherNotifications {
     }
 }
 
-class MorningSummaryReceiver : BroadcastReceiver() {
+class SummaryReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
         when (intent?.action) {
             WeatherNotifications.ACTION_MORNING_SUMMARY -> {
                 if (!SettingsRepository(context).isMorningSummaryEnabled()) return
-                WeatherNotifications.enqueueSummaryRun(context)
-                WeatherNotifications.scheduleSummary(context)
+                WeatherNotifications.enqueueMorningSummary(context)
+                WeatherNotifications.scheduleSummaries(context)
+            }
+            WeatherNotifications.ACTION_EVENING_SUMMARY -> {
+                if (!SettingsRepository(context).isEveningSummaryEnabled()) return
+                WeatherNotifications.enqueueEveningSummary(context)
+                WeatherNotifications.scheduleSummaries(context)
             }
             Intent.ACTION_TIMEZONE_CHANGED,
             Intent.ACTION_TIME_CHANGED,
             Intent.ACTION_BOOT_COMPLETED,
             Intent.ACTION_MY_PACKAGE_REPLACED,
-            -> WeatherNotifications.scheduleSummary(context)
+            -> WeatherNotifications.scheduleSummaries(context)
         }
     }
 }
@@ -525,6 +579,15 @@ class MorningSummaryWorker(context: Context, params: WorkerParameters) : Corouti
         val snapshot = WeatherRepository.state.value.snapshot ?: return Result.retry()
         val current = snapshot.atTime(System.currentTimeMillis()) { WeatherFormat.conditionLabel(applicationContext, it) }
         WeatherNotifications.postSummary(applicationContext, current)
+        return Result.success()
+    }
+}
+
+class EveningSummaryWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+    override suspend fun doWork(): Result {
+        WeatherRepository.refresh(applicationContext, force = true)
+        val snapshot = WeatherRepository.state.value.snapshot ?: return Result.retry()
+        WeatherNotifications.postEveningSummary(applicationContext, snapshot)
         return Result.success()
     }
 }

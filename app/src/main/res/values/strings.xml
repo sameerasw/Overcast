@@ -507,6 +507,10 @@
     <string name="notify_channel_rain">Rain alerts</string>
     <string name="notify_summary_title">Today in %1$s</string>
     <string name="notify_rain_title">Rain soon</string>
+    <string name="notify_evening_summary">Evening summary</string>
+    <string name="notify_evening_title">Tomorrow in %1$s</string>
+    <string name="notify_evening_colder">%1$s colder than today</string>
+    <string name="notify_evening_wetter">Much wetter than today</string>
     <string name="notify_rain_from">Rain from %1$s</string>
     <string name="notify_sky_alert">Sky events</string>
     <string name="notify_channel_sky">Sky events</string>

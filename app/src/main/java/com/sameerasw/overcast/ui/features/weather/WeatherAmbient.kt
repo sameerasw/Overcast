@@ -6,6 +6,8 @@ import androidx.compose.runtime.DisposableEffect
 import com.sameerasw.overcast.data.repository.SettingsRepository
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.ui.draw.drawWithContent
@@ -24,7 +26,9 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import com.sameerasw.overcast.R
+import com.sameerasw.overcast.weather.DemoMode
 import com.sameerasw.overcast.weather.WeatherRepository
+import com.sameerasw.overcast.weather.location.WeatherPlace
 import com.sameerasw.overcast.weather.scene.LocationScene
 import com.sameerasw.overcast.weather.scene.PlaceScene
 import com.sameerasw.overcast.weather.scene.SceneCatalog
@@ -142,15 +146,65 @@ private fun LocationScene(snapshot: WeatherSnapshot?, palette: WeatherPalette, c
 }
 
 @Composable
-internal fun rememberLocationScene(snapshot: WeatherSnapshot?): LocationScene? {
-    val context = LocalContext.current
-    val settings = remember { SettingsRepository(context) }
-    var settingsVersion by remember { mutableIntStateOf(0) }
+private fun rememberSettingsVersion(settings: SettingsRepository): Int {
+    var version by remember { mutableIntStateOf(0) }
     DisposableEffect(settings) {
-        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> settingsVersion++ }
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> version++ }
         settings.registerChangeListener(listener)
         onDispose { settings.unregisterChangeListener(listener) }
     }
+    return version
+}
+
+// Scenes by place id, or null while location visualization is off.
+@Composable
+internal fun rememberKnownScenes(places: List<WeatherPlace>): Map<String, LocationScene>? {
+    val context = LocalContext.current
+    val settings = remember { SettingsRepository(context) }
+    val settingsVersion = rememberSettingsVersion(settings)
+    val enabled = remember(settingsVersion) { settings.isLocationSceneEnabled() }
+    val catalog by SceneCatalog.scenes.collectAsState()
+    val scenes by produceState(emptyMap<String, LocationScene>(), places, enabled, catalog, DemoMode.enabled) {
+        value = if (!enabled) {
+            emptyMap()
+        } else {
+            places.mapNotNull { place -> SceneRepository.knownScene(context, place.latitude, place.longitude)?.let { place.id to it } }.toMap()
+        }
+    }
+    return if (enabled) scenes else null
+}
+
+@Composable
+internal fun BoxScope.PlaceCardBackground(palette: WeatherPalette, scene: LocationScene?) {
+    Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(palette.glow, palette.glowSecondary)))) {
+        if (scene != null) {
+            Image(
+                painter = rememberScenePainter(scene),
+                contentDescription = null,
+                contentScale = ContentScale.Fit,
+                colorFilter = ColorFilter.tint(sceneTint(palette)),
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .fillMaxHeight()
+                    .aspectRatio(PlaceScene.SCENE_WIDTH / PlaceScene.SCENE_HEIGHT, matchHeightConstraintsFirst = true)
+                    .graphicsLayer {
+                        alpha = 0.8f
+                        compositingStrategy = CompositingStrategy.Offscreen
+                    }
+                    .drawWithContent {
+                        drawContent()
+                        drawRect(Brush.horizontalGradient(0f to Color.Transparent, 0.45f to Color.Black), blendMode = BlendMode.DstIn)
+                    },
+            )
+        }
+    }
+}
+
+@Composable
+internal fun rememberLocationScene(snapshot: WeatherSnapshot?): LocationScene? {
+    val context = LocalContext.current
+    val settings = remember { SettingsRepository(context) }
+    val settingsVersion = rememberSettingsVersion(settings)
     val enabled = remember(settingsVersion) { settings.isLocationSceneEnabled() }
     val places by SceneCatalog.scenes.collectAsState()
     val simulatedId = remember(settingsVersion) { settings.getSimulatedScene() }

@@ -67,7 +67,14 @@ class WeatherPalette(
                 "night" -> Phase.NIGHT
                 else -> phaseFor(snapshot, now)
             }
-            val tint = tintFor(snapshot.condition)
+            return of(phase, snapshot.condition, light)
+        }
+
+        fun from(condition: WeatherCondition, isDay: Boolean, light: Boolean = false): WeatherPalette =
+            of(if (isDay) Phase.DAY else Phase.NIGHT, condition, light)
+
+        private fun of(phase: Phase, condition: WeatherCondition, light: Boolean): WeatherPalette {
+            val tint = tintFor(condition)
             val glow = lerp(phase.sky, tint.color, tint.amount)
             val secondary = lerp(phase.skyLow, lerp(tint.color, Color.Black, 0.45f), tint.amount)
             val accent = lerp(phase.accent, tint.accent, tint.amount * 0.7f)

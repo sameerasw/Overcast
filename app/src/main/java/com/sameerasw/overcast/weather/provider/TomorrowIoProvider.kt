@@ -1,5 +1,6 @@
 package com.sameerasw.overcast.weather.provider
 
+import com.sameerasw.overcast.R
 import com.sameerasw.overcast.weather.model.CityResult
 import com.sameerasw.overcast.weather.model.WeatherExtras
 import com.sameerasw.overcast.weather.model.DailyForecast
@@ -16,6 +17,7 @@ class TomorrowIoProvider : WeatherProvider {
     override val displayName = "Tomorrow.io"
     override val requiresApiKey = true
     override val signupUrl = "https://app.tomorrow.io/signup"
+    override val descriptionRes = R.string.provider_about_tomorrowio
 
     override suspend fun fetch(location: WeatherLocation, apiKey: String?): WeatherSnapshot {
         val key = apiKey?.trim().orEmpty()

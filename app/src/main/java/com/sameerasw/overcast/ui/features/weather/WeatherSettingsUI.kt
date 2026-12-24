@@ -93,6 +93,7 @@ import com.sameerasw.overcast.weather.radar.RadarProviders
 import com.sameerasw.overcast.weather.radar.RadarRepository
 import com.sameerasw.overcast.weather.radar.RadarStatus
 import com.sameerasw.overcast.weather.model.WeatherError
+import com.sameerasw.overcast.weather.model.WeatherLocation
 import com.sameerasw.overcast.weather.provider.OpenMeteoModels
 import com.sameerasw.overcast.weather.provider.WeatherProviders
 import com.sameerasw.overcast.weather.work.WeatherScheduler
@@ -224,31 +225,53 @@ fun WeatherSettingsUI(
                         },
                     )
                 }
-                ConfigPickerItem(
+                var pickerLocation by remember { mutableStateOf<WeatherLocation?>(null) }
+                ProviderPickerItem(
                     title = stringResource(R.string.weather_provider_title),
-                    selectedValue = provider.displayName,
                     iconRes = R.drawable.rounded_cloud_24,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    WeatherProviders.all.forEach { option ->
-                        SegmentedDropdownMenuItem(
-                            text = { Text(option.displayName) },
-                            onClick = {
-                                if (option.id != providerId) {
-                                    settings.setWeatherProvider(option.id)
-                                    WeatherScheduler.schedule(context, settings.getWeatherRefreshMinutes())
-                                    providerId = option.id
-                                    savedKey = settings.getWeatherApiKey(option.id).orEmpty()
-                                    keyInput = savedKey
-                                    scope.launch {
-                                        WeatherRepository.clear(context)
-                                        WeatherRepository.refresh(context, force = true)
-                                    }
-                                }
-                            },
+                    options = WeatherProviders.all.map { option ->
+                        ProviderOption(
+                            id = option.id,
+                            name = option.displayName,
+                            description = stringResource(option.descriptionRes),
+                            facts = listOfNotNull(
+                                apiKeyFact(option.requiresApiKey),
+                                ProviderFact(
+                                    if (option.coverageRes == R.string.provider_worldwide) R.drawable.rounded_globe_24 else R.drawable.rounded_location_on_24,
+                                    stringResource(option.coverageRes),
+                                ),
+                                if (option.hasDailyForecast) {
+                                    ProviderFact(R.drawable.rounded_partly_cloudy_day_24, stringResource(R.string.provider_daily_forecast))
+                                } else {
+                                    ProviderFact(R.drawable.rounded_schedule_24, stringResource(R.string.provider_hours_only))
+                                },
+                                if (option.hasAlerts) ProviderFact(R.drawable.rounded_notifications_24, stringResource(R.string.provider_alerts)) else null,
+                            ),
+                            available = pickerLocation?.let { option.covers(it) } ?: true,
                         )
-                    }
-                }
+                    },
+                    selectedId = providerId,
+                    onOpen = {
+                        scope.launch {
+                            pickerLocation = if (settings.getWeatherLocationMode() == "manual") {
+                                settings.getWeatherManualLocation()?.let { (latitude, longitude, name) -> WeatherLocation(latitude, longitude, name) }
+                            } else {
+                                DeviceLocationSource.current(context)
+                            }
+                        }
+                    },
+                    onSelected = { id ->
+                        settings.setWeatherProvider(id)
+                        WeatherScheduler.schedule(context, settings.getWeatherRefreshMinutes())
+                        providerId = id
+                        savedKey = settings.getWeatherApiKey(id).orEmpty()
+                        keyInput = savedKey
+                        scope.launch {
+                            WeatherRepository.clear(context)
+                            WeatherRepository.refresh(context, force = true)
+                        }
+                    },
+                )
                 if (provider.id == "openmeteo") {
                     var modelId by remember { mutableStateOf(settings.getWeatherOpenMeteoModel()) }
                     ConfigPickerItem(
@@ -342,48 +365,63 @@ fun WeatherSettingsUI(
                 }
                 var aqiProviderId by remember { mutableStateOf(AqiProviders.resolve(settings.getAqiProvider())) }
                 val offLabel = stringResource(R.string.widget_forecast_off)
-                ConfigPickerItem(
+                ProviderPickerItem(
                     title = stringResource(R.string.aqi_provider_title),
-                    selectedValue = AqiProviders.all.first { it.first == aqiProviderId }.second ?: offLabel,
                     iconRes = R.drawable.rounded_air_24,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    AqiProviders.all.forEach { (id, name) ->
-                        SegmentedDropdownMenuItem(
-                            text = { Text(name ?: offLabel) },
-                            onClick = {
-                                aqiProviderId = id
-                                settings.setAqiProvider(id)
-                            },
-                        )
-                    }
-                }
+                    options = AqiProviders.all.map { (id, name) ->
+                        if (id == AqiProviders.OFF_ID) {
+                            ProviderOption(id, offLabel)
+                        } else {
+                            ProviderOption(
+                                id = id,
+                                name = name.orEmpty(),
+                                description = stringResource(R.string.aqi_about_openmeteo),
+                                facts = listOf(apiKeyFact(false), ProviderFact(R.drawable.rounded_globe_24, stringResource(R.string.provider_worldwide))),
+                            )
+                        }
+                    },
+                    selectedId = aqiProviderId,
+                    onSelected = { id ->
+                        aqiProviderId = id
+                        settings.setAqiProvider(id)
+                    },
+                )
                 var radarProviderId by remember { mutableStateOf(RadarProviders.resolve(settings.getRadarProvider())) }
-                ConfigPickerItem(
+                ProviderPickerItem(
                     title = stringResource(R.string.radar_provider_title),
-                    selectedValue = RadarProviders.all.first { it.first == radarProviderId }.second ?: offLabel,
                     iconRes = R.drawable.rounded_radar_24,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    RadarProviders.all.forEach { (id, name) ->
-                        SegmentedDropdownMenuItem(
-                            text = { Text(name ?: offLabel) },
-                            onClick = {
-                                radarProviderId = id
-                                settings.setRadarProvider(id)
-                                RadarRepository.clearStatus()
-                                if (id != RadarProviders.OFF_ID) {
-                                    scope.launch {
-                                        try {
-                                            RadarRepository.current(context)
-                                        } catch (_: RadarException) {
-                                        }
-                                    }
+                    options = RadarProviders.all.map { (id, name) ->
+                        when (id) {
+                            RadarProviders.RAINVIEWER_ID -> ProviderOption(
+                                id = id,
+                                name = name.orEmpty(),
+                                description = stringResource(R.string.radar_about_rainviewer),
+                                facts = listOf(apiKeyFact(false)),
+                            )
+                            RadarProviders.OPENWEATHERMAP_ID -> ProviderOption(
+                                id = id,
+                                name = name.orEmpty(),
+                                description = stringResource(R.string.radar_about_openweathermap),
+                                facts = listOf(apiKeyFact(true), ProviderFact(R.drawable.rounded_globe_24, stringResource(R.string.provider_worldwide))),
+                            )
+                            else -> ProviderOption(id, name ?: offLabel)
+                        }
+                    },
+                    selectedId = radarProviderId,
+                    onSelected = { id ->
+                        radarProviderId = id
+                        settings.setRadarProvider(id)
+                        RadarRepository.clearStatus()
+                        if (id != RadarProviders.OFF_ID) {
+                            scope.launch {
+                                try {
+                                    RadarRepository.current(context)
+                                } catch (_: RadarException) {
                                 }
-                            },
-                        )
-                    }
-                }
+                            }
+                        }
+                    },
+                )
                 val radarStatus by RadarRepository.status.collectAsState()
                 LaunchedEffect(Unit) {
                     if (radarProviderId != RadarProviders.OFF_ID && radarStatus == null) {

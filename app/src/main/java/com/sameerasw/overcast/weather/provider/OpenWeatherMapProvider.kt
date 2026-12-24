@@ -1,5 +1,6 @@
 package com.sameerasw.overcast.weather.provider
 
+import com.sameerasw.overcast.R
 import com.sameerasw.overcast.weather.model.CityResult
 import com.sameerasw.overcast.weather.model.WeatherExtras
 import com.sameerasw.overcast.weather.model.HourlyForecast
@@ -16,6 +17,8 @@ class OpenWeatherMapProvider : WeatherProvider {
     override val displayName = "OpenWeatherMap"
     override val requiresApiKey = true
     override val signupUrl = "https://home.openweathermap.org/users/sign_up"
+    override val descriptionRes = R.string.provider_about_openweathermap
+    override val hasDailyForecast = false
 
     override suspend fun fetch(location: WeatherLocation, apiKey: String?): WeatherSnapshot {
         val key = apiKey?.trim().orEmpty()

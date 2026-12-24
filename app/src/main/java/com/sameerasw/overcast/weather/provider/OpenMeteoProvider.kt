@@ -1,5 +1,6 @@
 package com.sameerasw.overcast.weather.provider
 
+import com.sameerasw.overcast.R
 import com.sameerasw.overcast.OvercastApp
 import com.sameerasw.overcast.data.repository.SettingsRepository
 import com.sameerasw.overcast.weather.model.CityResult
@@ -40,6 +41,7 @@ class OpenMeteoProvider : WeatherProvider {
     override val displayName = "Open-Meteo"
     override val requiresApiKey = false
     override val signupUrl: String? = null
+    override val descriptionRes = R.string.provider_about_openmeteo
 
     override suspend fun fetch(location: WeatherLocation, apiKey: String?): WeatherSnapshot {
         val url = "https://api.open-meteo.com/v1/forecast?latitude=${location.latitude}&longitude=${location.longitude}" +

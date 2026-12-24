@@ -47,8 +47,6 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.sameerasw.overcast.R
 import com.sameerasw.overcast.data.repository.SettingsRepository
-import com.sameerasw.overcast.ui.components.menus.SegmentedDropdownMenuItem
-import com.sameerasw.overcast.ui.core.cards.ConfigPickerItem
 import com.sameerasw.overcast.ui.core.cards.IconToggleItem
 import com.sameerasw.overcast.ui.core.containers.RoundedCardContainer
 import com.sameerasw.overcast.utils.HapticUtil
@@ -87,25 +85,28 @@ fun AiSettingsUI(modifier: Modifier = Modifier) {
     ) {
         SectionTitle(R.string.ai_section_title)
         RoundedCardContainer(spacing = 2.dp, cornerRadius = 24.dp) {
-            ConfigPickerItem(
+            ProviderPickerItem(
                 title = stringResource(R.string.ai_provider_title),
-                selectedValue = label(provider),
                 iconRes = R.drawable.rounded_model_training_24,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                AiProviders.all.filter { !it.isOnDevice || onDeviceSupported || it.id == providerId }.forEach { option ->
-                    SegmentedDropdownMenuItem(
-                        text = { Text(label(option)) },
-                        onClick = {
-                            if (option.id != providerId) {
-                                settings.setAiProvider(option.id)
-                                providerId = option.id
-                                if (!option.isOff) shownProviderId = option.id
-                            }
+                options = AiProviders.all.filter { !it.isOnDevice || onDeviceSupported || it.id == providerId }.map { option ->
+                    ProviderOption(
+                        id = option.id,
+                        name = label(option),
+                        description = option.descriptionRes?.let { stringResource(it) },
+                        facts = if (option.isOff) {
+                            emptyList()
+                        } else {
+                            listOf(apiKeyFact(option.requiresApiKey))
                         },
                     )
-                }
-            }
+                },
+                selectedId = provider.id,
+                onSelected = { id ->
+                    settings.setAiProvider(id)
+                    providerId = id
+                    if (!AiProviders.byId(id).isOff) shownProviderId = id
+                },
+            )
             AnimatedVisibility(
                 visible = !provider.isOff,
                 enter = expandVertically() + fadeIn(),

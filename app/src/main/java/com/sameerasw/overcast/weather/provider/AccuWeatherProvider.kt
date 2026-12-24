@@ -1,5 +1,6 @@
 package com.sameerasw.overcast.weather.provider
 
+import com.sameerasw.overcast.R
 import com.sameerasw.overcast.weather.MoonPhase
 import com.sameerasw.overcast.weather.model.CityResult
 import com.sameerasw.overcast.weather.model.DailyForecast
@@ -18,6 +19,7 @@ class AccuWeatherProvider : WeatherProvider {
     override val displayName = "AccuWeather"
     override val requiresApiKey = true
     override val signupUrl = "https://developer.accuweather.com/home"
+    override val descriptionRes = R.string.provider_about_accuweather
 
     override suspend fun fetch(location: WeatherLocation, apiKey: String?): WeatherSnapshot {
         val key = requireKey(apiKey)

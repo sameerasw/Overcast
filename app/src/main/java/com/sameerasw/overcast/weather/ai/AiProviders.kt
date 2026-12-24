@@ -1,5 +1,8 @@
 package com.sameerasw.overcast.weather.ai
 
+import androidx.annotation.StringRes
+import com.sameerasw.overcast.R
+
 data class AiProvider(
     val id: String,
     val displayName: String,
@@ -8,6 +11,7 @@ data class AiProvider(
     val signupUrl: String?,
     val needsBaseUrl: Boolean = false,
     val requiresApiKey: Boolean = true,
+    @param:StringRes val descriptionRes: Int? = null,
 ) {
     val isOff: Boolean get() = id == AiProviders.OFF_ID
     val isOnDevice: Boolean get() = id == AiProviders.ON_DEVICE_ID
@@ -31,6 +35,7 @@ object AiProviders {
         defaultBaseUrl = null,
         signupUrl = null,
         requiresApiKey = false,
+        descriptionRes = R.string.ai_about_ondevice,
     )
     val gemini = AiProvider(
         id = "gemini",
@@ -38,6 +43,7 @@ object AiProviders {
         defaultModel = "gemini-3.5-flash-lite",
         defaultBaseUrl = null,
         signupUrl = "https://aistudio.google.com/apikey",
+        descriptionRes = R.string.ai_about_gemini,
     )
     val openai = AiProvider(
         id = "openai",
@@ -45,6 +51,7 @@ object AiProviders {
         defaultModel = "gpt-4o-mini",
         defaultBaseUrl = "https://api.openai.com/v1",
         signupUrl = "https://platform.openai.com/api-keys",
+        descriptionRes = R.string.ai_about_openai,
         needsBaseUrl = true,
     )
     val openrouter = AiProvider(
@@ -53,6 +60,7 @@ object AiProviders {
         defaultModel = "google/gemini-2.5-flash-lite",
         defaultBaseUrl = "https://openrouter.ai/api/v1",
         signupUrl = "https://openrouter.ai/keys",
+        descriptionRes = R.string.ai_about_openrouter,
         needsBaseUrl = true,
     )
 

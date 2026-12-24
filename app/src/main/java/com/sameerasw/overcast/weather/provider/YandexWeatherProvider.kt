@@ -21,6 +21,7 @@ class YandexWeatherProvider : WeatherProvider {
     override val displayName = "Yandex Weather"
     override val requiresApiKey = true
     override val signupUrl = "https://yandex.ru/pogoda/b2b/console/smarthome"
+    override val descriptionRes = R.string.provider_about_yandex
     override val minRefreshMinutes = 50
     override val attributionRes = R.string.weather_attribution_yandex
 

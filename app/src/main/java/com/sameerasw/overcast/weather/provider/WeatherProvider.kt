@@ -1,6 +1,7 @@
 package com.sameerasw.overcast.weather.provider
 
 import androidx.annotation.StringRes
+import com.sameerasw.overcast.R
 import com.sameerasw.overcast.weather.model.CityResult
 import com.sameerasw.overcast.weather.model.WeatherLocation
 import com.sameerasw.overcast.weather.model.WeatherSnapshot
@@ -12,6 +13,12 @@ interface WeatherProvider {
     val signupUrl: String?
     val minRefreshMinutes: Int get() = 0
     @get:StringRes val attributionRes: Int? get() = null
+    @get:StringRes val descriptionRes: Int
+    @get:StringRes val coverageRes: Int get() = R.string.provider_worldwide
+    val hasDailyForecast: Boolean get() = true
+    val hasAlerts: Boolean get() = false
+
+    fun covers(location: WeatherLocation): Boolean = true
 
     suspend fun fetch(location: WeatherLocation, apiKey: String?): WeatherSnapshot
 
@@ -27,6 +34,7 @@ object WeatherProviders {
         OpenMeteoProvider(),
         MetNorwayProvider(),
         NwsProvider(),
+        ImgwProvider(),
         PirateWeatherProvider(),
         TomorrowIoProvider(),
         VisualCrossingProvider(),

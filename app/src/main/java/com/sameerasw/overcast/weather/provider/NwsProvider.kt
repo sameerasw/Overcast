@@ -1,5 +1,6 @@
 package com.sameerasw.overcast.weather.provider
 
+import com.sameerasw.overcast.R
 import com.sameerasw.overcast.weather.model.AlertSeverity
 import com.sameerasw.overcast.weather.model.CityResult
 import com.sameerasw.overcast.weather.model.HourlyForecast
@@ -19,6 +20,14 @@ class NwsProvider : WeatherProvider {
     override val displayName = "US National Weather Service"
     override val requiresApiKey = false
     override val signupUrl: String? = null
+    override val descriptionRes = R.string.provider_about_nws
+    override val hasDailyForecast = false
+    override val hasAlerts = true
+    override val coverageRes = R.string.provider_only_us
+
+    // Rough boxes that also take in some neighbours; the API has the final say.
+    override fun covers(location: WeatherLocation): Boolean =
+        COVERAGE.any { (latitudes, longitudes) -> location.latitude in latitudes && location.longitude in longitudes }
 
     private val headers = mapOf("Accept" to "application/geo+json")
 
@@ -170,5 +179,14 @@ class NwsProvider : WeatherProvider {
     private companion object {
         const val HOUR_MS = 60 * 60 * 1000L
         const val HOURLY_COUNT = 24
+        val COVERAGE = listOf(
+            24.0..49.6 to -125.5..-66.5,
+            51.0..72.0 to -180.0..-129.0,
+            51.0..54.0 to 172.0..180.0,
+            18.5..29.0 to -179.0..-154.0,
+            17.5..18.7 to -68.0..-64.4,
+            13.0..21.0 to 144.0..146.5,
+            -15.0..-11.0 to -171.5..-168.0,
+        )
     }
 }

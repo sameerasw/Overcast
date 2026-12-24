@@ -221,7 +221,7 @@
     <string name="location_visualization_title">地点可视化</string>
     <string name="scene_globe_title">场景地球</string>
     <string name="scene_credit">作者：%1$s</string>
-    <string name="location_has_scene">Has its own scene</string>
+    <string name="location_has_scene">有专属场景</string>
     <string name="scene_contribute">贡献</string>
     <string name="scene_contribute_message">将以你的账号打开一个公开的 GitHub 议题，你可以在其中添加照片。只会填入你选择的地点。</string>
     <string name="scene_contribute_open">打开 GitHub</string>
@@ -256,10 +256,10 @@
     <string name="demo_location_name">已隐藏位置 %1$d</string>
     <string name="dev_reset_welcome_title">重置欢迎页</string>
     <string name="dev_reset_welcome_done">下次启动时将再次显示欢迎页</string>
-    <string name="dev_fetch_scenes_title">Fetch scene graphics</string>
-    <string name="dev_fetch_scenes_done">Scenes: %1$d, revision %2$d</string>
-    <string name="dev_fetch_scenes_failed">Couldn\'t fetch scenes</string>
-    <!-- Required by the Yandex Weather terms (point 2.4); keep the wording. -->
+    <string name="dev_fetch_scenes_title">获取场景图形</string>
+    <string name="dev_fetch_scenes_done">场景：%1$d，修订版本 %2$d</string>
+    <string name="dev_fetch_scenes_failed">无法获取场景</string>
+    <!-- Yandex Weather terms (point 2.4) require this wording to be kept -->
     <string name="weather_attribution_yandex">天气数据由 Yandex Weather 服务提供。</string>
     <string name="aqi_title">空气质量</string>
     <string name="aqi_provider_title">空气质量数据源</string>

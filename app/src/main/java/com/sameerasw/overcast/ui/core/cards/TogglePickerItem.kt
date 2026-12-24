@@ -28,7 +28,6 @@ import androidx.compose.material3.ListItemColors
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -43,6 +42,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import com.sameerasw.overcast.ui.components.menus.LocalDropdownMenuDismiss
 import com.sameerasw.overcast.ui.components.menus.SegmentedDropdownMenu
+import com.sameerasw.overcast.ui.core.controls.Switch
 import com.sameerasw.overcast.utils.HapticUtil
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)

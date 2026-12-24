@@ -504,4 +504,9 @@
     <string name="restore_message">This replaces your current settings and saved places. API keys on this device stay as they are.</string>
     <string name="restore_done">Data restored</string>
     <string name="restore_failed">Couldn\'t restore this file</string>
+    <string name="battery_optimization_title">Background battery usage</string>
+    <string name="battery_optimization_unrestricted">Unrestricted (ideal for widgets)</string>
+    <string name="battery_optimization_optimized">Optimized (tap to unrestrict)</string>
+    <string name="onboarding_perm_battery_title">Background activity</string>
+    <string name="onboarding_perm_battery_usage">Allows Overcast to keep widgets and background alerts up to date.</string>
 </resources>

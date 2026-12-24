@@ -105,7 +105,7 @@ object WeatherIslandPayload {
                 onExpandedTap = IslandAction(IslandActionType.OPEN_APP),
             ),
         )
-        val trailingId = if (alert != null) ICON_ALERT else RAIN_ICON.takeIf { (snapshot.chanceOfRain ?: 0) > 0 }
+        val trailingId = if (alert != null) ICON_ALERT else RAIN_ICON.takeIf { snapshot.chanceOfRain != null }
         if (alert == null && trailingId != null) {
             WeatherIslandIcons.bitmap(context, rainArt)?.also { assets[RAIN_ICON] = it }
         }

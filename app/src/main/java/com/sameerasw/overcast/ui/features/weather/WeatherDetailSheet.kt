@@ -2149,7 +2149,7 @@ internal fun HourlySection(
                             modifier = Modifier.sheetSharedText("hour_temp_${hour.timeMillis}"),
                         )
                         Text(
-                            if (hour.chanceOfRain > 0) "${hour.chanceOfRain}%" else " ",
+                            "${hour.chanceOfRain}%",
                             color = palette.accent,
                             style = MaterialTheme.typography.labelMedium,
                             maxLines = 1,
@@ -2262,7 +2262,7 @@ private fun DailySection(days: List<DailyForecast>, units: WeatherUnits, palette
                                     .sheetSharedBounds("day_icon_${day.dayMillis}"),
                             )
                             Text(
-                                if (day.chanceOfRain > 0) "${day.chanceOfRain}%" else "",
+                                "${day.chanceOfRain}%",
                                 color = palette.accent,
                                 style = MaterialTheme.typography.labelMedium,
                                 modifier = Modifier.width(36.dp),

@@ -223,6 +223,7 @@ import com.sameerasw.overcast.weather.WeatherUnits
 import com.sameerasw.overcast.weather.location.WeatherPlace
 import androidx.compose.ui.res.pluralStringResource
 import com.sameerasw.overcast.weather.model.HourlyForecast
+import com.sameerasw.overcast.weather.alerts.AlertTiming
 import com.sameerasw.overcast.weather.model.WeatherAlert
 import com.sameerasw.overcast.weather.model.WeatherError
 import com.sameerasw.overcast.weather.model.WeatherLocation
@@ -2010,13 +2011,14 @@ private fun AlertCard(alert: WeatherAlert, palette: WeatherPalette, modifier: Mo
                 modifier = Modifier.weight(1f),
             )
         }
-        alert.expiresMillis?.let {
+        val details = listOfNotNull(AlertTiming.label(context, alert), alert.source)
+        if (details.isNotEmpty()) {
             Text(
-                stringResource(R.string.weather_alert_until, formatTime(context, it)),
+                details.joinToString(" · "),
                 color = palette.onBaseMuted,
                 style = MaterialTheme.typography.bodyMedium,
-                maxLines = 1,
-                softWrap = false,
+                maxLines = if (compact) 1 else Int.MAX_VALUE,
+                overflow = TextOverflow.Ellipsis,
             )
         }
         if (alert.headline != alert.event) {

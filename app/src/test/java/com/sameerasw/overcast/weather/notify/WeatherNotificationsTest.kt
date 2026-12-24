@@ -1,7 +1,9 @@
 package com.sameerasw.overcast.weather.notify
 
+import com.sameerasw.overcast.weather.model.AlertSeverity
 import com.sameerasw.overcast.weather.model.HourlyForecast
 import com.sameerasw.overcast.weather.model.MinutelyPrecipitation
+import com.sameerasw.overcast.weather.model.WeatherAlert
 import com.sameerasw.overcast.weather.model.WeatherCondition
 import com.sameerasw.overcast.weather.model.WeatherExtras
 import com.sameerasw.overcast.weather.model.WeatherSnapshot
@@ -143,5 +145,36 @@ class WeatherNotificationsTest {
         val plan = WeatherNotifications.rainAlertPlan(listOf(now + 20 * minute, now + 240 * minute), 0L, now)
         assertEquals(now + 20 * minute, plan.alertFor)
         assertEquals(now + 195 * minute, plan.checkAt)
+    }
+
+    private fun alert(id: String, event: String = "Wind", severity: AlertSeverity = AlertSeverity.SEVERE, until: Long = now + 300 * minute) =
+        WeatherAlert(id, event, event, severity, "", null, until)
+
+    @Test
+    fun onlySevereWarningsAreAnnounced() {
+        val alerts = listOf(alert("1"), alert("2", "Fog", AlertSeverity.MODERATE), alert("3", "Rain", AlertSeverity.EXTREME))
+        val plan = WeatherNotifications.severeAlertPlan("Kandy", alerts, emptyMap(), now)
+        assertEquals(listOf("Wind", "Rain"), plan.fresh.values.map { it.event })
+    }
+
+    @Test
+    fun aReissuedWarningStaysQuietUntilItGetsWorse() {
+        val first = WeatherNotifications.severeAlertPlan("Kandy", listOf(alert("1")), emptyMap(), now)
+        val later = now + 240 * minute
+        val reissued = alert("2", until = now + 600 * minute)
+        val second = WeatherNotifications.severeAlertPlan("Kandy", listOf(reissued), first.announced, later)
+        assertEquals(emptyMap<String, WeatherAlert>(), second.fresh)
+        assertEquals(listOf(now + 600 * minute), second.announced.values.toList())
+
+        val worse = alert("3", severity = AlertSeverity.EXTREME)
+        assertEquals(listOf(worse), WeatherNotifications.severeAlertPlan("Kandy", listOf(worse), second.announced, later).fresh.values.toList())
+    }
+
+    @Test
+    fun anExpiredWarningOrAnotherPlaceIsNews() {
+        val announced = WeatherNotifications.severeAlertPlan("Kandy", listOf(alert("1")), emptyMap(), now).announced
+        assertEquals(1, WeatherNotifications.severeAlertPlan("Galle", listOf(alert("1")), announced, now).fresh.size)
+        val nextDay = now + 1440 * minute
+        assertEquals(1, WeatherNotifications.severeAlertPlan("Kandy", listOf(alert("2", until = nextDay + minute)), announced, nextDay).fresh.size)
     }
 }

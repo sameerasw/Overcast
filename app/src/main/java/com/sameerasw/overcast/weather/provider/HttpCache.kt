@@ -50,7 +50,8 @@ internal object HttpCache {
         "ensemble-api." in url || "seasonal-api." in url || "flood-api." in url || "swpc.noaa.gov" in url -> 3 * HOUR_MS
         "past_days=" in url -> 6 * HOUR_MS
         "marine-api." in url -> HOUR_MS
-        "air-quality-api." in url || "cloud_cover,precipitation&forecast_hours" in url -> 30 * MINUTE_MS
+        "air-quality-api." in url || "cloud_cover,precipitation&forecast_hours" in url ||
+            "alerts.kde.org/alert/" in url && "/area?" !in url -> 30 * MINUTE_MS
         else -> 5 * MINUTE_MS
     }
 

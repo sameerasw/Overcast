@@ -20,6 +20,7 @@ class WeatherRefreshWorker(context: Context, params: WorkerParameters) : Corouti
         // A successful refresh redraws the widgets itself.
         if (!WeatherRepository.refresh(applicationContext)) WidgetRedraw.redraw(applicationContext)
         WeatherRepository.state.value.snapshot?.let {
+            WeatherNotifications.checkSevereAlerts(applicationContext, it)
             WeatherNotifications.checkRainSoon(applicationContext, it)
             WeatherNotifications.checkSkyEvents(applicationContext, it)
         }

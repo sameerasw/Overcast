@@ -483,6 +483,7 @@
     <string name="notify_section">Notifications</string>
     <string name="notify_morning_summary">Morning summary</string>
     <string name="notify_summary_time">Summary time</string>
+    <string name="notify_severe_alert">Severe weather alerts</string>
     <string name="notify_rain_alert">Rain alerts</string>
     <string name="notify_channel_summary">Morning summary</string>
     <string name="notify_channel_rain">Rain alerts</string>

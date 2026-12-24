@@ -27,6 +27,9 @@ import com.sameerasw.overcast.weather.WeatherFormat
 import com.sameerasw.overcast.weather.WeatherRepository
 import com.sameerasw.overcast.weather.WeatherTime
 import com.sameerasw.overcast.weather.WeatherUnits
+import com.sameerasw.overcast.weather.alerts.AlertTiming
+import com.sameerasw.overcast.weather.effects.WeatherSimulation
+import com.sameerasw.overcast.weather.model.WeatherAlert
 import com.sameerasw.overcast.weather.model.WeatherSnapshot
 import com.sameerasw.overcast.weather.sky.AuroraForecast
 import com.sameerasw.overcast.weather.sky.SkyEventKind
@@ -40,12 +43,16 @@ object WeatherNotifications {
     private const val CHANNEL_SUMMARY = "daily_summary"
     private const val CHANNEL_RAIN = "rain_soon"
     private const val CHANNEL_SKY = "sky_events"
+    private const val CHANNEL_SEVERE = "severe_weather"
     private const val ID_SKY_BASE = 3200
     private const val SKY_PREFS = "sky_alerts"
     private const val KEY_SKY_SENT = "sent"
     private const val HOUR_MS = 60 * 60_000L
     private const val ID_SUMMARY = 3101
     private const val ID_RAIN = 3102
+    private const val ID_SEVERE = 3103
+    private const val SEVERE_PREFS = "severe_alerts"
+    private const val DAY_MS = 24 * HOUR_MS
     private const val SUMMARY_WORK = "morning_summary"
     private const val SUMMARY_RUN_WORK = "morning_summary_run"
     private const val SUMMARY_ALARM_REQUEST_CODE = 3101
@@ -55,7 +62,7 @@ object WeatherNotifications {
     private const val RAIN_LOOK_AHEAD_MS = 45 * 60_000L
     // A new spell has to start this long after the last alerted one before it counts as new rain.
     private const val RAIN_COOLDOWN_MS = 3 * 60 * 60_000L
-    private const val RAIN_CHECK_WORK = "rain_check"
+    private const val ALERT_CHECK_WORK = "alert_check"
     private const val RAIN_CHECK_REQUEST_CODE = 3102
     private const val RAIN_CHECK_WINDOW_MS = 15 * 60_000L
 
@@ -74,9 +81,22 @@ object WeatherNotifications {
         manager.createNotificationChannel(
             NotificationChannel(CHANNEL_SKY, context.getString(R.string.notify_channel_sky), NotificationManager.IMPORTANCE_DEFAULT),
         )
+        manager.createNotificationChannel(
+            NotificationChannel(CHANNEL_SEVERE, context.getString(R.string.notify_severe_alert), NotificationManager.IMPORTANCE_HIGH),
+        )
     }
 
-    private fun post(context: Context, channel: String, id: Int, title: String, text: String, picture: Bitmap? = null): Boolean {
+    private fun post(
+        context: Context,
+        channel: String,
+        id: Int,
+        title: String,
+        text: String,
+        picture: Bitmap? = null,
+        tag: String? = null,
+        place: String? = null,
+        expiresMillis: Long? = null,
+    ): Boolean {
         if (!canPost(context)) return false
         ensureChannels(context)
         val open = PendingIntent.getActivity(
@@ -98,9 +118,11 @@ object WeatherNotifications {
             )
             .setContentIntent(open)
             .setAutoCancel(true)
+            .setSubText(place)
+            .apply { expiresMillis?.let { setTimeoutAfter((it - System.currentTimeMillis()).coerceAtLeast(1L)) } }
             .build()
         return try {
-            NotificationManagerCompat.from(context).notify(id, notification)
+            NotificationManagerCompat.from(context).notify(tag, id, notification)
             true
         } catch (_: SecurityException) {
             false
@@ -225,10 +247,56 @@ object WeatherNotifications {
         }
     }
 
-    fun enqueueRainCheck(context: Context) {
-        val request = OneTimeWorkRequestBuilder<RainCheckWorker>().build()
+    fun enqueueAlertCheck(context: Context) {
+        val request = OneTimeWorkRequestBuilder<AlertCheckWorker>().build()
         WorkManager.getInstance(context.applicationContext)
-            .enqueueUniqueWork(RAIN_CHECK_WORK, ExistingWorkPolicy.REPLACE, request)
+            .enqueueUniqueWork(ALERT_CHECK_WORK, ExistingWorkPolicy.REPLACE, request)
+    }
+
+    fun checkSevereAlerts(context: Context, snapshot: WeatherSnapshot) {
+        val settings = SettingsRepository(context)
+        val prefs = context.getSharedPreferences(SEVERE_PREFS, Context.MODE_PRIVATE)
+        if (!settings.isSevereAlertEnabled()) {
+            prefs.edit().clear().apply()
+            return
+        }
+        if (!canPost(context)) return
+        val now = System.currentTimeMillis()
+        val alerts = WeatherSimulation.alertsFor(settings.getSimulatedAlertId(), now) ?: snapshot.activeAlerts(now)
+        val announced = prefs.all.mapNotNull { (key, until) -> (until as? Long)?.let { key to it } }.toMap()
+        val plan = severeAlertPlan(snapshot.locationName, alerts, announced, now)
+        plan.fresh.forEach { (key, alert) ->
+            val text = listOfNotNull(
+                AlertTiming.label(context, alert, now),
+                alert.headline.takeIf { it != alert.event },
+                alert.source,
+            ).joinToString("\n")
+            post(
+                context,
+                CHANNEL_SEVERE,
+                ID_SEVERE,
+                alert.event,
+                text,
+                tag = key,
+                place = DemoMode.name(snapshot.locationName),
+                expiresMillis = alert.expiresMillis,
+            )
+        }
+        val editor = prefs.edit().clear()
+        plan.announced.forEach { (key, until) -> editor.putLong(key, until) }
+        editor.apply()
+    }
+
+    internal class SevereAlertPlan(val fresh: Map<String, WeatherAlert>, val announced: Map<String, Long>)
+
+    // Offices reissue a running warning every few hours under a new id, so alerts are told apart by place, event and severity.
+    internal fun severeAlertPlan(place: String, alerts: List<WeatherAlert>, announced: Map<String, Long>, now: Long): SevereAlertPlan {
+        val remembered = announced.filterValues { it > now }
+        val current = alerts.filter { it.severity.isSevere }.groupBy { "$place|${it.event}|${it.severity.name}" }
+        return SevereAlertPlan(
+            fresh = current.filterKeys { it !in remembered }.mapValues { (_, same) -> same.minBy { it.effectiveMillis ?: 0L } },
+            announced = remembered + current.mapValues { (_, same) -> same.maxOf { it.expiresMillis ?: (now + DAY_MS) } },
+        )
     }
 
     suspend fun checkSkyEvents(context: Context, snapshot: WeatherSnapshot) {
@@ -300,13 +368,16 @@ class MorningSummaryReceiver : BroadcastReceiver() {
 }
 
 class RainCheckReceiver : BroadcastReceiver() {
-    override fun onReceive(context: Context, intent: Intent?) = WeatherNotifications.enqueueRainCheck(context)
+    override fun onReceive(context: Context, intent: Intent?) = WeatherNotifications.enqueueAlertCheck(context)
 }
 
-class RainCheckWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+class AlertCheckWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         WeatherRepository.refresh(applicationContext)
-        WeatherRepository.state.value.snapshot?.let { WeatherNotifications.checkRainSoon(applicationContext, it) }
+        WeatherRepository.state.value.snapshot?.let {
+            WeatherNotifications.checkSevereAlerts(applicationContext, it)
+            WeatherNotifications.checkRainSoon(applicationContext, it)
+        }
         return Result.success()
     }
 }

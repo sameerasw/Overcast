@@ -125,6 +125,7 @@ data class WeatherAlert(
     val description: String,
     val effectiveMillis: Long?,
     val expiresMillis: Long?,
+    val source: String? = null,
 ) {
     fun isActive(now: Long): Boolean = expiresMillis == null || expiresMillis > now
 }

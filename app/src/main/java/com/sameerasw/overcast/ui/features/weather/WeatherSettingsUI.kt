@@ -780,6 +780,7 @@ fun WeatherSettingsUI(
             RoundedCardContainer(spacing = 2.dp, cornerRadius = 24.dp) {
                 var summary by remember { mutableStateOf(settings.isMorningSummaryEnabled() && WeatherNotifications.canPost(context)) }
                 var summaryHour by remember { mutableIntStateOf(settings.getMorningSummaryHour()) }
+                var severeAlerts by remember { mutableStateOf(settings.isSevereAlertEnabled() && WeatherNotifications.canPost(context)) }
                 var rainAlerts by remember { mutableStateOf(settings.isRainAlertEnabled() && WeatherNotifications.canPost(context)) }
                 var skyAlerts by remember { mutableStateOf(settings.isSkyAlertEnabled() && WeatherNotifications.canPost(context)) }
                 var pendingToggle by remember { mutableStateOf<((Boolean) -> Unit)?>(null) }
@@ -829,6 +830,20 @@ fun WeatherSettingsUI(
                     }
                 }
                 IconToggleItem(
+                    iconRes = R.drawable.rounded_warning_24,
+                    title = stringResource(R.string.notify_severe_alert),
+                    isChecked = severeAlerts,
+                    onCheckedChange = { checked ->
+                        HapticUtil.performVirtualKeyHaptic(view)
+                        val apply: (Boolean) -> Unit = { allowed ->
+                            severeAlerts = checked && allowed
+                            settings.setSevereAlertEnabled(severeAlerts)
+                            WeatherNotifications.enqueueAlertCheck(context)
+                        }
+                        if (checked) withPermission(apply) else apply(true)
+                    },
+                )
+                IconToggleItem(
                     iconRes = R.drawable.rounded_rainy_24,
                     title = stringResource(R.string.notify_rain_alert),
                     isChecked = rainAlerts,
@@ -837,7 +852,7 @@ fun WeatherSettingsUI(
                         val apply: (Boolean) -> Unit = { allowed ->
                             rainAlerts = checked && allowed
                             settings.setRainAlertEnabled(rainAlerts)
-                            WeatherNotifications.enqueueRainCheck(context)
+                            WeatherNotifications.enqueueAlertCheck(context)
                         }
                         if (checked) withPermission(apply) else apply(true)
                     },

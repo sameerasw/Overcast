@@ -26,7 +26,7 @@ import com.sameerasw.overcast.ui.core.containers.RoundedCardContainer
 import com.sameerasw.overcast.utils.HapticUtil
 
 @Composable
-internal fun SectionSettingsUI(onOpenSceneGlobe: () -> Unit) {
+internal fun SectionSettingsUI() {
     val context = LocalContext.current
     val view = LocalView.current
     val settings = remember { SettingsRepository(context) }
@@ -61,12 +61,6 @@ internal fun SectionSettingsUI(onOpenSceneGlobe: () -> Unit) {
                 locationScene = it
                 settings.setLocationSceneEnabled(it)
             },
-        )
-        IconToggleItem(
-            iconRes = R.drawable.rounded_globe_24,
-            title = stringResource(R.string.scene_globe_title),
-            showToggle = false,
-            onClick = onOpenSceneGlobe,
         )
         IconToggleItem(
             iconRes = R.drawable.rounded_location_on_24,

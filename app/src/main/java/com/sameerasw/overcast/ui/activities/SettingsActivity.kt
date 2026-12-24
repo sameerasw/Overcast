@@ -49,7 +49,7 @@ class SettingsActivity : ComponentActivity() {
             screens.SaveableStateProvider(if (showGlobe) "globe" else shownPage?.name ?: "settings") {
                 when {
                     showGlobe -> SceneGlobeScreen(onBack = ::goBack)
-                    shownPage != null -> SettingsPageScreen(shownPage, onBack = ::goBack, onOpenSceneGlobe = { showGlobe = true })
+                    shownPage != null -> SettingsPageScreen(shownPage, onBack = ::goBack)
                     else -> SettingsScreen(
                         onBack = { finish() },
                         onOpenPage = { page = it },

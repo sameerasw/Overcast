@@ -15,7 +15,6 @@ import android.os.Build
 import android.text.format.DateFormat
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -37,6 +36,7 @@ import com.sameerasw.overcast.data.repository.SettingsRepository
 import com.sameerasw.overcast.ui.components.menus.SegmentedDropdownMenuItem
 import com.sameerasw.overcast.ui.core.cards.ConfigPickerItem
 import com.sameerasw.overcast.ui.core.cards.IconToggleItem
+import com.sameerasw.overcast.ui.core.cards.TogglePickerItem
 import com.sameerasw.overcast.ui.core.containers.RoundedCardContainer
 import com.sameerasw.overcast.utils.HapticUtil
 import com.sameerasw.overcast.weather.WeatherUnits
@@ -76,12 +76,11 @@ internal fun NotificationSettingsUI() {
                 notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
             }
         }
-        IconToggleItem(
-            iconRes = R.drawable.rounded_notifications_24,
+        TogglePickerItem(
             title = stringResource(R.string.notify_morning_summary),
+            iconRes = R.drawable.rounded_notifications_24,
             isChecked = summary,
             onCheckedChange = { checked ->
-                HapticUtil.performVirtualKeyHaptic(view)
                 val apply: (Boolean) -> Unit = { allowed ->
                     summary = checked && allowed
                     settings.setMorningSummaryEnabled(summary)
@@ -89,32 +88,25 @@ internal fun NotificationSettingsUI() {
                 }
                 if (checked) withPermission(apply) else apply(true)
             },
-        )
-        AnimatedVisibility(visible = summary) {
-            ConfigPickerItem(
-                title = stringResource(R.string.notify_summary_time),
-                selectedValue = hourLabel(context, summaryHour),
-                iconRes = R.drawable.rounded_schedule_24,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                (5..11).forEach { hour ->
-                    SegmentedDropdownMenuItem(
-                        text = { Text(hourLabel(context, hour)) },
-                        onClick = {
-                            summaryHour = hour
-                            settings.setMorningSummaryHour(hour)
-                            WeatherNotifications.scheduleSummaries(context)
-                        },
-                    )
-                }
+            pickerTitle = stringResource(R.string.notify_summary_time),
+            selectedValue = hourLabel(context, summaryHour),
+        ) {
+            (5..11).forEach { hour ->
+                SegmentedDropdownMenuItem(
+                    text = { Text(hourLabel(context, hour)) },
+                    onClick = {
+                        summaryHour = hour
+                        settings.setMorningSummaryHour(hour)
+                        WeatherNotifications.scheduleSummaries(context)
+                    },
+                )
             }
         }
-        IconToggleItem(
-            iconRes = R.drawable.rounded_bedtime_24,
+        TogglePickerItem(
             title = stringResource(R.string.notify_evening_summary),
+            iconRes = R.drawable.rounded_bedtime_24,
             isChecked = evening,
             onCheckedChange = { checked ->
-                HapticUtil.performVirtualKeyHaptic(view)
                 val apply: (Boolean) -> Unit = { allowed ->
                     evening = checked && allowed
                     settings.setEveningSummaryEnabled(evening)
@@ -122,25 +114,18 @@ internal fun NotificationSettingsUI() {
                 }
                 if (checked) withPermission(apply) else apply(true)
             },
-        )
-        AnimatedVisibility(visible = evening) {
-            ConfigPickerItem(
-                title = stringResource(R.string.notify_summary_time),
-                selectedValue = hourLabel(context, eveningHour),
-                iconRes = R.drawable.rounded_schedule_24,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                (17..22).forEach { hour ->
-                    SegmentedDropdownMenuItem(
-                        text = { Text(hourLabel(context, hour)) },
-                        onClick = {
-                            HapticUtil.performVirtualKeyHaptic(view)
-                            eveningHour = hour
-                            settings.setEveningSummaryHour(hour)
-                            WeatherNotifications.scheduleSummaries(context)
-                        },
-                    )
-                }
+            pickerTitle = stringResource(R.string.notify_summary_time),
+            selectedValue = hourLabel(context, eveningHour),
+        ) {
+            (17..22).forEach { hour ->
+                SegmentedDropdownMenuItem(
+                    text = { Text(hourLabel(context, hour)) },
+                    onClick = {
+                        eveningHour = hour
+                        settings.setEveningSummaryHour(hour)
+                        WeatherNotifications.scheduleSummaries(context)
+                    },
+                )
             }
         }
         IconToggleItem(

@@ -30,7 +30,7 @@ enum class SettingsPage(@StringRes val titleRes: Int, @DrawableRes val iconRes: 
     DISPLAY(R.string.settings_page_display, R.drawable.rounded_tune_24),
     SECTIONS(R.string.what_to_show_title, R.drawable.rounded_visibility_24),
     NOTIFICATIONS(R.string.settings_page_notifications, R.drawable.rounded_notifications_24),
-    SCREENSAVER(R.string.weather_section_screensaver, R.drawable.rounded_landscape_24),
+    SCREENSAVER(R.string.weather_section_screensaver, R.drawable.rounded_tv_24),
     AI(R.string.settings_page_ai, R.drawable.rounded_auto_awesome_24),
     DEVELOPER(R.string.developer_options_title, R.drawable.rounded_code_24),
 }
@@ -53,7 +53,7 @@ fun SettingsPageList(developerMode: Boolean, onOpenPage: (SettingsPage) -> Unit,
 }
 
 @Composable
-fun SettingsPageScreen(page: SettingsPage, onBack: () -> Unit, onOpenSceneGlobe: () -> Unit) {
+fun SettingsPageScreen(page: SettingsPage, onBack: () -> Unit) {
     SettingsScaffold(title = page.titleRes, onBack = onBack) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp),
@@ -63,7 +63,7 @@ fun SettingsPageScreen(page: SettingsPage, onBack: () -> Unit, onOpenSceneGlobe:
                 SettingsPage.LOCATION -> LocationSettingsUI()
                 SettingsPage.UNITS -> UnitSettingsUI()
                 SettingsPage.DISPLAY -> DisplaySettingsUI()
-                SettingsPage.SECTIONS -> SectionSettingsUI(onOpenSceneGlobe)
+                SettingsPage.SECTIONS -> SectionSettingsUI()
                 SettingsPage.NOTIFICATIONS -> NotificationSettingsUI()
                 SettingsPage.SCREENSAVER -> ScreensaverSettingsUI()
                 SettingsPage.AI -> AiSettingsUI()

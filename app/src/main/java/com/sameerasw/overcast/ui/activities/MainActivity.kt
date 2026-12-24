@@ -158,7 +158,6 @@ class MainActivity : ComponentActivity() {
                                 SettingsPageScreen(
                                     page = route.page,
                                     onBack = { navViewModel.pop() },
-                                    onOpenSceneGlobe = { navViewModel.push(OvercastRoute.SceneGlobe) },
                                 )
                             }
                         }

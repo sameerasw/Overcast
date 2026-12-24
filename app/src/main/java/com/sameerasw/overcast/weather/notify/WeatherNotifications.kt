@@ -544,12 +544,12 @@ class SummaryReceiver : BroadcastReceiver() {
         when (intent?.action) {
             WeatherNotifications.ACTION_MORNING_SUMMARY -> {
                 if (!SettingsRepository(context).isMorningSummaryEnabled()) return
-                WeatherNotifications.enqueueMorningSummary(context)
+                if (WeatherNotifications.canPost(context)) WeatherNotifications.enqueueMorningSummary(context)
                 WeatherNotifications.scheduleSummaries(context)
             }
             WeatherNotifications.ACTION_EVENING_SUMMARY -> {
                 if (!SettingsRepository(context).isEveningSummaryEnabled()) return
-                WeatherNotifications.enqueueEveningSummary(context)
+                if (WeatherNotifications.canPost(context)) WeatherNotifications.enqueueEveningSummary(context)
                 WeatherNotifications.scheduleSummaries(context)
             }
             Intent.ACTION_TIMEZONE_CHANGED,

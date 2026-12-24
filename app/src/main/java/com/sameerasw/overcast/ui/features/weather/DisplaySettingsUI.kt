@@ -65,6 +65,10 @@ internal fun DisplaySettingsUI() {
     var fullLight by remember { mutableStateOf(settings.isFullLightModeEnabled()) }
     var immersiveMode by remember { mutableStateOf(settings.isImmersiveModeEnabled()) }
     var searchEngine by remember { mutableStateOf(settings.getSearchEngine()) }
+    var locationScene by remember { mutableStateOf(settings.isLocationSceneEnabled()) }
+    var shapedDetails by remember { mutableStateOf(settings.isShapedDetailsEnabled()) }
+    var locationAtTop by remember { mutableStateOf(settings.isLocationAtTopEnabled()) }
+    var locationsExpanded by remember { mutableStateOf(settings.isLocationsExpandedByDefault()) }
     var weatherHaptics by remember { mutableStateOf(settings.isWeatherHapticsEnabled()) }
 
     RoundedCardContainer(spacing = 2.dp, cornerRadius = 24.dp) {
@@ -137,6 +141,72 @@ internal fun DisplaySettingsUI() {
 
     RoundedCardContainer(spacing = 2.dp, cornerRadius = 24.dp) {
         IconToggleItem(
+            iconRes = R.drawable.rounded_rainy_24,
+            title = stringResource(R.string.weather_effects_title),
+            isChecked = effects,
+            onCheckedChange = {
+                HapticUtil.performVirtualKeyHaptic(view)
+                effects = it
+                settings.setWeatherEffectsEnabled(it)
+            },
+        )
+        IconToggleItem(
+            iconRes = R.drawable.rounded_vibration_24,
+            title = stringResource(R.string.weather_haptics_title),
+            isChecked = weatherHaptics,
+            enabled = effects,
+            onCheckedChange = {
+                HapticUtil.performVirtualKeyHaptic(view)
+                weatherHaptics = it
+                settings.setWeatherHapticsEnabled(it)
+            },
+        )
+        IconToggleItem(
+            iconRes = R.drawable.rounded_landscape_24,
+            title = stringResource(R.string.location_visualization_title),
+            isChecked = locationScene,
+            onCheckedChange = {
+                HapticUtil.performVirtualKeyHaptic(view)
+                locationScene = it
+                settings.setLocationSceneEnabled(it)
+            },
+        )
+        IconToggleItem(
+            iconRes = R.drawable.rounded_location_on_24,
+            title = stringResource(R.string.location_at_top_title),
+            isChecked = locationAtTop,
+            onCheckedChange = {
+                HapticUtil.performVirtualKeyHaptic(view)
+                locationAtTop = it
+                settings.setLocationAtTopEnabled(it)
+            },
+        )
+        AnimatedVisibility(visible = !locationAtTop) {
+            IconToggleItem(
+                iconRes = R.drawable.rounded_location_city_24,
+                title = stringResource(R.string.locations_expanded_title),
+                isChecked = locationsExpanded,
+                onCheckedChange = {
+                    HapticUtil.performVirtualKeyHaptic(view)
+                    locationsExpanded = it
+                    settings.setLocationsExpandedByDefault(it)
+                },
+            )
+        }
+        IconToggleItem(
+            iconRes = R.drawable.rounded_tune_24,
+            title = stringResource(R.string.shaped_details_title),
+            isChecked = shapedDetails,
+            onCheckedChange = {
+                HapticUtil.performVirtualKeyHaptic(view)
+                shapedDetails = it
+                settings.setShapedDetailsEnabled(it)
+            },
+        )
+    }
+
+    RoundedCardContainer(spacing = 2.dp, cornerRadius = 24.dp) {
+        IconToggleItem(
             iconRes = R.drawable.rounded_fullscreen_24,
             title = stringResource(R.string.immersive_mode_title),
             isChecked = immersiveMode,
@@ -168,27 +238,6 @@ internal fun DisplaySettingsUI() {
                 )
             }
         }
-        IconToggleItem(
-            iconRes = R.drawable.rounded_rainy_24,
-            title = stringResource(R.string.weather_effects_title),
-            isChecked = effects,
-            onCheckedChange = {
-                HapticUtil.performVirtualKeyHaptic(view)
-                effects = it
-                settings.setWeatherEffectsEnabled(it)
-            },
-        )
-        IconToggleItem(
-            iconRes = R.drawable.rounded_vibration_24,
-            title = stringResource(R.string.weather_haptics_title),
-            isChecked = weatherHaptics,
-            enabled = effects,
-            onCheckedChange = {
-                HapticUtil.performVirtualKeyHaptic(view)
-                weatherHaptics = it
-                settings.setWeatherHapticsEnabled(it)
-            },
-        )
         IconToggleItem(
             iconRes = R.drawable.rounded_speed_24,
             title = stringResource(R.string.compatibility_mode_title),
@@ -226,7 +275,7 @@ internal fun DisplaySettingsUI() {
         val available = listOf(WeatherTab.HOME) + tabOrder.filter {
             when (it) {
                 WeatherTab.HOME -> false
-                WeatherTab.CONDITIONS -> settings.isShapedDetailsEnabled() && settings.isMainSectionVisible(MainSection.DETAILS)
+                WeatherTab.CONDITIONS -> shapedDetails && settings.isMainSectionVisible(MainSection.DETAILS)
                 WeatherTab.ACTIVITIES -> settings.isMainSectionVisible(MainSection.ACTIVITIES)
                 WeatherTab.SKY -> settings.isMainSectionVisible(MainSection.SUN) || settings.isMainSectionVisible(MainSection.SKY_EVENTS)
             }

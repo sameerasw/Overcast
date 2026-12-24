@@ -141,6 +141,9 @@
     <string name="weather_sim_time_night">Night</string>
     <string name="weather_icon_style_title">Icon style</string>
     <string name="icon_pack_import">Import icons</string>
+    <string name="icon_pack_notice">Imported icons aren\'t made, licensed or checked by Overcast or its developer. Only import icons that you made or have permission to use.</string>
+    <string name="icon_pack_guide">How to make a pack</string>
+    <string name="icon_pack_choose_file">Choose file</string>
     <string name="icon_pack_delete">Delete icon pack</string>
     <string name="icon_pack_delete_message">%1$s will be removed from Overcast. To use it again, import its zip file.</string>
     <string name="icon_pack_delete_action">Delete</string>
@@ -574,7 +577,7 @@
     <string name="theme_system">System</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
-    <string name="full_light_title">Full light mode</string>
+    <string name="full_light_title">Light weather effects</string>
     <string name="system_font_title">Use system font</string>
     <string name="reorder_tabs_title">Reorder tabs</string>
     <string name="content_desc_drag_reorder">Drag to reorder</string>

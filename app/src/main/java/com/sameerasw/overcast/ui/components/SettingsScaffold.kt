@@ -10,6 +10,7 @@
 package com.sameerasw.overcast.ui.components
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -57,6 +58,7 @@ fun SettingsScaffold(
     @StringRes title: Int,
     onBack: () -> Unit,
     actions: @Composable RowScope.() -> Unit = {},
+    scrollState: ScrollState = rememberScrollState(),
     content: @Composable ColumnScope.() -> Unit,
 ) {
     OvercastTheme {
@@ -106,7 +108,7 @@ fun SettingsScaffold(
                     modifier = Modifier
                         .fillMaxSize()
                         .imePadding()
-                        .verticalScroll(rememberScrollState())
+                        .verticalScroll(scrollState)
                         .padding(top = with(density) { topBarHeight.floatValue.toDp() }),
                 ) {
                     CompositionLocalProvider(LocalPastelIcons provides true) { content() }

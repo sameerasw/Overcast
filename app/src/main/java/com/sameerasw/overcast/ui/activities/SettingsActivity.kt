@@ -9,6 +9,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -66,8 +67,9 @@ fun SettingsScreen(onBack: () -> Unit, onOpenPage: (SettingsPage) -> Unit, onOpe
     val context = LocalContext.current
     val settings = remember { SettingsRepository(context) }
     var developerMode by remember { mutableStateOf(settings.isDeveloperModeEnabled()) }
+    val scrollState = rememberScrollState()
 
-    SettingsScaffold(title = R.string.settings_activity_label, onBack = onBack) {
+    SettingsScaffold(title = R.string.settings_activity_label, onBack = onBack, scrollState = scrollState) {
         val itemModifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp)
         if (!BuildConfig.PLAY_BUILD) {
             SupportBanner(itemModifier)
@@ -79,6 +81,7 @@ fun SettingsScreen(onBack: () -> Unit, onOpenPage: (SettingsPage) -> Unit, onOpe
         Spacer(Modifier.height(32.dp))
         RoundedCardContainer(modifier = Modifier.padding(horizontal = 16.dp)) {
             AboutSection(
+                scrollState = scrollState,
                 onAvatarLongClick = {
                     developerMode = !developerMode
                     settings.setDeveloperModeEnabled(developerMode)

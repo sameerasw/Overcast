@@ -65,6 +65,13 @@ internal fun NotificationSettingsUI() {
         var skyAlerts by remember { mutableStateOf(settings.isSkyAlertEnabled() && WeatherNotifications.canPost(context)) }
         var pendingToggle by remember { mutableStateOf<((Boolean) -> Unit)?>(null) }
         val notificationLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            if (granted) {
+                summary = settings.isMorningSummaryEnabled()
+                evening = settings.isEveningSummaryEnabled()
+                severeAlerts = settings.isSevereAlertEnabled()
+                rainAlerts = settings.isRainAlertEnabled()
+                skyAlerts = settings.isSkyAlertEnabled()
+            }
             pendingToggle?.invoke(granted)
             pendingToggle = null
         }

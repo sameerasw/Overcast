@@ -67,6 +67,12 @@ Overcast is a Dynamic Island provider for [Essentials](https://github.com/sameer
 - The compact pill and line are sent as data; the expanded view is rendered by Overcast and embedded by Essentials.
 - Island options (when to show, alert peeks, effects) live in Overcast's settings.
 
+## Weather for other apps
+
+Launchers, widgets and watch apps can read the weather, forecast, warnings and icons from Overcast once you allow it. See the [weather API](docs/WEATHER_API.md) to add it to your app.
+
+Apps that support Gadgetbridge's weather broadcast work too. Turn them on in Settings, under Location and sources.
+
 ## Installation
 
 Download the latest APK from the [releases page](https://github.com/sameerasw/Overcast/releases/latest) and install it.

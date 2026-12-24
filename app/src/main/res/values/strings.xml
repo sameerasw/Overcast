@@ -134,6 +134,9 @@
     <string name="screensaver_show_forecast">Show forecast</string>
     <string name="weather_section_units">Units</string>
     <string name="weather_section_source">Source</string>
+    <string name="weather_section_share">Send weather to</string>
+    <string name="permission_read_weather">read the weather from Overcast</string>
+    <string name="permission_read_weather_description">Allows the app to read the weather, forecast and warnings shown in Overcast, including the name of your place.</string>
     <string name="weather_sim_time_auto">Auto</string>
     <string name="weather_sim_time_dawn">Dawn</string>
     <string name="weather_sim_time_day">Day</string>

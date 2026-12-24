@@ -50,6 +50,7 @@ class SettingsRepository(
         const val KEY_WEATHER_DISTANCE_UNIT = "weather_distance_unit"
         const val KEY_WEATHER_PRECIPITATION_UNIT = "weather_precipitation_unit"
         const val KEY_WEATHER_ICON_STYLE = "weather_icon_style"
+        const val KEY_WEATHER_SHARE_TARGETS = "weather_share_targets"
         const val KEY_COMPATIBILITY_MODE = "compatibility_mode"
         const val KEY_AMBIENT_FORECAST = "ambient_show_forecast"
         const val KEY_AMBIENT_TIMELINE = "ambient_timeline_mode"
@@ -294,6 +295,12 @@ class SettingsRepository(
         putString(KEY_WEATHER_ICON_STYLE, id)
         WeatherWidgetUpdater.updateAll(appContext)
         WeatherWidgetUpdater.refreshPreview(appContext)
+    }
+
+    fun getWeatherShareTargets(): Set<String> = prefs.getStringSet(KEY_WEATHER_SHARE_TARGETS, null)?.toSet().orEmpty()
+    fun setWeatherShareTarget(packageName: String, enabled: Boolean) {
+        val targets = getWeatherShareTargets()
+        prefs.edit().putStringSet(KEY_WEATHER_SHARE_TARGETS, if (enabled) targets + packageName else targets - packageName).apply()
     }
 
     fun isIslandDynamicInfo(): Boolean = getBoolean(KEY_ISLAND_DYNAMIC, false)

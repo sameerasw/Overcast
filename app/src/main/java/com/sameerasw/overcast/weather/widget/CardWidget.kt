@@ -42,6 +42,7 @@ import com.sameerasw.overcast.R
 import com.sameerasw.overcast.weather.DemoMode
 import com.sameerasw.overcast.weather.WeatherFormat
 import com.sameerasw.overcast.weather.WeatherIconSlot
+import com.sameerasw.overcast.weather.icons.WeatherIconArt
 import com.sameerasw.overcast.weather.WeatherRepository
 import androidx.core.graphics.ColorUtils
 
@@ -78,7 +79,6 @@ class CardWidget : GlanceAppWidget() {
                         highLow = context.getString(R.string.weather_high_low, sample.temperature(28.0), sample.temperature(19.0)),
                         condition = context.getString(R.string.condition_partly_cloudy),
                         icon = sample.icon,
-                        tintable = sample.style.tintable,
                         hours = sample.hours(
                             26.0 to WeatherCondition.PARTLY_CLOUDY,
                             25.0 to WeatherCondition.CLEAR,
@@ -114,8 +114,7 @@ private class CardData(
     val temperature: String,
     val highLow: String,
     val condition: String,
-    val icon: Int,
-    val tintable: Boolean,
+    val icon: WeatherIconArt,
     val hours: List<ForecastItem>,
 )
 
@@ -145,8 +144,7 @@ private fun CardRoot() {
                 )
             }.orEmpty(),
             condition = snapshot?.conditionText.orEmpty(),
-            icon = snapshot?.let { current.style.icon(it.condition, it.isDay) } ?: current.style.icon(WeatherIconSlot.CLOUDY),
-            tintable = current.style.tintable,
+            icon = snapshot?.let { current.style.art(it.condition, it.isDay) } ?: current.style.art(WeatherIconSlot.CLOUDY),
             hours = hourlyItems(context, current).take(MAX_HOURS),
         )
     }
@@ -261,9 +259,9 @@ private fun CardContent(
                     Spacer(GlanceModifier.defaultWeight())
                     Column(verticalAlignment = Alignment.CenterVertically, horizontalAlignment = Alignment.CenterHorizontally) {
                         Image(
-                            provider = ImageProvider(data.icon),
+                            provider = data.icon.imageProvider(artSize),
                             contentDescription = data.condition,
-                            colorFilter = if (data.tintable) ColorFilter.tint(textColor) else null,
+                            colorFilter = if (data.icon.tintable) ColorFilter.tint(textColor) else null,
                             modifier = GlanceModifier.size(artSize),
                         )
                         if (data.condition.isNotEmpty()) {
@@ -277,7 +275,6 @@ private fun CardContent(
                 Spacer(GlanceModifier.height(hourlyGap))
                 HourlyStrip(
                     items = data.hours,
-                    tintable = data.tintable,
                     mode = mode,
                     width = innerWidth,
                     height = hourlyHeight,
@@ -291,7 +288,6 @@ private fun CardContent(
 @Composable
 private fun HourlyStrip(
     items: List<ForecastItem>,
-    tintable: Boolean,
     mode: WidgetBackground,
     width: Dp,
     height: Dp,
@@ -337,9 +333,9 @@ private fun HourlyStrip(
                 BitmapImage(tempBitmap, item.primary, textTint, density)
                 Spacer(GlanceModifier.height(2.dp))
                 Image(
-                    provider = ImageProvider(item.icon),
+                    provider = item.icon.imageProvider(iconSize),
                     contentDescription = null,
-                    colorFilter = if (tintable) ColorFilter.tint(textColor) else null,
+                    colorFilter = if (item.icon.tintable) ColorFilter.tint(textColor) else null,
                     modifier = GlanceModifier.size(iconSize),
                 )
                 Spacer(GlanceModifier.height(2.dp))

@@ -59,7 +59,6 @@ class HourlyWidget : GlanceAppWidget() {
             GlanceTheme {
                 ForecastWidgetContent(
                     items = items,
-                    tintable = sample.style.tintable,
                     emptyText = "",
                     mode = WidgetBackground.AMBIENT,
                     weather = sample.weather,
@@ -83,13 +82,12 @@ private fun HourlyRoot() {
     val spacing = remember(revision, mode) { resolveSpacing(context, GlanceAppWidgetManager(context).getAppWidgetId(glanceId), mode) }
     val current = weather ?: return
     val items = remember(current) { hourlyItems(context, current) }
-    ForecastWidgetContent(items, current.style.tintable, context.getString(R.string.widget_weather_empty), mode, current, spacing)
+    ForecastWidgetContent(items, context.getString(R.string.widget_weather_empty), mode, current, spacing)
 }
 
 @Composable
 internal fun ForecastWidgetContent(
     items: List<ForecastItem>,
-    tintable: Boolean,
     emptyText: String,
     mode: WidgetBackground,
     weather: WidgetWeather?,
@@ -120,7 +118,6 @@ internal fun ForecastWidgetContent(
         } else {
             ForecastRow(
                 items = items,
-                tintable = tintable,
                 mode = mode,
                 width = size.width - padding * 2,
                 height = size.height - padding * 2,

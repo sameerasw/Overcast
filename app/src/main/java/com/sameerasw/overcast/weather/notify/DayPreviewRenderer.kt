@@ -12,12 +12,11 @@ import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Shader
 import androidx.compose.ui.graphics.toArgb
-import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
 import com.sameerasw.overcast.data.repository.SettingsRepository
 import com.sameerasw.overcast.ui.features.weather.WeatherPalette
 import com.sameerasw.overcast.weather.WeatherFormat
-import com.sameerasw.overcast.weather.WeatherIconStyle
+import com.sameerasw.overcast.weather.icons.WeatherIconPacks
 import com.sameerasw.overcast.weather.WeatherUnits
 import com.sameerasw.overcast.weather.model.WeatherSnapshot
 import com.sameerasw.overcast.weather.widget.WidgetTemperatureRenderer
@@ -37,7 +36,7 @@ object DayPreviewRenderer {
         if (hours.size < 4) return null
         val settings = SettingsRepository(context)
         val units = WeatherUnits.from(settings)
-        val iconStyle = WeatherIconStyle.fromId(settings.getWeatherIconStyle())
+        val iconStyle = WeatherIconPacks.resolve(context, settings.getWeatherIconStyle())
         val palette = WeatherPalette.from(snapshot, now)
         val bitmap = Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
@@ -108,8 +107,9 @@ object DayPreviewRenderer {
             text.typeface = bold
             text.textSize = 32f
             canvas.drawText(WeatherFormat.temperature(hour.tempC, units.temperature), cx, cy - 22f, text)
-            ContextCompat.getDrawable(context, iconStyle.icon(hour.condition, hour.isDay))?.mutate()?.let { icon ->
-                if (iconStyle.tintable) icon.setTint(Color.WHITE)
+            val art = iconStyle.art(hour.condition, hour.isDay)
+            WeatherIconPacks.drawable(context, art)?.let { icon ->
+                if (art.tintable) icon.setTint(Color.WHITE)
                 icon.setBounds((cx - 26).toInt(), ICON_TOP, (cx + 26).toInt(), ICON_TOP + 52)
                 icon.draw(canvas)
             }

@@ -44,7 +44,7 @@ fun WeatherIslandCard(host: HostInfo?, square: Boolean, onSnapshot: (Bitmap) -> 
     val accent = Color(host?.accent ?: 0xFFFFFFFF.toInt())
     val temperature = WeatherFormat.temperature(snapshot.tempC, current.units.temperature)
     val condition = WeatherIslandPayload.severeAlert(snapshot)?.event ?: snapshot.conditionText
-    val rain = snapshot.chanceOfRain?.takeIf { it > 0 }
+    val rain = snapshot.chanceOfRain
 
     val icon: @Composable (Modifier) -> Unit = { modifier ->
         WeatherIcon(snapshot.condition, snapshot.isDay, accent, modifier, current.style)

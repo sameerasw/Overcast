@@ -1,8 +1,11 @@
 package com.sameerasw.overcast.weather
 
+import android.content.Context
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import com.sameerasw.overcast.R
+import com.sameerasw.overcast.weather.icons.WeatherIconArt
+import com.sameerasw.overcast.weather.icons.WeatherIconSet
 import com.sameerasw.overcast.weather.model.WeatherCondition
 
 // Every distinct picture a style has to provide. Day and night differ only for clear and partly cloudy skies.
@@ -41,11 +44,11 @@ enum class WeatherIconSlot {
 
 // tintable styles are single-colour glyphs drawn in the palette accent; the rest keep their own colours.
 enum class WeatherIconStyle(
-    val id: String,
+    override val id: String,
     @StringRes val labelRes: Int,
-    val tintable: Boolean,
+    override val tintable: Boolean,
     private val icons: Map<WeatherIconSlot, Int>,
-) {
+) : WeatherIconSet {
     ROUNDED(
         "rounded",
         R.string.weather_icon_style_rounded,
@@ -208,11 +211,11 @@ enum class WeatherIconStyle(
     ),
     ;
 
-    @DrawableRes
-    fun icon(slot: WeatherIconSlot): Int = icons.getValue(slot)
+    override fun label(context: Context): String = context.getString(labelRes)
 
-    @DrawableRes
-    fun icon(condition: WeatherCondition, isDay: Boolean): Int = icon(WeatherIconSlot.of(condition, isDay))
+    override fun art(slot: WeatherIconSlot): WeatherIconArt = WeatherIconArt.Resource(icons.getValue(slot), tintable)
+
+    override fun art(slot: WeatherDetailSlot): WeatherIconArt = WeatherIconArt.Resource(detailIcon(slot), tintable)
 
     companion object {
         val Default = ROUNDED
@@ -237,7 +240,7 @@ enum class WeatherDetailSlot {
 }
 
 @DrawableRes
-fun WeatherIconStyle.detailIcon(slot: WeatherDetailSlot): Int = when (this) {
+private fun WeatherIconStyle.detailIcon(slot: WeatherDetailSlot): Int = when (this) {
         WeatherIconStyle.ROUNDED -> when (slot) {
             WeatherDetailSlot.HUMIDITY -> R.drawable.rounded_water_drop_24
             WeatherDetailSlot.WIND -> R.drawable.rounded_air_24

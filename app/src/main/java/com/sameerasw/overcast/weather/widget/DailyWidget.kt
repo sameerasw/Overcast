@@ -49,7 +49,6 @@ class DailyWidget : GlanceAppWidget() {
             GlanceTheme {
                 ForecastWidgetContent(
                     items = items,
-                    tintable = sample.style.tintable,
                     emptyText = "",
                     mode = WidgetBackground.AMBIENT,
                     weather = sample.weather,
@@ -73,5 +72,5 @@ private fun DailyRoot() {
     val spacing = remember(revision, mode) { resolveSpacing(context, GlanceAppWidgetManager(context).getAppWidgetId(glanceId), mode) }
     val current = weather ?: return
     val items = remember(current) { dailyItems(context, current) }
-    ForecastWidgetContent(items, current.style.tintable, context.getString(R.string.widget_weather_empty), mode, current, spacing)
+    ForecastWidgetContent(items, context.getString(R.string.widget_weather_empty), mode, current, spacing)
 }

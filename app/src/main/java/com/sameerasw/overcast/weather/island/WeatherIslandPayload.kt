@@ -1,7 +1,6 @@
 package com.sameerasw.overcast.weather.island
 
 import com.sameerasw.overcast.weather.DemoMode
-import com.sameerasw.overcast.weather.detailIcon
 import com.sameerasw.overcast.weather.WeatherDetailSlot
 import com.sameerasw.overcast.weather.WeatherTime
 import android.content.Context
@@ -12,7 +11,8 @@ import com.sameerasw.overcast.data.repository.SettingsRepository
 import com.sameerasw.overcast.weather.WeatherFormat
 import com.sameerasw.overcast.weather.WeatherIconSlot
 import com.sameerasw.overcast.weather.TemperatureUnit
-import com.sameerasw.overcast.weather.WeatherIconStyle
+import com.sameerasw.overcast.weather.icons.WeatherIconArt
+import com.sameerasw.overcast.weather.icons.WeatherIconPacks
 import com.sameerasw.overcast.weather.WeatherUnits
 import com.sameerasw.overcast.weather.model.WeatherAlert
 import com.sameerasw.overcast.weather.model.WeatherSnapshot
@@ -49,7 +49,7 @@ object WeatherIslandPayload {
     fun build(context: Context, settings: SettingsRepository, snapshot: WeatherSnapshot?, latitude: Double? = null): WeatherIslandContent {
         if (snapshot == null) return WeatherIslandContent(IslandPayload(options = options(context, settings)), emptyMap())
         val unit = WeatherUnits.from(settings).temperature
-        val style = WeatherIconStyle.fromId(settings.getWeatherIconStyle())
+        val style = WeatherIconPacks.resolve(context, settings.getWeatherIconStyle())
         val alert = severeAlert(snapshot)
         val temperature = WeatherFormat.temperature(snapshot.tempC, unit)
 
@@ -60,22 +60,21 @@ object WeatherIslandPayload {
         }
 
         val assets = HashMap<String, Bitmap>()
+        val conditionArt = style.art(snapshot.condition, snapshot.isDay)
+        val rainArt = style.art(WeatherDetailSlot.RAIN_CHANCE)
+        fun toneOf(art: WeatherIconArt) = if (art.tintable) IslandTone.ACCENT else IslandTone.NONE
         val insightIconId = insight?.let { picked ->
-            "insight.${picked.iconRes}".also { id -> WeatherIslandIcons.bitmap(context, picked.iconRes)?.let { assets[id] = it } }
+            "insight.${picked.icon.key}".also { id -> WeatherIslandIcons.bitmap(context, picked.icon)?.let { assets[id] = it } }
         }
         val iconId = if (alert != null) {
-            WeatherIslandIcons.bitmap(context, R.drawable.rounded_warning_24)?.also { assets[ICON_ALERT] = it }
+            WeatherIslandIcons.bitmap(context, WeatherIconArt.Resource(R.drawable.rounded_warning_24, tintable = true))?.also { assets[ICON_ALERT] = it }
             ICON_ALERT
         } else {
             val id = "condition.${WeatherIconSlot.of(snapshot.condition, snapshot.isDay).name}"
-            WeatherIslandIcons.bitmap(context, style.icon(snapshot.condition, snapshot.isDay))?.also { assets[id] = it }
+            WeatherIslandIcons.bitmap(context, conditionArt)?.also { assets[id] = it }
             id
         }
-        val tone = when {
-            alert != null -> IslandTone.ALERT
-            style.tintable -> IslandTone.ACCENT
-            else -> IslandTone.NONE
-        }
+        val tone = if (alert != null) IslandTone.ALERT else toneOf(insight?.icon ?: conditionArt)
 
         val lineEnd = if (alert != null) {
             alert.expiresMillis?.let { context.getString(R.string.weather_alert_until, formatTime(context, it)) } ?: temperature
@@ -106,19 +105,19 @@ object WeatherIslandPayload {
                 onExpandedTap = IslandAction(IslandActionType.OPEN_APP),
             ),
         )
-        val trailingId = if (alert != null) ICON_ALERT else RAIN_ICON.takeIf { (snapshot.chanceOfRain ?: 0) > 0 }
+        val trailingId = if (alert != null) ICON_ALERT else RAIN_ICON.takeIf { snapshot.chanceOfRain != null }
         if (alert == null && trailingId != null) {
-            WeatherIslandIcons.bitmap(context, style.detailIcon(WeatherDetailSlot.RAIN_CHANCE))?.also { assets[RAIN_ICON] = it }
+            WeatherIslandIcons.bitmap(context, rainArt)?.also { assets[RAIN_ICON] = it }
         }
         val card = BriefCardPayload(
             key = ITEM_KEY,
             title = temperature,
             subtitle = insight?.title ?: alert?.event ?: snapshot.conditionText,
             iconId = iconId,
-            tone = if (style.tintable) IslandTone.ACCENT else IslandTone.NONE,
+            tone = toneOf(conditionArt),
             trailingIconId = insightIconId ?: trailingId,
             trailingText = insight?.short ?: snapshot.chanceOfRain?.let { "$it%" }.takeIf { alert == null && trailingId != null },
-            trailingTone = if (alert != null) IslandTone.ALERT else IslandTone.ACCENT,
+            trailingTone = if (alert != null) IslandTone.ALERT else toneOf(insight?.icon ?: rainArt),
             pageHeightDp = if (alert != null) HEIGHT_ALERT_DP else HEIGHT_DP,
             drawsContent = true,
         )

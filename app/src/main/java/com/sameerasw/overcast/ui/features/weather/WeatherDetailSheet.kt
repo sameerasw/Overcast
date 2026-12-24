@@ -217,7 +217,8 @@ import com.sameerasw.overcast.ui.components.WeatherDetailIcon
 import com.sameerasw.overcast.ui.components.WeatherIcon
 import com.sameerasw.overcast.weather.TemperatureUnit
 import com.sameerasw.overcast.weather.WeatherDetailSlot
-import com.sameerasw.overcast.weather.WeatherIconStyle
+import com.sameerasw.overcast.weather.icons.WeatherIconPacks
+import com.sameerasw.overcast.weather.icons.WeatherIconSet
 import com.sameerasw.overcast.weather.WeatherUnits
 import com.sameerasw.overcast.weather.location.WeatherPlace
 import androidx.compose.ui.res.pluralStringResource
@@ -269,7 +270,7 @@ internal class WeatherPresentation(
     val units: WeatherUnits,
     val now: Long,
     val haptics: WeatherEffectHaptics?,
-    val iconStyle: WeatherIconStyle,
+    val iconStyle: WeatherIconSet,
     val timeline: WeatherTimeline? = null,
     val clock: () -> Long = { now },
     val clockLabel: Long = now,
@@ -306,7 +307,7 @@ internal fun rememberWeatherPresentation(real: WeatherSnapshot?, timeline: Weath
         ?.let { s -> WeatherSimulation.alertsFor(alertOverride, System.currentTimeMillis())?.let { s.copy(alerts = it) } ?: s }
         ?.let { WeatherSimulation.rainFor(it, rainOverride, System.currentTimeMillis()) }
     val units = remember(settingsVersion) { WeatherUnits.from(settings) }
-    val iconStyle = remember(settingsVersion) { WeatherIconStyle.fromId(settings.getWeatherIconStyle()) }
+    val iconStyle = remember(settingsVersion) { WeatherIconPacks.resolve(context, settings.getWeatherIconStyle()) }
     val now = WeatherSimulation.timeFor(baseSnapshot, timeOverride, clock)
     val timelineEnabled = remember(settingsVersion) { settings.isAmbientTimelineEnabled() }
     val looping = timeline?.loop == true
@@ -1374,13 +1375,16 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                                         ),
                                 )
                             }
-                            val showAmbientForecast = settings.isAmbientForecastEnabled() && !timelineActive &&
-                                ambientForecastFits(rootHeightPx.intValue, ambientClockPx.intValue, ambientForecastPx.intValue)
+                            val wantsAmbientForecast = settings.isAmbientForecastEnabled() && !timelineActive
+                            val ambientSplit = wide && (wantsAmbientForecast || timelineActive) &&
+                                with(density) { ambientSideBySide(rootWidthPx.intValue.toDp(), rootHeightPx.intValue.toDp()) }
+                            val showAmbientForecast = wantsAmbientForecast &&
+                                (ambientSplit || ambientForecastFits(rootHeightPx.intValue, ambientClockPx.intValue, ambientForecastPx.intValue))
                             if (!wide || awayFromHome < 0.99f) {
                                 Column(
                                     Modifier
                                         .align(if (wide) Alignment.TopStart else Alignment.TopCenter)
-                                        .then(if (wide) Modifier.fillMaxWidthFraction { lerp(leftFraction, 1f, ambient.floatValue) } else Modifier.fillMaxWidth())
+                                        .then(if (wide) Modifier.fillMaxWidthFraction { lerp(leftFraction, if (ambientSplit) AMBIENT_SPLIT else 1f, ambient.floatValue) } else Modifier.fillMaxWidth())
                                         .graphicsLayer {
                                             if (wide) {
                                                 alpha = (1f - awayFromHome).coerceIn(0f, 1f)
@@ -1404,6 +1408,7 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                                         }
                                     }
                                     val ambientInset = WindowInsets.statusBars.getTop(density) + with(density) { 14.dp.roundToPx() }
+                                    val ambientHeight = (rootHeightPx.intValue - ambientInset * 2).coerceAtLeast(0)
                                     Header(
                                         snapshot,
                                         units.temperature,
@@ -1414,38 +1419,51 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                                             .padding(horizontal = SIDE_PADDING)
                                             .ambientCenter(
                                                 { ambient.floatValue },
-                                                (rootHeightPx.intValue - ambientInset * 2).coerceAtLeast(0),
+                                                ambientHeight,
+                                                if (ambientSplit) AMBIENT_TOP_BLANK else 0f,
                                                 rememberAnimatedAvailable(
-                                                    ambientAvailable(rootHeightPx.intValue, ambientClockPx.intValue, if (showAmbientForecast || timelineActive) ambientForecastPx.intValue else 0),
+                                                    if (ambientSplit) {
+                                                        (rootHeightPx.intValue * AMBIENT_SPLIT_FILL).roundToInt()
+                                                    } else {
+                                                        ambientAvailable(
+                                                            rootHeightPx.intValue,
+                                                            ambientClockPx.intValue,
+                                                            if (showAmbientForecast || timelineActive) ambientForecastPx.intValue else 0,
+                                                            with(density) { AMBIENT_TEXT_GAP.roundToPx() },
+                                                        )
+                                                    },
                                                 ),
                                             ),
                                     )
                                 }
                             }
                             if (ambientShown) {
-                                AmbientClock(
-                                    { ambient.floatValue },
-                                    skyPalette,
-                                    Modifier.align(Alignment.TopCenter).onSizeChanged { ambientClockPx.intValue = it.height },
-                                    timeMillis = presentation.clockLabel.takeIf { timelineActive },
-                                    showReturn = timelineActive && showTimelineReturn,
-                                    atNow = presentation.timelineAtNow,
-                                    onReturn = {
-                                        HapticUtil.performVirtualKeyHaptic(view)
-                                        timeline.animateTo(scope, 0f)
+                                AmbientSurroundings(
+                                    split = ambientSplit,
+                                    clock = { modifier ->
+                                        AmbientClock(
+                                            { ambient.floatValue },
+                                            skyPalette,
+                                            modifier.onSizeChanged { ambientClockPx.intValue = it.height },
+                                            timeMillis = presentation.clockLabel.takeIf { timelineActive },
+                                            showReturn = timelineActive && showTimelineReturn,
+                                            atNow = presentation.timelineAtNow,
+                                            onReturn = {
+                                                HapticUtil.performVirtualKeyHaptic(view)
+                                                timeline.animateTo(scope, 0f)
+                                            },
+                                        )
+                                    },
+                                    forecast = { modifier ->
+                                        val measured = modifier.onSizeChanged { ambientForecastPx.intValue = it.height }
+                                        if (timelineActive) {
+                                            TimelineRain({ ambient.floatValue }, snapshot?.chanceOfRain, skyPalette, measured)
+                                        }
+                                        if (showAmbientForecast) {
+                                            AmbientForecast({ ambient.floatValue }, snapshot, units.temperature, palette, measured)
+                                        }
                                     },
                                 )
-                                if (timelineActive) {
-                                    TimelineRain(
-                                        { ambient.floatValue },
-                                        snapshot?.chanceOfRain,
-                                        skyPalette,
-                                        Modifier.align(Alignment.BottomCenter).onSizeChanged { ambientForecastPx.intValue = it.height },
-                                    )
-                                }
-                                if (showAmbientForecast) {
-                                    AmbientForecast({ ambient.floatValue }, snapshot, units.temperature, palette, Modifier.align(Alignment.BottomCenter).onSizeChanged { ambientForecastPx.intValue = it.height })
-                                }
                             }
                         }
                     }
@@ -2131,7 +2149,7 @@ internal fun HourlySection(
                             modifier = Modifier.sheetSharedText("hour_temp_${hour.timeMillis}"),
                         )
                         Text(
-                            if (hour.chanceOfRain > 0) "${hour.chanceOfRain}%" else " ",
+                            "${hour.chanceOfRain}%",
                             color = palette.accent,
                             style = MaterialTheme.typography.labelMedium,
                             maxLines = 1,
@@ -2244,7 +2262,7 @@ private fun DailySection(days: List<DailyForecast>, units: WeatherUnits, palette
                                     .sheetSharedBounds("day_icon_${day.dayMillis}"),
                             )
                             Text(
-                                if (day.chanceOfRain > 0) "${day.chanceOfRain}%" else "",
+                                "${day.chanceOfRain}%",
                                 color = palette.accent,
                                 style = MaterialTheme.typography.labelMedium,
                                 modifier = Modifier.width(36.dp),
@@ -2623,21 +2641,29 @@ private tailrec fun Context.findWindow(): Window? = when (this) {
 private const val AMBIENT_RANGE_DP = 260
 private const val AMBIENT_SETTLE_VELOCITY = 1200f
 
-internal fun ambientAvailable(rootPx: Int, clockPx: Int, forecastPx: Int): Int =
-    if (rootPx <= 0 || clockPx <= 0) 0 else (rootPx - 2 * maxOf(clockPx, forecastPx)).coerceAtLeast(1)
+internal fun ambientAvailable(rootPx: Int, clockPx: Int, forecastPx: Int, gapPx: Int = 0): Int =
+    if (rootPx <= 0 || clockPx <= 0) 0 else (rootPx - 2 * maxOf(clockPx, if (forecastPx > 0) forecastPx + gapPx else 0)).coerceAtLeast(1)
 
 internal fun ambientForecastFits(rootPx: Int, clockPx: Int, forecastPx: Int): Boolean =
     rootPx <= 0 || ambientAvailable(rootPx, clockPx, forecastPx) >= rootPx / 3
 
-internal fun Modifier.ambientCenter(fractionOf: () -> Float, fullHeightPx: Int, availablePx: () -> Int = { 0 }): Modifier = layout { measurable, constraints ->
+internal fun ambientFit(contentPx: Int, fullPx: Int, availablePx: Int): Float {
+    val limit = if (availablePx > 0) minOf(availablePx, fullPx) else fullPx
+    return if (contentPx > limit) limit.toFloat() / contentPx else 1f
+}
+
+// topBlank is the empty share at the top of the content, which is left out so that the visible part is what gets centred.
+internal fun Modifier.ambientCenter(fractionOf: () -> Float, fullHeightPx: Int, topBlank: Float = 0f, availablePx: () -> Int = { 0 }): Modifier = layout { measurable, constraints ->
     val fraction = fractionOf()
-    val placeable = measurable.measure(constraints)
-    val height = lerp(placeable.height.toFloat(), maxOf(fullHeightPx, placeable.height).toFloat(), fraction).roundToInt()
-    val available = availablePx()
-    val fit = if (available > 0 && placeable.height > available) available.toFloat() / placeable.height else 1f
+    // Measured without a height limit, as large digits report a cut-off height otherwise and end up too big and off centre.
+    val placeable = measurable.measure(constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity))
+    val full = if (fullHeightPx > 0) fullHeightPx else placeable.height
+    val height = lerp(placeable.height.toFloat(), full.toFloat(), fraction).roundToInt()
+    val blank = placeable.height * topBlank
+    val fit = ambientFit((placeable.height - blank).roundToInt(), full, availablePx())
     val scale = lerp(1f, fit, fraction)
     layout(placeable.width, height) {
-        placeable.placeRelativeWithLayer(0, ((height - placeable.height) / 2f * fraction).roundToInt()) {
+        placeable.placeRelativeWithLayer(0, ((height - placeable.height - blank * fit) / 2f * fraction).roundToInt()) {
             scaleX = scale
             scaleY = scale
         }

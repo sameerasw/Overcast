@@ -45,6 +45,7 @@ import androidx.glance.unit.ColorProvider
 import com.sameerasw.overcast.ui.activities.MainActivity
 import com.sameerasw.overcast.weather.WeatherFormat
 import com.sameerasw.overcast.weather.WeatherIconSlot
+import com.sameerasw.overcast.weather.icons.WeatherIconArt
 import kotlin.math.min
 
 private const val CAPSULE_LENGTH = 1.11f
@@ -69,7 +70,7 @@ class PillWidget : GlanceAppWidget() {
         val sample = WidgetSample(context, WeatherCondition.PARTLY_CLOUDY, hour = 21f, tempC = 11.0)
         provideContent {
             GlanceTheme {
-                PillContent(sample.temperature, sample.icon, sample.style.tintable, WidgetTheme.SYSTEM)
+                PillContent(sample.temperature, sample.icon, WidgetTheme.SYSTEM)
             }
         }
     }
@@ -89,8 +90,8 @@ private fun PillRoot() {
     val current = weather ?: return
     val snapshot = current.snapshot
     val temperature = snapshot?.let { WeatherFormat.temperature(it.tempC, current.units.temperature) } ?: "--°"
-    val icon = snapshot?.let { current.style.icon(it.condition, it.isDay) } ?: current.style.icon(WeatherIconSlot.CLOUDY)
-    PillContent(temperature, icon, current.style.tintable, theme)
+    val icon = snapshot?.let { current.style.art(it.condition, it.isDay) } ?: current.style.art(WeatherIconSlot.CLOUDY)
+    PillContent(temperature, icon, theme)
 }
 
 private class PillColors(val container: ColorProvider, val content: ColorProvider)
@@ -125,7 +126,7 @@ private fun capsule(sidePx: Int): Bitmap {
 }
 
 @Composable
-private fun PillContent(temperature: String, icon: Int, tintable: Boolean, theme: WidgetTheme) {
+private fun PillContent(temperature: String, icon: WeatherIconArt, theme: WidgetTheme) {
     val context = LocalContext.current
     val size = LocalSize.current
     val density = context.resources.displayMetrics.density
@@ -168,9 +169,9 @@ private fun PillContent(temperature: String, icon: Int, tintable: Boolean, theme
             }
             Box(modifier = GlanceModifier.fillMaxSize().padding(start = side * 0.12f, top = side * 0.5f)) {
                 Image(
-                    provider = ImageProvider(icon),
+                    provider = icon.imageProvider(iconSize),
                     contentDescription = null,
-                    colorFilter = if (tintable) ColorFilter.tint(colors.content) else null,
+                    colorFilter = if (icon.tintable) ColorFilter.tint(colors.content) else null,
                     modifier = GlanceModifier.size(iconSize),
                 )
             }

@@ -24,6 +24,7 @@ import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
 import androidx.glance.layout.size
 import com.sameerasw.overcast.R
+import com.sameerasw.overcast.weather.icons.WeatherIconArt
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -33,7 +34,7 @@ private const val MIN_COLUMNS = 2
 private const val MAX_ITEMS = 14
 
 // One column of a forecast row: a label, an icon, a temperature and optionally a muted second temperature.
-internal class ForecastItem(val label: String, val icon: Int, val primary: String, val secondary: String? = null)
+internal class ForecastItem(val label: String, val icon: WeatherIconArt, val primary: String, val secondary: String? = null)
 
 internal fun hourlyItems(context: Context, weather: WidgetWeather): List<ForecastItem> {
     val now = weather.now
@@ -48,7 +49,7 @@ internal fun hourlyItems(context: Context, weather: WidgetWeather): List<Forecas
                 } else {
                     format.format(Date(it.timeMillis)).lowercase(Locale.getDefault())
                 },
-                icon = weather.style.icon(it.condition, it.isDay),
+                icon = weather.style.art(it.condition, it.isDay),
                 primary = com.sameerasw.overcast.weather.WeatherFormat.temperature(it.tempC, weather.units.temperature),
             )
         }
@@ -59,7 +60,7 @@ internal fun dailyItems(context: Context, weather: WidgetWeather): List<Forecast
     return weather.snapshot?.upcomingDays(weather.now).orEmpty().take(MAX_ITEMS).mapIndexed { index, day ->
         ForecastItem(
             label = if (index == 0) context.getString(R.string.weather_detail_today) else format.format(Date(day.dayMillis)),
-            icon = weather.style.icon(day.condition, true),
+            icon = weather.style.art(day.condition, true),
             primary = com.sameerasw.overcast.weather.WeatherFormat.temperature(day.highC, weather.units.temperature),
             secondary = com.sameerasw.overcast.weather.WeatherFormat.temperature(day.lowC, weather.units.temperature),
         )
@@ -70,7 +71,6 @@ internal fun dailyItems(context: Context, weather: WidgetWeather): List<Forecast
 @Composable
 internal fun ForecastRow(
     items: List<ForecastItem>,
-    tintable: Boolean,
     mode: WidgetBackground,
     width: Dp,
     height: Dp,
@@ -131,9 +131,9 @@ internal fun ForecastRow(
                 )
                 Spacer(GlanceModifier.height(gap * scale))
                 Image(
-                    provider = ImageProvider(item.icon),
+                    provider = item.icon.imageProvider(iconSize),
                     contentDescription = null,
-                    colorFilter = if (tintable) ColorFilter.tint(textColor) else null,
+                    colorFilter = if (item.icon.tintable) ColorFilter.tint(textColor) else null,
                     modifier = GlanceModifier.size(iconSize * scale),
                 )
                 Spacer(GlanceModifier.height(gap * scale))

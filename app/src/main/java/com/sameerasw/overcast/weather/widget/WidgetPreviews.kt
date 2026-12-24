@@ -10,6 +10,9 @@ import com.sameerasw.overcast.weather.WeatherIconStyle
 import com.sameerasw.overcast.weather.WeatherTime
 import com.sameerasw.overcast.weather.WeatherUnits
 import com.sameerasw.overcast.weather.effects.WeatherEffectSpec
+import com.sameerasw.overcast.weather.icons.WeatherIconArt
+import com.sameerasw.overcast.weather.icons.WeatherIconPacks
+import com.sameerasw.overcast.weather.icons.WeatherIconSet
 import com.sameerasw.overcast.weather.model.WeatherCondition
 import com.sameerasw.overcast.weather.model.WeatherExtras
 import com.sameerasw.overcast.weather.model.WeatherSnapshot
@@ -60,13 +63,13 @@ internal class WidgetSample(private val context: Context, condition: WeatherCond
             now = now,
             timeOverride = null,
             units = WeatherUnits.from(settings),
-            style = settings.getString(SettingsRepository.KEY_WEATHER_ICON_STYLE)?.let(WeatherIconStyle::fromId) ?: WeatherIconStyle.FLUENT_3D,
+            style = settings.getString(SettingsRepository.KEY_WEATHER_ICON_STYLE)?.let { WeatherIconPacks.resolve(context, it) } ?: WeatherIconStyle.FLUENT_3D,
             effectSpec = WeatherEffectSpec.from(snapshot),
         )
     }
 
-    val style: WeatherIconStyle get() = weather.style
-    val icon: Int get() = weather.snapshot!!.let { style.icon(it.condition, it.isDay) }
+    val style: WeatherIconSet get() = weather.style
+    val icon: WeatherIconArt get() = weather.snapshot!!.let { style.art(it.condition, it.isDay) }
     val temperature: String get() = temperature(weather.snapshot!!.tempC)
 
     fun temperature(celsius: Double): String = WeatherFormat.temperature(celsius, weather.units.temperature)
@@ -79,7 +82,7 @@ internal class WidgetSample(private val context: Context, condition: WeatherCond
             val isDay = weather.snapshot!!.atSkyTime(time).isDay
             ForecastItem(
                 label = if (index == 0) context.getString(R.string.widget_hourly_now) else format.format(Date(time)).lowercase(Locale.getDefault()),
-                icon = style.icon(condition, isDay),
+                icon = style.art(condition, isDay),
                 primary = temperature(celsius),
             )
         }
@@ -92,7 +95,7 @@ internal class WidgetSample(private val context: Context, condition: WeatherCond
             if (index > 0) day.add(Calendar.DAY_OF_YEAR, 1)
             ForecastItem(
                 label = if (index == 0) context.getString(R.string.weather_detail_today) else format.format(day.time),
-                icon = style.icon(condition, true),
+                icon = style.art(condition, true),
                 primary = temperature(high),
                 secondary = temperature(low),
             )

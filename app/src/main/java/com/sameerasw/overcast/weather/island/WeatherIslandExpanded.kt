@@ -70,7 +70,8 @@ import com.sameerasw.overcast.ui.theme.AppFontFamily
 import com.sameerasw.overcast.data.repository.SettingsRepository
 import com.sameerasw.overcast.ui.components.WeatherIcon
 import com.sameerasw.overcast.weather.WeatherFormat
-import com.sameerasw.overcast.weather.WeatherIconStyle
+import com.sameerasw.overcast.weather.icons.WeatherIconPacks
+import com.sameerasw.overcast.weather.icons.WeatherIconSet
 import com.sameerasw.overcast.weather.WeatherRepository
 import com.sameerasw.overcast.weather.WeatherUnits
 import com.sameerasw.overcast.weather.effects.DeviceWeatherHaptics
@@ -106,7 +107,7 @@ fun WeatherIslandExpanded(
     val snapshot = weather?.snapshot ?: state.snapshot
     val density = LocalDensity.current
     val units = weather?.units ?: remember(snapshot) { WeatherUnits.from(settings) }
-    val iconStyle = weather?.style ?: remember(snapshot) { WeatherIconStyle.fromId(settings.getWeatherIconStyle()) }
+    val iconStyle = weather?.style ?: remember(snapshot) { WeatherIconPacks.resolve(context, settings.getWeatherIconStyle()) }
     val effectSpec = weather?.effectSpec?.takeIf { host?.powerSave != true } ?: WeatherEffectSpec.None
     val haptics = remember(context) { DeviceWeatherHaptics(context).takeIf { settings.isWeatherHapticsEnabled() } }
     val clearTop = with(density) { (host?.cameraClearancePx ?: 0).toDp() }
@@ -294,7 +295,7 @@ private fun AlertCard(alert: WeatherAlert) {
 }
 
 @Composable
-private fun HourlyStrip(snapshot: WeatherSnapshot, units: WeatherUnits, iconStyle: WeatherIconStyle) {
+private fun HourlyStrip(snapshot: WeatherSnapshot, units: WeatherUnits, iconStyle: WeatherIconSet) {
     val context = LocalContext.current
     val hours = snapshot.upcomingHours().take(6)
     if (hours.isEmpty()) return

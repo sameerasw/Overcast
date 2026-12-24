@@ -117,6 +117,18 @@
     <string name="weather_sim_time_dusk">Dusk</string>
     <string name="weather_sim_time_night">Night</string>
     <string name="weather_icon_style_title">Icon style</string>
+    <string name="icon_pack_import">Import icons</string>
+    <string name="icon_pack_delete">Delete icon pack</string>
+    <string name="icon_pack_delete_message">%1$s will be removed from Overcast. To use it again, import its zip file.</string>
+    <string name="icon_pack_delete_action">Delete</string>
+    <string name="icon_pack_error">Couldn\'t import the icon pack</string>
+    <string name="icon_pack_error_zip">That file isn\'t a valid zip</string>
+    <string name="icon_pack_error_size">The icon pack is too large</string>
+    <string name="icon_pack_error_no_icons">No weather icons found. Check the file names in the zip.</string>
+    <string name="icon_pack_error_manifest">pack.json can\'t be read</string>
+    <string name="icon_pack_error_missing">%1$s is listed in pack.json but isn\'t in the zip</string>
+    <string name="icon_pack_error_type">%1$s isn\'t a PNG, WebP or SVG file</string>
+    <string name="icon_pack_error_image">%1$s can\'t be read as an image</string>
     <string name="weather_icon_style_rounded">Rounded</string>
     <string name="weather_icon_style_filled">Filled</string>
     <string name="weather_icon_style_meteocons" translatable="false">Meteocons</string>
@@ -268,6 +280,10 @@
     <string name="scene_credit">By %1$s</string>
     <string name="location_has_scene">Has its own scene</string>
     <string name="scene_contribute">Contribute</string>
+    <string name="contribute_translate">Help translate Overcast</string>
+    <string name="contribute_translate_description">Bring the app to your language</string>
+    <string name="contribute_scene">Add a scene for your place</string>
+    <string name="contribute_scene_description">The graphics shown in the background</string>
     <string name="scene_contribute_message">This opens a public GitHub issue under your account, where you can add your photo. Only the place you picked is filled in.</string>
     <string name="scene_contribute_open">Open GitHub</string>
     <string name="scene_contribute_exists">Already on the globe</string>

@@ -120,7 +120,6 @@ import com.sameerasw.overcast.weather.ForecastChange
 import com.sameerasw.overcast.weather.ForecastChangeTracker
 import com.sameerasw.overcast.weather.WeatherDetailSlot
 import com.sameerasw.overcast.weather.WeatherFormat
-import com.sameerasw.overcast.weather.WeatherIconStyle
 import com.sameerasw.overcast.weather.WeatherUnits
 import com.sameerasw.overcast.weather.model.DailyForecast
 import com.sameerasw.overcast.weather.model.HourlyForecast

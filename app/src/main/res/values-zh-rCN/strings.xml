@@ -58,7 +58,6 @@
     <string name="weather_feels_like">体感温度 %1$s</string>
     <string name="weather_get_api_key">获取免费密钥</string>
     <string name="weather_grant_location">允许定位</string>
-    <string name="search_engine_title">Search engine</string>
     <string name="weather_haptics_title">模拟触感反馈</string>
     <string name="weather_high_low">高：%1$s 低：%2$s</string>
     <string name="weather_interval_hours">%1$d 小时</string>
@@ -75,11 +74,6 @@
     <string name="island_provider_description">Overcast 希望在你的灵动岛上展示实时天气、预警和预报。</string>
     <string name="weather_section_screensaver">屏保</string>
     <string name="screensaver_description">可视化当前天气</string>
-    <string name="island_show_icon">Show icon</string>
-    <string name="island_show_temperature">Show temperature</string>
-    <string name="island_show_feels_like">Show feels like</string>
-    <string name="island_show_rain">Show chance of rain</string>
-    <string name="island_feels_like_short">Feels %1$s</string>
     <string name="screensaver_show_forecast">显示预报</string>
     <string name="weather_section_units">单位</string>
     <string name="weather_section_source">数据源</string>
@@ -115,7 +109,6 @@
     <string name="widget_forecast_daily">逐日</string>
     <string name="widget_bg_none">无</string>
     <string name="widget_bg_ambient">环境色</string>
-    <string name="widget_bg_material">Material</string>
     <string name="widget_bg_blur">模糊</string>
     <string name="widget_weather_empty">打开 Overcast</string>
     <string name="compatibility_mode_title">兼容模式</string>
@@ -292,13 +285,6 @@
     <string name="ai_error_download">无法下载端侧模型</string>
     <string name="ai_provider_on_device">端侧</string>
     <string name="ai_error_unavailable">AI 服务繁忙，请稍后重试</string>
-    <string name="ask_title">Ask Overcast</string>
-    <string name="ask_placeholder">Ask about the forecast</string>
-    <string name="ask_send">Send</string>
-    <string name="ask_disclaimer">AI can be inaccurate</string>
-    <string name="ask_example_umbrella">Do I need an umbrella today?</string>
-    <string name="ask_example_wear">What should I wear tomorrow?</string>
-    <string name="ask_example_outside">When is the best time to go outside?</string>
     <string name="aqi_error">无法加载空气质量数据</string>
     <string name="compat_still_effects">静态天气特效</string>
     <string name="compat_no_blur">关闭模糊效果</string>
@@ -435,12 +421,6 @@
     </plurals>
     <string name="history_actual">当日最高温</string>
     <string name="history_usual">常年平均</string>
-    <string name="history_low">Daily low</string>
-    <string name="history_anomaly">Anomaly</string>
-    <string name="history_warmest">Warmest day</string>
-    <string name="history_coolest">Coolest day</string>
-    <string name="history_avg_anomaly">Avg anomaly</string>
-    <string name="history_total_rain">Total rain</string>
     <string name="nowcast_now">现在</string>
     <string name="dev_send_notification">立即发送测试通知</string>
     <string name="dev_notification_sent">通知已发送</string>
@@ -474,8 +454,6 @@
     <string name="reorder_tabs_title">调整标签顺序</string>
     <string name="content_desc_drag_reorder">拖动排序</string>
     <string name="island_dynamic_info">动态信息显示</string>
-    <string name="action_more">More</string>
-    <string name="immersive_mode_title">Immersive mode</string>
     <string name="backup_title">备份数据</string>
     <string name="backup_action">备份</string>
     <string name="backup_message">备份不包含 API 密钥。在新设备上需要重新输入。</string>

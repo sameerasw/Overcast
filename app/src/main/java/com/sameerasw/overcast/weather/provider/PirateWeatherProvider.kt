@@ -1,5 +1,6 @@
 package com.sameerasw.overcast.weather.provider
 
+import com.sameerasw.overcast.R
 import com.sameerasw.overcast.weather.model.AlertSeverity
 import com.sameerasw.overcast.weather.model.CityResult
 import com.sameerasw.overcast.weather.model.WeatherExtras
@@ -17,6 +18,8 @@ class PirateWeatherProvider : WeatherProvider {
     override val displayName = "Pirate Weather"
     override val requiresApiKey = true
     override val signupUrl = "https://pirate-weather.apiable.io/"
+    override val descriptionRes = R.string.provider_about_pirateweather
+    override val hasAlerts = true
 
     override suspend fun fetch(location: WeatherLocation, apiKey: String?): WeatherSnapshot {
         val key = apiKey?.trim().orEmpty()

@@ -1,5 +1,6 @@
 package com.sameerasw.overcast.weather.provider
 
+import com.sameerasw.overcast.R
 import com.sameerasw.overcast.weather.model.CityResult
 import com.sameerasw.overcast.weather.model.WeatherExtras
 import com.sameerasw.overcast.weather.model.HourlyForecast
@@ -17,6 +18,8 @@ class MetNorwayProvider : WeatherProvider {
     override val displayName = "MET Norway (Yr)"
     override val requiresApiKey = false
     override val signupUrl: String? = null
+    override val descriptionRes = R.string.provider_about_metno
+    override val hasDailyForecast = false
 
     override suspend fun fetch(location: WeatherLocation, apiKey: String?): WeatherSnapshot {
         val url = "https://api.met.no/weatherapi/locationforecast/2.0/compact?" +

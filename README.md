@@ -44,6 +44,7 @@ Overcast reads from the source you choose in settings. API keys are kept on the 
 | Open-Meteo | No | Default. Forecast model can be pinned (ECMWF IFS HRES 0.1°, ECMWF IFS 0.25°, GFS, ICON, UK Met Office and others). |
 | MET Norway (Yr) | No | |
 | US National Weather Service | No | United States only. |
+| IMGW-PIB | No | Poland only. Station measurements and official warnings (in Polish) from IMGW, on top of the Open-Meteo forecast. |
 | Pirate Weather | Yes | |
 | Tomorrow.io | Yes | |
 | Visual Crossing | Yes | |

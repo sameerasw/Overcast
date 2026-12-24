@@ -104,6 +104,22 @@ fun LicensesBottomSheet(onDismissRequest: () -> Unit) {
                 links = listOf(context.getString(R.string.action_website) to "https://open-meteo.com"),
             ),
             LicenseSection(
+                title = "IMGW-PIB",
+                iconRes = R.drawable.rounded_cloud_24,
+                description = "The source of the data is the Institute of Meteorology and Water Management – National Research Institute. The data of the Institute of Meteorology and Water Management – National Research Institute has been processed.",
+                licenseType = "IMGW-PIB terms",
+                licenseColor = getLicenseColor("IMGW-PIB terms"),
+                links = listOf(context.getString(R.string.action_website) to "https://danepubliczne.imgw.pl"),
+            ),
+            LicenseSection(
+                title = "OpenStreetMap",
+                iconRes = R.drawable.rounded_globe_24,
+                description = "© OpenStreetMap contributors. Finds the Polish county that IMGW warnings apply to.",
+                licenseType = "ODbL 1.0",
+                licenseColor = getLicenseColor("ODbL 1.0"),
+                links = listOf(context.getString(R.string.action_website) to "https://www.openstreetmap.org/copyright"),
+            ),
+            LicenseSection(
                 title = "Natural Earth",
                 iconRes = R.drawable.rounded_globe_24,
                 description = "Coastlines drawn on the scene globe.",

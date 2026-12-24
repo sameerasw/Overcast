@@ -14,6 +14,7 @@ enum class AppIcon(
     @param:DrawableRes val foreground: Int,
 ) {
     DEFAULT("ui.activities.WeatherActivity", R.string.app_icon_default, R.drawable.ic_launcher_background, R.drawable.ic_launcher_foreground),
+    CLOUD("icon.Cloud", R.string.app_icon_cloud, R.drawable.ic_launcher_background, R.drawable.ic_launcher_cloud_foreground),
     DUSK("icon.Dusk", R.string.app_icon_dusk, R.drawable.ic_launcher_dusk_background, R.drawable.ic_launcher_dusk_foreground),
     MIDNIGHT("icon.Midnight", R.string.app_icon_midnight, R.drawable.ic_launcher_midnight_background, R.drawable.ic_launcher_midnight_foreground),
     AURORA("icon.Aurora", R.string.app_icon_aurora, R.drawable.ic_launcher_aurora_background, R.drawable.ic_launcher_aurora_foreground),

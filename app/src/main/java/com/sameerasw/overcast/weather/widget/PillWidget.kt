@@ -3,7 +3,6 @@ package com.sameerasw.overcast.weather.widget
 import com.sameerasw.overcast.weather.model.WeatherCondition
 import com.sameerasw.overcast.ui.theme.SystemFontState
 import android.content.Context
-import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
@@ -42,7 +41,6 @@ import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.padding
 import androidx.glance.layout.size
 import androidx.glance.unit.ColorProvider
-import com.sameerasw.overcast.ui.activities.MainActivity
 import com.sameerasw.overcast.weather.WeatherFormat
 import com.sameerasw.overcast.weather.WeatherIconSlot
 import com.sameerasw.overcast.weather.icons.WeatherIconArt
@@ -91,7 +89,7 @@ private fun PillRoot() {
     val snapshot = current.snapshot
     val temperature = snapshot?.let { WeatherFormat.temperature(it.tempC, current.units.temperature) } ?: "--°"
     val icon = snapshot?.let { current.style.art(it.condition, it.isDay) } ?: current.style.art(WeatherIconSlot.CLOUDY)
-    PillContent(temperature, icon, theme)
+    PillContent(temperature, icon, theme, current.location)
 }
 
 private class PillColors(val container: ColorProvider, val content: ColorProvider)
@@ -126,7 +124,7 @@ private fun capsule(sidePx: Int): Bitmap {
 }
 
 @Composable
-private fun PillContent(temperature: String, icon: WeatherIconArt, theme: WidgetTheme) {
+private fun PillContent(temperature: String, icon: WeatherIconArt, theme: WidgetTheme, location: WidgetLocation = WidgetLocation.App) {
     val context = LocalContext.current
     val size = LocalSize.current
     val density = context.resources.displayMetrics.density
@@ -147,7 +145,7 @@ private fun PillContent(temperature: String, icon: WeatherIconArt, theme: Widget
     val tempBitmapHeight = (tempBitmap.height / density).dp
 
     Box(
-        modifier = GlanceModifier.fillMaxSize().clickable(actionStartActivity(Intent(context, MainActivity::class.java))),
+        modifier = GlanceModifier.fillMaxSize().clickable(actionStartActivity(openAppIntent(context, location))),
         contentAlignment = Alignment.Center,
     ) {
         Box(modifier = GlanceModifier.size(side)) {

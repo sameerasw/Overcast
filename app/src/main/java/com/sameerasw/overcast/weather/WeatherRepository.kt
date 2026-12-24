@@ -189,6 +189,18 @@ object WeatherRepository {
         }
     }
 
+    // Shows weather already loaded for a new location, so the app doesn't go blank while it refreshes.
+    suspend fun switchTo(context: Context, snapshot: WeatherSnapshot?, location: WeatherLocation?) {
+        val app = context.applicationContext
+        ensureLoaded(app)
+        mutex.withLock {
+            cache = cache.copy(snapshot = snapshot, lastFetchKey = null, lastFetchLocation = location ?: cache.lastFetchLocation)
+            persist(app)
+            WeatherTime.update(snapshot)
+            _state.value = WeatherState(snapshot = snapshot)
+        }
+    }
+
     suspend fun clear(context: Context) {
         ensureLoaded(context)
         mutex.withLock {

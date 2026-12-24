@@ -335,6 +335,11 @@ object WeatherWidgetUpdater {
         if (WidgetPlaces.refresh(app, maxAgeMs, only)) redrawAll(app)
     }
 
+    internal fun openInApp(context: Context, key: String) {
+        val app = context.applicationContext
+        scope.launch { WidgetPlaces.openInApp(app, key) }
+    }
+
     internal fun placedLocations(context: Context): List<WidgetLocation> {
         val manager = AppWidgetManager.getInstance(context) ?: return emptyList()
         val store = WidgetConfigStore(context)

@@ -29,6 +29,7 @@ internal class WidgetWeather(
     val style: WeatherIconSet,
     val effectSpec: WeatherEffectSpec,
     val ownPlace: String? = null,
+    val location: WidgetLocation = WidgetLocation.App,
 )
 
 internal suspend fun loadWidgetWeather(context: Context, location: WidgetLocation = WidgetLocation.App): WidgetWeather {
@@ -55,6 +56,7 @@ internal suspend fun loadWidgetWeather(context: Context, location: WidgetLocatio
         effectSpec = shown?.takeIf { settings.isWeatherEffectsEnabled() }
             ?.let { simulation?.spec ?: WeatherEffectSpec.from(it) } ?: WeatherEffectSpec.None,
         ownPlace = shown?.locationName?.takeIf { location != WidgetLocation.App && it.isNotBlank() }?.let(DemoMode::name),
+        location = location,
     )
 }
 

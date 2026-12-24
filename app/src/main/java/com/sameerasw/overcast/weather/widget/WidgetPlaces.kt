@@ -81,6 +81,23 @@ internal object WidgetPlaces {
         }
     }
 
+    suspend fun openInApp(context: Context, key: String) {
+        val location = WeatherWidgetUpdater.placedLocations(context).firstOrNull { it.key == key } ?: return
+        if (followsApp(context, location)) return
+        val settings = SettingsRepository(context)
+        when (location) {
+            WidgetLocation.App -> return
+            WidgetLocation.Device -> settings.setWeatherLocationMode("device")
+            is WidgetLocation.Place -> {
+                settings.setWeatherManualLocation(location.place.latitude, location.place.longitude, location.place.name)
+                settings.setWeatherLocationMode("manual")
+            }
+        }
+        val known = load(context)[location.key]
+        WeatherRepository.switchTo(context, known?.snapshot, known?.let { WeatherLocation(it.latitude, it.longitude, it.snapshot.locationName) })
+        WeatherRepository.refresh(context, force = true)
+    }
+
     // Kept so the widget still has weather when the app moves on to another place.
     private fun sharedWithApp(location: WidgetLocation, config: WeatherConfig): PlaceWeather? {
         val snapshot = WeatherRepository.state.value.snapshot ?: return null

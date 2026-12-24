@@ -73,6 +73,13 @@ internal const val WIDGET_TEXT_ARGB = android.graphics.Color.WHITE
 internal fun widgetTextTint(mode: WidgetBackground): ColorFilter? =
     if (mode.plated) ColorFilter.tint(GlanceTheme.colors.onSurface) else null
 
+internal const val EXTRA_WIDGET_LOCATION = "com.sameerasw.overcast.extra.WIDGET_LOCATION"
+
+internal fun openAppIntent(context: Context, location: WidgetLocation?): Intent =
+    Intent(context, MainActivity::class.java).apply {
+        if (location != null && location != WidgetLocation.App) putExtra(EXTRA_WIDGET_LOCATION, location.key)
+    }
+
 @Composable
 internal fun rememberWidgetWeather(): WidgetWeather? {
     val context = LocalContext.current
@@ -112,7 +119,7 @@ internal fun WidgetSurface(
         WidgetBackground.MATERIAL -> GlanceModifier.background(GlanceTheme.colors.widgetBackground).cornerRadius(WIDGET_CORNER)
         else -> GlanceModifier
     }
-    Box(modifier = plate.fillMaxSize().clickable(actionStartActivity(Intent(context, MainActivity::class.java)))) {
+    Box(modifier = plate.fillMaxSize().clickable(actionStartActivity(openAppIntent(context, weather?.location)))) {
         if (mode == WidgetBackground.BLUR) {
             // One UI Home reads the drawable tint on android.R.id.background.
             // Keep it separate from the clickable content and remove it with the blur style.

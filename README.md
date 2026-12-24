@@ -53,7 +53,7 @@ Overcast reads from the source you choose in settings. API keys are kept on the 
 | The Weather Channel | Yes | Weather Company key. Free keys for personal weather station owners may only cover the daily forecast; current conditions and hourly are filled from it when not included. |
 | Yandex Weather | Yes | Free key for personal, non-commercial use. Today and tomorrow only, 30 requests a day. No humidity or pressure. Yandex requires its attribution. |
 
-Alert coverage depends on the source. Not every provider returns alerts for every region.
+NWS, IMGW-PIB, Pirate Weather, Visual Crossing and WeatherAPI.com bring their own weather alerts. The other sources use official warnings from the [FOSS Public Alert Server](https://alerts.kde.org). Not every region is covered.
 
 ## Custom icons
 
@@ -96,6 +96,7 @@ Please read the [code of conduct](CODE_OF_CONDUCT.md) and the [security policy](
 ## Credits
 
 - [Open-Meteo](https://open-meteo.com) for the default forecast and geocoding data
+- [FOSS Public Alert Server](https://alerts.kde.org) for official weather warnings worldwide
 - Everyone behind the other forecast sources listed above.
 
 ## License

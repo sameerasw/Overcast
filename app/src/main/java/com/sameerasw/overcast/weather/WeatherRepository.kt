@@ -6,6 +6,7 @@ import androidx.annotation.Keep
 import com.google.gson.Gson
 import java.util.Locale
 import com.sameerasw.overcast.data.repository.SettingsRepository
+import com.sameerasw.overcast.weather.alerts.PublicAlerts
 import com.sameerasw.overcast.weather.location.DeviceLocationSource
 import com.sameerasw.overcast.weather.location.WeatherPlaces
 import com.sameerasw.overcast.weather.model.WeatherError
@@ -15,6 +16,7 @@ import com.sameerasw.overcast.weather.model.WeatherState
 import com.sameerasw.overcast.weather.provider.WeatherProviderException
 import com.sameerasw.overcast.weather.widget.WeatherWidgetUpdater
 import com.sameerasw.overcast.weather.provider.WeatherProviders
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -92,6 +94,38 @@ object WeatherRepository {
 
     // Returns true when fresh data was stored.
     suspend fun refresh(context: Context, force: Boolean = false, fallbackToSaved: Boolean = false): Boolean {
+        val refreshed = refreshForecast(context, force, fallbackToSaved)
+        if (refreshed) {
+            WeatherWidgetUpdater.refreshPlacesLater(context, config(context).refreshIntervalMinutes * 60_000L)
+            refreshPublicAlerts(context.applicationContext)
+        }
+        return refreshed
+    }
+
+    // Runs after the forecast is shown, so a slow alert server never holds it back. The alerts already known stay if this fails.
+    private suspend fun refreshPublicAlerts(app: Context) {
+        val (snapshot, location) = mutex.withLock { cache.snapshot to cache.lastFetchLocation }
+        if (snapshot == null || location == null || WeatherProviders.byId(snapshot.providerId).hasAlerts) return
+        val alerts = try {
+            PublicAlerts.fetch(location)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            return
+        }
+        val changed = mutex.withLock {
+            val latest = cache.snapshot?.takeIf { it.updatedAt == snapshot.updatedAt && it.providerId == snapshot.providerId && it.alerts != alerts }
+                ?: return@withLock false
+            val updated = latest.copy(alerts = alerts)
+            cache = cache.copy(snapshot = updated)
+            persist(app)
+            _state.update { it.copy(snapshot = updated) }
+            true
+        }
+        if (changed) WeatherWidgetUpdater.updateAll(app)
+    }
+
+    private suspend fun refreshForecast(context: Context, force: Boolean, fallbackToSaved: Boolean): Boolean {
         val app = context.applicationContext
         ensureLoaded(app)
         return mutex.withLock {
@@ -127,7 +161,11 @@ object WeatherRepository {
             }
             try {
                 val fetched = provider.fetch(location, config.apiKey)
-                val snapshot = if (fetched.zoneId == null) fetched.copy(zoneId = TimeZoneResolver.resolve(app, location)) else fetched
+                val knownAlerts = current?.alerts?.takeIf { !provider.hasAlerts && cache.lastFetchKey == fetchKey }
+                val snapshot = fetched.copy(
+                    zoneId = fetched.zoneId ?: TimeZoneResolver.resolve(app, location),
+                    alerts = knownAlerts ?: fetched.alerts,
+                )
                 cache = cache.copy(snapshot = snapshot, lastFetchKey = fetchKey, lastFetchLocation = location)
                 persist(app)
                 ForecastChangeTracker.record(current, snapshot)
@@ -148,6 +186,18 @@ object WeatherRepository {
                 _state.update { it.copy(error = WeatherError.Unknown(e.message), loading = false) }
                 false
             }
+        }
+    }
+
+    // Shows weather already loaded for a new location, so the app doesn't go blank while it refreshes.
+    suspend fun switchTo(context: Context, snapshot: WeatherSnapshot?, location: WeatherLocation?) {
+        val app = context.applicationContext
+        ensureLoaded(app)
+        mutex.withLock {
+            cache = cache.copy(snapshot = snapshot, lastFetchKey = null, lastFetchLocation = location ?: cache.lastFetchLocation)
+            persist(app)
+            WeatherTime.update(snapshot)
+            _state.value = WeatherState(snapshot = snapshot)
         }
     }
 

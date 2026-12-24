@@ -112,6 +112,14 @@ fun LicensesBottomSheet(onDismissRequest: () -> Unit) {
                 links = listOf(context.getString(R.string.action_website) to "https://danepubliczne.imgw.pl"),
             ),
             LicenseSection(
+                title = "FOSS Public Alert Server",
+                iconRes = R.drawable.rounded_warning_24,
+                description = "Collects official weather warnings from issuing offices worldwide, hosted by KDE.",
+                licenseType = "Server terms",
+                licenseColor = getLicenseColor("Server terms"),
+                links = listOf(context.getString(R.string.action_website) to "https://alerts.kde.org"),
+            ),
+            LicenseSection(
                 title = "OpenStreetMap",
                 iconRes = R.drawable.rounded_globe_24,
                 description = "© OpenStreetMap contributors. Finds the Polish county that IMGW warnings apply to.",

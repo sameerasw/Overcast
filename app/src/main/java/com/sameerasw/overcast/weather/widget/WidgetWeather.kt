@@ -2,8 +2,10 @@ package com.sameerasw.overcast.weather.widget
 
 import android.content.Context
 import android.os.SystemClock
+import androidx.glance.GlanceId
 import com.sameerasw.overcast.data.repository.SettingsRepository
 import com.sameerasw.overcast.ui.features.weather.atSkyTime
+import com.sameerasw.overcast.weather.DemoMode
 import com.sameerasw.overcast.weather.WeatherFormat
 import com.sameerasw.overcast.weather.WeatherRepository
 import com.sameerasw.overcast.weather.WeatherUnits
@@ -26,16 +28,18 @@ internal class WidgetWeather(
     val units: WeatherUnits,
     val style: WeatherIconSet,
     val effectSpec: WeatherEffectSpec,
+    val ownPlace: String? = null,
+    val location: WidgetLocation = WidgetLocation.App,
 )
 
-internal suspend fun loadWidgetWeather(context: Context): WidgetWeather {
+internal suspend fun loadWidgetWeather(context: Context, location: WidgetLocation = WidgetLocation.App): WidgetWeather {
     WeatherRepository.ensureLoaded(context)
     val settings = SettingsRepository(context)
     val simulation = settings.getSimulatedWeather()
     val timeOverride = settings.getSimulatedTimeOfDay()
     val tempOverride = settings.getSimulatedTempC()
     val alertOverride = settings.getSimulatedAlertId()
-    val real = WeatherRepository.state.value.snapshot
+    val real = WidgetPlaces.snapshot(context, location)
     val now = WeatherSimulation.timeFor(real, timeOverride, System.currentTimeMillis())
     val resolved = real?.let { if (simulation == null) it.atTime(now) { condition -> WeatherFormat.conditionLabel(context, condition) } else it }
     val simulated = resolved?.let { r -> simulation?.let { WeatherSimulation.apply(r, it) } ?: r }
@@ -51,12 +55,14 @@ internal suspend fun loadWidgetWeather(context: Context): WidgetWeather {
         style = WeatherIconPacks.resolve(context, settings.getWeatherIconStyle()),
         effectSpec = shown?.takeIf { settings.isWeatherEffectsEnabled() }
             ?.let { simulation?.spec ?: WeatherEffectSpec.from(it) } ?: WeatherEffectSpec.None,
+        ownPlace = shown?.locationName?.takeIf { location != WidgetLocation.App && it.isNotBlank() }?.let(DemoMode::name),
+        location = location,
     )
 }
 
 internal object WidgetHub {
-    private val _weather = MutableStateFlow<WidgetWeather?>(null)
-    val weather: StateFlow<WidgetWeather?> = _weather.asStateFlow()
+    private val _weather = MutableStateFlow<Map<String, WidgetWeather>>(emptyMap())
+    val weather: StateFlow<Map<String, WidgetWeather>> = _weather.asStateFlow()
 
     private val _revision = MutableStateFlow(0)
     val revision: StateFlow<Int> = _revision.asStateFlow()
@@ -66,16 +72,20 @@ internal object WidgetHub {
 
     // Reuse the snapshot during a resize burst. Actual weather and settings updates
     // call refresh directly and never wait for this window to expire.
-    suspend fun ensureLoaded(context: Context) = loadLock.withLock {
-        if (_weather.value == null || SystemClock.elapsedRealtime() - loadedAt >= 30_000L) {
-            load(context)
+    suspend fun ensureLoaded(context: Context, id: GlanceId) {
+        val location = widgetLocation(context, id)
+        loadLock.withLock {
+            if (location.key !in _weather.value || SystemClock.elapsedRealtime() - loadedAt >= 30_000L) load(context, location)
         }
     }
 
-    suspend fun refresh(context: Context) = loadLock.withLock { load(context) }
+    suspend fun refresh(context: Context, location: WidgetLocation = WidgetLocation.App) = loadLock.withLock { load(context, location) }
 
-    private suspend fun load(context: Context) {
-        _weather.value = loadWidgetWeather(context)
+    // Earlier places stay in the map, so a widget still showing one isn't blanked before it hears about its new location.
+    private suspend fun load(context: Context, location: WidgetLocation) {
+        val locations = (WeatherWidgetUpdater.placedLocations(context) + location).distinctBy { it.key }
+        val loaded = locations.associate { it.key to loadWidgetWeather(context, it) }
+        _weather.update { it + loaded }
         loadedAt = SystemClock.elapsedRealtime()
         configurationChanged()
     }

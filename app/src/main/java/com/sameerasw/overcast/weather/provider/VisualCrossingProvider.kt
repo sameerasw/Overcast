@@ -65,7 +65,7 @@ class VisualCrossingProvider : WeatherProvider {
                     )
                 }
             }
-        }.take(HOURLY_COUNT)
+        }.take(MAX_FORECAST_HOURS)
 
         val alertArray = json.optJSONArray("alerts")
         val alerts = buildList {
@@ -161,6 +161,5 @@ class VisualCrossingProvider : WeatherProvider {
 
     private companion object {
         const val HOUR_MS = 60 * 60 * 1000L
-        const val HOURLY_COUNT = 24
     }
 }

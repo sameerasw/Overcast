@@ -80,7 +80,7 @@ class NwsProvider : WeatherProvider {
             val pop = p.optJSONObject("probabilityOfPrecipitation")?.optDouble("value", 0.0)?.toInt() ?: 0
             if (i < 24 && !t.isNaN()) next24 += t
             if (i < 12) rainChance = maxOf(rainChance, pop)
-            if (time + HOUR_MS > now && hourly.size < HOURLY_COUNT && !t.isNaN()) {
+            if (time + HOUR_MS > now && hourly.size < MAX_FORECAST_HOURS && !t.isNaN()) {
                 hourly += HourlyForecast(
                     timeMillis = time,
                     tempC = t,
@@ -178,7 +178,6 @@ class NwsProvider : WeatherProvider {
 
     private companion object {
         const val HOUR_MS = 60 * 60 * 1000L
-        const val HOURLY_COUNT = 24
         val COVERAGE = listOf(
             24.0..49.6 to -125.5..-66.5,
             51.0..72.0 to -180.0..-129.0,

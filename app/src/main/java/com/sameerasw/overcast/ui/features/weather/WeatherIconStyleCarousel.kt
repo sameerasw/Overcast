@@ -1,5 +1,7 @@
 package com.sameerasw.overcast.ui.features.weather
 
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import android.content.Context
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -209,6 +211,7 @@ private fun CarouselItemScope.Tile(selected: Boolean, label: String, onClick: ()
         modifier = Modifier
             .fillMaxSize()
             .maskClip(MaterialTheme.shapes.extraLarge)
+            .semantics { this.selected = selected }
             .clickable {
                 HapticUtil.performVirtualKeyHaptic(view)
                 onClick()

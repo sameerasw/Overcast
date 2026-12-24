@@ -2,6 +2,7 @@ package com.sameerasw.overcast.weather.aqi
 
 import android.content.Context
 import com.sameerasw.overcast.weather.WeatherRepository
+import com.sameerasw.overcast.weather.model.WeatherLocation
 import com.sameerasw.overcast.weather.provider.ProviderHttp
 import java.util.Locale
 import org.json.JSONException
@@ -99,10 +100,14 @@ object AqiRepository {
 
     suspend fun current(context: Context, force: Boolean = false): AqiData {
         val loc = WeatherRepository.lastKnownLocation(context) ?: throw AqiException("No location for AQI")
-        val lat = "%.2f".format(Locale.US, loc.latitude)
-        val lon = "%.2f".format(Locale.US, loc.longitude)
-        val key = "$lat,$lon"
+        val key = loc.query
         last?.takeIf { !force && it.key == key && System.currentTimeMillis() - it.at < MAX_AGE_MS }?.let { return it.data }
+        return at(loc, force).also { last = Cached(key, System.currentTimeMillis(), it) }
+    }
+
+    suspend fun at(location: WeatherLocation, force: Boolean = false): AqiData {
+        val lat = "%.2f".format(Locale.US, location.latitude)
+        val lon = "%.2f".format(Locale.US, location.longitude)
         val url = "https://air-quality-api.open-meteo.com/v1/air-quality" +
             "?latitude=$lat&longitude=$lon&current=us_aqi,pm2_5,pm10,ozone,nitrogen_dioxide,european_aqi,dust,carbon_monoxide,sulphur_dioxide," +
             PollenType.entries.joinToString(",") { it.field } +
@@ -128,7 +133,7 @@ object AqiRepository {
                 .filter { !values.isNull(it) && times.getLong(it) * 1000L + HOUR_MS > now }
                 .map { AqiHour(times.getLong(it) * 1000L, values.getInt(it)) }
         }.orEmpty()
-        val data = AqiData(
+        return AqiData(
             aqi = current.optInt("us_aqi", -1).takeIf { it >= 0 },
             pm25 = current.optDouble("pm2_5").takeIf { !it.isNaN() },
             pm10 = current.optDouble("pm10").takeIf { !it.isNaN() },
@@ -143,8 +148,6 @@ object AqiRepository {
                 current.optDouble(type.field).takeIf { !it.isNaN() }?.let { type to it }
             }.toMap(),
         )
-        last = Cached(key, System.currentTimeMillis(), data)
-        return data
     }
 }
 

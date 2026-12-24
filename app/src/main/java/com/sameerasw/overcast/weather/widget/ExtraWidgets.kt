@@ -11,6 +11,7 @@ import android.graphics.RectF
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color as ComposeColor
 import androidx.compose.ui.unit.Dp
@@ -74,7 +75,7 @@ class NowcastWidget : GlanceAppWidget() {
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         if (!id.isHostedBy(context, NowcastWidgetReceiver::class.java)) return
-        WidgetHub.ensureLoaded(context)
+        WidgetHub.ensureLoaded(context, id)
         provideContent {
             GlanceTheme {
                 WeatherWidgetUpdater.ConfirmResize()
@@ -107,7 +108,7 @@ class NowcastWidgetReceiver : WeatherWidgetProvider() {
 private fun NowcastRoot() {
     val context = LocalContext.current
     val glanceId = LocalGlanceId.current
-    val weather by WidgetHub.weather.collectAsState()
+    val weather = rememberWidgetWeather()
     val revision by WidgetHub.revision.collectAsState()
     val (mode, spacing) = remember(revision) { widgetModeAndSpacing(context, glanceId) }
     val current = weather ?: return
@@ -162,18 +163,13 @@ class AqiWidget : GlanceAppWidget() {
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         if (!id.isHostedBy(context, AqiWidgetReceiver::class.java)) return
-        WidgetHub.ensureLoaded(context)
-        val aqi = try {
-            AqiRepository.current(context)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            AqiRepository.cached()
-        }
+        WidgetHub.ensureLoaded(context, id)
+        val location = widgetLocation(context, id)
+        val aqi = loadAqi(context, location)
         provideContent {
             GlanceTheme {
                 WeatherWidgetUpdater.ConfirmResize()
-                AqiRoot(aqi)
+                AqiRoot(location, aqi)
             }
         }
     }
@@ -209,7 +205,7 @@ private fun aqiArgb(category: AqiCategory): Int = when (category) {
     AqiCategory.UNKNOWN -> 0xFFFFFFFF
 }.toInt()
 
-private fun aqiLabelRes(category: AqiCategory): Int = when (category) {
+internal fun aqiLabelRes(category: AqiCategory): Int = when (category) {
     AqiCategory.GOOD -> R.string.aqi_good
     AqiCategory.MODERATE -> R.string.aqi_moderate
     AqiCategory.SENSITIVE -> R.string.aqi_sensitive
@@ -219,13 +215,28 @@ private fun aqiLabelRes(category: AqiCategory): Int = when (category) {
     AqiCategory.UNKNOWN -> R.string.condition_unknown
 }
 
+private suspend fun loadAqi(context: Context, location: WidgetLocation): AqiData? {
+    val shared = WidgetPlaces.followsApp(context, location)
+    return try {
+        if (shared) AqiRepository.current(context) else WidgetPlaces.spot(context, location)?.let { AqiRepository.at(it) }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        if (shared) AqiRepository.cached() else null
+    }
+}
+
 @Composable
-private fun AqiRoot(aqi: AqiData?) {
+private fun AqiRoot(loadedFor: WidgetLocation, loaded: AqiData?) {
     val context = LocalContext.current
     val glanceId = LocalGlanceId.current
-    val weather by WidgetHub.weather.collectAsState()
+    val weather = rememberWidgetWeather()
     val revision by WidgetHub.revision.collectAsState()
     val (mode, spacing) = remember(revision) { widgetModeAndSpacing(context, glanceId) }
+    val location = remember(revision) { widgetLocation(context, glanceId) }
+    val aqi by produceState(loaded, location, weather?.snapshot?.updatedAt) {
+        value = if (location == loadedFor && loaded != null) loaded else loadAqi(context, location)
+    }
     val category = aqi?.category ?: AqiCategory.UNKNOWN
     val number = aqi?.aqi?.toString() ?: "—"
     val label = context.getString(if (aqi == null) R.string.aqi_error else aqiLabelRes(category))

@@ -1,5 +1,7 @@
 package com.sameerasw.overcast.ui.features.weather
 
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import android.content.Context
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
@@ -89,7 +91,7 @@ private fun ExtraCard(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     Icon(painterResource(iconRes), contentDescription = null, tint = palette.accent, modifier = Modifier.size(24.dp))
-                    Text(stringResource(title), color = palette.onBase, style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(title), color = palette.onBase, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
                 }
                 content()
             }

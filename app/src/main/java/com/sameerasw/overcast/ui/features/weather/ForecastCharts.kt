@@ -1,5 +1,12 @@
 package com.sameerasw.overcast.ui.features.weather
 
+import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import kotlinx.coroutines.delay
 import com.sameerasw.overcast.ui.modifiers.containHorizontalScroll
 import com.sameerasw.overcast.weather.WeatherTime
@@ -153,7 +160,7 @@ internal fun WeatherCard(
                 if (header == null) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Icon(painterResource(iconRes), contentDescription = null, tint = palette.accent, modifier = Modifier.size(24.dp))
-                        Text(title, color = palette.onBase, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                        Text(title, color = palette.onBase, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f).semantics { heading() })
                         trailing?.let { Text(it, color = palette.onBaseMuted, style = MaterialTheme.typography.labelLarge) }
                     }
                 }
@@ -175,7 +182,7 @@ fun TrendSection(snapshot: WeatherSnapshot, units: WeatherUnits, palette: Weathe
     val minTemp = hours.minOf { it.tempC }
     val maxTemp = hours.maxOf { it.tempC }
     WeatherCard("trend", R.drawable.rounded_show_chart_24, stringResource(R.string.trend_title), palette, modifier) {
-        Canvas(Modifier.fillMaxWidth().height(150.dp)) {
+        Canvas(Modifier.fillMaxWidth().height(150.dp).spoken(Spoken.trend(context, hours, units.temperature))) {
             val labelBand = 18.dp.toPx()
             val valueBand = 16.dp.toPx()
             val rainBand = 36.dp.toPx()
@@ -272,7 +279,7 @@ internal fun DayTrendSection(snapshot: WeatherSnapshot, units: WeatherUnits, pal
             palette = palette,
             modifier = cardModifier.then(
                 if (transition != null) {
-                    Modifier.clickable {
+                    Modifier.clickable(onClickLabel = stringResource(R.string.day_dial_fullscreen)) {
                         HapticUtil.performVirtualKeyHaptic(view)
                         state.fullscreen = true
                     }
@@ -305,6 +312,7 @@ internal fun DayTrendSection(snapshot: WeatherSnapshot, units: WeatherUnits, pal
                 selectedView,
                 palette,
                 Modifier
+                    .spoken(Spoken.dayRange(context, data.shown(selectedView), units.temperature))
                     .fillMaxWidth()
                     .height(120.dp)
                     .sheetSharedElement(DAY_TREND_GRAPH_KEY),
@@ -565,7 +573,7 @@ private fun FullscreenHistory(
                         ) {
                             Icon(
                                 painterResource(R.drawable.rounded_fullscreen_exit_24),
-                                contentDescription = null,
+                                contentDescription = stringResource(R.string.day_dial_exit_fullscreen),
                                 modifier = Modifier.padding(10.dp).size(24.dp),
                             )
                         }
@@ -712,7 +720,7 @@ private fun HistorySummaryCard(
     RoundedCardContainer(spacing = 2.dp, cornerRadius = 24.dp) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
             Surface(color = palette.card, shape = MaterialTheme.shapes.extraSmall, modifier = Modifier.weight(1f)) {
-                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Column(Modifier.spokenTogether().padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(stringResource(R.string.history_warmest), color = palette.onBaseMuted, style = MaterialTheme.typography.labelMedium)
                     Text(
                         warmest?.let { WeatherFormat.temperature(it.highC, units.temperature) } ?: "—",
@@ -725,7 +733,7 @@ private fun HistorySummaryCard(
                 }
             }
             Surface(color = palette.card, shape = MaterialTheme.shapes.extraSmall, modifier = Modifier.weight(1f)) {
-                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Column(Modifier.spokenTogether().padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(stringResource(R.string.history_coolest), color = palette.onBaseMuted, style = MaterialTheme.typography.labelMedium)
                     Text(
                         coolest?.let { WeatherFormat.temperature(it.lowC ?: it.highC, units.temperature) } ?: "—",
@@ -739,7 +747,7 @@ private fun HistorySummaryCard(
             }
         }
         Surface(color = palette.card, shape = MaterialTheme.shapes.extraSmall, modifier = Modifier.fillMaxWidth()) {
-            Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.spokenTogether().padding(horizontal = 16.dp, vertical = 12.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.history_total_rain), color = palette.onBaseMuted, style = MaterialTheme.typography.labelLarge)
                 Text(WeatherFormat.precipitation(totalRainMm, units.precipitation), color = palette.onBase, style = MaterialTheme.typography.titleMedium)
             }
@@ -755,7 +763,7 @@ private fun HistoryStatCell(
     modifier: Modifier = Modifier,
     valueColor: Color = palette.onBase,
 ) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    Column(modifier.spokenTogether(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(label, color = palette.onBaseMuted, style = MaterialTheme.typography.labelSmall)
         Text(value, color = valueColor, style = MaterialTheme.typography.titleMedium)
     }
@@ -917,8 +925,18 @@ private fun HistoryScrollableChart(
                     .nestedScroll(detent)
                     .horizontalScroll(hScroll),
             ) {
+                val title = stringResource(R.string.day_trend_title)
                 Canvas(
                     Modifier
+                        .semantics {
+                            contentDescription = title
+                            stateDescription = Spoken.historyDay(context, history[selectedIndex], units)
+                            progressBarRangeInfo = ProgressBarRangeInfo(selectedIndex.toFloat(), 0f..history.lastIndex.toFloat(), (history.size - 2).coerceAtLeast(0))
+                            setProgress { target ->
+                                onSelect(target.roundToInt().coerceIn(0, history.lastIndex))
+                                true
+                            }
+                        }
                         .width(totalWidth)
                         .fillMaxHeight()
                         .graphicsLayer { translationX = if (settled) detent.lag else hScroll.value - animatedScrollPx }
@@ -1064,7 +1082,7 @@ private fun HistoryScrollableChart(
 
 @Composable
 private fun Legend(color: Color, label: String, palette: WeatherPalette) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    Row(Modifier.unspoken(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Canvas(Modifier.size(width = 14.dp, height = 3.dp)) { drawRect(color) }
         Text(label, color = palette.onBaseMuted, style = MaterialTheme.typography.labelMedium)
     }

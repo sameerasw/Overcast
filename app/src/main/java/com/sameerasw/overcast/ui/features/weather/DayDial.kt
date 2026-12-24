@@ -1,5 +1,11 @@
 package com.sameerasw.overcast.ui.features.weather
 
+import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import android.text.format.DateUtils
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.core.Animatable
@@ -344,6 +350,7 @@ internal fun DayDialCard(snapshot: WeatherSnapshot, now: Long, palette: WeatherP
                             .fadeSides(EDGE_FRACTION) { 1f }
                             .progressiveSideBlur(EDGE_BLUR, EDGE_FRACTION),
                     )
+                    DialSlider(model, turn, Modifier.matchParentSize())
 
                     DialReadout(
                         model,
@@ -502,6 +509,7 @@ internal fun FullscreenDialOverlay(host: MapFullscreenHost, units: WeatherUnits,
                     .fadeSides(EDGE_FRACTION) { edges }
                     .progressiveSideBlur(EDGE_BLUR * edges, EDGE_FRACTION),
             )
+            DialSlider(model, turn, Modifier.fillMaxSize())
 
             DialReadout(
                 model,
@@ -836,6 +844,44 @@ private fun eventWindow(event: SkyEvent, location: WeatherLocation?): EventWindo
 private fun relativeDay(millis: Long, now: Long): String =
     DateUtils.getRelativeTimeSpanString(millis, now, DateUtils.DAY_IN_MILLIS).toString()
 
+private fun Dial.phaseAt(degrees: Float): Int = when {
+    blue.any { degrees in it } -> R.string.blue_hour
+    golden.any { degrees in it } -> R.string.golden_hour
+    daylight.any { degrees in it } -> R.string.day_dial_day
+    else -> R.string.day_dial_night
+}
+
+private fun Dial.markerAt(millis: Long): Marker? = markers.firstOrNull { abs(it.millis - millis) <= MARKER_REACH_MS }
+
+private fun Dial.eventAt(millis: Long): EventArc? = events.firstOrNull { millis in it.start..it.end || abs(it.peak - millis) <= MARKER_REACH_MS }
+
+// The ring takes its own drags, so this only gives screen readers a slider in half-hour steps.
+@Composable
+private fun DialSlider(model: DialModel, turn: Animatable<Float, AnimationVector1D>, modifier: Modifier) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val title = stringResource(R.string.section_sun)
+    val minutes by remember(turn) { derivedStateOf { minutesAhead(turn.value) } }
+    val pointed = model.now + minutes * 60_000L
+    val shown = listOfNotNull(
+        formatTime(context, pointed),
+        relativeDay(pointed, model.now),
+        stringResource(model.dial.phaseAt(model.degrees(pointed))),
+        model.dial.markerAt(pointed)?.label ?: model.dial.eventAt(pointed)?.label,
+    ).joinToString(", ")
+    Box(
+        modifier.semantics {
+            contentDescription = title
+            stateDescription = shown
+            progressBarRangeInfo = ProgressBarRangeInfo(minutes.toFloat(), 0f..DAY_MINUTES.toFloat(), DAY_MINUTES / DIAL_STEP_MINUTES - 1)
+            setProgress { target ->
+                scope.launch { turn.snapTo(turnFor(target.roundToInt(), turn.value)) }
+                true
+            }
+        },
+    )
+}
+
 @Composable
 private fun DialReadout(model: DialModel, turn: () -> Float, forward: () -> Boolean, palette: WeatherPalette, modifier: Modifier) {
     val dial = model.dial
@@ -845,16 +891,9 @@ private fun DialReadout(model: DialModel, turn: () -> Float, forward: () -> Bool
     val minutes by remember { derivedStateOf { minutesAhead(turn()) } }
     val pointed = now + minutes * 60_000L
     val degrees = model.degrees(pointed)
-    val phase = when {
-        dial.blue.any { degrees in it } -> R.string.blue_hour
-        dial.golden.any { degrees in it } -> R.string.golden_hour
-        dial.daylight.any { degrees in it } -> R.string.day_dial_day
-        else -> R.string.day_dial_night
-    }
-    val nearMarker = dial.markers.firstOrNull { abs(it.millis - pointed) <= MARKER_REACH_MS }
-    val nearEvent = if (nearMarker != null) null else {
-        dial.events.firstOrNull { pointed in it.start..it.end || abs(it.peak - pointed) <= MARKER_REACH_MS }
-    }
+    val phase = dial.phaseAt(degrees)
+    val nearMarker = dial.markerAt(pointed)
+    val nearEvent = if (nearMarker != null) null else dial.eventAt(pointed)
     val view = LocalView.current
 
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
@@ -907,7 +946,7 @@ private fun DialWeather(snapshot: WeatherSnapshot, now: Long, units: WeatherUnit
     val known = minutes == 0 || hour != null
     val condition = hour?.condition ?: snapshot.condition
 
-    Column(modifier.graphicsLayer { if (!known) alpha = 0f }, horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(modifier.spokenTogether().graphicsLayer { if (!known) alpha = 0f }, horizontalAlignment = Alignment.CenterHorizontally) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             WeatherIcon(condition, hour?.isDay ?: snapshot.isDay, palette.accent, Modifier.size(32.dp))
             RollingClock(
@@ -922,7 +961,13 @@ private fun DialWeather(snapshot: WeatherSnapshot, now: Long, units: WeatherUnit
     }
 }
 
-private fun minutesAhead(degrees: Float): Int = (wrap(degrees) * 4f).roundToInt() % (24 * 60)
+private const val DAY_MINUTES = 24 * 60
+private const val DIAL_STEP_MINUTES = 30
+
+internal fun minutesAhead(degrees: Float): Int = (wrap(degrees) * 4f).roundToInt() % DAY_MINUTES
+
+// Stays within the turn the dial is already on, so it never spins through whole days to get there.
+internal fun turnFor(minutes: Int, turn: Float): Float = floor(turn / 360f) * 360f + minutes.coerceIn(0, DAY_MINUTES - 1) / 4f
 
 @Composable
 private fun SunColumn(palette: WeatherPalette, modifier: Modifier, content: @Composable ColumnScope.() -> Unit) {

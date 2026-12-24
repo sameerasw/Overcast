@@ -55,6 +55,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -85,6 +86,9 @@ import com.sameerasw.overcast.weather.PressureUnit
 import com.sameerasw.overcast.weather.TemperatureUnit
 import com.sameerasw.overcast.weather.WeatherRepository
 import com.sameerasw.overcast.weather.WeatherUnits
+import com.sameerasw.overcast.weather.alerts.ConditionKind
+import com.sameerasw.overcast.weather.alerts.ConditionText
+import com.sameerasw.overcast.weather.aqi.AqiRepository
 import com.sameerasw.overcast.weather.WindSpeedUnit
 import com.sameerasw.overcast.weather.aqi.AqiProviders
 import com.sameerasw.overcast.weather.icons.WeatherIconPacks
@@ -780,6 +784,9 @@ fun WeatherSettingsUI(
             RoundedCardContainer(spacing = 2.dp, cornerRadius = 24.dp) {
                 var summary by remember { mutableStateOf(settings.isMorningSummaryEnabled() && WeatherNotifications.canPost(context)) }
                 var summaryHour by remember { mutableIntStateOf(settings.getMorningSummaryHour()) }
+                var evening by remember { mutableStateOf(settings.isEveningSummaryEnabled() && WeatherNotifications.canPost(context)) }
+                var eveningHour by remember { mutableIntStateOf(settings.getEveningSummaryHour()) }
+                var severeAlerts by remember { mutableStateOf(settings.isSevereAlertEnabled() && WeatherNotifications.canPost(context)) }
                 var rainAlerts by remember { mutableStateOf(settings.isRainAlertEnabled() && WeatherNotifications.canPost(context)) }
                 var skyAlerts by remember { mutableStateOf(settings.isSkyAlertEnabled() && WeatherNotifications.canPost(context)) }
                 var pendingToggle by remember { mutableStateOf<((Boolean) -> Unit)?>(null) }
@@ -804,7 +811,7 @@ fun WeatherSettingsUI(
                         val apply: (Boolean) -> Unit = { allowed ->
                             summary = checked && allowed
                             settings.setMorningSummaryEnabled(summary)
-                            WeatherNotifications.scheduleSummary(context)
+                            WeatherNotifications.scheduleSummaries(context)
                         }
                         if (checked) withPermission(apply) else apply(true)
                     },
@@ -822,12 +829,60 @@ fun WeatherSettingsUI(
                                 onClick = {
                                     summaryHour = hour
                                     settings.setMorningSummaryHour(hour)
-                                    WeatherNotifications.scheduleSummary(context)
+                                    WeatherNotifications.scheduleSummaries(context)
                                 },
                             )
                         }
                     }
                 }
+                IconToggleItem(
+                    iconRes = R.drawable.rounded_bedtime_24,
+                    title = stringResource(R.string.notify_evening_summary),
+                    isChecked = evening,
+                    onCheckedChange = { checked ->
+                        HapticUtil.performVirtualKeyHaptic(view)
+                        val apply: (Boolean) -> Unit = { allowed ->
+                            evening = checked && allowed
+                            settings.setEveningSummaryEnabled(evening)
+                            WeatherNotifications.scheduleSummaries(context)
+                        }
+                        if (checked) withPermission(apply) else apply(true)
+                    },
+                )
+                AnimatedVisibility(visible = evening) {
+                    ConfigPickerItem(
+                        title = stringResource(R.string.notify_summary_time),
+                        selectedValue = hourLabel(context, eveningHour),
+                        iconRes = R.drawable.rounded_schedule_24,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        (17..22).forEach { hour ->
+                            SegmentedDropdownMenuItem(
+                                text = { Text(hourLabel(context, hour)) },
+                                onClick = {
+                                    HapticUtil.performVirtualKeyHaptic(view)
+                                    eveningHour = hour
+                                    settings.setEveningSummaryHour(hour)
+                                    WeatherNotifications.scheduleSummaries(context)
+                                },
+                            )
+                        }
+                    }
+                }
+                IconToggleItem(
+                    iconRes = R.drawable.rounded_warning_24,
+                    title = stringResource(R.string.notify_severe_alert),
+                    isChecked = severeAlerts,
+                    onCheckedChange = { checked ->
+                        HapticUtil.performVirtualKeyHaptic(view)
+                        val apply: (Boolean) -> Unit = { allowed ->
+                            severeAlerts = checked && allowed
+                            settings.setSevereAlertEnabled(severeAlerts)
+                            WeatherNotifications.enqueueAlertCheck(context)
+                        }
+                        if (checked) withPermission(apply) else apply(true)
+                    },
+                )
                 IconToggleItem(
                     iconRes = R.drawable.rounded_rainy_24,
                     title = stringResource(R.string.notify_rain_alert),
@@ -837,6 +892,7 @@ fun WeatherSettingsUI(
                         val apply: (Boolean) -> Unit = { allowed ->
                             rainAlerts = checked && allowed
                             settings.setRainAlertEnabled(rainAlerts)
+                            WeatherNotifications.enqueueAlertCheck(context)
                         }
                         if (checked) withPermission(apply) else apply(true)
                     },
@@ -850,10 +906,50 @@ fun WeatherSettingsUI(
                         val apply: (Boolean) -> Unit = { allowed ->
                             skyAlerts = checked && allowed
                             settings.setSkyAlertEnabled(skyAlerts)
+                            WeatherNotifications.enqueueAlertCheck(context)
                         }
                         if (checked) withPermission(apply) else apply(true)
                     },
                 )
+                val conditionLevels = remember {
+                    mutableStateMapOf<ConditionKind, Int>().apply {
+                        if (WeatherNotifications.canPost(context)) ConditionKind.entries.forEach { kind -> settings.getConditionLevel(kind)?.let { put(kind, it) } }
+                    }
+                }
+                val alertUnits = WeatherUnits.from(settings)
+                val shownKinds = ConditionKind.entries.filter { kind ->
+                    when (kind) {
+                        ConditionKind.AIR -> settings.getAqiProvider() != AqiProviders.OFF_ID
+                        // Pollen is only forecast in Europe.
+                        ConditionKind.POLLEN -> settings.getAqiProvider() != AqiProviders.OFF_ID &&
+                            (kind in conditionLevels || AqiRepository.cached()?.pollen?.isEmpty() != true)
+                        else -> true
+                    }
+                }
+                shownKinds.forEach { kind ->
+                    ConfigPickerItem(
+                        title = stringResource(kind.titleRes),
+                        iconRes = kind.iconRes,
+                        selectedValue = conditionLevels[kind]?.let { ConditionText.level(context, kind, it, alertUnits) } ?: stringResource(R.string.widget_forecast_off),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        (listOf<Int?>(null) + kind.levels).forEach { level ->
+                            SegmentedDropdownMenuItem(
+                                text = { Text(level?.let { ConditionText.level(context, kind, it, alertUnits) } ?: stringResource(R.string.widget_forecast_off)) },
+                                onClick = {
+                                    HapticUtil.performVirtualKeyHaptic(view)
+                                    val apply: (Boolean) -> Unit = { allowed ->
+                                        val chosen = level.takeIf { allowed }
+                                        if (chosen == null) conditionLevels.remove(kind) else conditionLevels[kind] = chosen
+                                        settings.setConditionLevel(kind, chosen)
+                                        WeatherNotifications.enqueueAlertCheck(context)
+                                    }
+                                    if (level != null) withPermission(apply) else apply(true)
+                                },
+                            )
+                        }
+                    }
+                }
             }
 
             SectionTitle(R.string.weather_section_screensaver)

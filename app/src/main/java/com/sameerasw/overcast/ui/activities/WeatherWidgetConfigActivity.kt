@@ -39,16 +39,23 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.sameerasw.overcast.R
 import com.sameerasw.overcast.ui.components.ReusableTopAppBar
+import com.sameerasw.overcast.ui.components.menus.SegmentedDropdownMenuItem
+import com.sameerasw.overcast.ui.core.cards.ConfigPickerItem
 import com.sameerasw.overcast.ui.core.containers.RoundedCardContainer
 import com.sameerasw.overcast.ui.core.pickers.SegmentedPicker
+import com.sameerasw.overcast.ui.features.weather.LocationsBottomSheet
+import com.sameerasw.overcast.ui.features.weather.rememberLocationPermissionRequest
 import com.sameerasw.overcast.ui.theme.OvercastTheme
 import com.sameerasw.overcast.utils.HapticUtil
+import com.sameerasw.overcast.weather.DemoMode
+import com.sameerasw.overcast.weather.location.DeviceLocationSource
 import com.sameerasw.overcast.weather.widget.WeatherWidgetUpdater
 import com.sameerasw.overcast.weather.widget.defaultWidgetSpacing
 import com.sameerasw.overcast.weather.widget.WIDGET_SPACING_MAX
 import com.sameerasw.overcast.weather.widget.WidgetBackground
 import com.sameerasw.overcast.weather.widget.WidgetConfigStore
 import com.sameerasw.overcast.weather.widget.WidgetForecast
+import com.sameerasw.overcast.weather.widget.WidgetLocation
 import com.sameerasw.overcast.weather.widget.WidgetTheme
 import com.sameerasw.overcast.weather.widget.CARD_DEFAULT_BACKGROUND
 import com.sameerasw.overcast.weather.widget.CardWidgetReceiver
@@ -84,7 +91,23 @@ class WeatherWidgetConfigActivity : ComponentActivity() {
                 var forecast by remember { mutableStateOf(store.forecast(appWidgetId)) }
                 
                 var spacing by remember { mutableStateOf(store.spacing(appWidgetId)) }
+                var location by remember { mutableStateOf(store.location(appWidgetId)) }
+                var pickingPlace by remember { mutableStateOf(false) }
+                val requestLocation = rememberLocationPermissionRequest()
                 val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+                if (pickingPlace) {
+                    LocationsBottomSheet(
+                        onDismissRequest = { pickingPlace = false },
+                        onSelectCurrent = {
+                            location = WidgetLocation.Device
+                            if (!DeviceLocationSource.hasPermission(context)) requestLocation()
+                        },
+                        onSelectPlace = { location = WidgetLocation.Place(it) },
+                        isSelected = { place ->
+                            if (place == null) location == WidgetLocation.Device else (location as? WidgetLocation.Place)?.place?.id == place.id
+                        },
+                    )
+                }
                 Scaffold(
                     modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
                     containerColor = MaterialTheme.colorScheme.surfaceContainer,
@@ -100,6 +123,7 @@ class WeatherWidgetConfigActivity : ComponentActivity() {
                                         if (isPill) store.setTheme(appWidgetId, theme) else store.setBackground(appWidgetId, selected)
                                         if (supportsForecast) store.setForecast(appWidgetId, forecast)
                                         spacing?.let { store.setSpacing(appWidgetId, it) }
+                                        store.setLocation(appWidgetId, location)
                                         WeatherWidgetUpdater.applyConfiguration(context, appWidgetId)
                                         setResult(Activity.RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId))
                                         finish()
@@ -122,6 +146,34 @@ class WeatherWidgetConfigActivity : ComponentActivity() {
                             .padding(padding)
                             .padding(horizontal = 16.dp, vertical = 16.dp),
                     ) {
+                        RoundedCardContainer(spacing = 2.dp, cornerRadius = 24.dp) {
+                            ConfigPickerItem(
+                                title = stringResource(R.string.widget_config_location),
+                                iconRes = R.drawable.rounded_location_on_24,
+                                selectedValue = when (val chosen = location) {
+                                    WidgetLocation.App -> stringResource(R.string.widget_location_app)
+                                    WidgetLocation.Device -> stringResource(R.string.weather_location_device)
+                                    is WidgetLocation.Place -> DemoMode.name(chosen.place.name)
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                SegmentedDropdownMenuItem(
+                                    text = { Text(stringResource(R.string.widget_location_app)) },
+                                    onClick = {
+                                        HapticUtil.performVirtualKeyHaptic(view)
+                                        location = WidgetLocation.App
+                                    },
+                                )
+                                SegmentedDropdownMenuItem(
+                                    text = { Text(stringResource(R.string.weather_choose_location)) },
+                                    onClick = {
+                                        HapticUtil.performVirtualKeyHaptic(view)
+                                        pickingPlace = true
+                                    },
+                                )
+                            }
+                        }
+                        Spacer(Modifier.height(16.dp))
                         if (isPill) {
                             SectionTitle(R.string.widget_config_section_theme)
                             RoundedCardContainer(spacing = 2.dp, cornerRadius = 24.dp) {

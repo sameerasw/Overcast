@@ -19,13 +19,18 @@ object WeatherTime {
     val timeZone: TimeZone get() = TimeZone.getTimeZone(zone)
 
     fun update(snapshot: WeatherSnapshot?) {
-        override = snapshot?.zoneId?.let { runCatching { ZoneId.of(it) }.getOrNull() }
+        override = snapshot?.let(::knownZone)
     }
 
-    fun formatter(pattern: String): SimpleDateFormat =
-        SimpleDateFormat(pattern, Locale.getDefault()).apply { timeZone = this@WeatherTime.timeZone }
+    fun zoneOf(snapshot: WeatherSnapshot?): ZoneId = snapshot?.let(::knownZone) ?: ZoneId.systemDefault()
 
-    fun calendar(millis: Long): Calendar = Calendar.getInstance(timeZone).apply { timeInMillis = millis }
+    private fun knownZone(snapshot: WeatherSnapshot): ZoneId? = snapshot.zoneId?.let { runCatching { ZoneId.of(it) }.getOrNull() }
+
+    fun formatter(pattern: String, zone: ZoneId = this.zone): SimpleDateFormat =
+        SimpleDateFormat(pattern, Locale.getDefault()).apply { timeZone = TimeZone.getTimeZone(zone) }
+
+    fun calendar(millis: Long, zone: ZoneId = this.zone): Calendar =
+        Calendar.getInstance(TimeZone.getTimeZone(zone)).apply { timeInMillis = millis }
 
     fun calendar(): Calendar = Calendar.getInstance(timeZone)
 

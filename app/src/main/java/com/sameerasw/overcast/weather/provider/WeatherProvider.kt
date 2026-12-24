@@ -6,6 +6,8 @@ import com.sameerasw.overcast.weather.model.CityResult
 import com.sameerasw.overcast.weather.model.WeatherLocation
 import com.sameerasw.overcast.weather.model.WeatherSnapshot
 
+internal const val MAX_FORECAST_HOURS = 48
+
 interface WeatherProvider {
     val id: String
     val displayName: String

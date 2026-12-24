@@ -9,6 +9,7 @@ import com.sameerasw.overcast.utils.CompatibilityMode
 import com.sameerasw.overcast.utils.DeviceUtils
 import com.sameerasw.overcast.weather.WeatherIconStyle
 import com.sameerasw.overcast.weather.ai.AiProviders
+import com.sameerasw.overcast.weather.alerts.ConditionKind
 import com.sameerasw.overcast.weather.aqi.AqiProviders
 import com.sameerasw.overcast.weather.radar.RadarProviders
 import com.sameerasw.overcast.weather.effects.WeatherSimulation
@@ -21,9 +22,14 @@ class SettingsRepository(
     private val appContext = context.applicationContext
     private val prefs: SharedPreferences =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    private val keyPrefs: SharedPreferences =
+        context.getSharedPreferences(API_KEYS_PREFS_NAME, Context.MODE_PRIVATE)
 
     companion object {
         const val PREFS_NAME = "overcast_prefs"
+
+        // Left out of Android backups by name in backup_rules.xml and data_extraction_rules.xml.
+        const val API_KEYS_PREFS_NAME = "overcast_api_keys"
 
         const val KEY_ONBOARDING_COMPLETED = "onboarding_completed"
         const val KEY_DEVELOPER_MODE_ENABLED = "developer_mode_enabled"
@@ -75,8 +81,11 @@ class SettingsRepository(
         const val KEY_RADAR_PROVIDER = "radar_provider"
         const val KEY_MORNING_SUMMARY = "morning_summary"
         const val KEY_MORNING_SUMMARY_HOUR = "morning_summary_hour"
+        const val KEY_EVENING_SUMMARY = "evening_summary"
+        const val KEY_EVENING_SUMMARY_HOUR = "evening_summary_hour"
         const val KEY_RAIN_ALERT = "rain_alert"
         const val KEY_SKY_ALERT = "sky_alert"
+        const val KEY_SEVERE_ALERT = "severe_alert"
         const val KEY_WALLPAPER_SMOOTH = "wallpaper_smooth"
         const val KEY_WALLPAPER_EFFECTS = "wallpaper_effects"
         const val KEY_LAST_RAIN_ALERT = "last_rain_alert"
@@ -94,6 +103,18 @@ class SettingsRepository(
         const val WEATHER_UNITS_FAHRENHEIT = "fahrenheit"
 
         fun weatherApiKeyName(providerId: String) = "${KEY_WEATHER_API_KEY}_$providerId"
+
+        // Keys used to live with the other settings. An older cloud backup can bring them back, so this runs on every start.
+        fun moveApiKeys(context: Context) {
+            val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            val old = prefs.all.filterKeys { it.startsWith(KEY_WEATHER_API_KEY) || it.startsWith(KEY_AI_API_KEY) }
+            if (old.isEmpty()) return
+            val keyPrefs = context.getSharedPreferences(API_KEYS_PREFS_NAME, Context.MODE_PRIVATE)
+            val editor = keyPrefs.edit()
+            old.forEach { (name, value) -> if (value is String && !keyPrefs.contains(name)) editor.putString(name, value) }
+            if (!editor.commit()) return
+            prefs.edit().apply { old.keys.forEach { remove(it) } }.apply()
+        }
     }
 
     fun getBoolean(key: String, default: Boolean = false): Boolean = prefs.getBoolean(key, default)
@@ -132,6 +153,12 @@ class SettingsRepository(
 
     fun unregisterChangeListener(listener: SharedPreferences.OnSharedPreferenceChangeListener) =
         prefs.unregisterOnSharedPreferenceChangeListener(listener)
+
+    fun registerApiKeyListener(listener: SharedPreferences.OnSharedPreferenceChangeListener) =
+        keyPrefs.registerOnSharedPreferenceChangeListener(listener)
+
+    fun unregisterApiKeyListener(listener: SharedPreferences.OnSharedPreferenceChangeListener) =
+        keyPrefs.unregisterOnSharedPreferenceChangeListener(listener)
 
     fun isWeatherEffectsEnabled(): Boolean = getBoolean(KEY_WEATHER_EFFECTS, true)
     fun setWeatherEffectsEnabled(enabled: Boolean) = putBoolean(KEY_WEATHER_EFFECTS, enabled)
@@ -202,9 +229,10 @@ class SettingsRepository(
     fun setSearchEngine(engine: SearchEngine) = putString(KEY_SEARCH_ENGINE, engine.id)
 
     fun getWeatherApiKey(providerId: String): String? =
-        getString(weatherApiKeyName(providerId), null)?.takeIf { it.isNotBlank() }
+        keyPrefs.getString(weatherApiKeyName(providerId), null)?.takeIf { it.isNotBlank() }
 
-    fun setWeatherApiKey(providerId: String, key: String?) = putString(weatherApiKeyName(providerId), key?.trim().orEmpty())
+    fun setWeatherApiKey(providerId: String, key: String?) =
+        keyPrefs.edit().putString(weatherApiKeyName(providerId), key?.trim().orEmpty()).apply()
 
     fun getWeatherLocationMode(): String = getString(KEY_WEATHER_LOCATION_MODE, "device") ?: "device"
     fun setWeatherLocationMode(mode: String) = putString(KEY_WEATHER_LOCATION_MODE, mode)
@@ -308,9 +336,10 @@ class SettingsRepository(
     }
 
     fun getAiApiKey(providerId: String): String? =
-        getString(aiApiKeyName(providerId), null)?.takeIf { it.isNotBlank() }
+        keyPrefs.getString(aiApiKeyName(providerId), null)?.takeIf { it.isNotBlank() }
 
-    fun setAiApiKey(providerId: String, key: String?) = putString(aiApiKeyName(providerId), key?.trim().orEmpty())
+    fun setAiApiKey(providerId: String, key: String?) =
+        keyPrefs.edit().putString(aiApiKeyName(providerId), key?.trim().orEmpty()).apply()
 
     fun getAiModel(providerId: String): String? =
         getString("${KEY_AI_MODEL}_$providerId", null)?.takeIf { it.isNotBlank() }
@@ -332,6 +361,10 @@ class SettingsRepository(
     fun setMorningSummaryEnabled(enabled: Boolean) = putBoolean(KEY_MORNING_SUMMARY, enabled)
     fun getMorningSummaryHour(): Int = getInt(KEY_MORNING_SUMMARY_HOUR, 7)
     fun setMorningSummaryHour(hour: Int) = putInt(KEY_MORNING_SUMMARY_HOUR, hour)
+    fun isEveningSummaryEnabled(): Boolean = getBoolean(KEY_EVENING_SUMMARY, false)
+    fun setEveningSummaryEnabled(enabled: Boolean) = putBoolean(KEY_EVENING_SUMMARY, enabled)
+    fun getEveningSummaryHour(): Int = getInt(KEY_EVENING_SUMMARY_HOUR, 20)
+    fun setEveningSummaryHour(hour: Int) = putInt(KEY_EVENING_SUMMARY_HOUR, hour)
     fun isRainAlertEnabled(): Boolean = getBoolean(KEY_RAIN_ALERT, false)
     fun setRainAlertEnabled(enabled: Boolean) = putBoolean(KEY_RAIN_ALERT, enabled)
     fun isWallpaperEffectsEnabled(): Boolean = getBoolean(KEY_WALLPAPER_EFFECTS, true)
@@ -342,6 +375,16 @@ class SettingsRepository(
 
     fun isSkyAlertEnabled(): Boolean = getBoolean(KEY_SKY_ALERT, false)
     fun setSkyAlertEnabled(enabled: Boolean) = putBoolean(KEY_SKY_ALERT, enabled)
+
+    fun isSevereAlertEnabled(): Boolean = getBoolean(KEY_SEVERE_ALERT, false)
+    fun setSevereAlertEnabled(enabled: Boolean) = putBoolean(KEY_SEVERE_ALERT, enabled)
+
+    fun getConditionLevel(kind: ConditionKind): Int? =
+        if (prefs.contains(kind.key)) getInt(kind.key).takeIf { it in kind.levels } else null
+
+    fun setConditionLevel(kind: ConditionKind, level: Int?) {
+        if (level == null) prefs.edit().remove(kind.key).apply() else putInt(kind.key, level)
+    }
 
     fun getLastRainAlertMillis(): Long = prefs.getLong(KEY_LAST_RAIN_ALERT, 0L)
     fun setLastRainAlertMillis(millis: Long) = prefs.edit().putLong(KEY_LAST_RAIN_ALERT, millis).apply()

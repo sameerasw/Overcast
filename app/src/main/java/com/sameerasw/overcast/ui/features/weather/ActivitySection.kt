@@ -291,14 +291,22 @@ private fun ActivityCard(item: Guidance, snapshot: WeatherSnapshot, units: Weath
         shape = RoundedCornerShape(CARD_CORNER),
         modifier = Modifier.rainSurface("activity_${item.questionRes}").fillMaxWidth(),
     ) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.spokenTogether().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Icon(painterResource(item.iconRes), contentDescription = null, tint = lerp(rating.color, palette.onBase, 0.35f), modifier = Modifier.size(26.dp))
                 Column(Modifier.weight(1f)) {
                     Text(stringResource(item.questionRes), color = palette.onBaseMuted, style = MaterialTheme.typography.labelMedium)
                     Text(item.answer, color = palette.onBase, style = MaterialTheme.typography.titleMedium)
                 }
-                current?.let { Text("${it.roundToInt()}/10", color = lerp(rating.color, palette.onBase, if (palette.isLight) 0.45f else 0f), style = MaterialTheme.typography.headlineMedium) }
+                current?.let {
+                    val score = "${it.roundToInt()}/10"
+                    Text(
+                        score,
+                        color = lerp(rating.color, palette.onBase, if (palette.isLight) 0.45f else 0f),
+                        style = MaterialTheme.typography.headlineMedium,
+                        modifier = Modifier.spoken("$score, ${stringResource(rating.labelRes)}"),
+                    )
+                }
             }
             if (activity != null && current != null) {
                 Row(Modifier.fillMaxWidth().height(56.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -312,7 +320,7 @@ private fun ActivityCard(item: Guidance, snapshot: WeatherSnapshot, units: Weath
                         )
                     }
                 }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Row(Modifier.fillMaxWidth().unspoken(), horizontalArrangement = Arrangement.SpaceBetween) {
                     scores.filterIndexed { index, _ -> index % 3 == 0 }.forEach { (hour, _) ->
                         Text(formatHour(context, hour.timeMillis), color = palette.onBaseMuted, style = MaterialTheme.typography.labelSmall)
                     }

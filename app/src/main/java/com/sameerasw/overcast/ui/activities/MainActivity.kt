@@ -1,5 +1,6 @@
 package com.sameerasw.overcast.ui.activities
 
+import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import android.os.SystemClock
@@ -35,9 +36,25 @@ import com.sameerasw.overcast.ui.navigation.UnderlayBlur
 import com.sameerasw.overcast.ui.navigation.rememberPaneLayout
 import com.sameerasw.overcast.ui.theme.OvercastTheme
 import com.sameerasw.overcast.weather.WeatherRepository
+import com.sameerasw.overcast.weather.widget.EXTRA_WIDGET_LOCATION
+import com.sameerasw.overcast.weather.widget.WeatherWidgetUpdater
 
 class MainActivity : ComponentActivity() {
     private val navViewModel: OvercastNavigationViewModel by viewModels()
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        openWidgetPlace(intent)
+    }
+
+    private fun openWidgetPlace(intent: Intent) {
+        // Reopening from recents delivers the old widget tap again.
+        if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+        val location = intent.getStringExtra(EXTRA_WIDGET_LOCATION) ?: return
+        if (navViewModel.backStack.firstOrNull() != OvercastRoute.Weather) return
+        navViewModel.navigate(OvercastRoute.Weather)
+        WeatherWidgetUpdater.openInApp(this, location)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val splash = installSplashScreen()
@@ -57,6 +74,7 @@ class MainActivity : ComponentActivity() {
             layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
         }
         navViewModel.ensureInitialized(onboarding)
+        if (savedInstanceState == null) openWidgetPlace(intent)
 
         setContent {
             val backStack = navViewModel.backStack

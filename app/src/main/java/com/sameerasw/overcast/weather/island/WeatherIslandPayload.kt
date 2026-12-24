@@ -14,6 +14,7 @@ import com.sameerasw.overcast.weather.TemperatureUnit
 import com.sameerasw.overcast.weather.icons.WeatherIconArt
 import com.sameerasw.overcast.weather.icons.WeatherIconPacks
 import com.sameerasw.overcast.weather.WeatherUnits
+import com.sameerasw.overcast.weather.alerts.AlertTiming
 import com.sameerasw.overcast.weather.model.WeatherAlert
 import com.sameerasw.overcast.weather.model.WeatherSnapshot
 import com.sameerasw.island.sdk.BriefCardPayload
@@ -77,7 +78,7 @@ object WeatherIslandPayload {
         val tone = if (alert != null) IslandTone.ALERT else toneOf(insight?.icon ?: conditionArt)
 
         val lineEnd = if (alert != null) {
-            alert.expiresMillis?.let { context.getString(R.string.weather_alert_until, formatTime(context, it)) } ?: temperature
+            AlertTiming.label(context, alert) ?: temperature
         } else {
             listOf(temperature, snapshot.conditionText).filter { it.isNotBlank() }.joinToString(" · ")
         }

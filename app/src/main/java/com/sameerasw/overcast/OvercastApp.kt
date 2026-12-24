@@ -1,8 +1,10 @@
 package com.sameerasw.overcast
 
+import com.sameerasw.overcast.weather.notify.QuietTime
 import com.sameerasw.overcast.weather.notify.WeatherNotifications
 import android.app.Application
 import android.content.Context
+import com.sameerasw.overcast.data.repository.SettingsRepository
 import com.sameerasw.overcast.supporter.Supporter
 import com.sameerasw.overcast.ui.theme.SystemFontState
 import com.sameerasw.overcast.utils.CompatibilityMode
@@ -25,6 +27,7 @@ class OvercastApp : Application() {
     override fun onCreate() {
         super.onCreate()
         context = applicationContext
+        SettingsRepository.moveApiKeys(this)
         HapticUtil.initialize(this)
         CompatibilityMode.initialize(this)
         SystemFontState.initialize(this)
@@ -34,8 +37,9 @@ class OvercastApp : Application() {
             WeatherRepository.ensureLoaded(applicationContext)
             WeatherWidgetUpdater.refreshPreview(applicationContext)
             WeatherScheduler.schedule(applicationContext, WeatherRepository.config(applicationContext).refreshIntervalMinutes)
-            WeatherNotifications.scheduleSummary(applicationContext)
+            WeatherNotifications.scheduleSummaries(applicationContext)
             WidgetRedraw.start(applicationContext)
+            QuietTime.watch(applicationContext)
         }
     }
 }

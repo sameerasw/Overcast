@@ -64,7 +64,7 @@ class WeatherWidget : GlanceAppWidget() {
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         if (!id.isHostedBy(context, WeatherWidgetReceiver::class.java)) return
-        WidgetHub.ensureLoaded(context)
+        WidgetHub.ensureLoaded(context, id)
         provideContent {
             GlanceTheme {
                 WeatherWidgetUpdater.ConfirmResize()
@@ -98,7 +98,7 @@ class WeatherWidgetReceiver : WeatherWidgetProvider() {
 private fun WeatherWidgetRoot() {
     val context = LocalContext.current
     val glanceId = LocalGlanceId.current
-    val weather by WidgetHub.weather.collectAsState()
+    val weather = rememberWidgetWeather()
     val revision by WidgetHub.revision.collectAsState()
     val mode = remember(revision) { WidgetConfigStore(context).background(GlanceAppWidgetManager(context).getAppWidgetId(glanceId)) }
     val forecast = remember(revision) { WidgetConfigStore(context).forecast(GlanceAppWidgetManager(context).getAppWidgetId(glanceId)) }
@@ -106,7 +106,8 @@ private fun WeatherWidgetRoot() {
     val current = weather ?: return
     val snapshot = current.snapshot
     val temperature = snapshot?.let { WeatherFormat.temperature(it.tempC, current.units.temperature) } ?: "--°"
-    val subtitle = snapshot?.conditionText ?: context.getString(R.string.widget_weather_empty)
+    val condition = snapshot?.conditionText ?: context.getString(R.string.widget_weather_empty)
+    val subtitle = current.ownPlace ?: condition
     val icon = snapshot?.let { current.style.art(it.condition, it.isDay) } ?: current.style.art(WeatherIconSlot.CLOUDY)
     val items = remember(current, forecast) {
         when (forecast) {
@@ -115,7 +116,8 @@ private fun WeatherWidgetRoot() {
             WidgetForecast.OFF -> emptyList()
         }
     }
-    WeatherWidgetContent(temperature, subtitle, icon, mode, current, items, spacing)
+    val description = listOfNotNull(current.ownPlace, condition).joinToString(", ")
+    WeatherWidgetContent(temperature, subtitle, icon, mode, current, items, spacing, description)
 }
 
 @Composable
@@ -127,6 +129,7 @@ private fun WeatherWidgetContent(
     weather: WidgetWeather?,
     forecastItems: List<ForecastItem> = emptyList(),
     spacing: Dp = widgetPadding(mode),
+    description: String = subtitle,
 ) {
     val context = LocalContext.current
     val size = LocalSize.current
@@ -153,7 +156,7 @@ private fun WeatherWidgetContent(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (inline) {
-                InlineWeather(temperature, subtitle, icon, mode, innerWidth, topHeight)
+                InlineWeather(temperature, subtitle, description, icon, mode, innerWidth, topHeight)
             } else {
                 val showSubtitle = topHeight >= 72.dp
                 val subtitleHeight = if (showSubtitle) (topHeight * 0.2f).coerceIn(24.dp, 34.dp) else 0.dp
@@ -194,7 +197,7 @@ private fun WeatherWidgetContent(
                         Spacer(GlanceModifier.width(6.dp))
                         Image(
                             provider = ImageProvider(subtitleBitmap),
-                            contentDescription = subtitle,
+                            contentDescription = description,
                             colorFilter = widgetTextTint(mode),
                         )
                     }
@@ -223,6 +226,7 @@ internal fun useInlineWeather(width: Dp, height: Dp): Boolean =
 private fun InlineWeather(
     temperature: String,
     subtitle: String,
+    description: String,
     icon: WeatherIconArt,
     mode: WidgetBackground,
     width: Dp,
@@ -276,7 +280,7 @@ private fun InlineWeather(
         }
         Image(
             provider = ImageProvider(label),
-            contentDescription = subtitle,
+            contentDescription = description,
             colorFilter = widgetTextTint(mode),
             modifier = GlanceModifier.size(minOf(textWidth, (label.width / density).dp), (label.height / density).dp),
         )
@@ -320,6 +324,26 @@ object WeatherWidgetUpdater {
     fun updateAll(context: Context) {
         val app = context.applicationContext
         scope.launch { redrawAll(app) }
+    }
+
+    internal fun refreshPlacesLater(context: Context, maxAgeMs: Long) {
+        val app = context.applicationContext
+        scope.launch { refreshPlaces(app, maxAgeMs) }
+    }
+
+    internal suspend fun refreshPlaces(app: Context, maxAgeMs: Long, only: WidgetLocation? = null) {
+        if (WidgetPlaces.refresh(app, maxAgeMs, only)) redrawAll(app)
+    }
+
+    internal fun openInApp(context: Context, key: String) {
+        val app = context.applicationContext
+        scope.launch { WidgetPlaces.openInApp(app, key) }
+    }
+
+    internal fun placedLocations(context: Context): List<WidgetLocation> {
+        val manager = AppWidgetManager.getInstance(context) ?: return emptyList()
+        val store = WidgetConfigStore(context)
+        return hosts.flatMap { (receiver, _) -> manager.getAppWidgetIds(ComponentName(context, receiver)).map(store::location) }.distinctBy { it.key }
     }
 
     internal suspend fun redrawAll(app: Context) {
@@ -387,9 +411,16 @@ object WeatherWidgetUpdater {
     private val pending = mutableSetOf<Int>()
 
     fun applyConfiguration(context: Context, appWidgetId: Int) {
-        WidgetHub.configurationChanged()
-        requestRender(context, appWidgetId)
+        val app = context.applicationContext
+        scope.launch {
+            val location = WidgetConfigStore(app).location(appWidgetId)
+            runCatching { WidgetHub.refresh(app, location) }
+            requestRender(app, appWidgetId)
+            refreshPlaces(app, NEW_PLACE_MAX_AGE_MS, location)
+        }
     }
+
+    private const val NEW_PLACE_MAX_AGE_MS = 15 * 60_000L
 
     private fun requestRender(context: Context, appWidgetId: Int) {
         val app = context.applicationContext

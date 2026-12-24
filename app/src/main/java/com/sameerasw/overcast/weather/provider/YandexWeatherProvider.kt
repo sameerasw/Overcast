@@ -1,6 +1,9 @@
 package com.sameerasw.overcast.weather.provider
 
+import androidx.annotation.StringRes
+import com.sameerasw.overcast.OvercastApp
 import com.sameerasw.overcast.R
+import com.sameerasw.overcast.weather.WeatherFormat
 import com.sameerasw.overcast.weather.model.CityResult
 import com.sameerasw.overcast.weather.model.DailyForecast
 import com.sameerasw.overcast.weather.model.HourlyForecast
@@ -123,7 +126,7 @@ class YandexWeatherProvider : WeatherProvider {
                     )
                 }
             }
-        }.take(HOURLY_COUNT)
+        }.take(MAX_FORECAST_HOURS)
 
         return WeatherSnapshot(
             locationName = place?.first.orEmpty(),
@@ -131,7 +134,7 @@ class YandexWeatherProvider : WeatherProvider {
             tempC = now.getDouble("temperature"),
             feelsLikeC = now.getDouble("feelsLike"),
             condition = conditionFor(now.getString("condition")),
-            conditionText = now.getString("condition"),
+            conditionText = OvercastApp.context.getString(textFor(now.getString("condition"))),
             isDay = isDaytime(nowMillis / 1000L, days.getJSONObject(0), now.optString("icon")),
             humidity = null,
             windKph = now.getDouble("windSpeed"),
@@ -198,11 +201,21 @@ class YandexWeatherProvider : WeatherProvider {
         else -> WeatherCondition.UNKNOWN
     }
 
+    @StringRes
+    private fun textFor(code: String): Int = when (code) {
+        "OVERCAST" -> R.string.condition_overcast
+        "LIGHT_RAIN" -> R.string.condition_light_rain
+        "SHOWERS" -> R.string.condition_rain_showers
+        "LIGHT_SNOW" -> R.string.condition_light_snow
+        "SNOWFALL" -> R.string.condition_heavy_snow
+        "THUNDERSTORM_WITH_HAIL" -> R.string.condition_thunderstorm_hail
+        else -> WeatherFormat.conditionLabelRes(conditionFor(code))
+    }
+
     private companion object {
         const val BASE_URL = "https://api.weather.yandex.ru/graphql/query"
         const val KEY_HEADER = "X-Yandex-Weather-Key"
         const val HOUR_S = 60 * 60L
-        const val HOURLY_COUNT = 24
         val AUTH_ERROR = Regex("unauthori[sz]ed|forbidden|api key|invalid key|access denied", RegexOption.IGNORE_CASE)
     }
 }

@@ -5,6 +5,8 @@ import android.content.Context
 import android.content.Intent
 import android.widget.RemoteViews
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
@@ -16,6 +18,7 @@ import androidx.glance.GlanceTheme
 import androidx.glance.Image
 import androidx.glance.ImageProvider
 import androidx.glance.LocalContext
+import androidx.glance.LocalGlanceId
 import androidx.glance.GlanceId
 import androidx.glance.LocalSize
 import androidx.glance.appwidget.GlanceAppWidgetManager
@@ -70,6 +73,23 @@ internal const val WIDGET_TEXT_ARGB = android.graphics.Color.WHITE
 internal fun widgetTextTint(mode: WidgetBackground): ColorFilter? =
     if (mode.plated) ColorFilter.tint(GlanceTheme.colors.onSurface) else null
 
+internal const val EXTRA_WIDGET_LOCATION = "com.sameerasw.overcast.extra.WIDGET_LOCATION"
+
+internal fun openAppIntent(context: Context, location: WidgetLocation?): Intent =
+    Intent(context, MainActivity::class.java).apply {
+        if (location != null && location != WidgetLocation.App) putExtra(EXTRA_WIDGET_LOCATION, location.key)
+    }
+
+@Composable
+internal fun rememberWidgetWeather(): WidgetWeather? {
+    val context = LocalContext.current
+    val glanceId = LocalGlanceId.current
+    val weather by WidgetHub.weather.collectAsState()
+    val revision by WidgetHub.revision.collectAsState()
+    val location = remember(revision) { widgetLocation(context, glanceId) }
+    return weather[location.key]
+}
+
 @Composable
 internal fun WidgetSurface(
     mode: WidgetBackground,
@@ -99,7 +119,7 @@ internal fun WidgetSurface(
         WidgetBackground.MATERIAL -> GlanceModifier.background(GlanceTheme.colors.widgetBackground).cornerRadius(WIDGET_CORNER)
         else -> GlanceModifier
     }
-    Box(modifier = plate.fillMaxSize().clickable(actionStartActivity(Intent(context, MainActivity::class.java)))) {
+    Box(modifier = plate.fillMaxSize().clickable(actionStartActivity(openAppIntent(context, weather?.location)))) {
         if (mode == WidgetBackground.BLUR) {
             // One UI Home reads the drawable tint on android.R.id.background.
             // Keep it separate from the clickable content and remove it with the blur style.

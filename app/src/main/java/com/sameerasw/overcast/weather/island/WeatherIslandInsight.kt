@@ -10,6 +10,7 @@ import com.sameerasw.overcast.weather.MoonPhase
 import com.sameerasw.overcast.weather.Nowcast
 import com.sameerasw.overcast.weather.WeatherFormat
 import com.sameerasw.overcast.weather.WeatherUnits
+import com.sameerasw.overcast.weather.alerts.AlertTiming
 import com.sameerasw.overcast.weather.model.WeatherSnapshot
 import com.sameerasw.overcast.weather.moonPhaseAt
 import com.sameerasw.overcast.weather.sky.SkyEventKind
@@ -42,7 +43,7 @@ object WeatherIslandInsights {
 
     private fun alert(context: Context, style: WeatherIconSet, snapshot: WeatherSnapshot): IslandInsight? {
         val alert = snapshot.activeAlerts().maxByOrNull { it.severity.ordinal } ?: return null
-        val until = alert.expiresMillis?.let { context.getString(R.string.weather_alert_until, WeatherIslandPayload.formatTime(context, it)) }
+        val until = AlertTiming.label(context, alert)
         return IslandInsight(WeatherIconArt.Resource(R.drawable.rounded_warning_24, style.tintable), alert.event, until ?: alert.headline, alert.event)
     }
 

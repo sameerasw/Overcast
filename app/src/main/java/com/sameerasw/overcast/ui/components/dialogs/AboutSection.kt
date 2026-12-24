@@ -137,14 +137,19 @@ fun AboutSection(
                 Modifier
                     .fillMaxWidth()
                     .animateContentSize { _, _ -> endGap = null }
-                    .padding(start = 16.dp, end = 16.dp, top = 16.dp),
+                    .padding(top = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(text = "$appName v$versionName", style = MaterialTheme.typography.headlineLarge)
+            Text(
+                text = "$appName v$versionName",
+                style = MaterialTheme.typography.headlineLarge,
+                modifier = Modifier.padding(horizontal = 16.dp),
+            )
             Text(
                 text = description,
                 style = MaterialTheme.typography.bodyMedium,
                 textAlign = TextAlign.Center,
+                modifier = Modifier.padding(horizontal = 16.dp),
             )
 
             var avatarCenterOffset by remember { mutableStateOf(Offset.Zero) }
@@ -199,12 +204,13 @@ fun AboutSection(
                 text = stringResource(R.string.developed_by_format, developerName),
                 style = MaterialTheme.typography.titleMedium,
                 textAlign = TextAlign.Center,
+                modifier = Modifier.padding(horizontal = 16.dp),
             )
 
             var isOtherAppsExpanded by remember { mutableStateOf(false) }
 
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -304,7 +310,7 @@ fun AboutSection(
                         .then(if (expanded) Modifier else Modifier.clearAndSetSemantics {})
                         .fadeBelow(COLLAPSED_PEEK) { fade }
                         .progressiveBlurDownTo(COLLAPSED_PEEK, COLLAPSED_BLUR * fade)
-                        .padding(bottom = 16.dp),
+                        .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
                 ) {
                     RepoDetailsRow()
                     ContributorsCarousel(modifier = Modifier.padding(top = 12.dp))
@@ -382,7 +388,7 @@ fun AboutSection(
                         tint = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier
                             .align(Alignment.TopCenter)
-                            .padding(top = COLLAPSED_PEEK - 34.dp)
+                            .padding(top = COLLAPSED_PEEK - 28.dp)
                             .size(24.dp)
                             .graphicsLayer { alpha = fade },
                     )
@@ -411,8 +417,8 @@ fun AboutSection(
     }
 }
 
-private val COLLAPSED_PEEK = 76.dp
-private val COLLAPSED_BLUR = 16.dp
+private val COLLAPSED_PEEK = 84.dp
+private val COLLAPSED_BLUR = 12.dp
 
 private fun Modifier.fadeBelow(height: Dp, amount: () -> Float): Modifier =
     graphicsLayer { compositingStrategy = if (amount() > 0f) CompositingStrategy.Offscreen else CompositingStrategy.Auto }
@@ -421,8 +427,7 @@ private fun Modifier.fadeBelow(height: Dp, amount: () -> Float): Modifier =
             if (amount() > 0f) {
                 drawRect(
                     Brush.verticalGradient(
-                        0f to Color.Black,
-                        0.65f to Color.Black.copy(alpha = 1f - amount()),
+                        0.25f to Color.Black,
                         1f to Color.Black.copy(alpha = 1f - amount()),
                         endY = height.toPx(),
                     ),

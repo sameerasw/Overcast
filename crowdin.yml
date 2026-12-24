@@ -1,0 +1,57 @@
+preserve_hierarchy: true
+
+files:
+  - source: /app/src/*/res/values/strings.xml
+    translation: /%original_path%-%android_code%/%original_file_name%
+    type: android
+    update_option: update_as_unapproved
+    skip_untranslated_strings: true
+    languages_mapping:
+      android_code:
+        af: af
+        ar: ar
+        bg: bg
+        bn: bn
+        ca: ca
+        cs: cs
+        da: da
+        de: de
+        el: el
+        es-ES: es
+        et: et
+        fa: fa
+        fi: fi
+        fil: fil
+        fr: fr
+        he: iw
+        hi: hi
+        hr: hr
+        hu: hu
+        id: in
+        it: it
+        ja: ja
+        kk: kk
+        ko: ko
+        lt: lt
+        lv: lv
+        ml-IN: ml
+        ms: ms
+        nb: nb
+        ne-NP: ne
+        nl: nl
+        'no': 'no'
+        pl: pl
+        ro: ro
+        ru: ru
+        si-LK: si
+        sk: sk
+        sl: sl
+        sr: sr
+        sv-SE: sv
+        ta: ta
+        te: te
+        th: th
+        tr: tr
+        uk: uk
+        ur-PK: ur
+        vi: vi

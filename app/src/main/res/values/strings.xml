@@ -58,6 +58,7 @@
     <string name="weather_feels_like">Feels like %1$s</string>
     <string name="weather_get_api_key">Get a free key</string>
     <string name="weather_grant_location">Allow location</string>
+    <string name="search_engine_title">Search engine</string>
     <string name="weather_haptics_title">Simulation haptics</string>
     <string name="weather_high_low">H:%1$s L:%2$s</string>
     <string name="weather_interval_hours">%1$d h</string>

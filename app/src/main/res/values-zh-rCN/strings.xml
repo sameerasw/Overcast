@@ -57,6 +57,7 @@
     <string name="weather_feels_like">体感温度 %1$s</string>
     <string name="weather_get_api_key">获取免费密钥</string>
     <string name="weather_grant_location">允许定位</string>
+    <string name="search_engine_title">搜索引擎</string>
     <string name="weather_haptics_title">模拟触感反馈</string>
     <string name="weather_high_low">高：%1$s 低：%2$s</string>
     <string name="weather_interval_hours">%1$d 小时</string>

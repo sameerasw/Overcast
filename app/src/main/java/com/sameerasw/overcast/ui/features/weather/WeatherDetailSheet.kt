@@ -38,8 +38,6 @@ import com.sameerasw.overcast.ui.core.sheets.sheetSharedBounds
 import com.sameerasw.overcast.ui.core.sheets.sheetSharedContainer
 import com.sameerasw.overcast.ui.core.sheets.sheetSharedText
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import android.content.Intent
-import android.net.Uri
 import java.util.Calendar
 import com.sameerasw.overcast.weather.sky.AuroraForecast
 import com.sameerasw.overcast.weather.sky.SkyEvent
@@ -2468,8 +2466,7 @@ internal fun skyEventTitle(event: SkyEvent): String =
 
 internal fun searchSkyEvent(context: Context, title: String, event: SkyEvent) {
     val year = WeatherTime.calendar(event.timeMillis).get(Calendar.YEAR)
-    val query = Uri.encode("$title $year")
-    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/search?q=$query")))
+    openUrl(context, SettingsRepository(context).getSearchEngine().urlFor("$title $year"))
 }
 
 @Composable

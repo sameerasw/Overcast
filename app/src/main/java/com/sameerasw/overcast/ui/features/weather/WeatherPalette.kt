@@ -99,7 +99,7 @@ class WeatherPalette(
                     else -> Phase.NIGHT
                 }
             }
-            val hour = WeatherTime.calendar(now).get(Calendar.HOUR_OF_DAY)
+            val hour = WeatherTime.calendar(now, WeatherTime.zoneOf(snapshot)).get(Calendar.HOUR_OF_DAY)
             return when {
                 !snapshot.isDay -> Phase.NIGHT
                 hour in 5..7 -> Phase.DAWN

@@ -39,7 +39,7 @@ internal class ForecastItem(val label: String, val icon: WeatherIconArt, val pri
 internal fun hourlyItems(context: Context, weather: WidgetWeather): List<ForecastItem> {
     val now = weather.now
     val pattern = if (DateFormat.is24HourFormat(context)) "HH:mm" else "ha"
-    val format = WeatherTime.formatter(pattern)
+    val format = WeatherTime.formatter(pattern, WeatherTime.zoneOf(weather.snapshot))
     return weather.snapshot?.upcomingHours(now).orEmpty()
         .take(MAX_ITEMS)
         .map {
@@ -56,7 +56,7 @@ internal fun hourlyItems(context: Context, weather: WidgetWeather): List<Forecas
 }
 
 internal fun dailyItems(context: Context, weather: WidgetWeather): List<ForecastItem> {
-    val format = WeatherTime.formatter("EEE")
+    val format = WeatherTime.formatter("EEE", WeatherTime.zoneOf(weather.snapshot))
     return weather.snapshot?.upcomingDays(weather.now).orEmpty().take(MAX_ITEMS).mapIndexed { index, day ->
         ForecastItem(
             label = if (index == 0) context.getString(R.string.weather_detail_today) else format.format(Date(day.dayMillis)),

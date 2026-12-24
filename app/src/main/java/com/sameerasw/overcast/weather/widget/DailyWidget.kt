@@ -24,7 +24,7 @@ class DailyWidget : GlanceAppWidget() {
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         if (!id.isHostedBy(context, DailyWidgetReceiver::class.java)) return
-        WidgetHub.ensureLoaded(context)
+        WidgetHub.ensureLoaded(context, id)
         provideContent {
             GlanceTheme {
                 WeatherWidgetUpdater.ConfirmResize()
@@ -66,7 +66,7 @@ class DailyWidgetReceiver : WeatherWidgetProvider() {
 private fun DailyRoot() {
     val context = LocalContext.current
     val glanceId = LocalGlanceId.current
-    val weather by WidgetHub.weather.collectAsState()
+    val weather = rememberWidgetWeather()
     val revision by WidgetHub.revision.collectAsState()
     val mode = remember(revision) { WidgetConfigStore(context).background(GlanceAppWidgetManager(context).getAppWidgetId(glanceId)) }
     val spacing = remember(revision, mode) { resolveSpacing(context, GlanceAppWidgetManager(context).getAppWidgetId(glanceId), mode) }

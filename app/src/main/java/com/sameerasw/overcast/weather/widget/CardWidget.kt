@@ -59,7 +59,7 @@ class CardWidget : GlanceAppWidget() {
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         if (!id.isHostedBy(context, CardWidgetReceiver::class.java)) return
-        WidgetHub.ensureLoaded(context)
+        WidgetHub.ensureLoaded(context, id)
         provideContent {
             GlanceTheme {
                 WeatherWidgetUpdater.ConfirmResize()
@@ -104,6 +104,11 @@ class CardWidgetReceiver : WeatherWidgetProvider() {
 
 class RefreshWeatherCallback : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
+        val location = widgetLocation(context, glanceId)
+        if (!WidgetPlaces.followsApp(context, location)) {
+            WeatherWidgetUpdater.refreshPlaces(context.applicationContext, 0L, location)
+            return
+        }
         WeatherRepository.refresh(context, force = true)
         WeatherWidgetUpdater.updateAll(context)
     }
@@ -122,7 +127,7 @@ private class CardData(
 private fun CardRoot() {
     val context = LocalContext.current
     val glanceId = LocalGlanceId.current
-    val weather by WidgetHub.weather.collectAsState()
+    val weather = rememberWidgetWeather()
     val revision by WidgetHub.revision.collectAsState()
     val appWidgetId = remember(glanceId) { GlanceAppWidgetManager(context).getAppWidgetId(glanceId) }
     val mode = remember(revision) { WidgetConfigStore(context).background(appWidgetId, CARD_DEFAULT_BACKGROUND) }

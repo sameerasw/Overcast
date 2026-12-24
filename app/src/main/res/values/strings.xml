@@ -164,6 +164,8 @@
     <string name="widget_card_description">Current weather with an hourly forecast</string>
     <string name="widget_pill_label">Overcast pill</string>
     <string name="widget_pill_description">Temperature and conditions in a compact shape</string>
+    <string name="widget_config_location">Location</string>
+    <string name="widget_location_app">Same as app</string>
     <string name="widget_config_section_theme">Theme</string>
     <string name="widget_theme_system">System</string>
     <string name="widget_theme_light">Light</string>

@@ -5,6 +5,8 @@ import android.content.Context
 import android.content.Intent
 import android.widget.RemoteViews
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
@@ -16,6 +18,7 @@ import androidx.glance.GlanceTheme
 import androidx.glance.Image
 import androidx.glance.ImageProvider
 import androidx.glance.LocalContext
+import androidx.glance.LocalGlanceId
 import androidx.glance.GlanceId
 import androidx.glance.LocalSize
 import androidx.glance.appwidget.GlanceAppWidgetManager
@@ -69,6 +72,16 @@ internal const val WIDGET_TEXT_ARGB = android.graphics.Color.WHITE
 @Composable
 internal fun widgetTextTint(mode: WidgetBackground): ColorFilter? =
     if (mode.plated) ColorFilter.tint(GlanceTheme.colors.onSurface) else null
+
+@Composable
+internal fun rememberWidgetWeather(): WidgetWeather? {
+    val context = LocalContext.current
+    val glanceId = LocalGlanceId.current
+    val weather by WidgetHub.weather.collectAsState()
+    val revision by WidgetHub.revision.collectAsState()
+    val location = remember(revision) { widgetLocation(context, glanceId) }
+    return weather[location.key]
+}
 
 @Composable
 internal fun WidgetSurface(

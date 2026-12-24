@@ -109,7 +109,8 @@ fun LocationsBottomSheet(
     onDismissRequest: () -> Unit,
     onSelectCurrent: () -> Unit,
     onSelectPlace: (WeatherPlace) -> Unit,
-    onTopChanged: (Float) -> Unit,
+    onTopChanged: (Float) -> Unit = {},
+    isSelected: ((WeatherPlace?) -> Boolean)? = null,
 ) {
     val context = LocalContext.current
     val view = LocalView.current
@@ -121,8 +122,11 @@ fun LocationsBottomSheet(
         val apiKey = settings.getWeatherApiKey("weatherapi")
         WeatherProviders.resolve(settings.getWeatherProvider(), apiKey)
     }
-    val deviceSelected = remember { settings.getWeatherLocationMode() != "manual" }
+    val appOnDevice = remember { settings.getWeatherLocationMode() != "manual" }
     val manualLocation = remember { settings.getWeatherManualLocation() }
+    fun selected(place: WeatherPlace?): Boolean = isSelected?.invoke(place)
+        ?: if (place == null) appOnDevice else !appOnDevice && manualLocation?.let { place.sameSpotAs(it.first, it.second) } == true
+    val deviceSelected = selected(null)
     val hasLocationPermission = remember { DeviceLocationSource.hasPermission(context) }
 
     var deviceLocation by remember { mutableStateOf<WeatherLocation?>(null) }
@@ -283,7 +287,7 @@ fun LocationsBottomSheet(
                                 PlaceRow(
                                     place = place,
                                     iconRes = R.drawable.rounded_location_on_24,
-                                    selected = manualLocation?.let { !deviceSelected && place.sameSpotAs(it.first, it.second) } == true,
+                                    selected = selected(place),
                                     onClick = { choose(place) },
                                     menu = {
                                         SegmentedDropdownMenuItem(
@@ -305,7 +309,7 @@ fun LocationsBottomSheet(
                                 PlaceRow(
                                     place = place,
                                     iconRes = R.drawable.rounded_history_24,
-                                    selected = manualLocation?.let { !deviceSelected && place.sameSpotAs(it.first, it.second) } == true,
+                                    selected = selected(place),
                                     onClick = { choose(place) },
                                     menu = {
                                         SegmentedDropdownMenuItem(

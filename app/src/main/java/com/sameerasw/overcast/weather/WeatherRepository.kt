@@ -95,7 +95,10 @@ object WeatherRepository {
     // Returns true when fresh data was stored.
     suspend fun refresh(context: Context, force: Boolean = false, fallbackToSaved: Boolean = false): Boolean {
         val refreshed = refreshForecast(context, force, fallbackToSaved)
-        if (refreshed) refreshPublicAlerts(context.applicationContext)
+        if (refreshed) {
+            WeatherWidgetUpdater.refreshPlacesLater(context, config(context).refreshIntervalMinutes * 60_000L)
+            refreshPublicAlerts(context.applicationContext)
+        }
         return refreshed
     }
 

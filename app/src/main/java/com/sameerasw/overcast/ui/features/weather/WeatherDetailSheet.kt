@@ -377,6 +377,8 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
     val effectSpec = presentation.effectSpec
     val effectHaptics = presentation.haptics
     val advice = rememberAiAdvice(state.snapshot, units)
+    var showAsk by remember { mutableStateOf(false) }
+    val openAsk: (() -> Unit)? = if (rememberAiAvailable()) ({ showAsk = true }) else null
     val visibleSections = rememberVisibleSections()
     fun selectPlace(place: WeatherPlace) {
         settings.setWeatherManualLocation(place.latitude, place.longitude, place.name)
@@ -1253,7 +1255,7 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                                             .padding(bottom = 120.dp),
                                         verticalArrangement = Arrangement.spacedBy(20.dp),
                                     ) {
-                                        WeatherBriefCard(advice, palette, Modifier.padding(horizontal = SIDE_PADDING))
+                                        WeatherBriefCard(advice, palette, Modifier.padding(horizontal = SIDE_PADDING), onAsk = openAsk)
                                         AlertsSection(snapshot.activeAlerts().sortedByDescending { it.severity.ordinal }, palette)
                                         NowcastBanner(snapshot, palette, Modifier.padding(horizontal = SIDE_PADDING))
                                         ChangesBanner(units, palette, Modifier.padding(horizontal = SIDE_PADDING))
@@ -1326,7 +1328,7 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                                                     Modifier.onGloballyPositioned { leftFixedBottom.intValue = (it.positionInRoot().y + it.size.height).roundToInt() },
                                                     verticalArrangement = Arrangement.spacedBy(20.dp),
                                                 ) {
-                                                    WeatherBriefCard(advice, palette, Modifier.padding(horizontal = SIDE_PADDING))
+                                                    WeatherBriefCard(advice, palette, Modifier.padding(horizontal = SIDE_PADDING), onAsk = openAsk)
                                                     AlertsSection(snapshot.activeAlerts().sortedByDescending { it.severity.ordinal }, palette)
                                                     NowcastBanner(snapshot, palette, Modifier.padding(horizontal = SIDE_PADDING))
                                                     ChangesBanner(units, palette, Modifier.padding(horizontal = SIDE_PADDING))
@@ -1533,6 +1535,9 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
             FullscreenDialOverlay(mapHost, units, palette)
             if (showTabOrder) {
                 TabOrderSheet(tabs, onDismissRequest = { showTabOrder = false })
+            }
+            if (showAsk && snapshot != null) {
+                AskSheet(snapshot, units, onDismiss = { showAsk = false })
             }
             if (showShare && snapshot != null) {
                 ShareSheet(snapshot, units, WeatherPalette.from(snapshot, now), effectSpec, onDismiss = { showShare = false })

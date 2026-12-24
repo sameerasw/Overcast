@@ -307,6 +307,14 @@
     <string name="ai_error_download">Couldn\'t download the on-device model</string>
     <string name="ai_provider_on_device">On-device</string>
     <string name="ai_error_unavailable">The AI service is busy, try again later</string>
+    <string name="ask_title">Ask Overcast</string>
+    <string name="ask_action">Ask</string>
+    <string name="ask_placeholder">Ask about the forecast</string>
+    <string name="ask_send">Send</string>
+    <string name="ask_disclaimer">AI can be inaccurate</string>
+    <string name="ask_example_umbrella">Do I need an umbrella today?</string>
+    <string name="ask_example_wear">What should I wear tomorrow?</string>
+    <string name="ask_example_outside">When is the best time to go outside?</string>
     <string name="aqi_error">Couldn\'t load air quality</string>
     <string name="compat_still_effects">Still weather effects</string>
     <string name="compat_no_blur">Turn off blur</string>

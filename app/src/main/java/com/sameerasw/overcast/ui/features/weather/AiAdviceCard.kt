@@ -4,6 +4,7 @@ import androidx.compose.ui.draw.clip
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -25,8 +26,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -35,6 +38,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.sameerasw.overcast.R
 import com.sameerasw.overcast.data.repository.SettingsRepository
+import com.sameerasw.overcast.utils.HapticUtil
 import com.sameerasw.overcast.weather.WeatherUnits
 import com.sameerasw.overcast.weather.ai.AiAdvisor
 import com.sameerasw.overcast.weather.ai.AiException
@@ -42,9 +46,8 @@ import com.sameerasw.overcast.weather.model.WeatherSnapshot
 import kotlinx.coroutines.CancellationException
 
 @Composable
-fun rememberAiAdvice(snapshot: WeatherSnapshot?, units: WeatherUnits): String? {
+private fun rememberAiConfigVersion(): Int {
     val context = LocalContext.current
-    val settings = remember { SettingsRepository(context) }
     var configVersion by remember { mutableIntStateOf(0) }
     DisposableEffect(context) {
         val prefs = context.getSharedPreferences(SettingsRepository.PREFS_NAME, Context.MODE_PRIVATE)
@@ -54,6 +57,21 @@ fun rememberAiAdvice(snapshot: WeatherSnapshot?, units: WeatherUnits): String? {
         prefs.registerOnSharedPreferenceChangeListener(listener)
         onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
     }
+    return configVersion
+}
+
+@Composable
+internal fun rememberAiAvailable(): Boolean {
+    val context = LocalContext.current
+    val configVersion = rememberAiConfigVersion()
+    return remember(configVersion) { SettingsRepository(context).isAiAdviceAvailable() }
+}
+
+@Composable
+fun rememberAiAdvice(snapshot: WeatherSnapshot?, units: WeatherUnits): String? {
+    val context = LocalContext.current
+    val settings = remember { SettingsRepository(context) }
+    val configVersion = rememberAiConfigVersion()
     val adviceVersion by AiAdvisor.version.collectAsState()
     val available = remember(configVersion) { settings.isAiAdviceAvailable() }
     var advice by remember {
@@ -80,22 +98,41 @@ fun rememberAiAdvice(snapshot: WeatherSnapshot?, units: WeatherUnits): String? {
 }
 
 @Composable
-internal fun WeatherBriefCard(summary: String?, palette: WeatherPalette, modifier: Modifier = Modifier) {
-    val text = summary ?: return
+internal fun WeatherBriefCard(summary: String?, palette: WeatherPalette, modifier: Modifier = Modifier, onAsk: (() -> Unit)? = null) {
+    if (summary == null && onAsk == null) return
+    val view = LocalView.current
     Column(
         modifier
             .rainSurface("brief")
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.extraLarge)
             .background(palette.card)
+            .then(
+                if (onAsk == null) {
+                    Modifier
+                } else {
+                    Modifier.clickable(onClickLabel = stringResource(R.string.ask_title), role = Role.Button) {
+                        HapticUtil.performVirtualKeyHaptic(view)
+                        onAsk()
+                    }
+                },
+            )
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Icon(painterResource(R.drawable.rounded_auto_awesome_24), contentDescription = null, tint = palette.onBase, modifier = Modifier.size(20.dp))
-            Text(stringResource(R.string.ai_brief_title), color = palette.onBase, style = MaterialTheme.typography.titleMedium)
+            Text(
+                stringResource(if (summary == null) R.string.ask_title else R.string.ai_brief_title),
+                color = palette.onBase,
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.weight(1f),
+            )
+            if (summary != null && onAsk != null) {
+                Text(stringResource(R.string.ask_action), color = palette.accent, style = MaterialTheme.typography.labelLarge)
+            }
         }
-        Text(adviceLines(text).joinToString(" "), color = palette.onBase, style = MaterialTheme.typography.bodyLarge)
+        if (summary != null) Text(adviceLines(summary).joinToString(" "), color = palette.onBase, style = MaterialTheme.typography.bodyLarge)
     }
 }
 

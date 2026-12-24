@@ -285,6 +285,14 @@
     <string name="ai_error_download">无法下载端侧模型</string>
     <string name="ai_provider_on_device">端侧</string>
     <string name="ai_error_unavailable">AI 服务繁忙，请稍后重试</string>
+    <string name="ask_title">问问 Overcast</string>
+    <string name="ask_action">提问</string>
+    <string name="ask_placeholder">询问天气预报</string>
+    <string name="ask_send">发送</string>
+    <string name="ask_disclaimer">AI 的回答可能不准确</string>
+    <string name="ask_example_umbrella">今天需要带伞吗？</string>
+    <string name="ask_example_wear">明天该穿什么？</string>
+    <string name="ask_example_outside">什么时候最适合外出？</string>
     <string name="aqi_error">无法加载空气质量数据</string>
     <string name="compat_still_effects">静态天气特效</string>
     <string name="compat_no_blur">关闭模糊效果</string>

@@ -55,6 +55,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -85,6 +86,9 @@ import com.sameerasw.overcast.weather.PressureUnit
 import com.sameerasw.overcast.weather.TemperatureUnit
 import com.sameerasw.overcast.weather.WeatherRepository
 import com.sameerasw.overcast.weather.WeatherUnits
+import com.sameerasw.overcast.weather.alerts.ConditionKind
+import com.sameerasw.overcast.weather.alerts.ConditionText
+import com.sameerasw.overcast.weather.aqi.AqiRepository
 import com.sameerasw.overcast.weather.WindSpeedUnit
 import com.sameerasw.overcast.weather.aqi.AqiProviders
 import com.sameerasw.overcast.weather.icons.WeatherIconPacks
@@ -866,10 +870,50 @@ fun WeatherSettingsUI(
                         val apply: (Boolean) -> Unit = { allowed ->
                             skyAlerts = checked && allowed
                             settings.setSkyAlertEnabled(skyAlerts)
+                            WeatherNotifications.enqueueAlertCheck(context)
                         }
                         if (checked) withPermission(apply) else apply(true)
                     },
                 )
+                val conditionLevels = remember {
+                    mutableStateMapOf<ConditionKind, Int>().apply {
+                        if (WeatherNotifications.canPost(context)) ConditionKind.entries.forEach { kind -> settings.getConditionLevel(kind)?.let { put(kind, it) } }
+                    }
+                }
+                val alertUnits = WeatherUnits.from(settings)
+                val shownKinds = ConditionKind.entries.filter { kind ->
+                    when (kind) {
+                        ConditionKind.AIR -> settings.getAqiProvider() != AqiProviders.OFF_ID
+                        // Pollen is only forecast in Europe.
+                        ConditionKind.POLLEN -> settings.getAqiProvider() != AqiProviders.OFF_ID &&
+                            (kind in conditionLevels || AqiRepository.cached()?.pollen?.isEmpty() != true)
+                        else -> true
+                    }
+                }
+                shownKinds.forEach { kind ->
+                    ConfigPickerItem(
+                        title = stringResource(kind.titleRes),
+                        iconRes = kind.iconRes,
+                        selectedValue = conditionLevels[kind]?.let { ConditionText.level(context, kind, it, alertUnits) } ?: stringResource(R.string.widget_forecast_off),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        (listOf<Int?>(null) + kind.levels).forEach { level ->
+                            SegmentedDropdownMenuItem(
+                                text = { Text(level?.let { ConditionText.level(context, kind, it, alertUnits) } ?: stringResource(R.string.widget_forecast_off)) },
+                                onClick = {
+                                    HapticUtil.performVirtualKeyHaptic(view)
+                                    val apply: (Boolean) -> Unit = { allowed ->
+                                        val chosen = level.takeIf { allowed }
+                                        if (chosen == null) conditionLevels.remove(kind) else conditionLevels[kind] = chosen
+                                        settings.setConditionLevel(kind, chosen)
+                                        WeatherNotifications.enqueueAlertCheck(context)
+                                    }
+                                    if (level != null) withPermission(apply) else apply(true)
+                                },
+                            )
+                        }
+                    }
+                }
             }
 
             SectionTitle(R.string.weather_section_screensaver)

@@ -205,7 +205,7 @@ private fun aqiArgb(category: AqiCategory): Int = when (category) {
     AqiCategory.UNKNOWN -> 0xFFFFFFFF
 }.toInt()
 
-private fun aqiLabelRes(category: AqiCategory): Int = when (category) {
+internal fun aqiLabelRes(category: AqiCategory): Int = when (category) {
     AqiCategory.GOOD -> R.string.aqi_good
     AqiCategory.MODERATE -> R.string.aqi_moderate
     AqiCategory.SENSITIVE -> R.string.aqi_sensitive

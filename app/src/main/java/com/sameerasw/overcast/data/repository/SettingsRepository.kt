@@ -9,6 +9,7 @@ import com.sameerasw.overcast.utils.CompatibilityMode
 import com.sameerasw.overcast.utils.DeviceUtils
 import com.sameerasw.overcast.weather.WeatherIconStyle
 import com.sameerasw.overcast.weather.ai.AiProviders
+import com.sameerasw.overcast.weather.alerts.ConditionKind
 import com.sameerasw.overcast.weather.aqi.AqiProviders
 import com.sameerasw.overcast.weather.radar.RadarProviders
 import com.sameerasw.overcast.weather.effects.WeatherSimulation
@@ -371,6 +372,13 @@ class SettingsRepository(
 
     fun isSevereAlertEnabled(): Boolean = getBoolean(KEY_SEVERE_ALERT, false)
     fun setSevereAlertEnabled(enabled: Boolean) = putBoolean(KEY_SEVERE_ALERT, enabled)
+
+    fun getConditionLevel(kind: ConditionKind): Int? =
+        if (prefs.contains(kind.key)) getInt(kind.key).takeIf { it in kind.levels } else null
+
+    fun setConditionLevel(kind: ConditionKind, level: Int?) {
+        if (level == null) prefs.edit().remove(kind.key).apply() else putInt(kind.key, level)
+    }
 
     fun getLastRainAlertMillis(): Long = prefs.getLong(KEY_LAST_RAIN_ALERT, 0L)
     fun setLastRainAlertMillis(millis: Long) = prefs.edit().putLong(KEY_LAST_RAIN_ALERT, millis).apply()

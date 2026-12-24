@@ -1,5 +1,6 @@
 package com.sameerasw.overcast
 
+import com.sameerasw.overcast.weather.notify.QuietTime
 import com.sameerasw.overcast.weather.notify.WeatherNotifications
 import android.app.Application
 import android.content.Context
@@ -38,6 +39,7 @@ class OvercastApp : Application() {
             WeatherScheduler.schedule(applicationContext, WeatherRepository.config(applicationContext).refreshIntervalMinutes)
             WeatherNotifications.scheduleSummary(applicationContext)
             WidgetRedraw.start(applicationContext)
+            QuietTime.watch(applicationContext)
         }
     }
 }

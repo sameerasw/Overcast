@@ -323,7 +323,7 @@ private fun PollenSection(pollen: Map<PollenType, Double>, palette: WeatherPalet
     }
 }
 
-private fun pollenName(type: PollenType): Int = when (type) {
+internal fun pollenName(type: PollenType): Int = when (type) {
     PollenType.ALDER -> R.string.pollen_alder
     PollenType.BIRCH -> R.string.pollen_birch
     PollenType.GRASS -> R.string.pollen_grass
@@ -332,7 +332,7 @@ private fun pollenName(type: PollenType): Int = when (type) {
     PollenType.RAGWEED -> R.string.pollen_ragweed
 }
 
-private fun pollenLabel(level: PollenLevel): Int = when (level) {
+internal fun pollenLabel(level: PollenLevel): Int = when (level) {
     PollenLevel.NONE -> R.string.pollen_level_none
     PollenLevel.LOW -> R.string.pollen_level_low
     PollenLevel.MODERATE -> R.string.aqi_moderate

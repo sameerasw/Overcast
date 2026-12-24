@@ -205,16 +205,15 @@ fun ChangesBanner(units: WeatherUnits, palette: WeatherPalette, modifier: Modifi
     }
 }
 
-internal fun uvText(context: Context, uv: Double): String {
-    val level = when {
-        uv < 3 -> R.string.uv_level_low
-        uv < 6 -> R.string.uv_level_moderate
-        uv < 8 -> R.string.uv_level_high
-        uv < 11 -> R.string.uv_level_very_high
-        else -> R.string.uv_level_extreme
-    }
-    return "${uv.roundToInt()} · ${context.getString(level)}"
+internal fun uvLevelRes(uv: Double): Int = when {
+    uv < 3 -> R.string.uv_level_low
+    uv < 6 -> R.string.uv_level_moderate
+    uv < 8 -> R.string.uv_level_high
+    uv < 11 -> R.string.uv_level_very_high
+    else -> R.string.uv_level_extreme
 }
+
+internal fun uvText(context: Context, uv: Double): String = "${uv.roundToInt()} · ${context.getString(uvLevelRes(uv))}"
 
 internal fun hourDetails(context: Context, hour: HourlyForecast, units: WeatherUnits): List<Detail> = buildList {
     hour.feelsLikeC?.let { add(Detail(WeatherDetailSlot.TEMPERATURE, R.string.weather_detail_feels_like, WeatherFormat.temperature(it, units.temperature))) }

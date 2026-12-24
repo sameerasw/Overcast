@@ -33,6 +33,7 @@ import com.sameerasw.overcast.ui.core.pickers.SegmentedPicker
 import com.sameerasw.overcast.utils.HapticUtil
 import com.sameerasw.overcast.weather.DemoMode
 import com.sameerasw.overcast.weather.WeatherRepository
+import com.sameerasw.overcast.weather.alerts.ConditionKind
 import com.sameerasw.overcast.weather.effects.WeatherSimulation
 import com.sameerasw.overcast.weather.effects.label
 import com.sameerasw.overcast.weather.model.AlertKind
@@ -45,6 +46,8 @@ import kotlinx.coroutines.launch
 
 private val SceneType.label: String
     get() = name.lowercase().split('_').joinToString(" ") { it.replaceFirstChar(Char::uppercase) }
+
+private class TestAlert(val label: String, val iconRes: Int, val send: () -> Boolean)
 
 @Composable
 fun WeatherExperimentsUI(modifier: Modifier = Modifier) {
@@ -68,10 +71,12 @@ fun WeatherExperimentsUI(modifier: Modifier = Modifier) {
 
     var demoMode by remember { mutableStateOf(settings.getBoolean(SettingsRepository.KEY_DEBUG_DEMO_MODE, false)) }
 
-    var testAlert by remember { mutableStateOf<AlertKind?>(null) }
+    val testAlerts = AlertKind.entries.map { kind -> TestAlert(kind.label, kind.iconRes) { WeatherNotifications.postTestAlert(context, kind) } } +
+        ConditionKind.entries.map { kind -> TestAlert(stringResource(kind.titleRes), kind.iconRes) { WeatherNotifications.postTestCondition(context, kind) } }
+    var testAlert by remember { mutableStateOf<TestAlert?>(null) }
     val sendTestAlert = {
-        testAlert?.let { kind ->
-            if (!WeatherNotifications.postTestAlert(context, kind)) {
+        testAlert?.let { alert ->
+            if (!alert.send()) {
                 Toast.makeText(context, R.string.dev_notification_blocked, Toast.LENGTH_SHORT).show()
             }
         }
@@ -159,13 +164,13 @@ fun WeatherExperimentsUI(modifier: Modifier = Modifier) {
             selectedValue = testAlert?.label ?: stringResource(R.string.ask_send),
             modifier = Modifier.fillMaxWidth(),
         ) {
-            AlertKind.entries.forEach { kind ->
+            testAlerts.forEach { alert ->
                 SegmentedDropdownMenuItem(
-                    text = { Text(kind.label) },
-                    leadingIcon = { Icon(painterResource(kind.iconRes), contentDescription = null, modifier = Modifier.size(24.dp)) },
+                    text = { Text(alert.label) },
+                    leadingIcon = { Icon(painterResource(alert.iconRes), contentDescription = null, modifier = Modifier.size(24.dp)) },
                     onClick = {
                         HapticUtil.performVirtualKeyHaptic(view)
-                        testAlert = kind
+                        testAlert = alert
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !WeatherNotifications.canPost(context)) {
                             alertPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
                         } else {

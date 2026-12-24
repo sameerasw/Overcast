@@ -20,11 +20,7 @@ class WeatherRefreshWorker(context: Context, params: WorkerParameters) : Corouti
     override suspend fun doWork(): Result {
         // A successful refresh redraws the widgets itself.
         if (!WeatherRepository.refresh(applicationContext)) WidgetRedraw.redraw(applicationContext)
-        WeatherRepository.state.value.snapshot?.let {
-            WeatherNotifications.checkSevereAlerts(applicationContext, it)
-            WeatherNotifications.checkRainSoon(applicationContext, it)
-            WeatherNotifications.checkSkyEvents(applicationContext, it)
-        }
+        WeatherRepository.state.value.snapshot?.let { WeatherNotifications.checkAll(applicationContext, it) }
         WeatherWidgetUpdater.refreshPlaces(applicationContext, PLACE_MAX_AGE_MS)
         return Result.success()
     }

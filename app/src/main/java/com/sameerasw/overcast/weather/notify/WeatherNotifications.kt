@@ -28,6 +28,16 @@ import com.sameerasw.overcast.weather.WeatherRepository
 import com.sameerasw.overcast.weather.WeatherTime
 import com.sameerasw.overcast.weather.WeatherUnits
 import com.sameerasw.overcast.weather.alerts.AlertTiming
+import com.sameerasw.overcast.weather.alerts.ConditionAlerts
+import com.sameerasw.overcast.weather.alerts.ConditionEvent
+import com.sameerasw.overcast.weather.alerts.ConditionHour
+import com.sameerasw.overcast.weather.alerts.ConditionKind
+import com.sameerasw.overcast.weather.alerts.ConditionText
+import com.sameerasw.overcast.weather.aqi.AqiData
+import com.sameerasw.overcast.weather.aqi.AqiProviders
+import com.sameerasw.overcast.weather.aqi.AqiRepository
+import com.sameerasw.overcast.weather.aqi.PollenType
+import com.sameerasw.overcast.weather.extra.ExtraRepository
 import com.sameerasw.overcast.weather.effects.WeatherSimulation
 import com.sameerasw.overcast.weather.model.AlertKind
 import com.sameerasw.overcast.weather.model.WeatherAlert
@@ -38,6 +48,7 @@ import com.sameerasw.overcast.weather.sky.SkyEvents
 import java.text.DateFormat
 import java.util.Calendar
 import java.util.Date
+import kotlinx.coroutines.CancellationException
 import kotlin.math.abs
 
 object WeatherNotifications {
@@ -45,6 +56,7 @@ object WeatherNotifications {
     private const val CHANNEL_RAIN = "rain_soon"
     private const val CHANNEL_SKY = "sky_events"
     private const val CHANNEL_SEVERE = "severe_weather"
+    private const val CHANNEL_CONDITIONS = "conditions"
     private const val ID_SKY_BASE = 3200
     private const val SKY_PREFS = "sky_alerts"
     private const val KEY_SKY_SENT = "sent"
@@ -52,7 +64,14 @@ object WeatherNotifications {
     private const val ID_SUMMARY = 3101
     private const val ID_RAIN = 3102
     private const val ID_SEVERE = 3103
+    private const val ID_CONDITION = 3104
     private const val SEVERE_PREFS = "severe_alerts"
+    private const val CONDITION_PREFS = "condition_alerts"
+    private const val HELD_PREFS = "held_alerts"
+    private const val KEY_HELD = "held"
+    private const val CONDITION_MEMORY_MS = 3 * 24 * HOUR_MS
+    private const val HELD_CHECK_REQUEST_CODE = 3104
+    private const val HELD_CHECK_MS = HOUR_MS
     private const val DAY_MS = 24 * HOUR_MS
     private const val SUMMARY_WORK = "morning_summary"
     private const val SUMMARY_RUN_WORK = "morning_summary_run"
@@ -84,6 +103,9 @@ object WeatherNotifications {
         )
         manager.createNotificationChannel(
             NotificationChannel(CHANNEL_SEVERE, context.getString(R.string.notify_severe_alert), NotificationManager.IMPORTANCE_HIGH),
+        )
+        manager.createNotificationChannel(
+            NotificationChannel(CHANNEL_CONDITIONS, context.getString(R.string.notify_condition_alerts), NotificationManager.IMPORTANCE_LOW),
         )
     }
 
@@ -200,20 +222,126 @@ object WeatherNotifications {
         )
     }
 
-    fun checkRainSoon(context: Context, snapshot: WeatherSnapshot) {
+    // Severe warnings are never held: Do Not Disturb silences them by itself, and the user can let that channel through.
+    suspend fun checkAll(context: Context, snapshot: WeatherSnapshot) {
+        checkSevereAlerts(context, snapshot)
+        val held = listOf(checkRainSoon(context, snapshot), checkConditions(context, snapshot), checkSkyEvents(context, snapshot)).any { it }
+        context.getSharedPreferences(HELD_PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_HELD, held).apply()
+        scheduleHeldCheck(context, held)
+    }
+
+    fun hasHeldAlerts(context: Context): Boolean = context.getSharedPreferences(HELD_PREFS, Context.MODE_PRIVATE).getBoolean(KEY_HELD, false)
+
+    // RTC rather than RTC_WAKEUP: a held alert can wait until the phone is next in use.
+    private fun scheduleHeldCheck(context: Context, held: Boolean) {
+        val alarmManager = context.getSystemService(AlarmManager::class.java) ?: return
+        val check = checkIntent(context, HELD_CHECK_REQUEST_CODE)
+        val now = System.currentTimeMillis()
+        when {
+            !held -> alarmManager.cancel(check)
+            QuietTime.isNight(now) -> alarmManager.setWindow(AlarmManager.RTC, QuietTime.morningAfter(now), RAIN_CHECK_WINDOW_MS, check)
+            else -> alarmManager.setWindow(AlarmManager.RTC, now + HELD_CHECK_MS, RAIN_CHECK_WINDOW_MS, check)
+        }
+    }
+
+    // Returns true when an alert was due but held for later.
+    private fun checkRainSoon(context: Context, snapshot: WeatherSnapshot): Boolean {
         val settings = SettingsRepository(context)
         if (!settings.isRainAlertEnabled()) {
             scheduleRainCheck(context, null)
-            return
+            return false
         }
         val now = System.currentTimeMillis()
         val plan = rainAlertPlan(rainStarts(snapshot, now), settings.getLastRainAlertMillis(), now)
-        plan.alertFor?.let { startsAt ->
+        val held = plan.alertFor != null && QuietTime.doNotDisturb(context)
+        plan.alertFor?.takeIf { !held }?.let { startsAt ->
             settings.setLastRainAlertMillis(startsAt)
             val minutes = ((startsAt - now) / 60_000L).toInt().coerceAtLeast(5)
             post(context, CHANNEL_RAIN, ID_RAIN, context.getString(R.string.notify_rain_title), context.getString(R.string.nowcast_rain_starting, minutes))
         }
         scheduleRainCheck(context, plan.checkAt)
+        return held
+    }
+
+    private suspend fun checkConditions(context: Context, snapshot: WeatherSnapshot): Boolean {
+        val settings = SettingsRepository(context)
+        val levels = ConditionKind.entries.mapNotNull { kind -> settings.getConditionLevel(kind)?.let { kind to it } }.toMap()
+        if (levels.isEmpty() || !canPost(context)) return false
+        val now = System.currentTimeMillis()
+        val zone = WeatherTime.zoneOf(snapshot)
+        val hours = conditionHours(snapshot, levels.keys, now)
+        val aqi = if (ConditionKind.AIR in levels || ConditionKind.POLLEN in levels) airQuality(context, settings) else null
+        val warned = if (settings.isSevereAlertEnabled()) snapshot.activeAlerts(now).filter { it.severity.isSevere }.map { it.kind }.toSet() else emptySet()
+        val prefs = context.getSharedPreferences(CONDITION_PREFS, Context.MODE_PRIVATE)
+        val sent = prefs.all.mapNotNull { (key, at) -> (at as? Long)?.let { key to it } }.toMap().filterValues { now - it < CONDITION_MEMORY_MS }.toMutableMap()
+        val quiet = QuietTime.isNight(now) || QuietTime.doNotDisturb(context)
+        var held = false
+        levels.forEach { (kind, level) ->
+            val event = ConditionAlerts.find(kind, level, hours, aqi, now, zone) ?: return@forEach
+            val key = ConditionAlerts.dayKey(event, level, snapshot.locationName, zone)
+            if (ConditionAlerts.alreadySent(key, sent, now) || coveredBy(kind) in warned) return@forEach
+            if (quiet) {
+                held = true
+            } else if (postCondition(context, event, aqi?.pollen.orEmpty(), snapshot.locationName, now)) {
+                sent[key] = now
+            }
+        }
+        val editor = prefs.edit().clear()
+        sent.forEach { (key, at) -> editor.putLong(key, at) }
+        editor.apply()
+        return held
+    }
+
+    private suspend fun conditionHours(snapshot: WeatherSnapshot, kinds: Set<ConditionKind>, now: Long): List<ConditionHour> {
+        val hours = snapshot.upcomingHours(now).map { ConditionHour(it.timeMillis, it.tempC, it.windGustKph ?: it.windKph, it.uvIndex) }
+        val lacking = ConditionKind.WIND in kinds && hours.none { it.gustKph != null } || ConditionKind.UV in kinds && hours.none { it.uvIndex != null }
+        val location = WeatherRepository.lastFetchLocation()
+        if (!lacking || location == null) return hours
+        val extra = quietly { ExtraRepository.windAndUv(location) }.orEmpty()
+        return hours + extra.map { hour ->
+            ConditionHour(
+                hour.timeMillis,
+                gustKph = hour.gustKph.takeIf { hours.none { known -> known.gustKph != null } },
+                uvIndex = hour.uvIndex.takeIf { hours.none { known -> known.uvIndex != null } },
+            )
+        }
+    }
+
+    private suspend fun airQuality(context: Context, settings: SettingsRepository): AqiData? =
+        if (settings.getAqiProvider() == AqiProviders.OFF_ID) null else quietly { AqiRepository.current(context) }
+
+    private suspend fun <T> quietly(load: suspend () -> T): T? = try {
+        load()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        null
+    }
+
+    // An official severe warning for the same thing makes the user's own alert redundant.
+    private fun coveredBy(kind: ConditionKind): AlertKind? = when (kind) {
+        ConditionKind.FROST -> AlertKind.COLD
+        ConditionKind.WIND -> AlertKind.WIND
+        else -> null
+    }
+
+    private fun postCondition(context: Context, event: ConditionEvent, pollen: Map<PollenType, Double>, place: String?, now: Long, tag: String = event.kind.name): Boolean = post(
+        context,
+        CHANNEL_CONDITIONS,
+        ID_CONDITION,
+        context.getString(event.kind.titleRes),
+        ConditionText.event(context, event, pollen, WeatherUnits.from(SettingsRepository(context)), now),
+        tag = tag,
+        place = place?.let(DemoMode::name),
+        expiresMillis = maxOf(event.untilMillis, now + HOUR_MS),
+        iconRes = event.kind.iconRes,
+    )
+
+    fun postTestCondition(context: Context, kind: ConditionKind): Boolean {
+        val now = System.currentTimeMillis()
+        val value = kind.levels[1].toDouble()
+        val event = ConditionEvent(kind, value, now + 6 * HOUR_MS, now + 4 * HOUR_MS, now + 8 * HOUR_MS)
+        return postCondition(context, event, mapOf(PollenType.GRASS to value), WeatherRepository.state.value.snapshot?.locationName, now, "test|${kind.name}")
     }
 
     internal class RainAlertPlan(val alertFor: Long?, val checkAt: Long?)
@@ -236,12 +364,7 @@ object WeatherNotifications {
 
     private fun scheduleRainCheck(context: Context, atMillis: Long?) {
         val alarmManager = context.getSystemService(AlarmManager::class.java) ?: return
-        val check = PendingIntent.getBroadcast(
-            context,
-            RAIN_CHECK_REQUEST_CODE,
-            Intent(context, RainCheckReceiver::class.java),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-        )
+        val check = checkIntent(context, RAIN_CHECK_REQUEST_CODE)
         if (atMillis == null) {
             alarmManager.cancel(check)
         } else {
@@ -249,13 +372,20 @@ object WeatherNotifications {
         }
     }
 
+    private fun checkIntent(context: Context, requestCode: Int): PendingIntent = PendingIntent.getBroadcast(
+        context,
+        requestCode,
+        Intent(context, RainCheckReceiver::class.java),
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+    )
+
     fun enqueueAlertCheck(context: Context) {
         val request = OneTimeWorkRequestBuilder<AlertCheckWorker>().build()
         WorkManager.getInstance(context.applicationContext)
             .enqueueUniqueWork(ALERT_CHECK_WORK, ExistingWorkPolicy.REPLACE, request)
     }
 
-    fun checkSevereAlerts(context: Context, snapshot: WeatherSnapshot) {
+    private fun checkSevereAlerts(context: Context, snapshot: WeatherSnapshot) {
         val settings = SettingsRepository(context)
         val prefs = context.getSharedPreferences(SEVERE_PREFS, Context.MODE_PRIVATE)
         if (!settings.isSevereAlertEnabled()) {
@@ -304,9 +434,9 @@ object WeatherNotifications {
         )
     }
 
-    suspend fun checkSkyEvents(context: Context, snapshot: WeatherSnapshot) {
+    private suspend fun checkSkyEvents(context: Context, snapshot: WeatherSnapshot): Boolean {
         val settings = SettingsRepository(context)
-        if (!settings.isSkyAlertEnabled() || !canPost(context)) return
+        if (!settings.isSkyAlertEnabled() || !canPost(context)) return false
         val now = System.currentTimeMillis()
         val latitude = WeatherRepository.lastFetchLocation()?.latitude
         val kp = if (latitude != null && abs(latitude) >= 44.0) runCatching { AuroraForecast.kpForecast() }.getOrDefault(emptyList()) else emptyList()
@@ -314,8 +444,9 @@ object WeatherNotifications {
         val sent = prefs.getStringSet(KEY_SKY_SENT, emptySet()).orEmpty().filter { key ->
             key.substringAfterLast(':').toLongOrNull()?.let { it * HOUR_MS > now - 30L * 24 * HOUR_MS } == true
         }.toMutableSet()
-        val hour = Calendar.getInstance().apply { timeInMillis = now }.get(Calendar.HOUR_OF_DAY)
-        val quiet = hour >= 23 || hour < 7
+        val night = QuietTime.isNight(now)
+        val doNotDisturb = QuietTime.doNotDisturb(context)
+        var held = false
         SkyEvents.upcoming(context, snapshot, latitude, kp, now).forEach { event ->
             val until = event.timeMillis - now
             val due = when (event.kind) {
@@ -325,9 +456,12 @@ object WeatherNotifications {
                 SkyEventKind.SOLSTICE, SkyEventKind.EQUINOX -> until in -6 * HOUR_MS..12 * HOUR_MS
                 SkyEventKind.NEW_MOON -> false
             }
-            if (!due || (quiet && event.kind != SkyEventKind.AURORA)) return@forEach
             val key = "${event.kind.name}:${event.timeMillis / HOUR_MS}"
-            if (key in sent) return@forEach
+            if (!due || key in sent) return@forEach
+            if (doNotDisturb || (night && event.kind != SkyEventKind.AURORA)) {
+                held = true
+                return@forEach
+            }
             val title = event.name?.let { context.getString(event.titleRes, it) } ?: context.getString(event.titleRes)
             val time = DateFormat.getTimeInstance(DateFormat.SHORT).apply { timeZone = WeatherTime.timeZone }.format(Date(event.timeMillis))
             val text = when (event.kind) {
@@ -348,6 +482,7 @@ object WeatherNotifications {
             if (post(context, CHANNEL_SKY, ID_SKY_BASE + event.kind.ordinal, title, text)) sent += key
         }
         prefs.edit().putStringSet(KEY_SKY_SENT, sent).apply()
+        return held
     }
 
     private fun isToday(millis: Long, now: Long): Boolean {
@@ -379,10 +514,7 @@ class RainCheckReceiver : BroadcastReceiver() {
 class AlertCheckWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         WeatherRepository.refresh(applicationContext)
-        WeatherRepository.state.value.snapshot?.let {
-            WeatherNotifications.checkSevereAlerts(applicationContext, it)
-            WeatherNotifications.checkRainSoon(applicationContext, it)
-        }
+        WeatherRepository.state.value.snapshot?.let { WeatherNotifications.checkAll(applicationContext, it) }
         return Result.success()
     }
 }

@@ -3,6 +3,7 @@ package com.sameerasw.overcast.weather.extra
 import com.sameerasw.overcast.weather.WeatherTime
 import android.content.Context
 import com.sameerasw.overcast.weather.WeatherRepository
+import com.sameerasw.overcast.weather.alerts.ConditionHour
 import com.sameerasw.overcast.weather.model.WeatherLocation
 import com.sameerasw.overcast.weather.provider.ProviderHttp
 import java.text.SimpleDateFormat
@@ -99,6 +100,21 @@ object ExtraRepository {
         }
         riverCache = Entry(key, System.currentTimeMillis(), data)
         return data
+    }
+
+    // For sources whose hourly forecast leaves wind or UV out.
+    suspend fun windAndUv(location: WeatherLocation): List<ConditionHour> {
+        val hourly = JSONObject(
+            ProviderHttp.get(
+                "https://api.open-meteo.com/v1/forecast?latitude=${location.latitude}&longitude=${location.longitude}" +
+                    "&hourly=wind_gusts_10m,uv_index&forecast_hours=24&timeformat=unixtime&timezone=auto",
+            ),
+        ).optJSONObject("hourly")
+        val times = hourly?.optJSONArray("time") ?: return emptyList()
+        fun number(name: String, index: Int) = hourly.optJSONArray(name)?.takeIf { !it.isNull(index) }?.getDouble(index)
+        return (0 until times.length()).map {
+            ConditionHour(times.getLong(it) * 1000L, gustKph = number("wind_gusts_10m", it), uvIndex = number("uv_index", it))
+        }
     }
 
     suspend fun insights(context: Context): InsightData? {

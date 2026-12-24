@@ -494,6 +494,14 @@
     <string name="notify_morning_summary">Morning summary</string>
     <string name="notify_summary_time">Summary time</string>
     <string name="notify_severe_alert">Severe weather alerts</string>
+    <string name="notify_condition_alerts">Condition alerts</string>
+    <string name="alert_frost">Frost</string>
+    <string name="alert_wind">Strong wind</string>
+    <string name="alert_uv">High UV</string>
+    <string name="alert_air">Poor air quality</string>
+    <string name="alert_level_below">Below %1$s</string>
+    <string name="alert_level_above">Above %1$s</string>
+    <string name="alert_value_around">%1$s around %2$s</string>
     <string name="notify_rain_alert">Rain alerts</string>
     <string name="notify_channel_summary">Morning summary</string>
     <string name="notify_channel_rain">Rain alerts</string>

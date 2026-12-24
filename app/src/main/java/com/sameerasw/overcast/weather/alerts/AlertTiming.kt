@@ -15,7 +15,7 @@ object AlertTiming {
         return "${moment(context, from, now)} – ${moment(context, until, now)}"
     }
 
-    private fun moment(context: Context, millis: Long, now: Long): String {
+    fun moment(context: Context, millis: Long, now: Long): String {
         val time = if (DateFormat.is24HourFormat(context)) "HH:mm" else "h:mm a"
         return WeatherTime.formatter(if (WeatherTime.isToday(millis, now)) time else "EEE $time").format(Date(millis))
     }

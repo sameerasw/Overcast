@@ -9,6 +9,7 @@
     <string name="supporter_unavailable">Google Play purchases are unavailable right now</string>
     <string name="app_icon_title">App icon</string>
     <string name="app_icon_default">Default</string>
+    <string name="app_icon_cloud">Cloud</string>
     <string name="app_icon_dusk">Dusk</string>
     <string name="app_icon_midnight">Midnight</string>
     <string name="app_icon_aurora">Aurora</string>

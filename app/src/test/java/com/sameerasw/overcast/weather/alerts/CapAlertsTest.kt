@@ -1,5 +1,6 @@
 package com.sameerasw.overcast.weather.alerts
 
+import com.sameerasw.overcast.weather.model.AlertKind
 import com.sameerasw.overcast.weather.model.AlertSeverity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -71,5 +72,13 @@ class CapAlertsTest {
         val circle = CapCircle(6.93, 79.86, 20.0)
         assertTrue(circle.contains(7.05, 79.9))
         assertTrue(!circle.contains(7.2, 79.86))
+    }
+
+    @Test fun findsTheKindFromTheTagOrAnotherLanguage() {
+        val tag = "<parameter><valueName>awareness_type</valueName><value>3; Thunderstorm</value></parameter>"
+        val tagged = info("Yellow Warning").replace("<area>", "$tag<area>")
+        assertEquals(AlertKind.THUNDERSTORM, select(message("1", tagged)).single().kind)
+        val translated = message("2", info("ගිගුරුම් සහිත වැසි", "si"), info("Thunderstorms", "en"))
+        assertEquals(AlertKind.THUNDERSTORM, select(translated, locale = Locale.forLanguageTag("si-LK")).single().kind)
     }
 }

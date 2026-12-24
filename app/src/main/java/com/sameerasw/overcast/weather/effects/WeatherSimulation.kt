@@ -4,6 +4,7 @@ import com.sameerasw.overcast.weather.model.WeatherExtras
 import com.sameerasw.overcast.weather.model.MinutelyPrecipitation
 import com.sameerasw.overcast.weather.Nowcast
 import com.sameerasw.overcast.weather.effects.WeatherEffectLayer.Clouds
+import com.sameerasw.overcast.weather.model.AlertKind
 import com.sameerasw.overcast.weather.model.AlertSeverity
 import com.sameerasw.overcast.weather.model.WeatherAlert
 import com.sameerasw.overcast.weather.model.WeatherCondition
@@ -21,6 +22,8 @@ class WeatherSimulationPreset(val id: String, val label: String, val spec: Weath
 class RainSimulationPreset(val id: String, val label: String, val mm: List<Double>)
 
 class AlertSimulationPreset(val id: String, val label: String, val severities: List<AlertSeverity>)
+
+val AlertKind.label: String get() = name.lowercase().replaceFirstChar(Char::uppercase)
 
 object WeatherSimulation {
     const val OFF = "off"
@@ -54,6 +57,17 @@ object WeatherSimulation {
             )
         }
     }
+
+    fun alertOf(kind: AlertKind, now: Long): WeatherAlert = WeatherAlert(
+        id = "sim_${kind.name}",
+        event = "${kind.label} warning",
+        headline = "${kind.label} warning in effect for your area",
+        severity = AlertSeverity.SEVERE,
+        description = "Simulated ${kind.label.lowercase()} alert for testing how alerts are shown.",
+        effectiveMillis = now,
+        expiresMillis = now + 60 * 60_000L,
+        knownKind = kind,
+    )
 
     val rainPresets = listOf(
         RainSimulationPreset(OFF, "Off", emptyList()),

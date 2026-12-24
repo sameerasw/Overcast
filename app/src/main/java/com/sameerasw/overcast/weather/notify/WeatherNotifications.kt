@@ -29,6 +29,7 @@ import com.sameerasw.overcast.weather.WeatherTime
 import com.sameerasw.overcast.weather.WeatherUnits
 import com.sameerasw.overcast.weather.alerts.AlertTiming
 import com.sameerasw.overcast.weather.effects.WeatherSimulation
+import com.sameerasw.overcast.weather.model.AlertKind
 import com.sameerasw.overcast.weather.model.WeatherAlert
 import com.sameerasw.overcast.weather.model.WeatherSnapshot
 import com.sameerasw.overcast.weather.sky.AuroraForecast
@@ -96,6 +97,7 @@ object WeatherNotifications {
         tag: String? = null,
         place: String? = null,
         expiresMillis: Long? = null,
+        iconRes: Int = R.drawable.rounded_cloud_24,
     ): Boolean {
         if (!canPost(context)) return false
         ensureChannels(context)
@@ -106,7 +108,7 @@ object WeatherNotifications {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val notification = NotificationCompat.Builder(context, channel)
-            .setSmallIcon(R.drawable.rounded_cloud_24)
+            .setSmallIcon(iconRes)
             .setContentTitle(title)
             .setContentText(text)
             .setStyle(
@@ -265,27 +267,30 @@ object WeatherNotifications {
         val alerts = WeatherSimulation.alertsFor(settings.getSimulatedAlertId(), now) ?: snapshot.activeAlerts(now)
         val announced = prefs.all.mapNotNull { (key, until) -> (until as? Long)?.let { key to it } }.toMap()
         val plan = severeAlertPlan(snapshot.locationName, alerts, announced, now)
-        plan.fresh.forEach { (key, alert) ->
-            val text = listOfNotNull(
-                AlertTiming.label(context, alert, now),
-                alert.headline.takeIf { it != alert.event },
-                alert.source,
-            ).joinToString("\n")
-            post(
-                context,
-                CHANNEL_SEVERE,
-                ID_SEVERE,
-                alert.event,
-                text,
-                tag = key,
-                place = DemoMode.name(snapshot.locationName),
-                expiresMillis = alert.expiresMillis,
-            )
-        }
+        plan.fresh.forEach { (key, alert) -> postAlert(context, key, alert, snapshot.locationName) }
         val editor = prefs.edit().clear()
         plan.announced.forEach { (key, until) -> editor.putLong(key, until) }
         editor.apply()
     }
+
+    private fun postAlert(context: Context, tag: String, alert: WeatherAlert, place: String?): Boolean = post(
+        context,
+        CHANNEL_SEVERE,
+        ID_SEVERE,
+        alert.event,
+        listOfNotNull(AlertTiming.label(context, alert), alert.headline.takeIf { it != alert.event }, alert.source).joinToString("\n"),
+        tag = tag,
+        place = place?.let(DemoMode::name),
+        expiresMillis = alert.expiresMillis,
+        iconRes = alert.kind.iconRes,
+    )
+
+    fun postTestAlert(context: Context, kind: AlertKind): Boolean = postAlert(
+        context,
+        "test|${kind.name}",
+        WeatherSimulation.alertOf(kind, System.currentTimeMillis()),
+        WeatherRepository.state.value.snapshot?.locationName,
+    )
 
     internal class SevereAlertPlan(val fresh: Map<String, WeatherAlert>, val announced: Map<String, Long>)
 

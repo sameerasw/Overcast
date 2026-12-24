@@ -1,5 +1,6 @@
 package com.sameerasw.overcast.weather.alerts
 
+import com.sameerasw.overcast.weather.model.AlertKind
 import com.sameerasw.overcast.weather.model.AlertSeverity
 import com.sameerasw.overcast.weather.model.WeatherAlert
 import java.io.StringReader
@@ -28,6 +29,7 @@ internal class CapInfo(
     val startsMillis: Long?,
     val expiresMillis: Long?,
     val source: String?,
+    val awarenessType: String?,
     val aboutWeather: Boolean,
     val areas: List<CapArea>,
 )
@@ -106,10 +108,18 @@ internal object CapAlerts {
                         effectiveMillis = info.startsMillis,
                         expiresMillis = info.expiresMillis,
                         source = info.source,
+                        knownKind = kindOf(info, infos),
                     )
                 }
             }
             .distinctBy { listOf(it.event, it.severity, it.effectiveMillis, it.expiresMillis) }
+    }
+
+    // A name we can't read is often clear in one of the warning's other languages.
+    private fun kindOf(info: CapInfo, all: List<CapInfo>): AlertKind? {
+        val same = listOf(info) + all.filter { it.startsMillis == info.startsMillis && it.expiresMillis == info.expiresMillis && it.severity == info.severity }
+        return same.firstNotNullOfOrNull { it.awarenessType?.let(AlertKind::fromAwarenessType) }
+            ?: same.firstNotNullOfOrNull { version -> AlertKind.fromText(version.event).takeIf { it != AlertKind.OTHER } }
     }
 
     internal fun bestLanguage(tags: List<String>, locale: Locale): String? {
@@ -140,6 +150,7 @@ internal object CapAlerts {
         startsMillis = info.time("onset") ?: info.time("effective"),
         expiresMillis = info.time("expires"),
         source = info.text("senderName"),
+        awarenessType = info.children("parameter").firstOrNull { it.text("valueName") == "awareness_type" }?.text("value"),
         aboutWeather = info.children("category").any { it.textContent.trim() == "Met" } &&
             info.text("urgency") != "Past" &&
             info.children("responseType").none { it.textContent.trim() == "AllClear" },

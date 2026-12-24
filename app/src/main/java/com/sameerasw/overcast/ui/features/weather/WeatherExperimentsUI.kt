@@ -6,6 +6,8 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -18,6 +20,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.sameerasw.overcast.R
@@ -31,6 +34,8 @@ import com.sameerasw.overcast.utils.HapticUtil
 import com.sameerasw.overcast.weather.DemoMode
 import com.sameerasw.overcast.weather.WeatherRepository
 import com.sameerasw.overcast.weather.effects.WeatherSimulation
+import com.sameerasw.overcast.weather.effects.label
+import com.sameerasw.overcast.weather.model.AlertKind
 import com.sameerasw.overcast.weather.notify.WeatherNotifications
 import com.sameerasw.overcast.weather.scene.LocationScene
 import com.sameerasw.overcast.weather.scene.SceneCatalog
@@ -62,6 +67,17 @@ fun WeatherExperimentsUI(modifier: Modifier = Modifier) {
     var apiFrozen by remember { mutableStateOf(settings.getBoolean(SettingsRepository.KEY_DEBUG_FREEZE_API, false)) }
 
     var demoMode by remember { mutableStateOf(settings.getBoolean(SettingsRepository.KEY_DEBUG_DEMO_MODE, false)) }
+
+    var testAlert by remember { mutableStateOf<AlertKind?>(null) }
+    val sendTestAlert = {
+        testAlert?.let { kind ->
+            if (!WeatherNotifications.postTestAlert(context, kind)) {
+                Toast.makeText(context, R.string.dev_notification_blocked, Toast.LENGTH_SHORT).show()
+            }
+        }
+        Unit
+    }
+    val alertPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { sendTestAlert() }
 
     RoundedCardContainer(modifier = modifier, spacing = 2.dp, cornerRadius = 24.dp) {
         IconToggleItem(
@@ -133,6 +149,28 @@ fun WeatherExperimentsUI(modifier: Modifier = Modifier) {
                         HapticUtil.performVirtualKeyHaptic(view)
                         simulatedAlert = preset.id
                         settings.putString(SettingsRepository.KEY_DEBUG_SIMULATED_ALERT, preset.id)
+                    },
+                )
+            }
+        }
+        ConfigPickerItem(
+            title = stringResource(R.string.dev_send_alert_title),
+            iconRes = R.drawable.rounded_notifications_24,
+            selectedValue = testAlert?.label ?: stringResource(R.string.ask_send),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            AlertKind.entries.forEach { kind ->
+                SegmentedDropdownMenuItem(
+                    text = { Text(kind.label) },
+                    leadingIcon = { Icon(painterResource(kind.iconRes), contentDescription = null, modifier = Modifier.size(24.dp)) },
+                    onClick = {
+                        HapticUtil.performVirtualKeyHaptic(view)
+                        testAlert = kind
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !WeatherNotifications.canPost(context)) {
+                            alertPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        } else {
+                            sendTestAlert()
+                        }
                     },
                 )
             }

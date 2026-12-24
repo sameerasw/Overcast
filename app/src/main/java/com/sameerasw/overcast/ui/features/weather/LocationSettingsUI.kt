@@ -73,6 +73,7 @@ import com.sameerasw.overcast.weather.radar.RadarException
 import com.sameerasw.overcast.weather.radar.RadarProviders
 import com.sameerasw.overcast.weather.radar.RadarRepository
 import com.sameerasw.overcast.weather.radar.RadarStatus
+import com.sameerasw.overcast.weather.share.WeatherSharing
 import com.sameerasw.overcast.weather.work.WeatherScheduler
 import kotlinx.coroutines.launch
 
@@ -440,6 +441,26 @@ internal fun LocationSettingsUI() {
                         color = MaterialTheme.colorScheme.onErrorContainer,
                     )
                 }
+            }
+        }
+    }
+
+    val shareTargets = remember { WeatherSharing.targets(context) }
+    if (shareTargets.isNotEmpty()) {
+        SectionTitle(R.string.weather_section_share)
+        RoundedCardContainer(spacing = 2.dp, cornerRadius = 24.dp) {
+            shareTargets.forEach { target ->
+                var shared by remember { mutableStateOf(target.packageName in settings.getWeatherShareTargets()) }
+                IconToggleItem(
+                    iconRes = R.drawable.rounded_share_24,
+                    title = target.label,
+                    isChecked = shared,
+                    onCheckedChange = {
+                        shared = it
+                        settings.setWeatherShareTarget(target.packageName, it)
+                        if (it) WeatherSharing.send(context, target.packageName)
+                    },
+                )
             }
         }
     }

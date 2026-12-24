@@ -21,6 +21,12 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
+    <permission
+        android:name="${applicationId}.permission.READ_WEATHER"
+        android:description="@string/permission_read_weather_description"
+        android:label="@string/permission_read_weather"
+        android:protectionLevel="dangerous" />
+
     <application
         android:name=".OvercastApp"
         android:allowBackup="true"
@@ -223,6 +229,12 @@
         </service>
 
         <provider
+            android:name=".weather.share.WeatherContentProvider"
+            android:authorities="${applicationId}.weather"
+            android:exported="true"
+            android:readPermission="${applicationId}.permission.READ_WEATHER" />
+
+        <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.share"
             android:exported="false"
@@ -237,6 +249,12 @@
     <queries>
         <package android:name="com.sameerasw.essentials" />
         <package android:name="com.sameerasw.airsync" />
+        <intent>
+            <action android:name="nodomain.freeyourgadget.gadgetbridge.ACTION_GENERIC_WEATHER" />
+        </intent>
+        <intent>
+            <action android:name="${applicationId}.action.WEATHER_UPDATED" />
+        </intent>
     </queries>
 
 </manifest>

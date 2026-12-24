@@ -10,6 +10,7 @@ import com.sameerasw.overcast.ui.theme.SystemFontState
 import com.sameerasw.overcast.utils.CompatibilityMode
 import com.sameerasw.overcast.utils.HapticUtil
 import com.sameerasw.overcast.weather.WeatherRepository
+import com.sameerasw.overcast.weather.share.WeatherSharing
 import com.sameerasw.overcast.weather.widget.WeatherWidgetUpdater
 import com.sameerasw.overcast.weather.widget.WidgetRedraw
 import com.sameerasw.overcast.weather.work.WeatherScheduler
@@ -24,9 +25,14 @@ class OvercastApp : Application() {
             private set
     }
 
+    // Other apps can reach the content provider before onCreate runs.
+    override fun attachBaseContext(base: Context) {
+        super.attachBaseContext(base)
+        context = this
+    }
+
     override fun onCreate() {
         super.onCreate()
-        context = applicationContext
         SettingsRepository.keepOldDefaults(this)
         SettingsRepository.moveApiKeys(this)
         HapticUtil.initialize(this)
@@ -41,6 +47,7 @@ class OvercastApp : Application() {
             WeatherNotifications.scheduleSummaries(applicationContext)
             WidgetRedraw.start(applicationContext)
             QuietTime.watch(applicationContext)
+            WeatherSharing.watch(applicationContext)
         }
     }
 }

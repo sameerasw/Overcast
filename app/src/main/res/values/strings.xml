@@ -141,6 +141,9 @@
     <string name="weather_sim_time_night">Night</string>
     <string name="weather_icon_style_title">Icon style</string>
     <string name="icon_pack_import">Import icons</string>
+    <string name="icon_pack_notice">Imported icons aren\'t made, licensed or checked by Overcast or its developer. Only import icons that you made or have permission to use.</string>
+    <string name="icon_pack_guide">How to make a pack</string>
+    <string name="icon_pack_choose_file">Choose file</string>
     <string name="icon_pack_delete">Delete icon pack</string>
     <string name="icon_pack_delete_message">%1$s will be removed from Overcast. To use it again, import its zip file.</string>
     <string name="icon_pack_delete_action">Delete</string>
@@ -202,6 +205,10 @@
     <string name="weather_refresh">Refresh</string>
     <string name="weather_open_settings">Settings</string>
     <string name="settings_activity_label">Settings</string>
+    <string name="settings_page_location">Location and sources</string>
+    <string name="settings_page_display">Display and behavior</string>
+    <string name="settings_page_notifications">Notifications and alerts</string>
+    <string name="settings_page_ai">Overcast AI</string>
     <string name="app_developer_name" translatable="false">Sameera Wijerathna</string>
     <string name="developed_by_format">Developed by %1$s\nwith ❤\uFE0F from \uD83C\uDDF1\uD83C\uDDF0</string>
     <string name="action_website">Website</string>
@@ -319,8 +326,8 @@
     <string name="precise_location_on">Precise</string>
     <string name="precise_location_off">Approximate</string>
     <string name="precise_location_info">Overcast works with your approximate location. If you allow precise location, it\'s used only to pinpoint the weather, radar and wind for exactly where you are, for example when your city spans several forecast areas.\n\nYour location is checked only when the weather refreshes. It\'s sent as coordinates to the weather and radar providers you\'ve chosen, and to Open-Meteo once per place to pick the landscape behind the sky. Overcast never keeps it on a server of its own, shares it with anyone else, or uses it for ads.\n\nYou can switch back to approximate location at any time in the system app settings.</string>
-    <string name="support_banner_title">Support Overcast</string>
-    <string name="support_banner_text">Get the app from Google Play to support its development</string>
+    <string name="support_banner_title">Overcast is now free on Google Play!</string>
+    <string name="support_banner_text">You can still support development with an in-app purchase, which unlocks custom app icons.</string>
     <string name="onboarding_thanks">Thank you for the support &lt;3</string>
     <string name="welcome_title">Welcome to Overcast</string>
     <string name="welcome_developer_attribution">Made by sameerasw</string>
@@ -570,7 +577,7 @@
     <string name="theme_system">System</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
-    <string name="full_light_title">Full light mode</string>
+    <string name="full_light_title">Light weather effects</string>
     <string name="system_font_title">Use system font</string>
     <string name="reorder_tabs_title">Reorder tabs</string>
     <string name="content_desc_drag_reorder">Drag to reorder</string>

@@ -218,7 +218,7 @@ enum class WeatherIconStyle(
     override fun art(slot: WeatherDetailSlot): WeatherIconArt = WeatherIconArt.Resource(detailIcon(slot), tintable)
 
     companion object {
-        val Default = ROUNDED
+        val Default = METEOCONS
 
         fun fromId(id: String?): WeatherIconStyle = entries.firstOrNull { it.id == id } ?: Default
     }

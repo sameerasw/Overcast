@@ -32,6 +32,8 @@ class SettingsRepository(
         const val API_KEYS_PREFS_NAME = "overcast_api_keys"
 
         const val KEY_ONBOARDING_COMPLETED = "onboarding_completed"
+        private const val KEY_DEFAULTS_VERSION = "defaults_version"
+        private const val DEFAULTS_VERSION = 2
         const val KEY_DEVELOPER_MODE_ENABLED = "developer_mode_enabled"
 
         const val KEY_WEATHER_PROVIDER = "weather_provider"
@@ -104,6 +106,26 @@ class SettingsRepository(
 
         fun weatherApiKeyName(providerId: String) = "${KEY_WEATHER_API_KEY}_$providerId"
 
+        // Some defaults changed in 4.0. Installs and backups from before then keep the old ones for anything never set.
+        // Must run before anything else saves a setting, since that's how a new install is told apart.
+        fun keepOldDefaults(context: Context) {
+            val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            if (prefs.contains(KEY_DEFAULTS_VERSION)) return
+            val editor = prefs.edit().putInt(KEY_DEFAULTS_VERSION, DEFAULTS_VERSION)
+            if (prefs.all.isNotEmpty()) {
+                mapOf(
+                    KEY_FULL_LIGHT_MODE to false,
+                    KEY_LOCATION_SCENE to false,
+                    KEY_LOCATION_AT_TOP to false,
+                    KEY_MORNING_SUMMARY to false,
+                    KEY_SEVERE_ALERT to false,
+                    MainSection.RIVER.key to true,
+                ).forEach { (key, value) -> if (!prefs.contains(key)) editor.putBoolean(key, value) }
+                if (!prefs.contains(KEY_WEATHER_ICON_STYLE)) editor.putString(KEY_WEATHER_ICON_STYLE, WeatherIconStyle.ROUNDED.id)
+            }
+            editor.apply()
+        }
+
         // Keys used to live with the other settings. An older cloud backup can bring them back, so this runs on every start.
         fun moveApiKeys(context: Context) {
             val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -163,7 +185,7 @@ class SettingsRepository(
     fun isWeatherEffectsEnabled(): Boolean = getBoolean(KEY_WEATHER_EFFECTS, true)
     fun setWeatherEffectsEnabled(enabled: Boolean) = putBoolean(KEY_WEATHER_EFFECTS, enabled)
 
-    fun isLocationAtTopEnabled(): Boolean = getBoolean(KEY_LOCATION_AT_TOP, false)
+    fun isLocationAtTopEnabled(): Boolean = getBoolean(KEY_LOCATION_AT_TOP, true)
     fun setLocationAtTopEnabled(enabled: Boolean) = putBoolean(KEY_LOCATION_AT_TOP, enabled)
     fun isLocationsExpandedByDefault(): Boolean = getBoolean(KEY_LOCATIONS_EXPANDED, false)
     fun setLocationsExpandedByDefault(enabled: Boolean) = putBoolean(KEY_LOCATIONS_EXPANDED, enabled)
@@ -171,7 +193,7 @@ class SettingsRepository(
     fun setTabOrder(order: List<String>) = putString(KEY_TAB_ORDER, order.joinToString(","))
     fun getThemeMode(): String = getString(KEY_THEME_MODE, THEME_SYSTEM) ?: THEME_SYSTEM
     fun setThemeMode(mode: String) = putString(KEY_THEME_MODE, mode)
-    fun isFullLightModeEnabled(): Boolean = getBoolean(KEY_FULL_LIGHT_MODE, false)
+    fun isFullLightModeEnabled(): Boolean = getBoolean(KEY_FULL_LIGHT_MODE, true)
     fun setFullLightModeEnabled(enabled: Boolean) = putBoolean(KEY_FULL_LIGHT_MODE, enabled)
     fun isSystemFontEnabled(): Boolean = getBoolean(KEY_USE_SYSTEM_FONT, false)
     fun setSystemFontEnabled(enabled: Boolean) {
@@ -185,7 +207,7 @@ class SettingsRepository(
     fun setShapedDetailsEnabled(enabled: Boolean) = putBoolean(KEY_SHAPED_DETAILS, enabled)
     fun getDetailOrder(): List<String> = getString(KEY_DETAIL_ORDER)?.split(",").orEmpty()
     fun setDetailOrder(order: List<String>) = putString(KEY_DETAIL_ORDER, order.joinToString(","))
-    fun isLocationSceneEnabled(): Boolean = getBoolean(KEY_LOCATION_SCENE, false)
+    fun isLocationSceneEnabled(): Boolean = getBoolean(KEY_LOCATION_SCENE, true)
     fun setLocationSceneEnabled(enabled: Boolean) = putBoolean(KEY_LOCATION_SCENE, enabled)
 
     fun isWeatherHapticsEnabled(): Boolean = getBoolean(KEY_WEATHER_HAPTICS, true)
@@ -354,10 +376,10 @@ class SettingsRepository(
     fun getAqiProvider(): String = getString(KEY_AQI_PROVIDER, AqiProviders.OPEN_METEO_ID) ?: AqiProviders.OPEN_METEO_ID
     fun setAqiProvider(id: String) = putString(KEY_AQI_PROVIDER, id)
 
-    fun isMainSectionVisible(section: MainSection): Boolean = getBoolean(section.key, true)
+    fun isMainSectionVisible(section: MainSection): Boolean = getBoolean(section.key, section.shownByDefault)
     fun setMainSectionVisible(section: MainSection, visible: Boolean) = putBoolean(section.key, visible)
 
-    fun isMorningSummaryEnabled(): Boolean = getBoolean(KEY_MORNING_SUMMARY, false)
+    fun isMorningSummaryEnabled(): Boolean = getBoolean(KEY_MORNING_SUMMARY, true)
     fun setMorningSummaryEnabled(enabled: Boolean) = putBoolean(KEY_MORNING_SUMMARY, enabled)
     fun getMorningSummaryHour(): Int = getInt(KEY_MORNING_SUMMARY_HOUR, 7)
     fun setMorningSummaryHour(hour: Int) = putInt(KEY_MORNING_SUMMARY_HOUR, hour)
@@ -376,7 +398,7 @@ class SettingsRepository(
     fun isSkyAlertEnabled(): Boolean = getBoolean(KEY_SKY_ALERT, false)
     fun setSkyAlertEnabled(enabled: Boolean) = putBoolean(KEY_SKY_ALERT, enabled)
 
-    fun isSevereAlertEnabled(): Boolean = getBoolean(KEY_SEVERE_ALERT, false)
+    fun isSevereAlertEnabled(): Boolean = getBoolean(KEY_SEVERE_ALERT, true)
     fun setSevereAlertEnabled(enabled: Boolean) = putBoolean(KEY_SEVERE_ALERT, enabled)
 
     fun getConditionLevel(kind: ConditionKind): Int? =

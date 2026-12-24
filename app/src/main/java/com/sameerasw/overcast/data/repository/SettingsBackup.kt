@@ -51,6 +51,7 @@ object SettingsBackup {
             prefs.all.keys.filter(::isPortable).forEach { editor.remove(it) }
             restored.forEach { (key, value) -> editor.putValue(key, value) }
             if (!editor.commit()) throw IOException("Can't save restored settings")
+            SettingsRepository.keepOldDefaults(app)
         }
         withContext(Dispatchers.Main) {
             CompatibilityMode.initialize(app)

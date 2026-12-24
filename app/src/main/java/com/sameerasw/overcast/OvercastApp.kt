@@ -27,6 +27,7 @@ class OvercastApp : Application() {
     override fun onCreate() {
         super.onCreate()
         context = applicationContext
+        SettingsRepository.keepOldDefaults(this)
         SettingsRepository.moveApiKeys(this)
         HapticUtil.initialize(this)
         CompatibilityMode.initialize(this)

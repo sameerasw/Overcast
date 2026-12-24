@@ -18,10 +18,8 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -37,7 +35,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.sameerasw.overcast.ui.components.menus.LocalDropdownMenuDismiss
 import com.sameerasw.overcast.ui.components.menus.SegmentedDropdownMenu
@@ -78,12 +75,7 @@ fun ConfigPickerItem(
         leadingContent =
             if (iconRes != null && iconRes != 0) {
                 {
-                    Icon(
-                        painter = painterResource(id = iconRes),
-                        contentDescription = title,
-                        modifier = Modifier.size(24.dp),
-                        tint = MaterialTheme.colorScheme.primary,
-                    )
+                    SettingIcon(iconRes, contentDescription = title)
                 }
             } else {
                 null
@@ -149,7 +141,7 @@ fun ConfigPickerItem(
         content = {
             Text(
                 text = title,
-                style = MaterialTheme.typography.bodyMedium,
+                style = settingTitleStyle(),
                 color = MaterialTheme.colorScheme.onSurface,
             )
         },

@@ -31,7 +31,7 @@ import com.sameerasw.overcast.utils.HapticUtil
 
 private const val PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=com.sameerasw.overcast"
 
-// Shown on the GitHub build only, nudging people towards the paid Play Store version.
+// Shown on the GitHub build only, pointing people to the free Play Store version and its supporter purchase.
 @Composable
 fun SupportBanner(modifier: Modifier = Modifier) {
     val context = LocalContext.current

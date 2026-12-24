@@ -1,6 +1,6 @@
 # Icon packs
 
-Overcast can use your own weather icons. Put them in a zip file, then import it from **Settings → Icon style → Import icons**. The pack is used in the app, the widgets, the day preview notification and the Essentials island.
+Overcast can use your own weather icons. Put them in a zip file, then import it from **Settings → Display and behavior → Icon style → Import icons**. The pack is used in the app, the widgets, the day preview notification and the Essentials island.
 
 Only share icons that you made or have permission to share.
 

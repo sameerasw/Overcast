@@ -1,5 +1,7 @@
 package com.sameerasw.overcast.ui.features.weather
 
+import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import android.content.Context
@@ -53,6 +55,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.sameerasw.overcast.R
 import com.sameerasw.overcast.ui.components.WeatherIcon
+import com.sameerasw.overcast.ui.core.sheets.OvercastBottomSheet
 import com.sameerasw.overcast.utils.HapticUtil
 import com.sameerasw.overcast.weather.WeatherIconSlot
 import com.sameerasw.overcast.weather.WeatherIconStyle
@@ -67,6 +70,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private const val CYCLE_MS = 3_000L
+private const val ICON_PACK_GUIDE_URL = "https://github.com/sameerasw/Overcast/blob/main/docs/ICON_PACKS.md"
 private val SLOTS = WeatherIconSlot.entries
 private val ZIP_TYPES = arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream")
 
@@ -83,6 +87,7 @@ fun WeatherIconStyleCarousel(
     val packs = loadedPacks.orEmpty()
     val selectedPack = packs.firstOrNull { pack -> pack.styles.any { it.id == selected.id } }
     var importing by remember { mutableStateOf(false) }
+    var showImportNotice by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf<WeatherIconPack?>(null) }
     LaunchedEffect(Unit) { withContext(Dispatchers.IO) { WeatherIconPacks.load(context) } }
     // One shared clock so every style shows the same weather at the same moment.
@@ -128,7 +133,7 @@ fun WeatherIconStyleCarousel(
                         if (!active) onSelected(pack.styles.first())
                     }
                 }
-                else -> Tile(selected = false, label = stringResource(R.string.icon_pack_import), onClick = { if (!importing) picker.launch(ZIP_TYPES) }) {
+                else -> Tile(selected = false, label = stringResource(R.string.icon_pack_import), onClick = { if (!importing) showImportNotice = true }) {
                     ImportMark(importing)
                 }
             }
@@ -161,6 +166,15 @@ fun WeatherIconStyleCarousel(
         }
     }
 
+    if (showImportNotice) {
+        ImportNoticeSheet(
+            onChooseFile = {
+                showImportNotice = false
+                picker.launch(ZIP_TYPES)
+            },
+            onDismiss = { showImportNotice = false },
+        )
+    }
     deleting?.let { pack ->
         DeletePackDialog(
             pack = pack,
@@ -246,6 +260,41 @@ private fun ImportMark(importing: Boolean) {
             tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier.padding(12.dp).size(40.dp),
         )
+    }
+}
+
+@Composable
+private fun ImportNoticeSheet(onChooseFile: () -> Unit, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val view = LocalView.current
+    OvercastBottomSheet(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(stringResource(R.string.icon_pack_import), style = MaterialTheme.typography.headlineSmall)
+            Text(
+                stringResource(R.string.icon_pack_notice),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(
+                    onClick = {
+                        HapticUtil.performVirtualKeyHaptic(view)
+                        openUrl(context, ICON_PACK_GUIDE_URL)
+                    },
+                    modifier = Modifier.weight(1f),
+                ) { Text(stringResource(R.string.icon_pack_guide)) }
+                Button(
+                    onClick = {
+                        HapticUtil.performVirtualKeyHaptic(view)
+                        onChooseFile()
+                    },
+                    modifier = Modifier.weight(1f),
+                ) { Text(stringResource(R.string.icon_pack_choose_file)) }
+            }
+        }
     }
 }
 

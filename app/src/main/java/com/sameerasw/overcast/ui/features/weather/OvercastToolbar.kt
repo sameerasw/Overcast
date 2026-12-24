@@ -1,5 +1,12 @@
 package com.sameerasw.overcast.ui.features.weather
 
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import kotlinx.coroutines.withTimeoutOrNull
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.input.pointer.pointerInput
@@ -280,6 +287,7 @@ private fun ToolbarTabs(
     var rowSize by remember { mutableStateOf(IntSize.Zero) }
     var pillPosition by remember { mutableStateOf(Offset.Zero) }
     val currentReorder by rememberUpdatedState(onReorder)
+    val reorderLabel = stringResource(R.string.reorder_tabs_title)
     Box(
         contentAlignment = AbsoluteAlignment.CenterLeft,
         modifier = Modifier
@@ -330,7 +338,11 @@ private fun ToolbarTabs(
                             HapticUtil.performVirtualKeyHaptic(view)
                             onSelect(index)
                         },
-                        modifier = Modifier.size(ITEM_SIZE),
+                        modifier = Modifier.size(ITEM_SIZE).semantics {
+                            selected = isSelected
+                            role = Role.Tab
+                            customActions = listOf(CustomAccessibilityAction(reorderLabel) { currentReorder(); true })
+                        },
                         colors = IconButtonDefaults.iconButtonColors(contentColor = palette.base, containerColor = Color.Transparent),
                     ) {
                         val tint = lerp(
@@ -408,8 +420,8 @@ private fun TabIcon(tab: WeatherTab, selected: Boolean, tint: Color, condition: 
     val icon = Modifier.size(ICON_SIZE).then(effectModifier)
     val label = stringResource(tab.titleRes)
     when (tab) {
-        WeatherTab.HOME -> WeatherIcon(condition, isDay, tint, icon, style = WeatherIconStyle.FILLED)
-        WeatherTab.CONDITIONS -> Box(icon.padding(1.dp).clip(MaterialShapes.Cookie9Sided.toShape()).background(tint))
+        WeatherTab.HOME -> WeatherIcon(condition, isDay, tint, icon, style = WeatherIconStyle.FILLED, contentDescription = label)
+        WeatherTab.CONDITIONS -> Box(icon.padding(1.dp).clip(MaterialShapes.Cookie9Sided.toShape()).background(tint).semantics { contentDescription = label })
         WeatherTab.ACTIVITIES -> Icon(painterResource(R.drawable.rounded_directions_run_24), label, icon, tint)
         WeatherTab.SKY -> Icon(painterResource(R.drawable.rounded_auto_awesome_24), label, icon, tint)
     }

@@ -1,5 +1,10 @@
 package com.sameerasw.overcast.ui.features.weather
 
+import com.sameerasw.overcast.R
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector2D
 import androidx.compose.animation.core.Spring
@@ -171,6 +176,8 @@ internal fun ReorderableTiles(
 
     // Composed in a fixed order so a swap only moves tiles and never restarts their animations.
     val composed = keys.sorted()
+    val earlier = stringResource(R.string.spoken_move_earlier)
+    val later = stringResource(R.string.spoken_move_later)
     Layout(
         modifier = modifier
             .onGloballyPositioned { state.coordinates = it }
@@ -204,8 +211,18 @@ internal fun ReorderableTiles(
                         animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow),
                         label = "tileRecede",
                     )
+                    fun move(label: String, by: Int): CustomAccessibilityAction? {
+                        val target = keys.indexOf(name) + by
+                        if (target !in keys.indices) return null
+                        return CustomAccessibilityAction(label) {
+                            currentOnReorder(keys.toMutableList().apply { add(target, removeAt(indexOf(name))) })
+                            true
+                        }
+                    }
                     Box(
-                        Modifier.graphicsLayer {
+                        Modifier.semantics(mergeDescendants = true) {
+                            customActions = listOfNotNull(move(earlier, -1), move(later, 1))
+                        }.graphicsLayer {
                             val scale = lerp(1f, LIFTED_SCALE, lift) * lerp(1f, RESTING_SCALE, recede)
                             scaleX = scale
                             scaleY = scale

@@ -1,5 +1,10 @@
 package com.sameerasw.overcast.ui.features.weather
 
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -825,6 +830,7 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                             shadowElevation = drawerP * 24.dp.toPx()
                         }
                     }
+                    .then(if (mapHost.active || forecastSheetTarget != null) Modifier.unspoken() else Modifier)
                     .background(palette.base)
                     .weatherGlass(effectSpec, snapshot, presentation.clock, { collapse.floatValue }, effectRamp, !sheetOpen && !mapHost.active),
             ) {
@@ -1365,6 +1371,7 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                                 Box(
                                     Modifier
                                         .fillMaxSize()
+                                        .timelineSlider(timeline, units.temperature)
                                         .timelineGestures(
                                             timeline = timeline,
                                             scope = scope,
@@ -1408,6 +1415,7 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                                             LocationChip(snapshot, skyPalette, backdrop, { overlayOrigin }, Modifier.padding(horizontal = SIDE_PADDING), onClick = { showLocations = true })
                                         }
                                     }
+                                    val menuLabel = stringResource(R.string.action_menu)
                                     val ambientInset = WindowInsets.statusBars.getTop(density) + with(density) { 14.dp.roundToPx() }
                                     val ambientHeight = (rootHeightPx.intValue - ambientInset * 2).coerceAtLeast(0)
                                     Header(
@@ -1417,6 +1425,10 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                                         { collapse.floatValue },
                                         { ambient.floatValue },
                                         Modifier
+                                            .semantics {
+                                                // Immersive mode has no toolbar, so the drawer is otherwise only a drag away.
+                                                if (immersiveMode) customActions = listOf(CustomAccessibilityAction(menuLabel) { settleDrawer(1f); true })
+                                            }
                                             .padding(horizontal = SIDE_PADDING)
                                             .ambientCenter(
                                                 { ambient.floatValue },
@@ -1518,9 +1530,14 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                 )
             }
             if (drawerVisible && !pagerState.isScrollInProgress) {
+                val closeLabel = stringResource(R.string.sky_view_close)
                 Box(
                     Modifier
                         .fillMaxSize()
+                        .semantics {
+                            contentDescription = closeLabel
+                            onClick { settleDrawer(0f); true }
+                        }
                         .pointerInput(Unit) {
                             detectTapGestures {
                                 HapticUtil.performVirtualKeyHaptic(view)
@@ -1798,7 +1815,7 @@ internal fun Header(snapshot: WeatherSnapshot, unit: TemperatureUnit, palette: W
     var combined by remember { mutableStateOf(false) }
     if (progress >= COMBINE_AT) combined = true else if (progress < COMBINE_AT - 0.08f) combined = false
     val morph by animateFloatAsState(if (combined) 1f else 0f, tween(320), label = "weatherHeaderMorph")
-    BoxWithConstraints(modifier.fillMaxWidth()) {
+    BoxWithConstraints(modifier.fillMaxWidth().spokenTogether()) {
         val size = fitDigitSize(textMeasurer, number, negative, font, letterSpacing, lerp(lerp(expanded, 44f, progress), ambientMax, ambient), constraints.maxWidth * DIGITS_MAX_WIDTH_FRACTION).sp
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             Spacer(Modifier.height(lerp(20f, 0f, progress).dp))
@@ -1811,7 +1828,7 @@ internal fun Header(snapshot: WeatherSnapshot, unit: TemperatureUnit, palette: W
                         leading = { if (negative) Text("-", color = palette.onBase, style = digitStyle, maxLines = 1, softWrap = false) },
                         digits = { RollingClock(number, palette.onBase, numberRising, digitStyle) },
                         trailing = { DegreeSign(size, font, palette.onBase) },
-                        modifier = Modifier.heatHaze(hazeStrength),
+                        modifier = Modifier.heatHaze(hazeStrength).spoken(WeatherFormat.temperature(snapshot.tempC, unit)),
                     )
                 },
                 condition = {
@@ -1829,13 +1846,15 @@ internal fun Header(snapshot: WeatherSnapshot, unit: TemperatureUnit, palette: W
             )
             Column(Modifier.foldAway(maxOf((progress / 0.5f).coerceIn(0f, 1f), ambient))) {
                 Spacer(Modifier.height(6.dp))
+                val feelsLike = stringResource(R.string.weather_feels_like, WeatherFormat.temperature(snapshot.feelsLikeC, unit))
                 Text(
                     listOf(
                         stringResource(R.string.weather_high_low, WeatherFormat.temperature(snapshot.todayHighC(), unit), WeatherFormat.temperature(snapshot.todayLowC(), unit)),
-                        stringResource(R.string.weather_feels_like, WeatherFormat.temperature(snapshot.feelsLikeC, unit)),
+                        feelsLike,
                     ).joinToString(" · "),
                     color = palette.onBaseMuted,
                     style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.spoken("${Spoken.highLow(LocalContext.current, snapshot.todayHighC(), snapshot.todayLowC(), unit)}, $feelsLike"),
                 )
             }
         }
@@ -1995,6 +2014,7 @@ private fun AlertCard(alert: WeatherAlert, palette: WeatherPalette, modifier: Mo
     val alertColor = MaterialTheme.colorScheme.error
     Column(
         modifier
+            .spokenTogether()
             .background(alertColor.copy(alpha = 0.22f).compositeOver(palette.card))
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -2116,6 +2136,7 @@ internal fun HourlySection(
                 ) {
                     Column(
                         Modifier
+                            .spoken(Spoken.hour(context, hour, hourLabel, unit))
                             .layout { measurable, constraints ->
                                 val mask = carouselItemDrawInfo.maskRect
                                 val placeable = measurable.measure(Constraints.fixed(itemWidth, constraints.maxHeight))
@@ -2242,7 +2263,7 @@ private fun DailySection(days: List<DailyForecast>, units: WeatherUnits, palette
                         modifier = rowModifier.fillMaxWidth(),
                     ) {
                         Row(
-                            Modifier.padding(horizontal = 20.dp, vertical = 18.dp),
+                            Modifier.spoken(Spoken.day(context, day, index == 0, unit)).padding(horizontal = 20.dp, vertical = 18.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
@@ -2404,7 +2425,7 @@ private fun DetailsSection(
 @Composable
 internal fun DetailTile(detail: Detail, palette: WeatherPalette, modifier: Modifier) {
     Row(
-        modifier.padding(horizontal = 12.dp, vertical = 14.dp),
+        modifier.spokenTogether().padding(horizontal = 12.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
@@ -2506,6 +2527,7 @@ private fun SkyEventRow(event: SkyEvent, palette: WeatherPalette, now: Long, onS
         Row(
             Modifier
                 .fillMaxWidth()
+                .spokenTogether()
                 .then(
                     if (onShowSky != null || event.searchable) {
                         Modifier.clickable {
@@ -2542,7 +2564,7 @@ private const val AURORA_MIN_LATITUDE = 44.0
 @Composable
 private fun MoonTile(phase: Double, palette: WeatherPalette, modifier: Modifier) {
     Surface(color = palette.card, shape = MaterialTheme.shapes.extraSmall, modifier = modifier) {
-        Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        Row(Modifier.spokenTogether().padding(20.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             Canvas(Modifier.size(40.dp)) {
                 if (palette.isLight) {
                     drawMoonPhase(
@@ -2758,7 +2780,7 @@ internal fun AmbientClock(
     }
 }
 
-private fun timelineDayLabel(context: Context, shown: Long, now: Long): String {
+internal fun timelineDayLabel(context: Context, shown: Long, now: Long): String {
     val zone = WeatherTime.zone
     val days = java.time.temporal.ChronoUnit.DAYS.between(
         java.time.Instant.ofEpochMilli(now).atZone(zone).toLocalDate(),

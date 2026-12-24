@@ -1,5 +1,12 @@
 package com.sameerasw.overcast.ui.features.weather
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import com.sameerasw.overcast.ui.modifiers.containHorizontalScroll
 import com.sameerasw.overcast.weather.effects.ambientTicks
 import com.sameerasw.overcast.weather.effects.FPS_MAX
@@ -345,6 +352,7 @@ private class MapUiState {
     var frameIndex by mutableIntStateOf(0)
     var frameCount by mutableIntStateOf(0)
     var playing by mutableStateOf(true)
+    var frameLabel by mutableStateOf("")
     var unitPx = 0f
     val controlsScroll = ScrollState(0)
 }
@@ -432,6 +440,7 @@ private fun TimelineSlider(ui: MapUiState, palette: WeatherPalette) {
             position.animateTo(target, tween(SLIDER_STEP_MS, easing = FastOutSlowInEasing))
         }
     }
+    val title = stringResource(R.string.section_radar)
     Surface(color = palette.card, shape = MaterialTheme.shapes.extraSmall, modifier = Modifier.fillMaxWidth()) {
         Slider(
             value = position.value.coerceIn(0f, (ui.frameCount - 1).coerceAtLeast(1).toFloat()),
@@ -452,7 +461,12 @@ private fun TimelineSlider(ui: MapUiState, palette: WeatherPalette) {
                 activeTrackColor = palette.accent,
                 inactiveTrackColor = palette.onBaseMuted.copy(alpha = 0.25f),
             ),
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+            modifier = Modifier
+                .semantics {
+                    contentDescription = title
+                    stateDescription = ui.frameLabel
+                }
+                .padding(horizontal = 16.dp, vertical = 4.dp),
         )
     }
 }
@@ -492,7 +506,7 @@ private fun MapControls(
         Surface(onClick = onToggleFullscreen, color = container, contentColor = content, shape = CircleShape) {
             Icon(
                 painterResource(if (fullscreen) R.drawable.rounded_fullscreen_exit_24 else R.drawable.rounded_fullscreen_24),
-                contentDescription = null,
+                contentDescription = stringResource(if (fullscreen) R.string.day_dial_exit_fullscreen else R.string.day_dial_fullscreen),
                 modifier = Modifier.padding(10.dp).size(24.dp),
             )
         }
@@ -512,7 +526,10 @@ private fun LayerButton(layer: MapLayer, active: Boolean, palette: WeatherPalett
         color = lerp(container, palette.accent, activation),
         contentColor = lerp(content, palette.base, activation),
         shape = CircleShape,
-        modifier = Modifier.bringIntoViewRequester(requester),
+        modifier = Modifier.bringIntoViewRequester(requester).semantics {
+            selected = active
+            role = Role.RadioButton
+        },
     ) {
         Row(
             Modifier.height(44.dp).padding(horizontal = 16.dp),
@@ -704,8 +721,21 @@ private fun MapView(
         val next = pan + panChange
         pan = Offset(next.x.coerceIn(-limitX, limitX), next.y.coerceIn(-limitY, limitY))
     }
+    val shownFrame = frame?.let { frameLabel(context, it, layer, grid, radar, units) }.orEmpty()
+    SideEffect { ui.frameLabel = shownFrame }
+    val mapTitle = "${stringResource(R.string.section_radar)}, ${stringResource(layer.labelRes)}"
+    val playLabel = stringResource(if (ui.playing) R.string.spoken_map_pause else R.string.spoken_map_play)
     BoxWithConstraints(
         modifier
+            .semantics {
+                contentDescription = mapTitle
+                if (layer.playable && frames.size > 1) {
+                    onClick(playLabel) {
+                        ui.playing = !ui.playing
+                        true
+                    }
+                }
+            }
             .onGloballyPositioned { mapVisible = !it.boundsInWindow().isEmpty }
             .background(MAP_BACKGROUND)
             .pointerInput(layer) {
@@ -840,7 +870,7 @@ private fun MapView(
                     if (!ui.playing && frames.size > 1) {
                         Icon(painterResource(R.drawable.rounded_pause_24), contentDescription = null, modifier = Modifier.size(16.dp))
                     }
-                    Text(frameLabel(context, frame, layer, grid, radar, units), style = MaterialTheme.typography.labelMedium)
+                    Text(shownFrame, style = MaterialTheme.typography.labelMedium)
                 }
             }
         }
@@ -1024,7 +1054,7 @@ private fun WindStats(snapshot: WeatherSnapshot, units: WeatherUnits, direction:
 
 @Composable
 private fun WindStat(label: String, value: String, modifier: Modifier) {
-    Column(modifier) {
+    Column(modifier.spokenTogether()) {
         Text(label, color = Color.White.copy(alpha = 0.7f), style = MaterialTheme.typography.labelMedium)
         Text(value, color = Color.White, style = MaterialTheme.typography.titleMedium)
     }

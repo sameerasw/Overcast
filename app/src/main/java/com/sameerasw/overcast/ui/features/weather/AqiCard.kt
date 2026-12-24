@@ -1,5 +1,7 @@
 package com.sameerasw.overcast.ui.features.weather
 
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.compose.animation.AnimatedVisibility
@@ -138,7 +140,7 @@ fun AqiSection(snapshot: WeatherSnapshot, palette: WeatherPalette, modifier: Mod
                         stringResource(R.string.aqi_title),
                         color = palette.onBase,
                         style = MaterialTheme.typography.titleMedium,
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f).semantics { heading() },
                     )
                     Box(Modifier.size(32.dp), contentAlignment = Alignment.Center) {
                         if (loading) {
@@ -168,7 +170,7 @@ fun AqiSection(snapshot: WeatherSnapshot, palette: WeatherPalette, modifier: Mod
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Column(
-                            modifier = Modifier.width(BADGE_SIZE),
+                            modifier = Modifier.width(BADGE_SIZE).spokenTogether(),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
@@ -223,6 +225,7 @@ private fun AqiBadge(aqi: Int?, color: Color) {
     Box(
         Modifier
             .size(BADGE_SIZE)
+            .spoken(text)
             .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
             .drawWithCache {
                 val outline = shape.createOutline(size, layoutDirection, this)
@@ -249,8 +252,11 @@ private fun AqiBadge(aqi: Int?, color: Color) {
 @Composable
 private fun AqiForecastStrip(forecast: List<AqiHour>, palette: WeatherPalette) {
     val context = LocalContext.current
+    val summary = forecast.filterIndexed { index, _ -> index % 3 == 0 }
+        .map { "${formatHour(context, it.timeMillis)} ${it.aqi} ${aqiLabel(AqiCategory.from(it.aqi))}" }
+        .joinToString(", ")
     Row(
-        Modifier.fillMaxWidth().height(64.dp),
+        Modifier.fillMaxWidth().height(64.dp).spoken(summary),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.Bottom,
     ) {
@@ -289,7 +295,7 @@ private fun PollenSection(pollen: Map<PollenType, Double>, palette: WeatherPalet
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 pair.forEach { (type, grains) ->
                     val level = PollenLevel.from(grains)
-                    Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.weight(1f).spokenTogether(), verticalAlignment = Alignment.CenterVertically) {
                         Box(
                             Modifier
                                 .size(8.dp)
@@ -344,7 +350,7 @@ private fun pollenColor(level: PollenLevel, light: Boolean): Color = when (level
 
 @Composable
 private fun Pollutant(name: String, value: Double, palette: WeatherPalette, unit: String = " µg/m³") {
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.spokenTogether(), verticalAlignment = Alignment.CenterVertically) {
         Text(
             name,
             color = palette.onBaseMuted,

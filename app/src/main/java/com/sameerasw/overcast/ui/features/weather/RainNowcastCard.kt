@@ -128,7 +128,7 @@ private fun RainChart(slots: List<MinutelyPrecipitation>, spell: RainSpell, pale
         val minutes = WeatherTime.formatter("mm")
         slots.map { slot -> if (minutes.format(Date(slot.timeMillis)) == "00") formatTime(context, slot.timeMillis) else null }
     }
-    Row(modifier) {
+    Row(modifier.unspoken()) {
         Box(Modifier.padding(end = 12.dp).height(CHIP_AREA + PLOT_HEIGHT)) {
             listOf(R.string.nowcast_heavy to 1f, R.string.nowcast_moderate to 2f / 3f, R.string.nowcast_light to 1f / 3f).forEach { (label, level) ->
                 Text(

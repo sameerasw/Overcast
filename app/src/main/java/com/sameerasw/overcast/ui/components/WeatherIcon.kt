@@ -30,7 +30,8 @@ fun WeatherIcon(
     tint: Color,
     modifier: Modifier = Modifier,
     style: WeatherIconSet = LocalWeatherIconStyle.current,
-) = WeatherIcon(WeatherIconSlot.of(condition, isDay), tint, modifier, style)
+    contentDescription: String? = null,
+) = WeatherArt(style.art(WeatherIconSlot.of(condition, isDay)), tint, modifier, contentDescription)
 
 @Composable
 fun WeatherIcon(
@@ -49,12 +50,12 @@ fun WeatherDetailIcon(
 ) = WeatherArt(style.art(slot), tint, modifier)
 
 @Composable
-private fun WeatherArt(art: WeatherIconArt, tint: Color, modifier: Modifier) {
+private fun WeatherArt(art: WeatherIconArt, tint: Color, modifier: Modifier, contentDescription: String? = null) {
     val painter = artPainter(art)
     if (art.tintable) {
-        Icon(painter, contentDescription = null, tint = tint, modifier = modifier)
+        Icon(painter, contentDescription, tint = tint, modifier = modifier)
     } else {
-        Image(painter, contentDescription = null, modifier = modifier)
+        Image(painter, contentDescription, modifier = modifier)
     }
 }
 

@@ -1,5 +1,7 @@
 package com.sameerasw.overcast.ui.features.weather
 
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import com.sameerasw.overcast.weather.extra.PlaceConditions
 import com.sameerasw.overcast.weather.location.WeatherPlace
 import android.content.Context
@@ -197,7 +199,7 @@ fun ChangesBanner(units: WeatherUnits, palette: WeatherPalette, modifier: Modifi
                 HapticUtil.performVirtualKeyHaptic(view)
                 ForecastChangeTracker.dismiss()
             }) {
-                Icon(painterResource(R.drawable.rounded_close_24), contentDescription = null, tint = palette.onBaseMuted, modifier = Modifier.size(20.dp))
+                Icon(painterResource(R.drawable.rounded_close_24), contentDescription = stringResource(R.string.sky_view_close), tint = palette.onBaseMuted, modifier = Modifier.size(20.dp))
             }
         }
     }
@@ -336,6 +338,7 @@ internal fun BoxScope.ForecastDetailSheetOverlay(
     val isOpen = transition.targetState != null || transition.currentState != null
     if (!isOpen) return
 
+    val closeLabel = stringResource(R.string.sky_view_close)
     val backProgress = remember { Animatable(0f) }
     var backFromLeftEdge by remember { mutableStateOf(true) }
     val backScope = rememberCoroutineScope()
@@ -367,7 +370,9 @@ internal fun BoxScope.ForecastDetailSheetOverlay(
                 .background(BottomSheetDefaults.ScrimColor)
                 .then(
                     if (transition.targetState != null) {
-                        Modifier.clickable(interactionSource = null, indication = null, onClick = host.close)
+                        Modifier
+                            .semantics { contentDescription = closeLabel }
+                            .clickable(interactionSource = null, indication = null, onClick = host.close)
                     } else {
                         Modifier
                     },
@@ -619,7 +624,7 @@ private fun MenuSheetContent(
                 colors = ListItemDefaults.colors(containerColor = palette.card),
                 modifier = Modifier
                     .clip(MaterialTheme.shapes.extraSmall)
-                    .clickable {
+                    .clickable(onClickLabel = stringResource(R.string.action_refresh)) {
                         HapticUtil.performVirtualKeyHaptic(view)
                         onRefresh()
                     },
@@ -697,6 +702,7 @@ private fun ForecastSheetHeader(target: ForecastSheetTarget, palette: WeatherPal
                     Modifier
                         .size(34.dp)
                         .sheetSharedBounds("hour_icon_${target.hour.timeMillis}"),
+                    contentDescription = conditionLabel(LocalContext.current, target.hour.condition),
                 )
                 Text(
                     target.hourLabel,
@@ -721,6 +727,7 @@ private fun ForecastSheetHeader(target: ForecastSheetTarget, palette: WeatherPal
                     Modifier
                         .size(32.dp)
                         .sheetSharedBounds("day_icon_${target.day.dayMillis}"),
+                    contentDescription = conditionLabel(LocalContext.current, target.day.condition),
                 )
                 Text(
                     target.dayLabel,

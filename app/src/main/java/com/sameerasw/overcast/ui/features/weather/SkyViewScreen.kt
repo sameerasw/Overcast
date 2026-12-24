@@ -1,5 +1,9 @@
 package com.sameerasw.overcast.ui.features.weather
 
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Bitmap
@@ -368,6 +372,7 @@ internal fun SkyViewScreen(
             }
             .background(ZENITH_COLOR),
     ) {
+        val canvasLabel = stringResource(R.string.sky_viewfinder)
         if (cameraOn) CameraBackground(onError = { cameraRequested = false }, Modifier.fillMaxSize())
         SkyCanvas(
             marks = marks,
@@ -386,7 +391,7 @@ internal fun SkyViewScreen(
                 HapticUtil.performVirtualKeyHaptic(view)
                 figure = it.takeIf { it != figure }
             },
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().semantics { contentDescription = canvasLabel },
         )
 
         val title = pickTitle(pick)
@@ -451,7 +456,7 @@ internal fun SkyViewScreen(
                     if (summary.isNotEmpty()) {
                         Text(summary.joinToString(" · "), color = color, style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center)
                     }
-                    if (moves) PeakSlider(index, glide.value, timeline.times.lastIndex, timeline.peak, color) { index = it }
+                    if (moves) PeakSlider(index, glide.value, timeline.times.lastIndex, timeline.peak, formatTime(context, moment), color) { index = it }
                 }
             }
             Column(
@@ -514,7 +519,10 @@ private fun HeaderButtons(cameraOn: Boolean, onCamera: (() -> Unit)?, onSearch: 
     val alone = hidden || (onCamera == null && onSearch == null)
     Row(verticalAlignment = Alignment.CenterVertically) {
         AnimatedVisibility(!hidden && onCamera != null) {
-            GroupButton(R.drawable.rounded_photo_camera_24, R.string.sky_view_camera, first = true, last = false, active = cameraOn) { onCamera?.invoke() }
+            GroupButton(
+                R.drawable.rounded_photo_camera_24, R.string.sky_view_camera, first = true, last = false,
+                modifier = Modifier.semantics { selected = cameraOn }, active = cameraOn,
+            ) { onCamera?.invoke() }
         }
         AnimatedVisibility(!hidden && onSearch != null) {
             GroupButton(R.drawable.rounded_search_24, R.string.sky_dome_search, first = onCamera == null, last = false) { onSearch?.invoke() }
@@ -632,13 +640,18 @@ private fun formatSeconds(context: Context, millis: Long): String {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun PeakSlider(index: Int, position: Float, last: Int, peak: Int?, color: Color, onChange: (Int) -> Unit) {
+private fun PeakSlider(index: Int, position: Float, last: Int, peak: Int?, time: String, color: Color, onChange: (Int) -> Unit) {
+    val title = stringResource(R.string.sky_dome_time)
     val colors = SliderDefaults.colors(thumbColor = color, activeTrackColor = color, inactiveTrackColor = Color.White.copy(alpha = 0.3f))
     Slider(
         value = position.coerceIn(0f, last.toFloat()),
         onValueChange = {
             val next = it.roundToInt()
             if (next != index) onChange(next)
+        },
+        modifier = Modifier.semantics {
+            contentDescription = title
+            stateDescription = time
         },
         valueRange = 0f..last.toFloat(),
         colors = colors,
@@ -701,7 +714,7 @@ private fun RoundButton(icon: Int, description: Int, onClick: () -> Unit) {
 
 @Composable
 private fun Reading(label: String, value: String, modifier: Modifier) {
-    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(modifier.spokenTogether(), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(label, color = Color.White.copy(alpha = 0.66f), style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center)
         Text(value, color = Color.White, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
     }

@@ -1,5 +1,7 @@
 package com.sameerasw.overcast.ui.features.weather
 
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import android.content.SharedPreferences
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.animation.AnimatedVisibility
@@ -277,7 +279,7 @@ internal fun MenuLocationCard(
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             painterResource(if (expanded) R.drawable.rounded_keyboard_arrow_up_24 else R.drawable.rounded_keyboard_arrow_down_24),
-                            contentDescription = stringResource(R.string.places_title),
+                            contentDescription = "${stringResource(R.string.places_title)}, ${stringResource(if (expanded) R.string.action_collapse else R.string.action_expand)}",
                             tint = palette.onBase,
                         )
                     }
@@ -299,7 +301,7 @@ internal fun MenuLocationCard(
                         },
                         color = if (current) palette.accent.copy(alpha = 0.14f).compositeOver(palette.card) else palette.card,
                         shape = MaterialTheme.shapes.extraSmall,
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().semantics { selected = current },
                     ) {
                         Row(
                             Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
@@ -314,7 +316,7 @@ internal fun MenuLocationCard(
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.weight(1f),
                             )
-                            WeatherIcon(item.condition, item.isDay, palette.accent, Modifier.size(26.dp))
+                            WeatherIcon(item.condition, item.isDay, palette.accent, Modifier.size(26.dp), contentDescription = conditionLabel(context, item.condition))
                             Text(
                                 WeatherFormat.temperature(item.tempC, units.temperature),
                                 color = palette.onBase,
@@ -615,6 +617,7 @@ private fun LocationsCarousel(
                             .maskClip(itemShape)
                             .background(cardColor)
                             .then(if (itemPalette != null && current) Modifier.maskBorder(BorderStroke(CURRENT_BORDER, palette.accent), itemShape) else Modifier)
+                            .semantics { selected = current }
                             .clickable {
                                 HapticUtil.performVirtualKeyHaptic(view)
                                 onSelectPlace(item.place)
@@ -662,6 +665,7 @@ private fun LocationsCarousel(
                                     isDay = item.isDay,
                                     tint = textPalette.accent,
                                     modifier = Modifier.size(26.dp),
+                                    contentDescription = conditionLabel(LocalContext.current, item.condition),
                                 )
                                 Text(
                                     text = WeatherFormat.temperature(item.tempC, units.temperature),

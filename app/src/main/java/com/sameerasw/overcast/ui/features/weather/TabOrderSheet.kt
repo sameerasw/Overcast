@@ -1,5 +1,8 @@
 package com.sameerasw.overcast.ui.features.weather
 
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import android.content.SharedPreferences
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -97,16 +100,28 @@ internal fun TabOrderSheet(available: List<WeatherTab>, onDismissRequest: () -> 
                     ListItem(
                         headlineContent = { Text(stringResource(tab.titleRes)) },
                         trailingContent = {
+                            val earlier = stringResource(R.string.spoken_move_earlier)
+                            val later = stringResource(R.string.spoken_move_later)
+                            fun move(label: String, by: Int): CustomAccessibilityAction? {
+                                if (index + by !in entries.indices) return null
+                                return CustomAccessibilityAction(label) {
+                                    entries.add(index + by, entries.removeAt(index))
+                                    commit()
+                                    true
+                                }
+                            }
                             IconButton(
                                 onClick = {},
-                                modifier = Modifier.draggableHandle(
-                                    onDragStarted = { HapticUtil.performVirtualKeyHaptic(view) },
-                                    onDragStopped = { commit() },
-                                ),
+                                modifier = Modifier
+                                    .semantics { customActions = listOfNotNull(move(earlier, -1), move(later, 1)) }
+                                    .draggableHandle(
+                                        onDragStarted = { HapticUtil.performVirtualKeyHaptic(view) },
+                                        onDragStopped = { commit() },
+                                    ),
                             ) {
                                 Icon(
                                     painterResource(R.drawable.rounded_drag_handle_24),
-                                    contentDescription = stringResource(R.string.content_desc_drag_reorder),
+                                    contentDescription = "${stringResource(tab.titleRes)}, ${stringResource(R.string.content_desc_drag_reorder)}",
                                     modifier = Modifier.size(24.dp),
                                 )
                             }

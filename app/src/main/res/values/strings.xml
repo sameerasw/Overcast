@@ -76,6 +76,13 @@
     <string name="weather_grant_location">Allow location</string>
     <string name="search_engine_title">Search engine</string>
     <string name="weather_haptics_title">Simulation haptics</string>
+    <string name="spoken_high_low">High %1$s, low %2$s</string>
+    <string name="spoken_trend">High %1$s at %2$s, low %3$s at %4$s</string>
+    <string name="spoken_trend_rain">Highest chance of rain %1$d%% at %2$s</string>
+    <string name="spoken_move_earlier">Move earlier</string>
+    <string name="spoken_move_later">Move later</string>
+    <string name="spoken_map_play">Play</string>
+    <string name="spoken_map_pause">Pause</string>
     <string name="weather_high_low">H:%1$s L:%2$s</string>
     <string name="weather_interval_hours">%1$d h</string>
     <string name="weather_interval_minutes">%1$d min</string>

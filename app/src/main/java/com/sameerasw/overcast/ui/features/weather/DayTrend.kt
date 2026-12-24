@@ -28,13 +28,14 @@ internal class DayTrendData(val days: List<HistoryDay>, val todayIndex: Int) {
     // Today counts as upcoming, though both views draw it.
     fun count(view: DayTrendView): Int = if (view == DayTrendView.UPCOMING) days.size - todayIndex else todayIndex
 
+    fun shown(view: DayTrendView?): List<HistoryDay> = when (view) {
+        DayTrendView.UPCOMING -> days.drop(todayIndex)
+        DayTrendView.HISTORY -> days.take(todayIndex + 1)
+        null -> days
+    }
+
     fun averageAnomalyC(view: DayTrendView? = null): Double? {
-        val shown = when (view) {
-            DayTrendView.UPCOMING -> days.drop(todayIndex)
-            DayTrendView.HISTORY -> days.take(todayIndex + 1)
-            null -> days
-        }
-        return shown.mapNotNull { day -> day.normalHighC?.let { day.highC - it } }.takeIf { it.isNotEmpty() }?.average()
+        return shown(view).mapNotNull { day -> day.normalHighC?.let { day.highC - it } }.takeIf { it.isNotEmpty() }?.average()
     }
 
     companion object {

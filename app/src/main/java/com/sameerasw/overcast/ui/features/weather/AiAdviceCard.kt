@@ -126,11 +126,7 @@ internal fun WeatherBriefCard(summary: String?, palette: WeatherPalette, modifie
                 stringResource(if (summary == null) R.string.ask_title else R.string.ai_brief_title),
                 color = palette.onBase,
                 style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.weight(1f),
             )
-            if (summary != null && onAsk != null) {
-                Text(stringResource(R.string.ask_action), color = palette.accent, style = MaterialTheme.typography.labelLarge)
-            }
         }
         if (summary != null) Text(adviceLines(summary).joinToString(" "), color = palette.onBase, style = MaterialTheme.typography.bodyLarge)
     }

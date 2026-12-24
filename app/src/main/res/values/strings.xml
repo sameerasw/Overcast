@@ -308,7 +308,6 @@
     <string name="ai_provider_on_device">On-device</string>
     <string name="ai_error_unavailable">The AI service is busy, try again later</string>
     <string name="ask_title">Ask Overcast</string>
-    <string name="ask_action">Ask</string>
     <string name="ask_placeholder">Ask about the forecast</string>
     <string name="ask_send">Send</string>
     <string name="ask_disclaimer">AI can be inaccurate</string>

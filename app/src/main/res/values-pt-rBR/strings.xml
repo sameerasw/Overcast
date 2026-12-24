@@ -258,10 +258,10 @@
     <string name="dev_reset_welcome_title">Redefinir boas-vindas</string>
     <string name="dev_reset_welcome_done">Welcome will show again on next launch</string>
     <string name="dev_fetch_scenes_title">Fetch scene graphics</string>
-    <string name="dev_fetch_scenes_done">Scenes: %1$d, revision %2$d</string>
+    <string name="dev_fetch_scenes_done">Cenários: %1$d, revisão %2$d</string>
     <string name="dev_fetch_scenes_failed">Não foi possível obter cenas</string>
     <!-- Required by the Yandex Weather terms (point 2.4); keep the wording. -->
-    <string name="weather_attribution_yandex">The data is provided by the Yandex Weather service.</string>
+    <string name="weather_attribution_yandex">Os dados são fornecidos pelo serviço de clima Yandex.</string>
     <string name="aqi_title">Qualidade do ar</string>
     <string name="aqi_provider_title">Provedor de qualidade do ar</string>
     <string name="radar_provider_title">Provedor do radar de chuva</string>
@@ -280,10 +280,10 @@
     <string name="ai_section_title">Dicas do clima</string>
     <string name="ai_brief_title">Resumo do tempo</string>
     <string name="ai_provider_title">Provedor de IA</string>
-    <string name="ai_model_title">Model</string>
-    <string name="ai_base_url_title">API base URL</string>
-    <string name="ai_advanced_title">Advanced</string>
-    <string name="ai_error_invalid_key">The AI key was rejected</string>
+    <string name="ai_model_title">Modelo</string>
+    <string name="ai_base_url_title">URL base da API</string>
+    <string name="ai_advanced_title">Avançado</string>
+    <string name="ai_error_invalid_key">A chave de IA foi rejeitada</string>
     <string name="ai_error_rate_limited">AI limit reached, try again later</string>
     <string name="ai_error_network">Couldn\'t reach the AI service</string>
     <string name="ai_error_unknown">Couldn\'t get advice</string>

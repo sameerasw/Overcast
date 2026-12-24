@@ -10,6 +10,7 @@
     <string name="supporter_unavailable">Google Play 购买暂不可用</string>
     <string name="app_icon_title">应用图标</string>
     <string name="app_icon_default">默认</string>
+    <string name="app_icon_cloud">Cloud</string>
     <string name="app_icon_dusk">黄昏</string>
     <string name="app_icon_midnight">午夜</string>
     <string name="app_icon_aurora">极光</string>

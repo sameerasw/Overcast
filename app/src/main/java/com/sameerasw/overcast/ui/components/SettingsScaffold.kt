@@ -14,6 +14,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -52,7 +53,12 @@ import com.sameerasw.overcast.ui.theme.OvercastTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScaffold(@StringRes title: Int, onBack: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+fun SettingsScaffold(
+    @StringRes title: Int,
+    onBack: () -> Unit,
+    actions: @Composable RowScope.() -> Unit = {},
+    content: @Composable ColumnScope.() -> Unit,
+) {
     OvercastTheme {
         val density = LocalDensity.current
         val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
@@ -118,6 +124,7 @@ fun SettingsScaffold(@StringRes title: Int, onBack: () -> Unit, content: @Compos
                     title = title,
                     onBackClick = onBack,
                     scrollBehavior = scrollBehavior,
+                    actions = actions,
                 )
             }
         }

@@ -1,20 +1,28 @@
 package com.sameerasw.overcast.weather.wallpaper
 
 import android.app.KeyguardManager
+import android.app.WallpaperColors
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.content.SharedPreferences
 import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
 import android.graphics.Shader
 import android.graphics.drawable.Drawable
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
 import android.service.wallpaper.WallpaperService
 import android.view.Choreographer
 import android.view.SurfaceHolder
+import androidx.annotation.RequiresApi
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Canvas as ComposeCanvas
@@ -84,6 +92,7 @@ class OvercastWallpaperService : WallpaperService() {
         private var lockCheckedAt = 0L
         private var smooth = settings.isWallpaperSmoothEnabled()
         private var skyKey: List<Any>? = null
+        private var reportedColors: List<Int>? = null
         private var fadeTop = Float.NaN
         private var fadeBottom = Float.NaN
 
@@ -133,8 +142,13 @@ class OvercastWallpaperService : WallpaperService() {
             loadScene()
         }
 
+        private val screenOffReceiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) = reportColors()
+        }
+
         override fun onCreate(surfaceHolder: SurfaceHolder) {
             super.onCreate(surfaceHolder)
+            ContextCompat.registerReceiver(applicationContext, screenOffReceiver, IntentFilter(Intent.ACTION_SCREEN_OFF), ContextCompat.RECEIVER_NOT_EXPORTED)
             settings.registerChangeListener(settingsListener)
             scope.launch { SceneCatalog.scenes.drop(1).collect { loadScene() } }
             scope.launch {
@@ -145,6 +159,7 @@ class OvercastWallpaperService : WallpaperService() {
                     realSnapshot = state.snapshot
                     shown = null
                     if (placeChanged || sceneDrawable == null) loadScene()
+                    reportColors()
                 }
             }
         }
@@ -160,6 +175,28 @@ class OvercastWallpaperService : WallpaperService() {
                     null -> null
                 }
             }
+        }
+
+        @RequiresApi(Build.VERSION_CODES.O_MR1)
+        override fun onComputeColors(): WallpaperColors? {
+            val colors = reportedColors ?: currentColors()?.also { reportedColors = it } ?: return null
+            val (primary, secondary, tertiary) = colors
+            return WallpaperColors(Color.valueOf(primary), Color.valueOf(secondary), Color.valueOf(tertiary))
+        }
+
+        private fun currentColors(): List<Int>? {
+            val presentation = present(System.currentTimeMillis())
+            if (presentation.snapshot == null) return null
+            return with(presentation.palette) { listOf(glow.toArgb(), glowSecondary.toArgb(), accent.toArgb()) }
+        }
+
+        private fun reportColors() {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O_MR1) return
+            if (reportedColors != null && power?.isInteractive != false) return
+            val colors = currentColors() ?: return
+            if (colors == reportedColors) return
+            reportedColors = colors
+            notifyColorsChanged()
         }
 
         override fun onVisibilityChanged(visible: Boolean) {
@@ -197,6 +234,7 @@ class OvercastWallpaperService : WallpaperService() {
 
         override fun onDestroy() {
             stopFrames()
+            applicationContext.unregisterReceiver(screenOffReceiver)
             settings.unregisterChangeListener(settingsListener)
             scope.cancel()
             super.onDestroy()
@@ -302,7 +340,7 @@ class OvercastWallpaperService : WallpaperService() {
             if (top != fadeTop || bottom != fadeBottom) {
                 fadePaint.shader = LinearGradient(
                     0f, top, 0f, bottom,
-                    intArrayOf(android.graphics.Color.BLACK, android.graphics.Color.BLACK, android.graphics.Color.TRANSPARENT),
+                    intArrayOf(Color.BLACK, Color.BLACK, Color.TRANSPARENT),
                     floatArrayOf(0f, 0.45f, 1f),
                     Shader.TileMode.CLAMP,
                 )

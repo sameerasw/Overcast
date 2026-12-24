@@ -5,11 +5,12 @@ import android.os.SystemClock
 import com.sameerasw.overcast.data.repository.SettingsRepository
 import com.sameerasw.overcast.ui.features.weather.atSkyTime
 import com.sameerasw.overcast.weather.WeatherFormat
-import com.sameerasw.overcast.weather.WeatherIconStyle
 import com.sameerasw.overcast.weather.WeatherRepository
 import com.sameerasw.overcast.weather.WeatherUnits
 import com.sameerasw.overcast.weather.effects.WeatherEffectSpec
 import com.sameerasw.overcast.weather.effects.WeatherSimulation
+import com.sameerasw.overcast.weather.icons.WeatherIconPacks
+import com.sameerasw.overcast.weather.icons.WeatherIconSet
 import com.sameerasw.overcast.weather.model.WeatherSnapshot
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -23,7 +24,7 @@ internal class WidgetWeather(
     val now: Long,
     val timeOverride: String?,
     val units: WeatherUnits,
-    val style: WeatherIconStyle,
+    val style: WeatherIconSet,
     val effectSpec: WeatherEffectSpec,
 )
 
@@ -47,7 +48,7 @@ internal suspend fun loadWidgetWeather(context: Context): WidgetWeather {
         now = now,
         timeOverride = timeOverride,
         units = WeatherUnits.from(settings),
-        style = WeatherIconStyle.fromId(settings.getWeatherIconStyle()),
+        style = WeatherIconPacks.resolve(context, settings.getWeatherIconStyle()),
         effectSpec = shown?.takeIf { settings.isWeatherEffectsEnabled() }
             ?.let { simulation?.spec ?: WeatherEffectSpec.from(it) } ?: WeatherEffectSpec.None,
     )

@@ -217,7 +217,8 @@ import com.sameerasw.overcast.ui.components.WeatherDetailIcon
 import com.sameerasw.overcast.ui.components.WeatherIcon
 import com.sameerasw.overcast.weather.TemperatureUnit
 import com.sameerasw.overcast.weather.WeatherDetailSlot
-import com.sameerasw.overcast.weather.WeatherIconStyle
+import com.sameerasw.overcast.weather.icons.WeatherIconPacks
+import com.sameerasw.overcast.weather.icons.WeatherIconSet
 import com.sameerasw.overcast.weather.WeatherUnits
 import com.sameerasw.overcast.weather.location.WeatherPlace
 import androidx.compose.ui.res.pluralStringResource
@@ -269,7 +270,7 @@ internal class WeatherPresentation(
     val units: WeatherUnits,
     val now: Long,
     val haptics: WeatherEffectHaptics?,
-    val iconStyle: WeatherIconStyle,
+    val iconStyle: WeatherIconSet,
     val timeline: WeatherTimeline? = null,
     val clock: () -> Long = { now },
     val clockLabel: Long = now,
@@ -306,7 +307,7 @@ internal fun rememberWeatherPresentation(real: WeatherSnapshot?, timeline: Weath
         ?.let { s -> WeatherSimulation.alertsFor(alertOverride, System.currentTimeMillis())?.let { s.copy(alerts = it) } ?: s }
         ?.let { WeatherSimulation.rainFor(it, rainOverride, System.currentTimeMillis()) }
     val units = remember(settingsVersion) { WeatherUnits.from(settings) }
-    val iconStyle = remember(settingsVersion) { WeatherIconStyle.fromId(settings.getWeatherIconStyle()) }
+    val iconStyle = remember(settingsVersion) { WeatherIconPacks.resolve(context, settings.getWeatherIconStyle()) }
     val now = WeatherSimulation.timeFor(baseSnapshot, timeOverride, clock)
     val timelineEnabled = remember(settingsVersion) { settings.isAmbientTimelineEnabled() }
     val looping = timeline?.loop == true

@@ -83,11 +83,11 @@ import com.sameerasw.overcast.weather.DistanceUnit
 import com.sameerasw.overcast.weather.PrecipitationUnit
 import com.sameerasw.overcast.weather.PressureUnit
 import com.sameerasw.overcast.weather.TemperatureUnit
-import com.sameerasw.overcast.weather.WeatherIconStyle
 import com.sameerasw.overcast.weather.WeatherRepository
 import com.sameerasw.overcast.weather.WeatherUnits
 import com.sameerasw.overcast.weather.WindSpeedUnit
 import com.sameerasw.overcast.weather.aqi.AqiProviders
+import com.sameerasw.overcast.weather.icons.WeatherIconPacks
 import com.sameerasw.overcast.weather.radar.RadarException
 import com.sameerasw.overcast.weather.radar.RadarProviders
 import com.sameerasw.overcast.weather.radar.RadarRepository
@@ -697,7 +697,7 @@ fun WeatherSettingsUI(
             }
 
             RoundedCardContainer(spacing = 2.dp, cornerRadius = 24.dp) {
-                var iconStyle by remember { mutableStateOf(WeatherIconStyle.fromId(settings.getWeatherIconStyle())) }
+                var iconStyle by remember { mutableStateOf(WeatherIconPacks.resolve(context, settings.getWeatherIconStyle())) }
                 Surface(color = MaterialTheme.colorScheme.surfaceBright, shape = MaterialTheme.shapes.extraSmall, modifier = Modifier.fillMaxWidth()) {
                     WeatherIconStyleCarousel(
                         selected = iconStyle,

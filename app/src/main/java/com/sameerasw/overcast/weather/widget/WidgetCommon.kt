@@ -32,6 +32,8 @@ import androidx.glance.unit.ColorProvider
 import com.sameerasw.overcast.R
 import com.sameerasw.overcast.ui.activities.MainActivity
 import com.sameerasw.overcast.weather.effects.WeatherEffectSpec
+import com.sameerasw.overcast.weather.icons.WeatherIconArt
+import com.sameerasw.overcast.weather.icons.WeatherIconPacks
 
 internal val WIDGET_CORNER: Dp = 28.dp
 
@@ -122,3 +124,16 @@ internal fun GlanceId.isHostedBy(context: Context, receiver: Class<*>): Boolean 
     val appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(this)
     AppWidgetManager.getInstance(context).getAppWidgetInfo(appWidgetId)?.provider?.className == receiver.name
 }.getOrDefault(false)
+
+// Sizes are rounded up so that near-identical slots share one bitmap in the RemoteViews.
+@Composable
+internal fun WeatherIconArt.imageProvider(size: Dp): ImageProvider = when (this) {
+    is WeatherIconArt.Resource -> ImageProvider(res)
+    is WeatherIconArt.Picture -> {
+        val px = size.value * LocalContext.current.resources.displayMetrics.density
+        val bucket = ICON_BUCKETS_PX.firstOrNull { it >= px } ?: ICON_BUCKETS_PX.last()
+        remember(this, bucket) { WeatherIconPacks.bitmap(this, bucket) }?.let { ImageProvider(it) } ?: ImageProvider(R.drawable.rounded_cloud_24)
+    }
+}
+
+private val ICON_BUCKETS_PX = listOf(64, 96, 128, 192, WeatherIconPacks.ICON_PX)

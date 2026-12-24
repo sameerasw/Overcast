@@ -46,6 +46,7 @@ import androidx.glance.layout.width
 import com.sameerasw.overcast.R
 import com.sameerasw.overcast.weather.WeatherFormat
 import com.sameerasw.overcast.weather.WeatherIconSlot
+import com.sameerasw.overcast.weather.icons.WeatherIconArt
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
@@ -81,7 +82,6 @@ class WeatherWidget : GlanceAppWidget() {
                     temperature = sample.temperature,
                     subtitle = context.getString(R.string.condition_partly_cloudy),
                     icon = sample.icon,
-                    tintable = sample.style.tintable,
                     mode = WidgetBackground.AMBIENT,
                     weather = sample.weather,
                 )
@@ -107,7 +107,7 @@ private fun WeatherWidgetRoot() {
     val snapshot = current.snapshot
     val temperature = snapshot?.let { WeatherFormat.temperature(it.tempC, current.units.temperature) } ?: "--°"
     val subtitle = snapshot?.conditionText ?: context.getString(R.string.widget_weather_empty)
-    val icon = snapshot?.let { current.style.icon(it.condition, it.isDay) } ?: current.style.icon(WeatherIconSlot.CLOUDY)
+    val icon = snapshot?.let { current.style.art(it.condition, it.isDay) } ?: current.style.art(WeatherIconSlot.CLOUDY)
     val items = remember(current, forecast) {
         when (forecast) {
             WidgetForecast.HOURLY -> hourlyItems(context, current)
@@ -115,15 +115,14 @@ private fun WeatherWidgetRoot() {
             WidgetForecast.OFF -> emptyList()
         }
     }
-    WeatherWidgetContent(temperature, subtitle, icon, current.style.tintable, mode, current, items, spacing)
+    WeatherWidgetContent(temperature, subtitle, icon, mode, current, items, spacing)
 }
 
 @Composable
 private fun WeatherWidgetContent(
     temperature: String,
     subtitle: String,
-    icon: Int,
-    tintable: Boolean,
+    icon: WeatherIconArt,
     mode: WidgetBackground,
     weather: WidgetWeather?,
     forecastItems: List<ForecastItem> = emptyList(),
@@ -154,7 +153,7 @@ private fun WeatherWidgetContent(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (inline) {
-                InlineWeather(temperature, subtitle, icon, tintable, mode, innerWidth, topHeight)
+                InlineWeather(temperature, subtitle, icon, mode, innerWidth, topHeight)
             } else {
                 val showSubtitle = topHeight >= 72.dp
                 val subtitleHeight = if (showSubtitle) (topHeight * 0.2f).coerceIn(24.dp, 34.dp) else 0.dp
@@ -187,9 +186,9 @@ private fun WeatherWidgetContent(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Image(
-                            provider = ImageProvider(icon),
+                            provider = icon.imageProvider(iconSize),
                             contentDescription = null,
-                            colorFilter = if (tintable) ColorFilter.tint(textColor) else null,
+                            colorFilter = if (icon.tintable) ColorFilter.tint(textColor) else null,
                             modifier = GlanceModifier.size(iconSize),
                         )
                         Spacer(GlanceModifier.width(6.dp))
@@ -205,7 +204,6 @@ private fun WeatherWidgetContent(
                 Spacer(GlanceModifier.height(forecastGap))
                 ForecastRow(
                     items = forecastItems,
-                    tintable = tintable,
                     mode = mode,
                     width = size.width - padding * 2,
                     height = forecastHeight,
@@ -225,8 +223,7 @@ internal fun useInlineWeather(width: Dp, height: Dp): Boolean =
 private fun InlineWeather(
     temperature: String,
     subtitle: String,
-    icon: Int,
-    tintable: Boolean,
+    icon: WeatherIconArt,
     mode: WidgetBackground,
     width: Dp,
     height: Dp,
@@ -270,9 +267,9 @@ private fun InlineWeather(
         Spacer(GlanceModifier.width(gap))
         if (iconSize > 0.dp) {
             Image(
-                provider = ImageProvider(icon),
+                provider = icon.imageProvider(iconSize),
                 contentDescription = null,
-                colorFilter = if (tintable) ColorFilter.tint(widgetTextColor(mode)) else null,
+                colorFilter = if (icon.tintable) ColorFilter.tint(widgetTextColor(mode)) else null,
                 modifier = GlanceModifier.size(iconSize),
             )
             Spacer(GlanceModifier.width(iconGap))

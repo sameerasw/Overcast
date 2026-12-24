@@ -52,6 +52,10 @@ Overcast reads from the source you choose in settings. API keys are kept on the 
 
 Alert coverage depends on the source. Not every provider returns alerts for every region.
 
+## Custom icons
+
+Weather icons can be replaced with your own by importing a zip file. See the [icon pack guide](docs/ICON_PACKS.md) for the file names and format.
+
 ## Essentials integration
 
 Overcast is a Dynamic Island provider for [Essentials](https://github.com/sameerasw/essentials). Essentials binds to Overcast's island service once the user enables it there, and Overcast pushes its own icons, text and the expanded view.

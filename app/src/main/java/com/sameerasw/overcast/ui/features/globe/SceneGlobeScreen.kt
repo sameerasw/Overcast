@@ -146,7 +146,21 @@ fun SceneGlobeScreen(onBack: () -> Unit) {
                 onSelect = ::select,
                 modifier = Modifier.fillMaxSize(),
             )
-            ReusableTopAppBar(title = R.string.scene_globe_title, onBackClick = onBack)
+            ReusableTopAppBar(
+                title = R.string.scene_globe_title,
+                onBackClick = onBack,
+                actions = {
+                    IconButton(
+                        onClick = {
+                            HapticUtil.performVirtualKeyHaptic(view)
+                            openUrl(context, SCENE_GLOBE_URL)
+                        },
+                        colors = IconButtonDefaults.iconButtonColors(containerColor = MaterialTheme.colorScheme.surfaceBright),
+                    ) {
+                        Icon(painterResource(R.drawable.rounded_web_24), contentDescription = stringResource(R.string.action_website))
+                    }
+                },
+            )
             SelectedScene(
                 scene = selected?.scene,
                 onClose = { select(null) },
@@ -487,6 +501,7 @@ private suspend fun loadLand(context: Context): List<LandRing> = withContext(Dis
     context.assets.open("land.csv").bufferedReader().useLines { lines -> lines.mapNotNull(LandRing::parse).toList() }
 }
 
+private const val SCENE_GLOBE_URL = "https://sameerasw.com/overcast/globe"
 private const val STARS = 700
 private const val BRIGHT_STARS = 90
 private const val LANDMARK_BASE = 62f

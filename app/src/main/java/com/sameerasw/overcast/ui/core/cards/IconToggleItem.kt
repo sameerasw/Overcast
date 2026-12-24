@@ -16,8 +16,11 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.ui.text.TextStyle
 import com.sameerasw.overcast.ui.components.menus.LocalDropdownMenuDismiss
 import com.sameerasw.overcast.ui.components.menus.SegmentedDropdownMenu
 import androidx.compose.runtime.CompositionLocalProvider
@@ -83,6 +86,7 @@ fun IconToggleItem(
     val finalDescription = subtitle ?: description
     val finalIsChecked = checked ?: isChecked
     var showMenu by remember { mutableStateOf(false) }
+    val contentPadding = if (LocalPastelIcons.current) PaddingValues(16.dp) else ListItemDefaults.ContentPadding
     val onLongClickAction: (() -> Unit)? =
         if (longClickMenu != null) {
             {
@@ -142,12 +146,7 @@ fun IconToggleItem(
                     leadingContent =
                         if (finalIconRes != 0) {
                             {
-                                Icon(
-                                    painter = painterResource(id = finalIconRes),
-                                    contentDescription = title,
-                                    modifier = Modifier.size(24.dp),
-                                    tint = MaterialTheme.colorScheme.primary,
-                                )
+                                SettingIcon(finalIconRes, contentDescription = title)
                             }
                         } else {
                             null
@@ -204,6 +203,7 @@ fun IconToggleItem(
                             )
                         }
                     },
+                    contentPadding = contentPadding,
                     colors =
                         ListItemDefaults.colors(
                             containerColor = MaterialTheme.colorScheme.surfaceBright,
@@ -211,7 +211,7 @@ fun IconToggleItem(
                     content = {
                         Text(
                             text = title,
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = settingTitleStyle(),
                             color = MaterialTheme.colorScheme.onSurface,
                         )
                         renderMenu()
@@ -239,12 +239,7 @@ fun IconToggleItem(
                     leadingContent =
                         if (finalIconRes != 0) {
                             {
-                                Icon(
-                                    painter = painterResource(id = finalIconRes),
-                                    contentDescription = title,
-                                    modifier = Modifier.size(24.dp),
-                                    tint = MaterialTheme.colorScheme.primary,
-                                )
+                                SettingIcon(finalIconRes, contentDescription = title)
                             }
                         } else {
                             null
@@ -320,6 +315,7 @@ fun IconToggleItem(
                             )
                         }
                     },
+                    contentPadding = contentPadding,
                     colors =
                         ListItemDefaults.colors(
                             containerColor = MaterialTheme.colorScheme.surfaceBright,
@@ -327,7 +323,7 @@ fun IconToggleItem(
                     content = {
                         Text(
                             text = title,
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = settingTitleStyle(),
                             color = MaterialTheme.colorScheme.onSurface,
                         )
                         renderMenu()
@@ -344,12 +340,7 @@ fun IconToggleItem(
                 leadingContent =
                     if (finalIconRes != 0) {
                         {
-                            Icon(
-                                painter = painterResource(id = finalIconRes),
-                                contentDescription = title,
-                                modifier = Modifier.size(24.dp),
-                                tint = MaterialTheme.colorScheme.primary,
-                            )
+                            SettingIcon(finalIconRes, contentDescription = title)
                         }
                     } else {
                         null
@@ -373,6 +364,7 @@ fun IconToggleItem(
                         }
                     }
                 },
+                contentPadding = contentPadding,
                 colors =
                     ListItemDefaults.colors(
                         containerColor = MaterialTheme.colorScheme.surfaceBright,
@@ -380,7 +372,7 @@ fun IconToggleItem(
                 content = {
                     Text(
                         text = title,
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = settingTitleStyle(),
                         color = MaterialTheme.colorScheme.onSurface,
                     )
                     renderMenu()
@@ -408,3 +400,7 @@ fun IconToggleItem(
 }
 
 private const val TRAILING_MAX_WIDTH_FRACTION = 0.45f
+
+@Composable
+internal fun settingTitleStyle(): TextStyle =
+    if (LocalPastelIcons.current) LocalTextStyle.current else MaterialTheme.typography.bodyMedium

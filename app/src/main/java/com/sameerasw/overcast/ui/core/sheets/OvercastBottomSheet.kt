@@ -29,6 +29,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
@@ -39,6 +40,7 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
+import com.sameerasw.overcast.ui.core.cards.LocalPastelIcons
 import com.sameerasw.overcast.ui.modifiers.BlurDirection
 import com.sameerasw.overcast.ui.modifiers.progressiveBlur
 
@@ -95,7 +97,7 @@ fun OvercastBottomSheet(
                         .imePadding(),
             ) {
                 if (dragHandle != null) Spacer(modifier = Modifier.height(SHEET_TOP_INSET))
-                content()
+                CompositionLocalProvider(LocalPastelIcons provides false) { content() }
                 Spacer(modifier = Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
             }
             if (dragHandle != null) {

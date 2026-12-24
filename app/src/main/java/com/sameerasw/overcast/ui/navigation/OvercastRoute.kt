@@ -5,11 +5,13 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
+import com.sameerasw.overcast.ui.features.weather.SettingsPage
 
 sealed interface OvercastRoute {
     data object Onboarding : OvercastRoute
     data object Weather : OvercastRoute
     data object Settings : OvercastRoute
+    data class SettingsDetail(val page: SettingsPage) : OvercastRoute
     data object SceneGlobe : OvercastRoute
 }
 

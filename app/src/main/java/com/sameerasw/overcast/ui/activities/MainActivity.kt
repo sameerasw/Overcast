@@ -23,6 +23,7 @@ import androidx.navigation3.ui.NavDisplay
 import com.sameerasw.overcast.data.repository.SettingsRepository
 import com.sameerasw.overcast.ui.features.globe.SceneGlobeScreen
 import com.sameerasw.overcast.ui.features.onboarding.OnboardingScreen
+import com.sameerasw.overcast.ui.features.weather.SettingsPageScreen
 import com.sameerasw.overcast.ui.features.weather.WeatherScreen
 import com.sameerasw.overcast.ui.navigation.AppNavTransitions
 import com.sameerasw.overcast.ui.navigation.LocalPaneNavigation
@@ -142,6 +143,20 @@ class MainActivity : ComponentActivity() {
                                 lastNavWasPop = navViewModel.lastNavWasPop,
                             ) {
                                 SettingsScreen(
+                                    onBack = { navViewModel.pop() },
+                                    onOpenPage = { navViewModel.push(OvercastRoute.SettingsDetail(it)) },
+                                    onOpenSceneGlobe = { navViewModel.push(OvercastRoute.SceneGlobe) },
+                                )
+                            }
+                        }
+                        entry<OvercastRoute.SettingsDetail>(metadata = { mapOf(ROUTE_METADATA_KEY to it) }) { route ->
+                            UnderlayBlur(
+                                route = route,
+                                backStack = backStack,
+                                lastNavWasPop = navViewModel.lastNavWasPop,
+                            ) {
+                                SettingsPageScreen(
+                                    page = route.page,
                                     onBack = { navViewModel.pop() },
                                     onOpenSceneGlobe = { navViewModel.push(OvercastRoute.SceneGlobe) },
                                 )

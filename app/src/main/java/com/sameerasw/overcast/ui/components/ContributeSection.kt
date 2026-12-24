@@ -47,14 +47,13 @@ import com.sameerasw.overcast.weather.scene.SceneType
 import kotlinx.coroutines.delay
 
 private const val CROWDIN_URL = "https://crowdin.com/project/overcast"
-private const val SCENE_GLOBE_URL = "https://sameerasw.com/overcast/globe"
 private const val CYCLE_MS = 5_000L
 private const val FADE_MS = 1_200
 private val CARD_HEIGHT = 136.dp
 private val GREETINGS = listOf("ආයුබෝවන්", "Hola", "こんにちは", "Bonjour", "Привіт", "Olá", "안녕하세요", "Ciao", "你好", "Merhaba")
 
 @Composable
-fun ContributeSection(modifier: Modifier = Modifier) {
+fun ContributeSection(onOpenSceneGlobe: () -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     var step by remember { mutableIntStateOf(0) }
     LaunchedEffect(Unit) {
@@ -77,7 +76,8 @@ fun ContributeSection(modifier: Modifier = Modifier) {
                 description = R.string.contribute_scene_description,
                 containerColor = palette.glow,
                 contentColor = palette.onBase,
-                onClick = { openUrl(context, SCENE_GLOBE_URL) },
+                trailingIconRes = R.drawable.rounded_chevron_right_24,
+                onClick = onOpenSceneGlobe,
             ) {
                 Crossfade(scenes[step % scenes.size], Modifier.matchParentSize(), animationSpec = tween(FADE_MS), label = "contributeScene") { scene ->
                     Box(Modifier.fillMaxSize()) { PlaceCardBackground(palette, scene) }
@@ -89,6 +89,7 @@ fun ContributeSection(modifier: Modifier = Modifier) {
                 description = R.string.contribute_translate_description,
                 containerColor = MaterialTheme.colorScheme.primaryContainer,
                 contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                trailingIconRes = R.drawable.rounded_arrow_outward_24,
                 onClick = { openUrl(context, CROWDIN_URL) },
             ) {
                 Crossfade(GREETINGS[step % GREETINGS.size], Modifier.matchParentSize(), animationSpec = tween(FADE_MS), label = "contributeGreeting") { greeting ->
@@ -115,6 +116,7 @@ private fun ContributeCard(
     description: Int,
     containerColor: Color,
     contentColor: Color,
+    trailingIconRes: Int,
     onClick: () -> Unit,
     background: @Composable BoxScope.() -> Unit,
 ) {
@@ -134,7 +136,7 @@ private fun ContributeCard(
             Row(Modifier.fillMaxWidth().padding(20.dp)) {
                 Icon(painterResource(iconRes), contentDescription = null, modifier = Modifier.size(28.dp))
                 Spacer(Modifier.weight(1f))
-                Icon(painterResource(R.drawable.rounded_arrow_outward_24), contentDescription = null, modifier = Modifier.size(24.dp))
+                Icon(painterResource(trailingIconRes), contentDescription = null, modifier = Modifier.size(24.dp))
             }
             Column(
                 Modifier.align(Alignment.BottomStart).padding(start = 20.dp, end = 20.dp, top = 64.dp, bottom = 20.dp),

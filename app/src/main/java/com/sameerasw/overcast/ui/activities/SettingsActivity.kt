@@ -50,6 +50,7 @@ import com.sameerasw.overcast.BuildConfig
 import com.sameerasw.overcast.R
 import com.sameerasw.overcast.data.repository.SettingsRepository
 import com.sameerasw.overcast.supporter.SupporterSection
+import com.sameerasw.overcast.ui.components.ContributeSection
 import com.sameerasw.overcast.ui.components.ReusableTopAppBar
 import com.sameerasw.overcast.ui.components.SupportBanner
 import com.sameerasw.overcast.ui.components.dialogs.AboutSection
@@ -137,6 +138,7 @@ fun SettingsScreen(onBack: () -> Unit, onOpenSceneGlobe: () -> Unit) {
                         SupportBanner(Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp))
                     }
                     SupporterSection(Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp))
+                    ContributeSection(Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp))
                     WeatherSettingsUI(onOpenSceneGlobe = onOpenSceneGlobe, modifier = Modifier.padding(top = 16.dp))
 
                     AiSettingsUI(modifier = Modifier.padding(top = 16.dp))

@@ -280,6 +280,10 @@
     <string name="scene_credit">By %1$s</string>
     <string name="location_has_scene">Has its own scene</string>
     <string name="scene_contribute">Contribute</string>
+    <string name="contribute_translate">Help translate Overcast</string>
+    <string name="contribute_translate_description">Bring the app to your language</string>
+    <string name="contribute_scene">Add a scene for your place</string>
+    <string name="contribute_scene_description">The graphics shown in the background</string>
     <string name="scene_contribute_message">This opens a public GitHub issue under your account, where you can add your photo. Only the place you picked is filled in.</string>
     <string name="scene_contribute_open">Open GitHub</string>
     <string name="scene_contribute_exists">Already on the globe</string>

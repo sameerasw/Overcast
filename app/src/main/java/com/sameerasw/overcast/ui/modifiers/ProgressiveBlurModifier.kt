@@ -234,6 +234,23 @@ fun Modifier.progressiveEdgeBlur(
         }
     }
 
+// Blurs more towards [end], measured from the top, and stays at [maxRadius] below it.
+fun Modifier.progressiveBlurDownTo(end: Dp, maxRadius: Dp): Modifier =
+    composed {
+        val context = LocalContext.current
+        val isPowerSave = remember(context) { DeviceUtils.isPowerSaveMode(context) }
+        if (maxRadius > 0.dp && !isPowerSave && !CompatibilityMode.noBlur && EffectQuality.blurEnabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            blur {
+                edgeTreatment = BlurredEdgeTreatment.Rectangle
+                val heightPx = size.height.toPx()
+                val fraction = if (heightPx > 0f) (end.toPx() / heightPx).coerceIn(0f, 1f) else 1f
+                radius = BlurRadiusSpec.verticalGradient(listOf(BlurStop(0f, 0.dp), BlurStop(fraction, maxRadius), BlurStop(1f, maxRadius)))
+            }
+        } else {
+            this
+        }
+    }
+
 // Blurs both the left and right ends of the element. It covers a small area, so it ignores the effect quality
 // downgrade, which never recovers once a few slow frames have triggered it.
 fun Modifier.progressiveSideBlur(maxRadius: Dp, fraction: Float): Modifier =

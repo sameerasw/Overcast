@@ -91,6 +91,7 @@ import androidx.core.net.toUri
 import androidx.compose.material3.toShape
 import com.sameerasw.overcast.R
 import com.sameerasw.overcast.ui.core.sheets.LicensesBottomSheet
+import com.sameerasw.overcast.ui.modifiers.progressiveBlurDownTo
 import com.sameerasw.overcast.utils.HapticUtil
 import com.sameerasw.overcast.utils.InlineInstall
 
@@ -302,6 +303,7 @@ fun AboutSection(
                         .wrapContentHeight(Alignment.Top, unbounded = true)
                         .then(if (expanded) Modifier else Modifier.clearAndSetSemantics {})
                         .fadeBelow(COLLAPSED_PEEK) { fade }
+                        .progressiveBlurDownTo(COLLAPSED_PEEK, COLLAPSED_BLUR * fade)
                         .padding(bottom = 16.dp),
                 ) {
                     RepoDetailsRow()
@@ -373,6 +375,18 @@ fun AboutSection(
                         }
                     }
                 }
+                if (fade > 0f) {
+                    Icon(
+                        painter = painterResource(R.drawable.rounded_keyboard_arrow_down_24),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .padding(top = COLLAPSED_PEEK - 34.dp)
+                            .size(24.dp)
+                            .graphicsLayer { alpha = fade },
+                    )
+                }
                 if (!expanded) {
                     val expandLabel = stringResource(R.string.action_expand)
                     Box(
@@ -397,7 +411,8 @@ fun AboutSection(
     }
 }
 
-private val COLLAPSED_PEEK = 48.dp
+private val COLLAPSED_PEEK = 76.dp
+private val COLLAPSED_BLUR = 16.dp
 
 private fun Modifier.fadeBelow(height: Dp, amount: () -> Float): Modifier =
     graphicsLayer { compositingStrategy = if (amount() > 0f) CompositingStrategy.Offscreen else CompositingStrategy.Auto }
@@ -405,7 +420,12 @@ private fun Modifier.fadeBelow(height: Dp, amount: () -> Float): Modifier =
             drawContent()
             if (amount() > 0f) {
                 drawRect(
-                    Brush.verticalGradient(listOf(Color.Black, Color.Black.copy(alpha = 1f - amount())), endY = height.toPx()),
+                    Brush.verticalGradient(
+                        0f to Color.Black,
+                        0.65f to Color.Black.copy(alpha = 1f - amount()),
+                        1f to Color.Black.copy(alpha = 1f - amount()),
+                        endY = height.toPx(),
+                    ),
                     blendMode = BlendMode.DstIn,
                 )
             }

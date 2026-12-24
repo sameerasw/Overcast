@@ -32,6 +32,8 @@ class SettingsRepository(
         const val API_KEYS_PREFS_NAME = "overcast_api_keys"
 
         const val KEY_ONBOARDING_COMPLETED = "onboarding_completed"
+        private const val KEY_DEFAULTS_VERSION = "defaults_version"
+        private const val DEFAULTS_VERSION = 2
         const val KEY_DEVELOPER_MODE_ENABLED = "developer_mode_enabled"
 
         const val KEY_WEATHER_PROVIDER = "weather_provider"
@@ -103,6 +105,26 @@ class SettingsRepository(
         const val WEATHER_UNITS_FAHRENHEIT = "fahrenheit"
 
         fun weatherApiKeyName(providerId: String) = "${KEY_WEATHER_API_KEY}_$providerId"
+
+        // Some defaults changed in 4.0. Installs and backups from before then keep the old ones for anything never set.
+        // Must run before anything else saves a setting, since that's how a new install is told apart.
+        fun keepOldDefaults(context: Context) {
+            val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            if (prefs.contains(KEY_DEFAULTS_VERSION)) return
+            val editor = prefs.edit().putInt(KEY_DEFAULTS_VERSION, DEFAULTS_VERSION)
+            if (prefs.all.isNotEmpty()) {
+                mapOf(
+                    KEY_FULL_LIGHT_MODE to false,
+                    KEY_LOCATION_SCENE to false,
+                    KEY_LOCATION_AT_TOP to false,
+                    KEY_MORNING_SUMMARY to false,
+                    KEY_SEVERE_ALERT to false,
+                    MainSection.RIVER.key to true,
+                ).forEach { (key, value) -> if (!prefs.contains(key)) editor.putBoolean(key, value) }
+                if (!prefs.contains(KEY_WEATHER_ICON_STYLE)) editor.putString(KEY_WEATHER_ICON_STYLE, WeatherIconStyle.ROUNDED.id)
+            }
+            editor.apply()
+        }
 
         // Keys used to live with the other settings. An older cloud backup can bring them back, so this runs on every start.
         fun moveApiKeys(context: Context) {

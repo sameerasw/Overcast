@@ -7,8 +7,8 @@ import java.util.Locale
 @Keep
 enum class AlertLevel(val color: Int, val onColor: Int, englishNames: String, otherWords: String) {
     BLUE(0xFF2F6FDE.toInt(), 0xFFFFFFFF.toInt(), "blue", "蓝色|藍色"),
-    YELLOW(0xFFF9CD15.toInt(), 0xFF2B2100.toInt(), "yellow", "කහ අනතුරු|மஞ்சள் எச்சரிக்கை|黄色|黃色"),
-    ORANGE(0xFFF59300.toInt(), 0xFF2A1600.toInt(), "orange|amber", "තැඹිලි අනතුරු|ஆம்பர் எச்சரிக்கை|橙色"),
+    YELLOW(0xFFF9CD15.toInt(), 0xFF1C1500.toInt(), "yellow", "කහ අනතුරු|மஞ்சள் எச்சரிக்கை|黄色|黃色"),
+    ORANGE(0xFFF59300.toInt(), 0xFF1C0E00.toInt(), "orange|amber", "තැඹිලි අනතුරු|ஆம்பர் எச்சரிக்கை|橙色"),
     RED(0xFFD32F2F.toInt(), 0xFFFFFFFF.toInt(), "red", "රතු අනතුරු|சிவப்பு எச்சரிக்கை|红色|紅色"),
     ;
 

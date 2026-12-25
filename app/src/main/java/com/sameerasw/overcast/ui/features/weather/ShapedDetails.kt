@@ -30,9 +30,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.State
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -64,6 +67,8 @@ import androidx.compose.ui.util.lerp
 import com.sameerasw.overcast.R
 import com.sameerasw.overcast.data.repository.SettingsRepository
 import com.sameerasw.overcast.ui.components.WeatherDetailIcon
+import com.sameerasw.overcast.ui.core.sheets.sheetSharedBounds
+import com.sameerasw.overcast.ui.core.sheets.sheetSharedText
 import com.sameerasw.overcast.utils.CompatibilityMode
 import com.sameerasw.overcast.weather.model.WeatherSnapshot
 import kotlin.math.PI
@@ -159,7 +164,14 @@ internal fun ShapedDetails(
         modifier = if (folded) Modifier.fillMaxWidth() else modifier.fillMaxWidth(),
         scrollState = scrollState,
     ) { key, lift ->
-        tiles[key]?.let { ShapedTile(it, dewPoint, snapshot, palette, lift) }
+        tiles[key]?.let { detail ->
+            val risen = remember { mutableStateOf(false) }
+            CompositionLocalProvider(LocalTileRisen provides risen) {
+                MetricSource(detail, tileShape(detail.label)) { shared ->
+                    ShapedTile(detail, dewPoint, snapshot, palette, lift, shared)
+                }
+            }
+        }
     }
 }
 
@@ -192,18 +204,23 @@ private fun Density.foldedSlots(width: Int, count: Int, leftFraction: Float, hin
     }
 }
 
+private val LocalTileRisen = compositionLocalOf<MutableState<Boolean>?> { null }
+
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun ShapedTile(detail: Detail, dewPoint: Detail?, snapshot: WeatherSnapshot, palette: WeatherPalette, lift: () -> Float) {
+private fun tileShape(label: Int): Shape = when (label) {
+    R.string.weather_detail_uv -> MaterialShapes.Cookie9Sided.toShape()
+    R.string.weather_detail_humidity, R.string.weather_detail_precipitation -> RoundedCornerShape(TILE_CORNER)
+    else -> CircleShape
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun ShapedTile(detail: Detail, dewPoint: Detail?, snapshot: WeatherSnapshot, palette: WeatherPalette, lift: () -> Float, modifier: Modifier) {
     val label = detail.label
     val square = RoundedCornerShape(TILE_CORNER)
     val uv = if (label == R.string.weather_detail_uv) snapshot.upcomingHours().firstOrNull()?.uvIndex ?: snapshot.extras?.uvIndex else null
-    val shape: Shape = when (label) {
-        R.string.weather_detail_visibility, R.string.weather_detail_pressure, R.string.weather_detail_rain_chance -> CircleShape
-        R.string.weather_detail_uv -> MaterialShapes.Cookie9Sided.toShape()
-        R.string.weather_detail_humidity, R.string.weather_detail_precipitation -> square
-        else -> CircleShape
-    }
+    val shape = tileShape(label)
     val inner = when (label) {
         R.string.weather_detail_visibility -> MaterialShapes.Cookie12Sided
         R.string.weather_detail_cloud_cover -> MaterialShapes.Clover4Leaf
@@ -218,7 +235,8 @@ private fun ShapedTile(detail: Detail, dewPoint: Detail?, snapshot: WeatherSnaps
     val round = shape != square
 
     Box(
-        Modifier
+        modifier
+            .fillMaxSize()
             .rainSurface("detail_$label", corner = if (round) ROUND_CORNER else TILE_CORNER)
             .clip(shape)
             .drawBehind { drawRect(lerp(palette.card, palette.card.compositeOver(palette.base), lift())) },
@@ -249,7 +267,7 @@ private fun ShapedTile(detail: Detail, dewPoint: Detail?, snapshot: WeatherSnaps
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                WeatherDetailIcon(detail.slot, palette.onBase, Modifier.size(18.dp))
+                WeatherDetailIcon(detail.slot, palette.onBase, Modifier.size(18.dp).sheetSharedBounds("metric_icon_$label"))
                 Text(
                     stringResource(label),
                     color = palette.onBase,
@@ -257,6 +275,7 @@ private fun ShapedTile(detail: Detail, dewPoint: Detail?, snapshot: WeatherSnaps
                     textAlign = TextAlign.Center,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.sheetSharedText("metric_title_$label"),
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -304,9 +323,11 @@ private fun loop(durationMillis: Int, reverse: Boolean = false): State<Float> {
 @Composable
 private fun rise(target: Float): State<Float> {
     val reduced = CompatibilityMode.reducedMotion
-    val value = remember { Animatable(if (reduced) target else 0f) }
+    val risen = LocalTileRisen.current
+    val value = remember { Animatable(if (reduced || risen?.value == true) target else 0f) }
     LaunchedEffect(target, reduced) {
         if (reduced) value.snapTo(target) else value.animateTo(target, tween(RISE_MILLIS, easing = FastOutSlowInEasing))
+        risen?.value = true
     }
     return value.asState()
 }

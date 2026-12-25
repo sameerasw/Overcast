@@ -59,6 +59,7 @@ import com.sameerasw.overcast.weather.sky.SkyEvents
 import kotlinx.coroutines.CancellationException
 import androidx.compose.runtime.mutableStateMapOf
 import android.content.Context
+import com.sameerasw.overcast.weather.extra.InsightData
 import android.content.res.Configuration
 import com.sameerasw.overcast.weather.effects.WeatherEffectHaptics
 import androidx.compose.runtime.mutableIntStateOf
@@ -539,6 +540,9 @@ fun WeatherScreen(
                         null
                     }
                 }
+                key.startsWith("metric_") -> snapshotDetails(context, s, units, null)
+                    .firstOrNull { metricKey(it.label) == key }
+                    ?.let { ForecastSheetTarget.Metric(it, key, RoundedCornerShape(28.dp)) }
                 key.startsWith(ALERT_SHEET_KEY) -> {
                     val id = key.removePrefix(ALERT_SHEET_KEY)
                     val alert = s.activeAlerts().firstOrNull { it.id == id } ?: WeatherNotifications.findAlert(s, id)
@@ -2286,22 +2290,9 @@ private fun DailySection(days: List<DailyForecast>, units: WeatherUnits, palette
 
 internal class Detail(val slot: WeatherDetailSlot, val label: Int, val value: String)
 
-@Composable
-private fun DetailsSection(
-    snapshot: WeatherSnapshot,
-    units: WeatherUnits,
-    palette: WeatherPalette,
-    modifier: Modifier,
-    wide: Boolean = false,
-    hasFold: Boolean = false,
-    leftFraction: Float = 0.5f,
-    hingeFraction: Float = 0f,
-    scrollState: ScrollState? = null,
-) {
-    val context = LocalContext.current
+private fun snapshotDetails(context: Context, snapshot: WeatherSnapshot, units: WeatherUnits, insight: InsightData?): List<Detail> {
     val extras = snapshot.extras
-    val insight = rememberInsights(snapshot)
-    val details = buildList {
+    return buildList {
         snapshot.humidity?.let { add(Detail(WeatherDetailSlot.HUMIDITY, R.string.weather_detail_humidity, "$it%".localized())) }
         vsUsualDetail(context, snapshot, units, insight)?.let { add(it) }
         snapshot.chanceOfRain?.let { add(Detail(WeatherDetailSlot.RAIN_CHANCE, R.string.weather_detail_rain_chance, "$it%".localized())) }
@@ -2331,6 +2322,23 @@ private fun DetailsSection(
             add(Detail(WeatherDetailSlot.RAIN_CHANCE, R.string.weather_detail_storm_risk, context.getString(stormRiskLabel(it))))
         }
     }
+}
+
+@Composable
+private fun DetailsSection(
+    snapshot: WeatherSnapshot,
+    units: WeatherUnits,
+    palette: WeatherPalette,
+    modifier: Modifier,
+    wide: Boolean = false,
+    hasFold: Boolean = false,
+    leftFraction: Float = 0.5f,
+    hingeFraction: Float = 0f,
+    scrollState: ScrollState? = null,
+) {
+    val context = LocalContext.current
+    val insight = rememberInsights(snapshot)
+    val details = snapshotDetails(context, snapshot, units, insight)
     if (rememberShapedDetails()) {
         ShapedDetails(
             details = details,
@@ -2351,7 +2359,13 @@ private fun DetailsSection(
             Column(Modifier.padding(vertical = 12.dp, horizontal = 8.dp)) {
                 details.chunked(columns).forEach { row ->
                     Row(Modifier.fillMaxWidth()) {
-                        row.forEach { DetailTile(it, palette, Modifier.weight(1f)) }
+                        row.forEach { detail ->
+                            Box(Modifier.weight(1f)) {
+                                MetricSource(detail, RoundedCornerShape(20.dp)) { shared ->
+                                    DetailTile(detail, palette, shared.fillMaxWidth())
+                                }
+                            }
+                        }
                         repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }

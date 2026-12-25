@@ -604,4 +604,21 @@
     <string name="restore_message">This replaces your current settings and saved places. API keys on this device stay as they are.</string>
     <string name="restore_done">Data restored</string>
     <string name="restore_failed">Couldn\'t restore this file</string>
+    <string name="detail_chart_hourly">Next 24 hours</string>
+    <string name="detail_chart_daily">Coming days</string>
+    <string name="detail_about_humidity">How much water vapour the air holds compared with the most it could hold at this temperature. High humidity makes warmth feel stickier.</string>
+    <string name="detail_about_vs_usual">How today compares with what is normal here for this time of year.</string>
+    <string name="detail_about_rain_chance">How likely it is to rain at all. It says nothing about how hard or how long it will rain.</string>
+    <string name="detail_about_uv">The strength of the sun\'s ultraviolet rays. From 3 upwards, protect your skin and eyes.</string>
+    <string name="detail_about_precipitation">Water that has fallen recently as rain, or as melted snow. The time it covers depends on your weather source.</string>
+    <string name="detail_about_pressure">The weight of the air above you. Falling pressure often brings unsettled weather, and rising pressure calmer skies.</string>
+    <string name="detail_about_visibility">How far away you can clearly see. Fog, haze, rain and smoke reduce it.</string>
+    <string name="detail_about_dew_point">The temperature the air must cool to before dew forms. The higher it is, the muggier it feels.</string>
+    <string name="detail_about_cloud_cover">The share of the sky that is covered by cloud.</string>
+    <string name="detail_about_sunshine">How long the sun is expected to shine directly today.</string>
+    <string name="detail_about_daylight">The time between sunrise and sunset today.</string>
+    <string name="detail_about_uv_protection">The hours when ultraviolet rays are strong enough to need sun protection.</string>
+    <string name="detail_about_snow_depth">How deep the snow lying on the ground is.</string>
+    <string name="detail_about_freezing_level">The height above which the air is below freezing. When it is low, snow can reach the ground more easily.</string>
+    <string name="detail_about_storm_risk">How ready the air is to build thunderstorms. The chart shows CAPE, the energy available to them in J/kg.</string>
 </resources>

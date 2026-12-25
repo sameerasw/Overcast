@@ -33,6 +33,7 @@ object WidgetAmbientRenderer {
     private const val MAX_SIDE_PX = 600
     private const val REFERENCE_AREA_DP = 400f * 850f
     private const val EFFECT_STRENGTH = 1.7f
+    private const val GLOW_SHARE = 0.55f
     private const val SUN = 0xFFFFE2A8.toInt()
     private const val MOON = 0xFFE6ECFF.toInt()
 
@@ -45,6 +46,8 @@ object WidgetAmbientRenderer {
         heightPx: Int,
         cornerPx: Float,
         density: Float,
+        drawSky: Boolean = true,
+        drawBody: Boolean = true,
     ): Bitmap {
         val scale = min(1f, MAX_SIDE_PX.toFloat() / maxOf(widthPx, heightPx, 1))
         val w = (widthPx * scale).toInt().coerceAtLeast(1)
@@ -63,10 +66,10 @@ object WidgetAmbientRenderer {
                 Shader.TileMode.CLAMP,
             )
         }
-        canvas.drawRect(0f, 0f, w.toFloat(), h.toFloat(), sky)
+        if (drawSky) canvas.drawRect(0f, 0f, w.toFloat(), h.toFloat(), sky)
 
         val body = snapshot?.let { skyState(it, now) }?.let { (t, isSun) -> SkyPlace.at(w, h, t, isSun) }
-        body?.let { drawBody(canvas, w, h, it, snapshot.moonPhaseAt(now), density * scale) }
+        if (drawBody) body?.let { drawBody(canvas, w, h, it, snapshot.moonPhaseAt(now), density * scale) }
 
         if (!spec.isEmpty) {
             val sun = body?.takeIf { it.isSun }?.let { SunAnchor(Offset(it.x, it.y), it.fade) }
@@ -84,6 +87,17 @@ object WidgetAmbientRenderer {
         return bitmap
     }
 
+    fun body(snapshot: WeatherSnapshot?, now: Long, widthPx: Int, heightPx: Int, density: Float): Pair<Bitmap, Offset>? {
+        val current = snapshot ?: return null
+        val (t, isSun) = skyState(current, now) ?: return null
+        val place = SkyPlace.at(widthPx, heightPx, t, isSun)
+        val radius = (min(widthPx, heightPx) * GLOW_SHARE).toInt().coerceAtLeast(1)
+        val bitmap = Bitmap.createBitmap(radius * 2, radius * 2, Bitmap.Config.ARGB_8888)
+        val centred = SkyPlace(radius.toFloat(), radius.toFloat(), place.fade, isSun)
+        drawBody(Canvas(bitmap), widthPx, heightPx, centred, current.moonPhaseAt(now), density)
+        return bitmap to Offset(place.x, place.y)
+    }
+
     private class SkyPlace(val x: Float, val y: Float, val fade: Float, val isSun: Boolean) {
         companion object {
             fun at(w: Int, h: Int, t: Float, isSun: Boolean) = SkyPlace(
@@ -99,7 +113,7 @@ object WidgetAmbientRenderer {
         val alpha = 0.5f * body.fade
         if (alpha <= 0f) return
         val color = if (body.isSun) SUN else MOON
-        val glowRadius = min(w, h) * 0.55f
+        val glowRadius = min(w, h) * GLOW_SHARE
         val glow = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             shader = RadialGradient(body.x, body.y, glowRadius, withAlpha(color, alpha * 0.55f), withAlpha(color, 0f), Shader.TileMode.CLAMP)
         }

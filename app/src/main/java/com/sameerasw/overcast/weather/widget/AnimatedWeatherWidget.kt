@@ -52,6 +52,7 @@ private const val CLICK_ID = 1
 private const val MIN_DOCUMENT_VERSION = 6L
 private const val DURATION_S = 0.6f
 private const val AMBIENT_SCALE = 0.5f
+private const val BODY_DURATION_S = 1.3f
 private const val DROP_AREA_DP = 700f
 private const val DROP_VARIANTS = 4
 private const val DROP_STRENGTH = 1.7f * 1.6f
@@ -60,6 +61,15 @@ private const val DROP_SLOW_FACTOR = 0.055f
 private const val DROP_SLOWDOWN_S = 0.5f
 
 private enum class Entrance { RISE, POP }
+
+private class Scenery(
+    val sky: Bitmap,
+    val glow: Bitmap?,
+    val body: Bitmap?,
+    val weather: Bitmap?,
+    val bodyX: Float,
+    val bodyY: Float,
+)
 
 private class Sprite(val bitmap: Bitmap, val left: Float, val top: Float, val delay: Float, val entrance: Entrance)
 
@@ -130,19 +140,7 @@ object AnimatedWeatherWidget {
         val sprites = sprites(context, appWidgetId, weather, size, mode)
         val rain = weather.effectSpec.layers.filterIsInstance<WeatherEffectLayer.Rain>().firstOrNull()
         val dropColor = if (mode.plated) DynamicThemeColorProviders.onSurface.getColor(context).toArgb() else WIDGET_TEXT_ARGB
-        val ambient = if (mode == WidgetBackground.AMBIENT) {
-            WidgetAmbientRenderer.render(
-                weather.snapshot,
-                weather.now,
-                weather.timeOverride,
-                WeatherEffectSpec(weather.effectSpec.layers.filterNot { it is WeatherEffectLayer.Rain }),
-                (width * AMBIENT_SCALE).toInt().coerceAtLeast(1),
-                (height * AMBIENT_SCALE).toInt().coerceAtLeast(1),
-                WIDGET_CORNER.value * density * AMBIENT_SCALE,
-                density * AMBIENT_SCALE,
-            )
-        } else null
-
+        val scenery = if (mode == WidgetBackground.AMBIENT) scenery(context, weather, width, height) else null
         val writer = RcPlatformProfiles.WIDGETS_V6.create(CreationDisplayInfo(width, height, metrics.densityDpi), null)
         writer.root {
             writer.startCanvas(RecordingModifier().fillMaxSize().onClick(HostAction(CLICK_ID)))
@@ -152,7 +150,7 @@ object AnimatedWeatherWidget {
                 writer.drawRoundRect(0f, 0f, width.toFloat(), height.toFloat(), corner, corner)
             }
             writer.rcPaint.setColor(android.graphics.Color.WHITE).commit()
-            ambient?.let { writer.drawBitmap(it, 0f, 0f, width.toFloat(), height.toFloat(), "") }
+            scenery?.let { writer.drawScenery(it, width.toFloat(), height.toFloat()) }
             rain?.let { writer.drawRain(it, width.toFloat(), height.toFloat(), density, dropColor, appWidgetId) }
             sprites.forEach { writer.draw(it, density) }
             writer.endCanvas()
@@ -160,9 +158,68 @@ object AnimatedWeatherWidget {
         return writer.encodeToByteArray()
     }
 
-    private fun RemoteComposeWriter.progress(delay: Float): Float = floatExpression(
+    private fun scenery(context: Context, weather: WidgetWeather, width: Int, height: Int): Scenery {
+        val density = context.resources.displayMetrics.density
+        val layers = weather.effectSpec.layers.filterNot { it is WeatherEffectLayer.Rain }
+        val (glow, others) = layers.partition { it is WeatherEffectLayer.SunGlow }
+        val scaledWidth = (width * AMBIENT_SCALE).toInt().coerceAtLeast(1)
+        val scaledHeight = (height * AMBIENT_SCALE).toInt().coerceAtLeast(1)
+        fun render(effects: List<WeatherEffectLayer>, sky: Boolean) = WidgetAmbientRenderer.render(
+            weather.snapshot,
+            weather.now,
+            weather.timeOverride,
+            WeatherEffectSpec(effects),
+            scaledWidth,
+            scaledHeight,
+            if (sky) WIDGET_CORNER.value * density * AMBIENT_SCALE else 0f,
+            density * AMBIENT_SCALE,
+            drawSky = sky,
+            drawBody = false,
+        )
+        val body = WidgetAmbientRenderer.body(weather.snapshot, weather.now, scaledWidth, scaledHeight, density * AMBIENT_SCALE)
+        return Scenery(
+            sky = render(emptyList(), sky = true),
+            glow = glow.takeIf { it.isNotEmpty() }?.let { render(it, sky = false) },
+            body = body?.first,
+            weather = others.takeIf { it.isNotEmpty() }?.let { render(it, sky = false) },
+            bodyX = (body?.second?.x ?: 0f) / AMBIENT_SCALE,
+            bodyY = (body?.second?.y ?: 0f) / AMBIENT_SCALE,
+        )
+    }
+
+    private fun RemoteComposeWriter.drawScenery(scenery: Scenery, width: Float, height: Float) {
+        drawBitmap(scenery.sky, 0f, 0f, width, height, "")
+        val progress = progress(0f, BODY_DURATION_S)
+        val remaining = floatExpression(1f, progress, Rc.FloatExpression.SUB)
+        scenery.glow?.let {
+            rcPaint.setAlpha(progress).commit()
+            drawBitmap(it, 0f, 0f, width, height, "")
+        }
+        scenery.body?.let {
+            val radius = it.width / 2f / AMBIENT_SCALE
+            save()
+            translate(
+                floatExpression(remaining, width * 0.3f, Rc.FloatExpression.MUL),
+                floatExpression(remaining, remaining, Rc.FloatExpression.MUL, height * 0.7f, Rc.FloatExpression.MUL),
+            )
+            rcPaint.setAlpha(progress).commit()
+            drawBitmap(
+                it,
+                scenery.bodyX - radius,
+                scenery.bodyY - radius,
+                scenery.bodyX + radius,
+                scenery.bodyY + radius,
+                "",
+            )
+            restore()
+        }
+        rcPaint.setAlpha(1f).commit()
+        scenery.weather?.let { drawBitmap(it, 0f, 0f, width, height, "") }
+    }
+
+    private fun RemoteComposeWriter.progress(delay: Float, duration: Float = DURATION_S): Float = floatExpression(
         1f,
-        1f, Rc.Time.ANIMATION_TIME, delay, Rc.FloatExpression.SUB, DURATION_S, Rc.FloatExpression.DIV,
+        1f, Rc.Time.ANIMATION_TIME, delay, Rc.FloatExpression.SUB, duration, Rc.FloatExpression.DIV,
         0f, Rc.FloatExpression.MAX, 1f, Rc.FloatExpression.MIN,
         Rc.FloatExpression.SUB, 3f, Rc.FloatExpression.POW,
         Rc.FloatExpression.SUB,

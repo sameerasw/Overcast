@@ -1,4 +1,53 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Required by the Yandex Weather terms (point 2.4); keep the wording. -->
+    <string name="notify_channel_rain">Yağmur alarmı</string>
+    <string name="notify_summary_title">Bugün %1$s</string>
+    <string name="notify_rain_title">Yaklaşan yağmur</string>
+    <string name="notify_evening_title">Yarın %1$s</string>
+    <string name="notify_evening_colder">%1$s bugüne göre daha soğuk</string>
+    <string name="notify_evening_wetter">Bugüne göre çok daha yağışlı</string>
+    <string name="notify_rain_from">%1$s itibarıyla yağmur</string>
+    <string name="notify_sky_alert">Gökyüzü olayları</string>
+    <string name="notify_sky_peaks">Bu gece %1$s civarında zirve yapacak</string>
+    <string name="notify_sky_clear">Gökyüzü açık</string>
+    <string name="notify_sky_cloudy">Hava bulut lanabilir</string>
+    <string name="notify_sky_aurora">%1$s bekleniyor. Hava karardıktan sonra kuzey ufkuna doğru bakın</string>
+    <string name="notify_sky_today">Bugün</string>
+    <string name="onboarding_perm_notifications_title">Bildirimler</string>
+    <string name="onboarding_perm_notifications_usage">İsteğe bağlı. Sabah özeti ve yağmur öncesi bilgilendirme için.</string>
+    <string name="nowcast_none">Önümüzdeki 2 saat içerisinde yağmur beklenmiyor</string>
+    <string name="widget_nowcast_label">Kapalı ve yağmurlu</string>
+    <string name="widget_nowcast_description">Önümüzdeki 2 saat içerisinde yağmur bekleniyor</string>
+    <string name="widget_aqi_label">Hava kalitesi</string>
+    <string name="widget_aqi_description">Mevcut hava kalitesi endeksi</string>
+    <string name="day_trend_title">Geçmiş ve yaklaşan hava</string>
+    <string name="day_trend_upcoming">Yaklaşan hava</string>
+    <string name="day_trend_history">Hava durumu geçmişi</string>
+    <plurals name="day_trend_days">
+        <item quantity="one">%1$d gün</item>
+        <item quantity="other">%1$d günler</item>
+    </plurals>
+    <string name="history_actual">Günün en yükseği</string>
+    <string name="history_usual">Genellikle</string>
+    <string name="history_low">Günün en düşüğü</string>
+    <string name="history_anomaly">Anormallik</string>
+    <string name="history_warmest">En sıcak gün</string>
+    <string name="history_coolest">En serin gün</string>
+    <string name="history_avg_anomaly">Ortalama dışı</string>
+    <string name="history_total_rain">Toplam yağmur</string>
+    <string name="nowcast_now">Şimdi</string>
+    <string name="dev_send_notification">Anlık bildirim yolla</string>
+    <string name="dev_notification_sent">Bildirim gönderildi</string>
+    <string name="dev_notification_blocked">Uygulama bildirimleri engellendi</string>
+    <string name="dev_notification_no_weather">Hava durumu henüz yüklenemedi</string>
+    <string name="nowcast_title_starting">Yağmur yakında başlıyor</string>
+    <string name="nowcast_title_raining">Yağmurlu</string>
+    <string name="nowcast_title_stopping">Yağmur yakında duracak</string>
+    <string name="nowcast_light">Güneşli</string>
+    <string name="nowcast_moderate">Orta şiddette</string>
+    <string name="nowcast_heavy">Yoğun</string>
+    <string name="nowcast_intensity_range">%1$s ile %2$s arasında</string>
+    <string name="tab_weather">Hava durumu</string>
+    <string name="tab_sky">Gökyüzü</string>
 </resources>

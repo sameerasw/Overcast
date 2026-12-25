@@ -1,4 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="action_refresh">Ricarica</string>
+    <string name="action_save">Salva</string>
+    <string name="action_search">Cerca</string>
+    <string name="dev_simulate_weather_title">Simula meteo</string>
+    <string name="shorten_paste_button">Incolla</string>
+    <string name="weather_alert_until">Fino a %1$s</string>
+    <string name="weather_api_key_title">Chiave API</string>
+    <string name="weather_detail_direction">Direzione</string>
+    <string name="weather_detail_humidity">Umidità</string>
+    <string name="weather_detail_precipitation">Precipitazione</string>
+    <string name="weather_detail_pressure">Prestazione</string>
+    <string name="weather_detail_rain_chance">Possibilità di pioggia</string>
+    <string name="weather_detail_sunrise">Alba</string>
+    <string name="weather_detail_sunset">Tramonto</string>
+    <string name="weather_detail_moon">Luna</string>
+    <string name="timeline_now">Ora</string>
+    <string name="timeline_tomorrow">Domani</string>
+    <string name="timeline_back_to_now">Fino ad ora</string>
+    <string name="condition_partly_cloudy">Parzialmente nuvoloso</string>
+    <string name="condition_cloudy">Nuvoloso</string>
+    <string name="condition_fog">Nebbia</string>
     <!-- Required by the Yandex Weather terms (point 2.4); keep the wording. -->
 </resources>

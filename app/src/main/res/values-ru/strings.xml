@@ -147,6 +147,7 @@
     <string name="widget_forecast_daily">По\u00a0дням</string>
     <string name="widget_bg_none">Без\u00a0фона</string>
     <string name="widget_bg_ambient">Погодный пейзаж</string>
+    <string name="widget_bg_material">Material</string>
     <string name="widget_bg_blur">Размытие</string>
     <string name="widget_weather_empty">Откройте Overcast</string>
     <string name="compatibility_mode_title">Режим совместимости</string>
@@ -161,6 +162,7 @@
     <string name="weather_refresh">Обновить</string>
     <string name="weather_open_settings">Настройки</string>
     <string name="settings_activity_label">Настройки</string>
+    <string name="settings_page_ai">ИИ в Overcast</string>
     <string name="developed_by_format">Разработчик — %1$s\nС ❤\uFE0F из\u00a0Шри-Ланки \uD83C\uDDF1\uD83C\uDDF0</string>
     <string name="action_website">Сайт</string>
     <string name="action_contact">Связаться</string>
@@ -224,6 +226,11 @@
     <string name="sky_view_no_sensor">У телефона нет датчика движения</string>
     <string name="sky_view_calibrate">Двигайте телефон в форме восьмёрки для калибровки</string>
     <string name="sky_view_close">Закрыть</string>
+    <string name="sky_view_hide_controls">Скрыть управление</string>
+    <string name="sky_view_show_controls">Показать управление</string>
+    <string name="sky_viewfinder">Видоискатель неба</string>
+    <string name="sky_pick_all">Всё</string>
+    <string name="sky_pick_stars">Звёзды</string>
     <string name="sky_first_snow">Первый снег в\u00a0сезоне</string>
     <string name="sky_aurora">Возможно полярное сияние</string>
     <string name="share_save">Сохранить</string>
@@ -241,12 +248,18 @@
     <string name="map_layer_clouds">Облачность</string>
     <string name="map_layer_satellite">Спутник</string>
     <string name="location_visualization_title">Пейзаж по\u00a0местоположению</string>
+    <string name="scene_globe_title">Планета фонов</string>
+    <string name="scene_credit">От %1$s</string>
+    <string name="location_has_scene">Имеет свой фон</string>
     <string name="scene_contribute">Участие</string>
     <string name="contribute_translate">Помогите перевести Overcast</string>
     <string name="contribute_translate_description">Принесите свой язык в приложение</string>
     <string name="contribute_scene">Добавьте фон вашего места</string>
     <string name="contribute_scene_description">Графика на фоне</string>
+    <string name="scene_contribute_message">Открывает публичную проблему на GitHub под вашим аккаунтом, где вы добавите фото. Только выбранное место заполнено.</string>
     <string name="scene_contribute_open">Открыть GitHub</string>
+    <string name="scene_contribute_exists">Уже на планете</string>
+    <string name="scene_contribute_search_failed">Не удалось найти места</string>
     <string name="dev_simulate_location_title">Имитация типа местности</string>
     <string name="precise_location_title">Точность местоположения</string>
     <string name="precise_location_on">Точное</string>
@@ -265,12 +278,17 @@
     <string name="onboarding_perm_background_title">Местоположение в\u00a0фоне</string>
     <string name="onboarding_perm_background_usage">Необязательно. Обновляет виджеты и\u00a0заставку, когда приложение\u00a0закрыто.</string>
     <string name="onboarding_search_title">Выбрать город</string>
+    <string name="onboarding_perm_camera_title">Камера</string>
     <string name="onboarding_search_usage">Можно указать город\u00a0вручную.</string>
     <string name="onboarding_search_action">Поиск</string>
     <string name="onboarding_allow">Разрешить</string>
     <string name="onboarding_finish">Готово</string>
+    <string name="dev_freeze_api_title">Заморозить данные API</string>
+    <string name="dev_demo_mode_title">Деморежим</string>
+    <string name="demo_location_name">Местоположение скрыто %1$d</string>
     <string name="dev_reset_welcome_title">Сбросить приветствие</string>
     <string name="dev_reset_welcome_done">Приветствие появится при следующем запуске</string>
+    <string name="dev_fetch_scenes_title">Получить фон</string>
     <!-- Required by the Yandex Weather terms (point 2.4); keep the wording. -->
     <string name="aqi_title">Качество воздуха</string>
     <string name="aqi_provider_title">Источник качества воздуха</string>
@@ -288,6 +306,7 @@
     <string name="aqi_very_unhealthy">Очень вредно</string>
     <string name="aqi_hazardous">Опасно</string>
     <string name="ai_section_title">Советы по\u00a0погоде</string>
+    <string name="ai_brief_title">Погода дня</string>
     <string name="ai_provider_title">Сервис ИИ</string>
     <string name="ai_model_title">Модель</string>
     <string name="ai_base_url_title">Базовый URL API</string>
@@ -429,6 +448,7 @@
     <string name="notify_summary_title">Погода сегодня: %1$s</string>
     <string name="notify_rain_title">Скоро дождь</string>
     <string name="notify_evening_summary">Вечерняя сводка</string>
+    <string name="notify_evening_title">Завтра в %1$s</string>
     <string name="notify_evening_colder">%1$s холоднее, чем сегодня</string>
     <string name="notify_evening_wetter">Куда влажнее, чем сегодня</string>
     <string name="notify_rain_from">Дождь с\u00a0%1$s</string>
@@ -475,6 +495,8 @@
     <string name="shaped_details_title">Показывать условия в формах Material You</string>
     <string name="tab_weather">Погода</string>
     <string name="tab_sky">Небо</string>
+    <string name="location_at_top_title">Показывать местоположение сверху</string>
+    <string name="locations_expanded_title">Всегда разворачивать локации</string>
     <string name="action_menu">Меню</string>
     <string name="theme_title">Тема</string>
     <string name="theme_system">Системная</string>
@@ -484,4 +506,10 @@
     <string name="system_font_title">Системный шрифт</string>
     <string name="reorder_tabs_title">Переорганизовать вкладки</string>
     <string name="content_desc_drag_reorder">Потяните для переорганизации</string>
+    <string name="island_dynamic_info">Динамический показ информации</string>
+    <string name="action_more">Больше</string>
+    <string name="immersive_mode_title">Режим погружения</string>
+    <string name="backup_title">Резервировать данные</string>
+    <string name="backup_action">Скопировать</string>
+    <string name="backup_message">API-ключи не резервируются. Вам придётся их заново ввести на новом устройстве.</string>
 </resources>

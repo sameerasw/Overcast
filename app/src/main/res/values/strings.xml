@@ -90,6 +90,7 @@
     <string name="weather_model_title">Forecast model</string>
     <string name="weather_not_loaded">Not loaded yet</string>
     <string name="weather_provider_title">Weather provider</string>
+    <string name="weather_fill_gaps_title">Fill API gaps with other providers</string>
     <string name="provider_about_openmeteo">Combines national weather models and picks the best one for each place. 7 days, with rain by the quarter hour.</string>
     <string name="provider_about_metno">Norway\'s national weather service, the source behind Yr.</string>
     <string name="provider_about_nws">The official US forecast and warnings.</string>

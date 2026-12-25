@@ -1,0 +1,67 @@
+package com.sameerasw.overcast.weather
+
+import com.sameerasw.overcast.weather.model.DailyForecast
+import com.sameerasw.overcast.weather.model.HourlyForecast
+import com.sameerasw.overcast.weather.model.MinutelyPrecipitation
+import com.sameerasw.overcast.weather.model.WeatherCondition
+import com.sameerasw.overcast.weather.model.WeatherExtras
+import com.sameerasw.overcast.weather.model.WeatherSnapshot
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class ForecastGapsTest {
+    private val hour = 60 * 60_000L
+    private val now = 500_000 * hour
+
+    private fun snapshot(extras: WeatherExtras?, uv: Double?, humidity: Int? = null, daily: List<DailyForecast>? = null) = WeatherSnapshot(
+        locationName = "Kandy",
+        region = "",
+        tempC = 25.0,
+        feelsLikeC = 26.0,
+        condition = WeatherCondition.CLOUDY,
+        conditionText = "Cloudy",
+        isDay = true,
+        humidity = humidity,
+        windKph = 20.0,
+        chanceOfRain = null,
+        highC = 29.0,
+        lowC = 22.0,
+        hourly = List(3) { HourlyForecast(now + it * hour, 25.0, WeatherCondition.CLOUDY, true, 10, uvIndex = uv?.plus(it)) },
+        alerts = emptyList(),
+        updatedAt = now,
+        providerId = "test",
+        extras = extras,
+        daily = daily,
+    )
+
+    private val other = snapshot(
+        WeatherExtras(uvIndex = 11.0, visibilityKm = 9.0, windGustKph = 12.0, minutely = listOf(MinutelyPrecipitation(now, 2.0))),
+        uv = 5.0,
+        humidity = 80,
+        daily = listOf(DailyForecast(now, 30.0, 21.0, WeatherCondition.RAIN, 90, uvIndex = 11.0)),
+    )
+
+    @Test fun missingValuesComeFromTheOtherSource() {
+        val filled = ForecastGaps.merge(snapshot(null, uv = null), other)
+        assertEquals(listOf(5.0, 6.0, 7.0), filled.hourly.map { it.uvIndex })
+        assertEquals(5.0, filled.extras?.uvIndex)
+        assertEquals(9.0, filled.extras?.visibilityKm)
+        assertEquals(80, filled.humidity)
+        assertEquals(other.daily, filled.daily)
+    }
+
+    @Test fun nothingTheSourceSentIsReplaced() {
+        val filled = ForecastGaps.merge(snapshot(WeatherExtras(uvIndex = 2.0, visibilityKm = 4.0), uv = null, humidity = 60), other)
+        assertEquals(2.0, filled.hourly.first().uvIndex)
+        assertEquals(6.0, filled.hourly[1].uvIndex)
+        assertEquals(4.0, filled.extras?.visibilityKm)
+        assertEquals(60, filled.humidity)
+    }
+
+    @Test fun rainAndGustsBelowTheWindAreLeftOut() {
+        val filled = ForecastGaps.merge(snapshot(null, uv = null), other)
+        assertNull(filled.extras?.minutely)
+        assertNull(filled.extras?.windGustKph)
+    }
+}

@@ -43,7 +43,9 @@ class OpenMeteoProvider : WeatherProvider {
     override val signupUrl: String? = null
     override val descriptionRes = R.string.provider_about_openmeteo
 
-    override suspend fun fetch(location: WeatherLocation, apiKey: String?): WeatherSnapshot {
+    override suspend fun fetch(location: WeatherLocation, apiKey: String?): WeatherSnapshot = fetchModel(location, OpenMeteoModels.selected())
+
+    internal suspend fun fetchModel(location: WeatherLocation, model: String?): WeatherSnapshot {
         val url = "https://api.open-meteo.com/v1/forecast?latitude=${location.latitude}&longitude=${location.longitude}" +
             "&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,weather_code,wind_speed_10m," +
             "surface_pressure,wind_gusts_10m,wind_direction_10m,cloud_cover,precipitation,dew_point_2m" +
@@ -55,7 +57,7 @@ class OpenMeteoProvider : WeatherProvider {
             "wind_gusts_10m_max,wind_direction_10m_dominant" +
             "&minutely_15=precipitation&forecast_minutely_15=24" +
             "&forecast_days=7&timezone=auto&wind_speed_unit=kmh&timeformat=unixtime" +
-            (OpenMeteoModels.selected()?.let { "&models=$it" } ?: "")
+            (model?.let { "&models=$it" } ?: "")
         val json = JSONObject(ProviderHttp.get(url))
         val place = location.name?.let { it to "" } ?: ProviderHttp.reverseGeocode(location.latitude, location.longitude)
         return try {

@@ -37,6 +37,7 @@ class SettingsRepository(
         const val KEY_DEVELOPER_MODE_ENABLED = "developer_mode_enabled"
 
         const val KEY_WEATHER_PROVIDER = "weather_provider"
+        const val KEY_WEATHER_FILL_GAPS = "weather_fill_gaps"
         const val KEY_WEATHER_API_KEY = "weather_api_key"
         const val KEY_WEATHER_OPENMETEO_MODEL = "weather_openmeteo_model"
         const val KEY_SEARCH_ENGINE = "search_engine"
@@ -218,6 +219,9 @@ class SettingsRepository(
 
     fun getWeatherProvider(): String? = getString(KEY_WEATHER_PROVIDER, null)
     fun setWeatherProvider(id: String) = putString(KEY_WEATHER_PROVIDER, id)
+
+    fun isFillGapsEnabled(): Boolean = getBoolean(KEY_WEATHER_FILL_GAPS, true)
+    fun setFillGapsEnabled(enabled: Boolean) = putBoolean(KEY_WEATHER_FILL_GAPS, enabled)
 
     fun isWeatherExperimentalEnabled(): Boolean = isDeveloperModeEnabled()
 

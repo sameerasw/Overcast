@@ -47,6 +47,7 @@
     <string name="condition_heavy_snow">Starker Schneefall</string>
     <string name="condition_snow_showers">Schneeschauer</string>
     <string name="condition_snow_grains">Schneegriesel</string>
+    <string name="condition_flurries">Unwetter </string>
     <string name="condition_ice_pellets">Hagel</string>
     <string name="condition_thunderstorm_hail">Hagelgewitter</string>
     <string name="condition_unknown">Unbekannt</string>
@@ -74,6 +75,8 @@
     <string name="weather_get_api_key">Erhalte einen kostenlosen Key</string>
     <string name="weather_grant_location">Standort freigeben</string>
     <string name="search_engine_title">Suchmaschine</string>
+    <string name="weather_haptics_title">Simulationsoptionen</string>
+    <string name="spoken_high_low">Hoch %1$s, Tief %2$s</string>
     <string name="spoken_trend">Hohe %1$s um %2$s, niedrige %3$s um %4$s</string>
     <string name="spoken_trend_rain">Größte Wahrscheinlichkeit für Regen von %1$d% um %2$s</string>
     <string name="spoken_move_earlier">Nach vorne verschieben</string>
@@ -93,7 +96,7 @@
     <string name="provider_about_nws">Offizielle Vorhersagen und Warnungen für die USA.</string>
     <string name="provider_about_imgw">Nationaler Wetterdienst Polen. Echtzeitdaten und offizielle Warnungen in Polnisch mit Vorhersagen von Open-Meteo.</string>
     <string name="provider_about_pirateweather">Entwickelt als Alternative für Dark Sky, basiert auf öffentlichen Wettermodellen.</string>
-    <string name="provider_about_tomorrowio">Kommerzieller Wetterdienst.</string>
+    <string name="provider_about_tomorrowio">Kommerzieller Vorhersagendienst.</string>
     <string name="provider_about_visualcrossing">Kommerzieller Wettermodelldienst.</string>
     <string name="provider_about_openweathermap">Kommerzieller Dienst. Der Key funktioniert auch für den Regenradar.</string>
     <string name="provider_about_weatherapi">Kommerzieller Dienst mit 3-Tage Vorhersage.</string>

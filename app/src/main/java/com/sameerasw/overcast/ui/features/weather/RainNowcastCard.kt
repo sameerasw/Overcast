@@ -37,6 +37,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.sameerasw.overcast.R
 import com.sameerasw.overcast.ui.modifiers.containHorizontalScroll
@@ -147,12 +148,14 @@ private fun RainChart(slots: List<MinutelyPrecipitation>, spell: RainSpell, pale
                 val bottom = (CHIP_AREA + PLOT_HEIGHT).toPx()
                 val plot = PLOT_HEIGHT.toPx()
                 val radius = CornerRadius(barPx / 2f, barPx / 2f)
+                val rtl = layoutDirection == LayoutDirection.Rtl
+                fun left(x: Float, width: Float) = if (rtl) size.width - x - width else x
                 slots.forEachIndexed { index, slot ->
                     val level = Nowcast.level(slot.mm)
                     val height = if (level <= 0f) dryPx else maxOf(level * plot, barPx)
                     drawRoundRect(
                         color = palette.accent.copy(alpha = if (level <= 0f) 0.3f else 1f),
-                        topLeft = Offset(index * slotPx, bottom - height),
+                        topLeft = Offset(left(index * slotPx, barPx), bottom - height),
                         size = Size(barPx, height),
                         cornerRadius = radius,
                     )
@@ -164,8 +167,9 @@ private fun RainChart(slots: List<MinutelyPrecipitation>, spell: RainSpell, pale
                     val x = index * slotPx
                     if (x < free) return
                     val measured = measurer.measure(text, style)
-                    drawLine(palette.onBaseMuted, Offset(x + 2.dp.toPx(), tickTop), Offset(x + 2.dp.toPx(), tickTop + 6.dp.toPx()), strokeWidth = 2.dp.toPx())
-                    drawText(measured, palette.onBaseMuted, Offset(x, textTop))
+                    val tick = left(x + 2.dp.toPx(), 0f)
+                    drawLine(palette.onBaseMuted, Offset(tick, tickTop), Offset(tick, tickTop + 6.dp.toPx()), strokeWidth = 2.dp.toPx())
+                    drawText(measured, palette.onBaseMuted, Offset(left(x, measured.size.width.toFloat()), textTop))
                     free = x + measured.size.width + 8.dp.toPx()
                 }
                 axisLabel(0, nowLabel)
@@ -173,7 +177,7 @@ private fun RainChart(slots: List<MinutelyPrecipitation>, spell: RainSpell, pale
                 if (marked != null && markedLabel != null) {
                     val level = Nowcast.level(slots[marked].mm)
                     val barTop = bottom - if (level <= 0f) dryPx else maxOf(level * plot, barPx)
-                    drawMarker(measurer, markedLabel, style, marked * slotPx + barPx / 2f, barTop, palette, icon)
+                    drawMarker(measurer, markedLabel, style, left(marked * slotPx + barPx / 2f, 0f), barTop, palette, icon)
                 }
             }
         }
@@ -198,8 +202,9 @@ private fun DrawScope.drawMarker(
     val left = (x - width / 2f).coerceIn(0f, (size.width - width).coerceAtLeast(0f))
     drawLine(palette.onBaseMuted, Offset(x, height), Offset(x, barTop - 4.dp.toPx()), strokeWidth = 1.5.dp.toPx())
     drawRoundRect(palette.accent, Offset(left, 0f), Size(width, height), CornerRadius(height / 2f, height / 2f))
-    translate(left + pad, (height - iconPx) / 2f) {
+    val rtl = layoutDirection == LayoutDirection.Rtl
+    translate(if (rtl) left + width - pad - iconPx else left + pad, (height - iconPx) / 2f) {
         with(icon) { draw(Size(iconPx, iconPx), colorFilter = ColorFilter.tint(palette.base)) }
     }
-    drawText(text, palette.base, Offset(left + pad + iconPx + gap, (height - text.size.height) / 2f))
+    drawText(text, palette.base, Offset(if (rtl) left + pad else left + pad + iconPx + gap, (height - text.size.height) / 2f))
 }

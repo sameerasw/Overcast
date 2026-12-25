@@ -1,5 +1,6 @@
 package com.sameerasw.overcast.ui.features.weather
 
+import com.sameerasw.overcast.weather.localized
 import kotlin.math.roundToInt
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.CircleShape
@@ -152,7 +153,7 @@ private fun guidance(context: Context, snapshot: WeatherSnapshot, units: Weather
     result += when {
         wet != null && isNow(wet.timeMillis) -> Guidance(R.drawable.rounded_rainy_24, R.string.guidance_umbrella, context.getString(R.string.guidance_umbrella_now), ActivityRating.POOR)
         wet != null -> Guidance(R.drawable.rounded_rainy_24, R.string.guidance_umbrella, context.getString(R.string.guidance_umbrella_from, at(wet.timeMillis)), ActivityRating.POOR)
-        maybe != null -> Guidance(R.drawable.rounded_rainy_24, R.string.guidance_umbrella, context.getString(R.string.guidance_umbrella_maybe, maybe.chanceOfRain, at(maybe.timeMillis)), ActivityRating.FAIR)
+        maybe != null -> Guidance(R.drawable.rounded_rainy_24, R.string.guidance_umbrella, context.getString(R.string.guidance_umbrella_maybe, maybe.chanceOfRain, at(maybe.timeMillis)).localized(), ActivityRating.FAIR)
         else -> Guidance(R.drawable.rounded_rainy_24, R.string.guidance_umbrella, context.getString(R.string.guidance_umbrella_no, at(next.last().timeMillis + HOUR_MS)), ActivityRating.GREAT)
     }
 
@@ -299,7 +300,7 @@ private fun ActivityCard(item: Guidance, snapshot: WeatherSnapshot, units: Weath
                     Text(item.answer, color = palette.onBase, style = MaterialTheme.typography.titleMedium)
                 }
                 current?.let {
-                    val score = "${it.roundToInt()}/10"
+                    val score = "${it.roundToInt()}/10".localized()
                     Text(
                         score,
                         color = lerp(rating.color, palette.onBase, if (palette.isLight) 0.45f else 0f),
@@ -329,7 +330,7 @@ private fun ActivityCard(item: Guidance, snapshot: WeatherSnapshot, units: Weath
                 Text(
                     listOf(
                         WeatherFormat.temperature(window.map { it.tempC }.average(), units.temperature),
-                        context.getString(R.string.activity_rain_chance, window.maxOf { it.chanceOfRain }),
+                        context.getString(R.string.activity_rain_chance, window.maxOf { it.chanceOfRain }).localized(),
                         WeatherFormat.wind(window.mapNotNull { it.windKph }.ifEmpty { listOf(snapshot.windKph) }.average(), units.wind),
                     ).joinToString(" · "),
                     color = palette.onBaseMuted,

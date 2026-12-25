@@ -1,5 +1,6 @@
 package com.sameerasw.overcast.weather.widget
 
+import com.sameerasw.overcast.weather.localized
 import com.sameerasw.overcast.weather.model.WeatherCondition
 import com.sameerasw.overcast.ui.theme.SystemFontState
 import android.content.Context
@@ -92,7 +93,7 @@ class NowcastWidget : GlanceAppWidget() {
             GlanceTheme {
                 NowcastContent(
                     slots = listOf(0.0, 0.0, 0.3, 0.8, 1.6, 2.4, 1.8, 1.0, 0.5, 0.2, 0.0, 0.0),
-                    message = context.getString(R.string.nowcast_rain_starting, 15),
+                    message = context.getString(R.string.nowcast_rain_starting, 15).localized(),
                     mode = WidgetBackground.AMBIENT,
                     weather = sample.weather,
                     spacing = widgetPadding(WidgetBackground.AMBIENT),

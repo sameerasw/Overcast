@@ -32,6 +32,7 @@ import com.sameerasw.overcast.R
 import com.sameerasw.overcast.ui.components.WeatherIcon
 import com.sameerasw.overcast.ui.theme.AppFontFamily
 import com.sameerasw.overcast.weather.WeatherFormat
+import com.sameerasw.overcast.weather.localized
 
 private val large get() = TextStyle(color = Color.White, fontWeight = FontWeight.SemiBold, fontFamily = AppFontFamily)
 private val small get() = TextStyle(color = Color.White.copy(alpha = 0.7f), fontSize = 13.sp, fontFamily = AppFontFamily)
@@ -54,7 +55,7 @@ fun WeatherIslandCard(host: HostInfo?, square: Boolean, onSnapshot: (Bitmap) -> 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(painterResource(R.drawable.rounded_rainy_24), null, Modifier.size(16.dp), tint = accent)
                 Spacer(Modifier.width(4.dp))
-                Text("$rain%", style = small)
+                Text("$rain%".localized(), style = small)
             }
         }
     }

@@ -3,6 +3,7 @@ package com.sameerasw.overcast.ui.features.weather
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.sameerasw.overcast.weather.extra.PlaceConditions
+import com.sameerasw.overcast.weather.localized
 import com.sameerasw.overcast.weather.location.WeatherPlace
 import android.content.Context
 import android.text.format.DateUtils
@@ -159,7 +160,7 @@ internal fun stormRiskLabel(risk: StormRisk): Int = when (risk) {
 
 internal fun formatDuration(context: Context, seconds: Double): String {
     val minutes = (seconds / 60).roundToInt()
-    return context.getString(R.string.duration_hours_minutes, minutes / 60, minutes % 60)
+    return context.getString(R.string.duration_hours_minutes, minutes / 60, minutes % 60).localized()
 }
 
 
@@ -214,27 +215,27 @@ internal fun uvLevelRes(uv: Double): Int = when {
     else -> R.string.uv_level_extreme
 }
 
-internal fun uvText(context: Context, uv: Double): String = "${uv.roundToInt()} · ${context.getString(uvLevelRes(uv))}"
+internal fun uvText(context: Context, uv: Double): String = "${uv.roundToInt()} · ${context.getString(uvLevelRes(uv))}".localized()
 
 internal fun hourDetails(context: Context, hour: HourlyForecast, units: WeatherUnits): List<Detail> = buildList {
     hour.feelsLikeC?.let { add(Detail(WeatherDetailSlot.TEMPERATURE, R.string.weather_detail_feels_like, WeatherFormat.temperature(it, units.temperature))) }
-    add(Detail(WeatherDetailSlot.RAIN_CHANCE, R.string.weather_detail_rain_chance, "${hour.chanceOfRain}%"))
+    add(Detail(WeatherDetailSlot.RAIN_CHANCE, R.string.weather_detail_rain_chance, "${hour.chanceOfRain}%".localized()))
     hour.precipitationMm?.let { add(Detail(WeatherDetailSlot.PRECIPITATION, R.string.weather_detail_precipitation, WeatherFormat.precipitation(it, units.precipitation))) }
     hour.snowfallCm?.takeIf { it > 0 }?.let { add(Detail(WeatherDetailSlot.PRECIPITATION, R.string.weather_detail_snowfall, WeatherFormat.snow(it, units.precipitation))) }
-    hour.humidity?.let { add(Detail(WeatherDetailSlot.HUMIDITY, R.string.weather_detail_humidity, "$it%")) }
+    hour.humidity?.let { add(Detail(WeatherDetailSlot.HUMIDITY, R.string.weather_detail_humidity, "$it%".localized())) }
     hour.windKph?.let {
         add(Detail(WeatherDetailSlot.WIND, R.string.weather_detail_wind, WeatherFormat.wind(it, units.wind) + (hour.windDirectionDeg?.let { d -> " ${compass(d)}" } ?: "")))
     }
     hour.windGustKph?.let { add(Detail(WeatherDetailSlot.GUSTS, R.string.weather_detail_gusts, WeatherFormat.wind(it, units.wind))) }
     hour.uvIndex?.let { add(Detail(WeatherDetailSlot.UV, R.string.weather_detail_uv, uvText(context, it))) }
-    hour.cloudCover?.let { add(Detail(WeatherDetailSlot.CLOUD_COVER, R.string.weather_detail_cloud_cover, "$it%")) }
+    hour.cloudCover?.let { add(Detail(WeatherDetailSlot.CLOUD_COVER, R.string.weather_detail_cloud_cover, "$it%".localized())) }
     stormRisk(hour.cape, hour.lightningPotential)?.let { add(Detail(WeatherDetailSlot.RAIN_CHANCE, R.string.weather_detail_storm_risk, context.getString(stormRiskLabel(it)))) }
 }
 
 internal fun dayDetails(context: Context, day: DailyForecast, units: WeatherUnits): List<Detail> = buildList {
-    add(Detail(WeatherDetailSlot.RAIN_CHANCE, R.string.weather_detail_rain_chance, "${day.chanceOfRain}%"))
+    add(Detail(WeatherDetailSlot.RAIN_CHANCE, R.string.weather_detail_rain_chance, "${day.chanceOfRain}%".localized()))
     day.precipitationMm?.let { add(Detail(WeatherDetailSlot.PRECIPITATION, R.string.weather_detail_precipitation, WeatherFormat.precipitation(it, units.precipitation))) }
-    day.precipitationHours?.takeIf { it > 0 }?.let { add(Detail(WeatherDetailSlot.PRECIPITATION, R.string.weather_detail_rain_hours, "${it.roundToInt()} h")) }
+    day.precipitationHours?.takeIf { it > 0 }?.let { add(Detail(WeatherDetailSlot.PRECIPITATION, R.string.weather_detail_rain_hours, "${it.roundToInt()} h".localized())) }
     day.snowfallCm?.takeIf { it > 0 }?.let { add(Detail(WeatherDetailSlot.PRECIPITATION, R.string.weather_detail_snowfall, WeatherFormat.snow(it, units.precipitation))) }
     day.sunshineSeconds?.let { add(Detail(WeatherDetailSlot.UV, R.string.weather_detail_sunshine, formatDuration(context, it))) }
     day.daylightSeconds?.let { add(Detail(WeatherDetailSlot.UV, R.string.weather_detail_daylight, formatDuration(context, it))) }

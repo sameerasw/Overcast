@@ -1,5 +1,8 @@
 package com.sameerasw.overcast.ui.features.weather
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import com.sameerasw.overcast.weather.TemperatureUnit
 import com.sameerasw.overcast.R
 import androidx.compose.runtime.derivedStateOf
@@ -51,8 +54,11 @@ import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
 import com.sameerasw.overcast.weather.WeatherFormat
+import com.sameerasw.overcast.weather.isRtlLocale
 import com.sameerasw.overcast.weather.model.WeatherCondition
 import com.sameerasw.overcast.weather.model.WeatherSnapshot
+import com.sameerasw.overcast.weather.rtlSign
+import com.sameerasw.overcast.weather.usesNativeDigits
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -152,14 +158,14 @@ internal fun Modifier.timelineGestures(
         } ?: return@awaitEachGesture
         tracker.addPosition(first.uptimeMillis, first.position)
         val firstDelta = first.positionChange()
-        if (horizontal) timeline.dragBy(-firstDelta.x / stepPx) else onVerticalDrag(firstDelta.y)
+        if (horizontal) timeline.dragBy(-rtlSign * firstDelta.x / stepPx) else onVerticalDrag(firstDelta.y)
         drag(first.id) { change ->
             tracker.addPosition(change.uptimeMillis, change.position)
             val delta = change.positionChange()
-            if (horizontal) timeline.dragBy(-delta.x / stepPx) else onVerticalDrag(delta.y)
+            if (horizontal) timeline.dragBy(-rtlSign * delta.x / stepPx) else onVerticalDrag(delta.y)
             change.consume()
         }
-        if (horizontal) timeline.settle(scope, tracker.calculateVelocity().x, stepPx) else onVerticalEnd()
+        if (horizontal) timeline.settle(scope, rtlSign * tracker.calculateVelocity().x, stepPx) else onVerticalEnd()
     }
 }
 
@@ -203,11 +209,13 @@ internal fun RollingClock(
     val tracker = remember { DirectionTracker() }
     val tracked = tracker.update(text)
     val rising = forward ?: tracked
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
     Row(modifier.clipVertically().spoken(text)) {
-        text.forEachIndexed { index, char ->
-            key(text.length - index) {
+        val cells = clockCells(text)
+        cells.forEachIndexed { index, cell ->
+            key(cells.size - index) {
                 AnimatedContent(
-                    targetState = char,
+                    targetState = cell,
                     transitionSpec = {
                         val slide = spring<IntOffset>(dampingRatio = 0.8f, stiffness = 500f)
                         val sign = if (rising) 1 else -1
@@ -217,11 +225,21 @@ internal fun RollingClock(
                     },
                     label = "timelineDigit",
                 ) { digit ->
-                    Text(digit.toString(), color = color, style = style, maxLines = 1, softWrap = false, overflow = TextOverflow.Visible)
+                    Text(digit, color = color, style = style, maxLines = 1, softWrap = false, overflow = TextOverflow.Visible)
                 }
             }
         }
     }
+    }
+}
+
+private fun clockCells(text: String): List<String> {
+    val joined = text.any { it.isLetter() && Character.getDirectionality(it) == Character.DIRECTIONALITY_RIGHT_TO_LEFT_ARABIC }
+    if (joined) return listOf(text)
+    val cells = text.map { it.toString() }
+    val suffix = cells.lastOrNull()
+    val suffixFirst = usesNativeDigits() && isRtlLocale() && (suffix == "°" || suffix == "\u066A")
+    return if (suffixFirst) listOf(suffix!!) + cells.dropLast(1) else cells
 }
 
 @Composable

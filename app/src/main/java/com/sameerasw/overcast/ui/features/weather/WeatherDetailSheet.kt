@@ -3,6 +3,7 @@ package com.sameerasw.overcast.ui.features.weather
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.material3.carousel.CarouselItemScope
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
@@ -12,6 +13,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.ui.unit.LayoutDirection
 import com.sameerasw.overcast.ui.core.sheets.LocalSheetMorphConfig
 import com.sameerasw.overcast.ui.core.sheets.SheetMorphConfig
 import com.sameerasw.overcast.ui.modifiers.containHorizontalScroll
@@ -46,6 +48,10 @@ import com.sameerasw.overcast.ui.core.sheets.sheetSharedBounds
 import com.sameerasw.overcast.ui.core.sheets.sheetSharedContainer
 import com.sameerasw.overcast.ui.core.sheets.sheetSharedText
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import com.sameerasw.overcast.weather.isRtlLocale
+import com.sameerasw.overcast.weather.localized
+import com.sameerasw.overcast.weather.rtlSign
+import com.sameerasw.overcast.weather.usesNativeDigits
 import java.util.Calendar
 import com.sameerasw.overcast.weather.sky.AuroraForecast
 import com.sameerasw.overcast.weather.sky.SkyEvent
@@ -772,6 +778,7 @@ fun WeatherScreen(
                 .draggable(
                     orientation = Orientation.Horizontal,
                     enabled = drawerVisible && !pagerState.isScrollInProgress,
+                    reverseDirection = isRtlLocale(),
                     state = rememberDraggableState { delta ->
                         if (drawerPull.grabbable) {
                             drawerPull.drag(delta)
@@ -846,8 +853,8 @@ fun WeatherScreen(
                 Modifier
                     .fillMaxSize()
                     .graphicsLayer {
-                        transformOrigin = if (hasFold) TransformOrigin(0f, 0.5f) else TransformOrigin.Center
-                        translationX = drawerP * drawerSlidePx
+                        transformOrigin = if (hasFold) TransformOrigin(if (isRtlLocale()) 1f else 0f, 0.5f) else TransformOrigin.Center
+                        translationX = rtlSign * drawerP * drawerSlidePx
                         scaleX = drawerScale
                         scaleY = drawerScale
                         if (drawerP > 0f) {
@@ -995,11 +1002,11 @@ fun WeatherScreen(
                     object : NestedScrollConnection {
                         override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
                             if (drawerPull.grabbable && source == NestedScrollSource.UserInput && available.x != 0f) {
-                                return Offset(drawerPull.drag(available.x), 0f)
+                                return Offset(rtlSign * drawerPull.drag(rtlSign * available.x), 0f)
                             }
                             if (drawerAnim.value > 0f && source == NestedScrollSource.UserInput && available.x != 0f) {
-                                val next = (drawerAnim.value + available.x / drawerSlidePx).coerceIn(0f, 1f)
-                                val usedX = (next - drawerAnim.value) * drawerSlidePx
+                                val next = (drawerAnim.value + rtlSign * available.x / drawerSlidePx).coerceIn(0f, 1f)
+                                val usedX = rtlSign * (next - drawerAnim.value) * drawerSlidePx
                                 scope.launch(start = CoroutineStart.UNDISPATCHED) { drawerAnim.snapTo(next) }
                                 return Offset(usedX, 0f)
                             }
@@ -1018,8 +1025,8 @@ fun WeatherScreen(
                         }
 
                         override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
-                            if (canOpenDrawer && drawerAnim.value == 0f && source == NestedScrollSource.UserInput && available.x > 0f) {
-                                return Offset(drawerPull.drag(available.x), 0f)
+                            if (canOpenDrawer && drawerAnim.value == 0f && source == NestedScrollSource.UserInput && rtlSign * available.x > 0f) {
+                                return Offset(rtlSign * drawerPull.drag(rtlSign * available.x), 0f)
                             }
                             if (onHome && available.y > 0f && collapse.floatValue <= 0f && source == NestedScrollSource.UserInput) {
                                 val next = (ambient.floatValue + available.y / ambientRangePx).coerceIn(0f, 1f)
@@ -1036,13 +1043,13 @@ fun WeatherScreen(
 
                         override suspend fun onPreFling(available: Velocity): Velocity {
                             if (drawerPull.pulling) {
-                                drawerPull.end(available.x)
+                                drawerPull.end(rtlSign * available.x)
                                 return Velocity(available.x, 0f)
                             }
                             if (drawerAnim.value > 0f && drawerAnim.value < 1f) {
                                 val target = when {
-                                    available.x > 400f -> 1f
-                                    available.x < -400f -> 0f
+                                    rtlSign * available.x > 400f -> 1f
+                                    rtlSign * available.x < -400f -> 0f
                                     drawerAnim.value > 0.35f -> 1f
                                     else -> 0f
                                 }
@@ -1193,7 +1200,7 @@ fun WeatherScreen(
                                         .graphicsLayer {
                                             val p = tabSwitchProgress.value
                                             alpha = p.coerceIn(0f, 1f)
-                                            translationX = (1f - p) * tabSwitchDirection * 48.dp.toPx()
+                                            translationX = (1f - p) * rtlSign * tabSwitchDirection * 48.dp.toPx()
                                             val scale = 0.96f + 0.04f * p
                                             scaleX = scale
                                             scaleY = scale
@@ -1821,7 +1828,7 @@ internal fun temperatureFont(widthAxis: Int, weightAxis: Int): FontFamily {
 internal fun Header(snapshot: WeatherSnapshot, unit: TemperatureUnit, palette: WeatherPalette, progressOf: () -> Float, ambientOf: () -> Float, modifier: Modifier) {
     val progress = progressOf()
     val ambient = ambientOf()
-    val signedNumber = WeatherFormat.temperature(snapshot.tempC, unit).removeSuffix("°")
+    val signedNumber = WeatherFormat.temperature(snapshot.tempC, unit).removeSuffix("°").filterNot { it == '\u2066' || it == '\u2069' }
     val negative = (signedNumber.toIntOrNull() ?: 0) < 0
     val number = if (negative) signedNumber.removePrefix("-") else signedNumber
     var previousNumber by remember { mutableStateOf(signedNumber) }
@@ -1850,12 +1857,20 @@ internal fun Header(snapshot: WeatherSnapshot, unit: TemperatureUnit, palette: W
                 gap = lerp(4f, 16f, morph).dp,
                 digits = {
                     val digitStyle = TextStyle(fontFamily = font, fontSize = size, lineHeight = size * 0.86f, letterSpacing = letterSpacing.sp)
+                    val degreeFirst = usesNativeDigits() && isRtlLocale()
+                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                     CenteredDigits(
-                        leading = { if (negative) Text("-", color = palette.onBase, style = digitStyle, maxLines = 1, softWrap = false) },
+                        leading = {
+                            Row {
+                                if (degreeFirst) DegreeSign(size, font, palette.onBase)
+                                if (negative) Text("-", color = palette.onBase, style = digitStyle, maxLines = 1, softWrap = false)
+                            }
+                        },
                         digits = { RollingClock(number, palette.onBase, numberRising, digitStyle) },
-                        trailing = { DegreeSign(size, font, palette.onBase) },
+                        trailing = { if (!degreeFirst) DegreeSign(size, font, palette.onBase) },
                         modifier = Modifier.heatHaze(hazeStrength).spoken(WeatherFormat.temperature(snapshot.tempC, unit)),
                     )
+                    }
                 },
                 condition = {
                     AnimatedContent(
@@ -2063,7 +2078,7 @@ internal fun HourlySection(
                     modifier = Modifier.sheetSharedText("hour_temp_${hour.timeMillis}"),
                 )
                 Text(
-                    "${hour.chanceOfRain}%",
+                    "${hour.chanceOfRain}%".localized(),
                     color = palette.accent,
                     style = MaterialTheme.typography.labelMedium,
                     maxLines = 1,
@@ -2258,7 +2273,7 @@ private fun DailySection(days: List<DailyForecast>, units: WeatherUnits, palette
                 }
             }
             Text(
-                "${day.chanceOfRain}%",
+                "${day.chanceOfRain}%".localized(),
                 color = palette.accent,
                 style = MaterialTheme.typography.labelMedium,
                 maxLines = 1,
@@ -2287,9 +2302,9 @@ private fun DetailsSection(
     val extras = snapshot.extras
     val insight = rememberInsights(snapshot)
     val details = buildList {
-        snapshot.humidity?.let { add(Detail(WeatherDetailSlot.HUMIDITY, R.string.weather_detail_humidity, "$it%")) }
+        snapshot.humidity?.let { add(Detail(WeatherDetailSlot.HUMIDITY, R.string.weather_detail_humidity, "$it%".localized())) }
         vsUsualDetail(context, snapshot, units, insight)?.let { add(it) }
-        snapshot.chanceOfRain?.let { add(Detail(WeatherDetailSlot.RAIN_CHANCE, R.string.weather_detail_rain_chance, "$it%")) }
+        snapshot.chanceOfRain?.let { add(Detail(WeatherDetailSlot.RAIN_CHANCE, R.string.weather_detail_rain_chance, "$it%".localized())) }
         (snapshot.upcomingHours().firstOrNull()?.uvIndex ?: extras?.uvIndex)?.let {
             add(Detail(WeatherDetailSlot.UV, R.string.weather_detail_uv, uvText(context, it)))
         }
@@ -2303,7 +2318,7 @@ private fun DetailsSection(
             add(Detail(WeatherDetailSlot.VISIBILITY, R.string.weather_detail_visibility, WeatherFormat.distance(it, units.distance)))
         }
         extras?.dewPointC?.let { add(Detail(WeatherDetailSlot.DEW_POINT, R.string.weather_detail_dew_point, WeatherFormat.temperature(it, units.temperature))) }
-        extras?.cloudCover?.let { add(Detail(WeatherDetailSlot.CLOUD_COVER, R.string.weather_detail_cloud_cover, "$it%")) }
+        extras?.cloudCover?.let { add(Detail(WeatherDetailSlot.CLOUD_COVER, R.string.weather_detail_cloud_cover, "$it%".localized())) }
         val today = snapshot.daily?.firstOrNull()
         today?.sunshineSeconds?.let { add(Detail(WeatherDetailSlot.UV, R.string.weather_detail_sunshine, formatDuration(context, it))) }
         today?.daylightSeconds?.let { add(Detail(WeatherDetailSlot.UV, R.string.weather_detail_daylight, formatDuration(context, it))) }
@@ -2311,7 +2326,7 @@ private fun DetailsSection(
             add(Detail(WeatherDetailSlot.UV, R.string.uv_protection, "${formatHour(context, start)}–${formatHour(context, end)}"))
         }
         extras?.snowDepthCm?.takeIf { it >= 1 }?.let { add(Detail(WeatherDetailSlot.PRECIPITATION, R.string.weather_detail_snow_depth, WeatherFormat.snow(it, units.precipitation))) }
-        extras?.freezingLevelM?.takeIf { it < 3000 }?.let { add(Detail(WeatherDetailSlot.DEW_POINT, R.string.weather_detail_freezing_level, "${it.roundToInt()} m")) }
+        extras?.freezingLevelM?.takeIf { it < 3000 }?.let { add(Detail(WeatherDetailSlot.DEW_POINT, R.string.weather_detail_freezing_level, "${it.roundToInt()} m".localized())) }
         snapshot.hourly.firstOrNull()?.let { stormRisk(it.cape, it.lightningPotential) }?.takeIf { it != StormRisk.LOW }?.let {
             add(Detail(WeatherDetailSlot.RAIN_CHANCE, R.string.weather_detail_storm_risk, context.getString(stormRiskLabel(it))))
         }
@@ -2502,10 +2517,10 @@ private fun MoonTile(phase: Double, palette: WeatherPalette, modifier: Modifier)
             Column {
                 Text(stringResource(R.string.weather_detail_moon), color = palette.onBaseMuted, style = MaterialTheme.typography.labelMedium)
                 Text(stringResource(MoonPhase.nameRes(phase)), color = palette.onBase, style = MaterialTheme.typography.headlineSmall)
-                Text("${MoonPhase.illuminationPercent(phase)}%", color = palette.onBaseMuted, style = MaterialTheme.typography.bodyMedium)
+                Text("${MoonPhase.illuminationPercent(phase)}%".localized(), color = palette.onBaseMuted, style = MaterialTheme.typography.bodyMedium)
                 val daysToFull = (((0.5 - phase) % 1.0 + 1.0) % 1.0 * MoonPhase.SYNODIC_DAYS).roundToInt()
                 Text(
-                    if (daysToFull == 0 || daysToFull >= 29) stringResource(R.string.moon_full_tonight) else pluralStringResource(R.plurals.moon_full_in_days, daysToFull, daysToFull),
+                    if (daysToFull == 0 || daysToFull >= 29) stringResource(R.string.moon_full_tonight) else pluralStringResource(R.plurals.moon_full_in_days, daysToFull, daysToFull).localized(),
                     color = palette.onBaseMuted,
                     style = MaterialTheme.typography.bodyMedium,
                 )
@@ -2735,7 +2750,7 @@ internal fun TimelineRain(ambient: () -> Float, chance: Int?, palette: WeatherPa
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Icon(painterResource(R.drawable.rounded_rainy_24), null, tint = palette.accent, modifier = Modifier.size(28.dp))
-        RollingClock("$shown%", palette.onBase, forward, MaterialTheme.typography.headlineMedium)
+        RollingClock("$shown%".localized(), palette.onBase, forward, MaterialTheme.typography.headlineMedium)
     }
 }
 

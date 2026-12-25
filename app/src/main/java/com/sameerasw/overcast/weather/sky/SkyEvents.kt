@@ -4,6 +4,7 @@ import android.content.Context
 import com.sameerasw.overcast.R
 import com.sameerasw.overcast.weather.MoonPhase
 import com.sameerasw.overcast.weather.WeatherTime
+import com.sameerasw.overcast.weather.localized
 import com.sameerasw.overcast.weather.model.WeatherCondition
 import com.sameerasw.overcast.weather.model.WeatherSnapshot
 import com.sameerasw.overcast.weather.provider.ProviderHttp
@@ -128,7 +129,7 @@ object SkyEvents {
         if (latitude != null) {
             val needed = auroraKpNeeded(latitude)
             auroraKp.firstOrNull { it.first > now - 3 * 60 * 60_000L && it.second >= needed }?.let {
-                events += SkyEvent(SkyEventKind.AURORA, maxOf(it.first, now), R.string.sky_aurora, detail = "Kp ${"%.0f".format(it.second)}", target = SkyTarget(SkyBody.POLE))
+                events += SkyEvent(SkyEventKind.AURORA, maxOf(it.first, now), R.string.sky_aurora, detail = "Kp ${"%.0f".format(it.second)}".localized(), target = SkyTarget(SkyBody.POLE))
             }
         }
 

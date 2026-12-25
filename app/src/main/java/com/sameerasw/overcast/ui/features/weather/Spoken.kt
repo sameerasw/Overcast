@@ -11,6 +11,7 @@ import com.sameerasw.overcast.weather.WeatherTime
 import com.sameerasw.overcast.weather.WeatherUnits
 import com.sameerasw.overcast.weather.TemperatureUnit
 import com.sameerasw.overcast.weather.extra.HistoryDay
+import com.sameerasw.overcast.weather.localized
 import com.sameerasw.overcast.weather.model.DailyForecast
 import com.sameerasw.overcast.weather.model.HourlyForecast
 import java.util.Date
@@ -52,7 +53,7 @@ internal object Spoken {
                 WeatherFormat.temperature(coolest.tempC, unit),
                 formatHour(context, coolest.timeMillis),
             ),
-            if (wettest.chanceOfRain > 0) context.getString(R.string.spoken_trend_rain, wettest.chanceOfRain, formatHour(context, wettest.timeMillis)) else null,
+            if (wettest.chanceOfRain > 0) context.getString(R.string.spoken_trend_rain, wettest.chanceOfRain, formatHour(context, wettest.timeMillis)).localized() else null,
         ).joinToString(". ")
     }
 

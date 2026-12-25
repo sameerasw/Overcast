@@ -1,5 +1,6 @@
 package com.sameerasw.overcast.weather.island
 
+import com.sameerasw.overcast.weather.localized
 import com.sameerasw.overcast.weather.model.WeatherCondition
 import com.sameerasw.overcast.weather.icons.WeatherIconArt
 import com.sameerasw.overcast.weather.icons.WeatherIconSet
@@ -56,18 +57,18 @@ object WeatherIslandInsights {
             if (spell.start == 0) {
                 val end = spell.end?.let { slots[it].timeMillis }
                 return insight(
-                    if (end != null) context.getString(R.string.nowcast_rain_stopping, minutes(end))
+                    if (end != null) context.getString(R.string.nowcast_rain_stopping, minutes(end)).localized()
                     else context.getString(R.string.nowcast_title_raining),
                 )
             }
             val start = slots[spell.start].timeMillis
-            return if (start - now <= RAIN_LOOK_AHEAD_MS) insight(context.getString(R.string.nowcast_rain_starting, minutes(start))) else null
+            return if (start - now <= RAIN_LOOK_AHEAD_MS) insight(context.getString(R.string.nowcast_rain_starting, minutes(start)).localized()) else null
         }
         val wet = snapshot.upcomingHours(now).firstOrNull { it.chanceOfRain >= LIKELY_RAIN_PERCENT } ?: return null
         if (wet.timeMillis - now > RAIN_LOOK_AHEAD_MS) return null
         val time = WeatherIslandPayload.formatTime(context, max(wet.timeMillis, now))
         val title = context.getString(R.string.nowcast_title_starting)
-        return IslandInsight(style.art(WeatherDetailSlot.RAIN_CHANCE), title, "$time · ${wet.chanceOfRain}%", time)
+        return IslandInsight(style.art(WeatherDetailSlot.RAIN_CHANCE), title, "$time · ${wet.chanceOfRain}%".localized(), time)
     }
 
     private fun sky(context: Context, style: WeatherIconSet, snapshot: WeatherSnapshot, latitude: Double?, now: Long): IslandInsight? {
@@ -107,7 +108,7 @@ object WeatherIslandInsights {
         if (snapshot.isDay) return null
         val phase = snapshot.moonPhaseAt(now)
         val name = context.getString(MoonPhase.nameRes(phase))
-        val percent = "${MoonPhase.illuminationPercent(phase)}%"
+        val percent = "${MoonPhase.illuminationPercent(phase)}%".localized()
         val short = if (MoonPhase.illumination(phase) >= FULL_MOON_LIT) name else percent
         return IslandInsight(style.art(WeatherCondition.CLEAR, false), name, percent, short)
     }

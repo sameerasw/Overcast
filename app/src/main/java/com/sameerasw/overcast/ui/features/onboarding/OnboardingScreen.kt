@@ -81,6 +81,7 @@ import com.sameerasw.overcast.weather.DemoMode
 import com.sameerasw.overcast.weather.WeatherRepository
 import com.sameerasw.overcast.weather.location.DeviceLocationSource
 import com.sameerasw.overcast.weather.notify.WeatherNotifications
+import com.sameerasw.overcast.weather.rtlSign
 import kotlin.math.PI
 import kotlin.math.atan2
 import kotlinx.coroutines.launch
@@ -156,9 +157,9 @@ fun OnboardingScreen(onFinished: () -> Unit) {
             targetState = step,
             transitionSpec = {
                 if (targetState.ordinal > initialState.ordinal) {
-                    (slideInHorizontally { it } + fadeIn(tween(400))).togetherWith(slideOutHorizontally { -it } + fadeOut(tween(400)))
+                    (slideInHorizontally { rtlSign.toInt() * it } + fadeIn(tween(400))).togetherWith(slideOutHorizontally { -rtlSign.toInt() * it } + fadeOut(tween(400)))
                 } else {
-                    (slideInHorizontally { -it } + fadeIn(tween(400))).togetherWith(slideOutHorizontally { it } + fadeOut(tween(400)))
+                    (slideInHorizontally { -rtlSign.toInt() * it } + fadeIn(tween(400))).togetherWith(slideOutHorizontally { rtlSign.toInt() * it } + fadeOut(tween(400)))
                 }
             },
             label = "OnboardingTransition",

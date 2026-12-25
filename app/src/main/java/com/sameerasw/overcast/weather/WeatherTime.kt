@@ -4,6 +4,8 @@ import android.content.Context
 import com.sameerasw.overcast.weather.model.WeatherLocation
 import com.sameerasw.overcast.weather.model.WeatherSnapshot
 import com.sameerasw.overcast.weather.provider.ProviderHttp
+import java.text.DecimalFormat
+import java.text.DecimalFormatSymbols
 import org.json.JSONObject
 import java.text.SimpleDateFormat
 import java.time.ZoneId
@@ -27,7 +29,12 @@ object WeatherTime {
     private fun knownZone(snapshot: WeatherSnapshot): ZoneId? = snapshot.zoneId?.let { runCatching { ZoneId.of(it) }.getOrNull() }
 
     fun formatter(pattern: String, zone: ZoneId = this.zone): SimpleDateFormat =
-        SimpleDateFormat(pattern, Locale.getDefault()).apply { timeZone = TimeZone.getTimeZone(zone) }
+        SimpleDateFormat(pattern, Locale.getDefault()).apply {
+            timeZone = TimeZone.getTimeZone(zone)
+            if (usesNativeDigits()) {
+                numberFormat = DecimalFormat("#", DecimalFormatSymbols(Locale.getDefault()).apply { zeroDigit = nativeZeroDigit() })
+            }
+        }
 
     fun calendar(millis: Long, zone: ZoneId = this.zone): Calendar =
         Calendar.getInstance(TimeZone.getTimeZone(zone)).apply { timeInMillis = millis }

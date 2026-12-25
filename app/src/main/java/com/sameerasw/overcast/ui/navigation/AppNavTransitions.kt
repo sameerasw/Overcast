@@ -30,6 +30,7 @@ import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import androidx.navigationevent.NavigationEvent
 import androidx.navigationevent.NavigationEventTransitionState
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
+import com.sameerasw.overcast.weather.rtlSign
 import kotlin.math.abs
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -46,7 +47,7 @@ object AppNavTransitions {
         underlayMode = UnderlayMode.None
         verticalPull = 0f
         return (
-            slideInHorizontally(slideSpec) { it / 3 } +
+            slideInHorizontally(slideSpec) { rtlSign.toInt() * it / 3 } +
                 fadeIn(tween(220, delayMillis = 40))
         ) togetherWith (
             scaleOut(tween(300, easing = FastOutSlowInEasing), targetScale = 0.92f) +
@@ -69,9 +70,9 @@ object AppNavTransitions {
         return ContentTransform(
             targetContentEnter =
                 scaleIn(tween(300, easing = FastOutSlowInEasing), initialScale = UNDERLAY_SCALE) +
-                    slideInHorizontally(tween(300, easing = FastOutSlowInEasing)) { -(it * UNDERLAY_SHIFT).toInt() },
+                    slideInHorizontally(tween(300, easing = FastOutSlowInEasing)) { -(rtlSign * it * UNDERLAY_SHIFT).toInt() },
             initialContentExit =
-                slideOutHorizontally(slideSpec) { it } +
+                slideOutHorizontally(slideSpec) { rtlSign.toInt() * it } +
                     scaleOut(tween(300), targetScale = 0.95f),
             targetContentZIndex = -1f,
             sizeTransform = null,

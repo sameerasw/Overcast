@@ -9,6 +9,8 @@ import android.graphics.Typeface
 import com.sameerasw.overcast.R
 import com.sameerasw.overcast.ui.theme.SystemFontState
 import com.sameerasw.overcast.ui.theme.systemTypeface
+import com.sameerasw.overcast.weather.isRtlLocale
+import com.sameerasw.overcast.weather.usesNativeDigits
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.ceil
@@ -100,10 +102,11 @@ object WidgetTemperatureRenderer {
         val height = digitBounds.height() + pad * 2
         val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
-        val digitsLeft = pad + if (balanceDegree) side else 0f
+        val degreeFirst = usesNativeDigits() && isRtlLocale()
+        val digitsLeft = pad + if (balanceDegree || (degreeFirst && hasDegree)) side else 0f
         canvas.drawText(digits, digitsLeft - digitBounds.left, (pad - digitBounds.top).toFloat(), digitPaint)
         if (hasDegree) {
-            val degreeLeft = digitsLeft + digitBounds.width() + size * DEGREE_GAP
+            val degreeLeft = if (degreeFirst) digitsLeft - side else digitsLeft + digitBounds.width() + size * DEGREE_GAP
             canvas.drawText(DEGREE, degreeLeft - degreeBounds.left, (pad - degreeBounds.top).toFloat(), degreePaint)
         }
         return bitmap

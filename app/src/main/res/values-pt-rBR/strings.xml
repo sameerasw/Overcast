@@ -83,7 +83,7 @@
     <string name="spoken_move_later">Adiar para mais tarde</string>
     <string name="spoken_map_play">Reproduzir</string>
     <string name="spoken_map_pause">Pausar</string>
-    <string name="weather_high_low">Máx:%1$s Mín:%2$s</string>
+    <string name="weather_high_low">Máx: %1$s Mín: %2$s</string>
     <string name="weather_interval_hours">%1$d h</string>
     <string name="weather_interval_minutes">%1$d min</string>
     <string name="weather_location_device">Localização atual</string>
@@ -151,6 +151,10 @@
     <string name="icon_pack_delete_message">%1$s será removido do Overcast. Para usá-lo novamente, importe o arquivo zip dele.</string>
     <string name="icon_pack_delete_action">Excluir</string>
     <string name="icon_pack_error">Não foi possível importar o pacote de ícones</string>
+    <string name="icon_pack_error_zip">O arquivo não é um zip válido</string>
+    <string name="icon_pack_error_size">O pacote de ícones é muito grande</string>
+    <string name="icon_pack_error_no_icons">Nenhum ícone de clima encontrado. Verifique o nome dos arquivos no zip.</string>
+    <string name="icon_pack_error_image">%1$s não pode ser lido como uma imagem</string>
     <string name="weather_icon_style_rounded">Arredondado</string>
     <string name="weather_icon_style_filled">Preenchido</string>
     <string name="widget_weather_description">Temperatura e condições, sem fundo</string>
@@ -194,6 +198,10 @@
     <string name="weather_refresh">Atualizar</string>
     <string name="weather_open_settings">Configurações</string>
     <string name="settings_activity_label">Configurações</string>
+    <string name="settings_page_location">Localização e fontes</string>
+    <string name="settings_page_display">Exibição e comportamento</string>
+    <string name="settings_page_notifications">Notificações e alertas</string>
+    <string name="settings_page_ai">IA do Overcast</string>
     <string name="developed_by_format">Desenvolvido por %1$s\ncom ❤\uFE0F de \uD83C\uDDF1\uD83C\uDDF0</string>
     <string name="action_website">Site</string>
     <string name="action_contact">Contato</string>
@@ -214,6 +222,7 @@
     <string name="developer_options_enabled">Opções do desenvolvedor ativadas</string>
     <string name="developer_options_disabled">Opções do desenvolvedor desativadas</string>
     <string name="dev_simulate_alerts_title">Simular alertas</string>
+    <string name="dev_send_alert_title">Enviar alerta de teste</string>
     <string name="action_clear">Limpar</string>
     <string name="weather_section_saved">Salvo</string>
     <string name="weather_section_recent">Recente</string>
@@ -266,6 +275,7 @@
     <string name="sky_view_show_controls">Exibir controles</string>
     <string name="sky_pick_all">Tudo</string>
     <string name="sky_pick_stars">Estrelas</string>
+    <string name="share_save">Salvar</string>
     <string name="share_time_now">Agora</string>
     <string name="share_rain">Chuva</string>
     <string name="share_include_effects">Efeitos</string>
@@ -291,7 +301,7 @@
     <string name="precise_location_off">Aproximada</string>
     <string name="precise_location_info">O Overcast funciona com a sua localização aproximada. Se você permitir a localização precisa, ela será usada apenas para localizar o clima, o radar e o vento exatamente onde você está, por exemplo quando a sua cidade abrange várias áreas de previsão.\n\nA sua localização é verificada apenas quando o clima é atualizado. Ela é enviada como coordenadas para os provedores de clima e radar que você escolheu, e para o Open-Meteo uma vez por local para escolher a paisagem atrás do céu. O Overcast nunca a mantém em um servidor próprio, não compartilha com terceiros e não a usa para anúncios.\n\nVocê pode voltar para a localização aproximada a qualquer momento nas configurações do app no sistema.</string>
     <string name="support_banner_title">Apoiar o Overcast</string>
-    <string name="support_banner_text">Obtenha o aplicativo da Google Play para apoiar o desenvolvimento</string>
+    <string name="support_banner_text">Obtenha o app da Google Play para apoiar o desenvolvimento.</string>
     <string name="onboarding_thanks">Obrigado pelo seu apoio &lt;3</string>
     <string name="welcome_title">Bem-vindo(a) ao Overcast</string>
     <string name="welcome_developer_attribution">Feito por sameerasw</string>
@@ -339,6 +349,27 @@
     <string name="ai_base_url_title">URL base da API</string>
     <string name="ai_advanced_title">Avançado</string>
     <string name="ai_error_invalid_key">A chave de IA foi rejeitada</string>
+    <string name="ask_send">Enviar</string>
+    <string name="ask_disclaimer">IA pode ser imprecisa</string>
+    <string name="ask_example_umbrella">Preciso de um guarda-chuva hoje?</string>
+    <string name="compat_no_blur">Desativar desfoque</string>
+    <string name="compat_reduced_motion">Reduzir animações</string>
+    <string name="pollen_title">Pólen</string>
+    <string name="pollen_level_low">Baixo</string>
+    <string name="weather_detail_feels_like">Sensação térmica</string>
+    <string name="weather_detail_storm_risk">Risco de tempestade</string>
+    <string name="duration_hours_minutes">%1$dh %2$02dm</string>
+    <string name="river_title">Baixo</string>
+    <string name="insight_vs_usual">Hoje em relação ao normal</string>
+    <string name="insight_normal">Dentro do normal</string>
+    <string name="insight_warmer">%1$s mais quente</string>
+    <string name="insight_cooler">%1$s mais frio</string>
+    <string name="insight_confidence">Confiança da previsão</string>
+    <string name="what_to_show_title">O que mostrar</string>
+    <string name="section_details">Detalhes do tempo</string>
+    <string name="trend_title">Próximas 24 horas</string>
+    <string name="uv_level_low">Baixo</string>
+    <string name="uv_level_extreme">Extremo</string>
     <string name="activity_great">Ótimo</string>
     <string name="activity_good">Bom</string>
     <string name="activity_fair">Razoável</string>
@@ -353,4 +384,12 @@
     <string name="guidance_now_good">Agora mesmo</string>
     <string name="guidance_best_at">%1$s, %2$s</string>
     <string name="guidance_not_today">Não está bom hoje</string>
+    <string name="alert_level_below">Abaixo de %1$s</string>
+    <string name="day_trend_title">Histórico e próximos</string>
+    <string name="day_trend_upcoming">Próximos</string>
+    <string name="day_trend_history">Histórico</string>
+    <string name="history_actual">Máxima diária</string>
+    <string name="history_usual">Normal</string>
+    <string name="history_low">Mínima diária</string>
+    <string name="location_at_top_title">Mostrar localização no topo</string>
 </resources>

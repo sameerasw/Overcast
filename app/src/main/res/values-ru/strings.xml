@@ -102,6 +102,11 @@
     <string name="provider_about_yandex">Только сегодня и завтра, обновления каждые 50 минут. Бесплатные ключи только для личного пользования.</string>
     <string name="ai_about_ondevice">Gemini Nano прямо на телефоне.</string>
     <string name="ai_about_gemini">Модели Google Gemini.</string>
+    <string name="ai_about_openai">Модели OpenAI или любой другой сервер с совместимым API.</string>
+    <string name="ai_about_openrouter">Модели от множества компаний под одним ключом.</string>
+    <string name="aqi_about_openmeteo">Индекс качества воздуха и загрязнения. Pollen доступен в Европе.</string>
+    <string name="radar_about_rainviewer">Анимированный радар недавних осадков в зоне действия метеорологических радаров.</string>
+    <string name="radar_about_openweathermap">Статичная карта текущих осадков. Использует ключ OpenWeatherMap из источника погоды.</string>
     <string name="provider_worldwide">По всему миру</string>
     <string name="provider_only_us">Только США</string>
     <string name="provider_only_poland">Только Польша</string>
@@ -172,6 +177,7 @@
     <string name="widget_config_section_background">Фон</string>
     <string name="widget_config_section_forecast">Прогноз</string>
     <string name="widget_config_section_spacing">Отступы</string>
+    <string name="widget_config_animate">Оживить</string>
     <string name="widget_forecast_off">Выключено</string>
     <string name="widget_forecast_hourly">По\u00a0часам</string>
     <string name="widget_forecast_daily">По\u00a0дням</string>
@@ -192,6 +198,9 @@
     <string name="weather_refresh">Обновить</string>
     <string name="weather_open_settings">Настройки</string>
     <string name="settings_activity_label">Настройки</string>
+    <string name="settings_page_location">Местоположение и источники</string>
+    <string name="settings_page_display">Отображение и поведение</string>
+    <string name="settings_page_notifications">Уведомления и оповещения</string>
     <string name="settings_page_ai">ИИ в Overcast</string>
     <string name="developed_by_format">Разработчик — %1$s\nС ❤\uFE0F из\u00a0Шри-Ланки \uD83C\uDDF1\uD83C\uDDF0</string>
     <string name="action_website">Сайт</string>
@@ -213,6 +222,7 @@
     <string name="developer_options_enabled">Режим разработчика включён</string>
     <string name="developer_options_disabled">Режим разработчика выключен</string>
     <string name="dev_simulate_alerts_title">Имитация предупреждений</string>
+    <string name="dev_send_alert_title">Отправить тестовое предупреждение</string>
     <string name="action_clear">Очистить</string>
     <string name="weather_section_saved">Сохранённые</string>
     <string name="weather_section_recent">Недавние</string>
@@ -257,6 +267,7 @@
     <string name="sky_view_no_sensor">У телефона нет датчика движения</string>
     <string name="sky_view_calibrate">Двигайте телефон в форме восьмёрки для калибровки</string>
     <string name="sky_view_close">Закрыть</string>
+    <string name="sky_view_camera">Камера</string>
     <string name="sky_view_hide_controls">Скрыть управление</string>
     <string name="sky_view_show_controls">Показать управление</string>
     <string name="sky_viewfinder">Видоискатель неба</string>

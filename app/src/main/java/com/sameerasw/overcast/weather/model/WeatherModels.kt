@@ -127,9 +127,16 @@ data class WeatherAlert(
     val expiresMillis: Long?,
     val source: String? = null,
     private val knownKind: AlertKind? = null,
+    private val knownLevel: AlertLevel? = null,
 ) {
     val kind: AlertKind
         get() = knownKind ?: AlertKind.fromText(event).takeIf { it != AlertKind.OTHER } ?: AlertKind.fromText(headline)
+
+    val level: AlertLevel
+        get() = knownLevel ?: AlertLevel.fromText(headline) ?: AlertLevel.fromText(event) ?: AlertLevel.of(severity)
+
+    val isUrgent: Boolean
+        get() = severity.isSevere || level >= AlertLevel.ORANGE
 
     fun isActive(now: Long): Boolean = expiresMillis == null || expiresMillis > now
 }

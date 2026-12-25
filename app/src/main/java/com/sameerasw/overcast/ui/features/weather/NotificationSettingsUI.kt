@@ -44,6 +44,7 @@ import com.sameerasw.overcast.weather.alerts.ConditionKind
 import com.sameerasw.overcast.weather.alerts.ConditionText
 import com.sameerasw.overcast.weather.aqi.AqiProviders
 import com.sameerasw.overcast.weather.aqi.AqiRepository
+import com.sameerasw.overcast.weather.notify.AlertHaptic
 import com.sameerasw.overcast.weather.notify.WeatherNotifications
 import java.util.Calendar
 import kotlinx.coroutines.launch
@@ -61,6 +62,8 @@ internal fun NotificationSettingsUI() {
         var evening by remember { mutableStateOf(settings.isEveningSummaryEnabled() && WeatherNotifications.canPost(context)) }
         var eveningHour by remember { mutableIntStateOf(settings.getEveningSummaryHour()) }
         var severeAlerts by remember { mutableStateOf(settings.isSevereAlertEnabled() && WeatherNotifications.canPost(context)) }
+        var otherAlerts by remember { mutableStateOf(settings.isOtherAlertEnabled() && WeatherNotifications.canPost(context)) }
+        var alertHaptics by remember { mutableStateOf(settings.isAlertHapticsEnabled()) }
         var rainAlerts by remember { mutableStateOf(settings.isRainAlertEnabled() && WeatherNotifications.canPost(context)) }
         var skyAlerts by remember { mutableStateOf(settings.isSkyAlertEnabled() && WeatherNotifications.canPost(context)) }
         var pendingToggle by remember { mutableStateOf<((Boolean) -> Unit)?>(null) }
@@ -69,6 +72,7 @@ internal fun NotificationSettingsUI() {
                 summary = settings.isMorningSummaryEnabled()
                 evening = settings.isEveningSummaryEnabled()
                 severeAlerts = settings.isSevereAlertEnabled()
+                otherAlerts = settings.isOtherAlertEnabled()
                 rainAlerts = settings.isRainAlertEnabled()
                 skyAlerts = settings.isSkyAlertEnabled()
             }
@@ -144,6 +148,33 @@ internal fun NotificationSettingsUI() {
                 val apply: (Boolean) -> Unit = { allowed ->
                     severeAlerts = checked && allowed
                     settings.setSevereAlertEnabled(severeAlerts)
+                    otherAlerts = settings.isOtherAlertEnabled() && allowed
+                    WeatherNotifications.enqueueAlertCheck(context)
+                }
+                if (checked) withPermission(apply) else apply(true)
+            },
+        )
+        if (severeAlerts) {
+            IconToggleItem(
+                iconRes = R.drawable.rounded_vibration_24,
+                title = stringResource(R.string.notify_alert_haptics),
+                isChecked = alertHaptics,
+                onCheckedChange = { checked ->
+                    alertHaptics = checked
+                    settings.setAlertHapticsEnabled(checked)
+                    if (checked) HapticUtil.vibrate(context, AlertHaptic.SEVERE.effect()) else HapticUtil.performVirtualKeyHaptic(view)
+                },
+            )
+        }
+        IconToggleItem(
+            iconRes = R.drawable.rounded_info_24,
+            title = stringResource(R.string.notify_other_alert),
+            isChecked = otherAlerts,
+            onCheckedChange = { checked ->
+                HapticUtil.performVirtualKeyHaptic(view)
+                val apply: (Boolean) -> Unit = { allowed ->
+                    otherAlerts = checked && allowed
+                    settings.setOtherAlertEnabled(otherAlerts)
                     WeatherNotifications.enqueueAlertCheck(context)
                 }
                 if (checked) withPermission(apply) else apply(true)

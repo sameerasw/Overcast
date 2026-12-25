@@ -1,6 +1,7 @@
 package com.sameerasw.overcast.weather.alerts
 
 import com.sameerasw.overcast.weather.model.AlertKind
+import com.sameerasw.overcast.weather.model.AlertLevel
 import com.sameerasw.overcast.weather.model.AlertSeverity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -72,6 +73,13 @@ class CapAlertsTest {
         val circle = CapCircle(6.93, 79.86, 20.0)
         assertTrue(circle.contains(7.05, 79.9))
         assertTrue(!circle.contains(7.2, 79.86))
+    }
+
+    @Test fun findsTheLevelFromTheTagOrAnotherLanguage() {
+        val tag = "<parameter><valueName>awareness_level</valueName><value>4; red; Extreme</value></parameter>"
+        assertEquals(AlertLevel.RED, select(message("1", info("Wind").replace("<area>", "$tag<area>"))).single().level)
+        val translated = message("2", info("Vent", "fr", severity = "Moderate"), info("Amber", "en", severity = "Moderate"))
+        assertEquals(AlertLevel.ORANGE, select(translated, locale = Locale.FRENCH).single().level)
     }
 
     @Test fun findsTheKindFromTheTagOrAnotherLanguage() {

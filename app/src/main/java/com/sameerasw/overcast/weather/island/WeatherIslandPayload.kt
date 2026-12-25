@@ -45,7 +45,7 @@ object WeatherIslandPayload {
     private const val HEIGHT_ALERT_DP = 378
 
     fun severeAlert(snapshot: WeatherSnapshot): WeatherAlert? =
-        snapshot.activeAlerts().filter { it.severity.isSevere }.maxByOrNull { it.severity.ordinal }
+        snapshot.activeAlerts().filter { it.isUrgent }.maxByOrNull { it.level }
 
     fun build(context: Context, settings: SettingsRepository, snapshot: WeatherSnapshot?, latitude: Double? = null): WeatherIslandContent {
         if (snapshot == null) return WeatherIslandContent(IslandPayload(options = options(context, settings)), emptyMap())

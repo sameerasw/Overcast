@@ -89,6 +89,8 @@ class SettingsRepository(
         const val KEY_RAIN_ALERT = "rain_alert"
         const val KEY_SKY_ALERT = "sky_alert"
         const val KEY_SEVERE_ALERT = "severe_alert"
+        const val KEY_OTHER_ALERT = "other_alert"
+        const val KEY_ALERT_HAPTICS = "alert_haptics"
         const val KEY_WALLPAPER_SMOOTH = "wallpaper_smooth"
         const val KEY_WALLPAPER_EFFECTS = "wallpaper_effects"
         const val KEY_LAST_RAIN_ALERT = "last_rain_alert"
@@ -407,6 +409,12 @@ class SettingsRepository(
 
     fun isSevereAlertEnabled(): Boolean = getBoolean(KEY_SEVERE_ALERT, true)
     fun setSevereAlertEnabled(enabled: Boolean) = putBoolean(KEY_SEVERE_ALERT, enabled)
+
+    fun isOtherAlertEnabled(): Boolean = getBoolean(KEY_OTHER_ALERT, isSevereAlertEnabled())
+    fun setOtherAlertEnabled(enabled: Boolean) = putBoolean(KEY_OTHER_ALERT, enabled)
+
+    fun isAlertHapticsEnabled(): Boolean = getBoolean(KEY_ALERT_HAPTICS, false)
+    fun setAlertHapticsEnabled(enabled: Boolean) = putBoolean(KEY_ALERT_HAPTICS, enabled)
 
     fun getConditionLevel(kind: ConditionKind): Int? =
         if (prefs.contains(kind.key)) getInt(kind.key).takeIf { it in kind.levels } else null

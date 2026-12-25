@@ -60,6 +60,9 @@ object WeatherNotifications {
     private const val CHANNEL_RAIN = "rain_soon"
     private const val CHANNEL_SKY = "sky_events"
     private const val CHANNEL_SEVERE = "severe_weather"
+    private const val CHANNEL_SEVERE_HAPTIC = "severe_weather_haptic"
+    private const val CHANNEL_EXTREME_HAPTIC = "extreme_weather_haptic"
+    private const val CHANNEL_OTHER = "other_weather"
     private const val CHANNEL_CONDITIONS = "conditions"
     private const val ID_SKY_BASE = 3200
     private const val SKY_PREFS = "sky_alerts"
@@ -73,6 +76,8 @@ object WeatherNotifications {
     private const val EVENING_RUN_WORK = "evening_summary_run"
     private const val EVENING_PICTURE_FROM_HOUR = 6
     private const val SEVERE_PREFS = "severe_alerts"
+    private const val TEST_TAG = "test|"
+    internal const val EXTRA_ALERT = "com.sameerasw.overcast.extra.ALERT"
     private const val CONDITION_PREFS = "condition_alerts"
     private const val HELD_PREFS = "held_alerts"
     private const val KEY_HELD = "held"
@@ -112,12 +117,44 @@ object WeatherNotifications {
         manager.createNotificationChannel(
             NotificationChannel(CHANNEL_SKY, context.getString(R.string.notify_channel_sky), NotificationManager.IMPORTANCE_DEFAULT),
         )
+        ensureSevereChannels(context, manager)
         manager.createNotificationChannel(
-            NotificationChannel(CHANNEL_SEVERE, context.getString(R.string.notify_severe_alert), NotificationManager.IMPORTANCE_HIGH),
+            NotificationChannel(CHANNEL_OTHER, context.getString(R.string.notify_other_alert), NotificationManager.IMPORTANCE_LOW),
         )
         manager.createNotificationChannel(
             NotificationChannel(CHANNEL_CONDITIONS, context.getString(R.string.notify_condition_alerts), NotificationManager.IMPORTANCE_LOW),
         )
+    }
+
+    // A channel's vibration is fixed once it exists, so the custom ones need channels of their own.
+    private fun ensureSevereChannels(context: Context, manager: NotificationManager) {
+        val severe = context.getString(R.string.notify_severe_alert)
+        if (SettingsRepository(context).isAlertHapticsEnabled()) {
+            manager.createNotificationChannel(
+                NotificationChannel(CHANNEL_SEVERE_HAPTIC, severe, NotificationManager.IMPORTANCE_HIGH).also(AlertHaptic.SEVERE::applyTo),
+            )
+            manager.createNotificationChannel(
+                NotificationChannel(CHANNEL_EXTREME_HAPTIC, context.getString(R.string.notify_extreme_alert), NotificationManager.IMPORTANCE_HIGH)
+                    .also(AlertHaptic.EXTREME::applyTo),
+            )
+            retireChannels(manager, CHANNEL_SEVERE)
+        } else {
+            manager.createNotificationChannel(NotificationChannel(CHANNEL_SEVERE, severe, NotificationManager.IMPORTANCE_HIGH))
+            retireChannels(manager, CHANNEL_SEVERE_HAPTIC, CHANNEL_EXTREME_HAPTIC)
+        }
+    }
+
+    // Deleting a channel also removes its notifications, so one with a warning still showing is left for later.
+    private fun retireChannels(manager: NotificationManager, vararg ids: String) {
+        val showing = manager.activeNotifications.map { it.notification.channelId }.toSet()
+        ids.filter { it !in showing && manager.getNotificationChannel(it) != null }.forEach(manager::deleteNotificationChannel)
+    }
+
+    private fun alertChannel(context: Context, alert: WeatherAlert): String = when {
+        !alert.isUrgent -> CHANNEL_OTHER
+        !SettingsRepository(context).isAlertHapticsEnabled() -> CHANNEL_SEVERE
+        AlertHaptic.of(alert) == AlertHaptic.EXTREME -> CHANNEL_EXTREME_HAPTIC
+        else -> CHANNEL_SEVERE_HAPTIC
     }
 
     private fun post(
@@ -131,22 +168,28 @@ object WeatherNotifications {
         place: String? = null,
         expiresMillis: Long? = null,
         iconRes: Int = R.drawable.rounded_cloud_24,
+        badge: Bitmap? = null,
+        accent: Int? = null,
+        alertTag: String? = null,
     ): Boolean {
         if (!canPost(context)) return false
         ensureChannels(context)
         val open = PendingIntent.getActivity(
             context,
-            id,
-            Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+            alertTag?.hashCode() ?: id,
+            Intent(context, MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                .apply { alertTag?.let { putExtra(EXTRA_ALERT, it) } },
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val notification = NotificationCompat.Builder(context, channel)
             .setSmallIcon(iconRes)
+            .setLargeIcon(badge)
             .setContentTitle(title)
             .setContentText(text)
             .setStyle(
                 if (picture != null) {
-                    NotificationCompat.BigPictureStyle().bigPicture(picture).setSummaryText(text)
+                    NotificationCompat.BigPictureStyle().bigPicture(picture).bigLargeIcon(null as Bitmap?).setSummaryText(text)
                 } else {
                     NotificationCompat.BigTextStyle().bigText(text)
                 },
@@ -154,6 +197,7 @@ object WeatherNotifications {
             .setContentIntent(open)
             .setAutoCancel(true)
             .setSubText(place)
+            .apply { accent?.let { setColor(it) } }
             .apply { expiresMillis?.let { setTimeoutAfter((it - System.currentTimeMillis()).coerceAtLeast(1L)) } }
             .build()
         return try {
@@ -273,7 +317,7 @@ object WeatherNotifications {
 
     // Severe warnings are never held: Do Not Disturb silences them by itself, and the user can let that channel through.
     suspend fun checkAll(context: Context, snapshot: WeatherSnapshot) {
-        checkSevereAlerts(context, snapshot)
+        checkOfficialAlerts(context, snapshot)
         val held = listOf(checkRainSoon(context, snapshot), checkConditions(context, snapshot), checkSkyEvents(context, snapshot)).any { it }
         context.getSharedPreferences(HELD_PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_HELD, held).apply()
         scheduleHeldCheck(context, held)
@@ -320,7 +364,7 @@ object WeatherNotifications {
         val zone = WeatherTime.zoneOf(snapshot)
         val hours = conditionHours(snapshot, levels.keys, now)
         val aqi = if (ConditionKind.AIR in levels || ConditionKind.POLLEN in levels) airQuality(context, settings) else null
-        val warned = if (settings.isSevereAlertEnabled()) snapshot.activeAlerts(now).filter { it.severity.isSevere }.map { it.kind }.toSet() else emptySet()
+        val warned = if (settings.isSevereAlertEnabled()) snapshot.activeAlerts(now).filter { it.isUrgent }.map { it.kind }.toSet() else emptySet()
         val prefs = context.getSharedPreferences(CONDITION_PREFS, Context.MODE_PRIVATE)
         val sent = prefs.all.mapNotNull { (key, at) -> (at as? Long)?.let { key to it } }.toMap().filterValues { now - it < CONDITION_MEMORY_MS }.toMutableMap()
         val quiet = QuietTime.isNight(now) || QuietTime.doNotDisturb(context)
@@ -434,18 +478,22 @@ object WeatherNotifications {
             .enqueueUniqueWork(ALERT_CHECK_WORK, ExistingWorkPolicy.REPLACE, request)
     }
 
-    private fun checkSevereAlerts(context: Context, snapshot: WeatherSnapshot) {
+    private fun checkOfficialAlerts(context: Context, snapshot: WeatherSnapshot) {
         val settings = SettingsRepository(context)
         val prefs = context.getSharedPreferences(SEVERE_PREFS, Context.MODE_PRIVATE)
-        if (!settings.isSevereAlertEnabled()) {
+        val severe = settings.isSevereAlertEnabled()
+        val other = settings.isOtherAlertEnabled()
+        if (!severe && !other) {
             prefs.edit().clear().apply()
             return
         }
         if (!canPost(context)) return
         val now = System.currentTimeMillis()
-        val alerts = WeatherSimulation.alertsFor(settings.getSimulatedAlertId(), now) ?: snapshot.activeAlerts(now)
+        val alerts = (WeatherSimulation.alertsFor(settings.getSimulatedAlertId(), now) ?: snapshot.activeAlerts(now))
+            .filter { if (it.isUrgent) severe else other }
         val announced = prefs.all.mapNotNull { (key, until) -> (until as? Long)?.let { key to it } }.toMap()
-        val plan = severeAlertPlan(snapshot.locationName, alerts, announced, now)
+        val plan = alertPlan(snapshot.locationName, alerts, announced, now)
+        plan.replaced.forEach { NotificationManagerCompat.from(context).cancel(it, ID_SEVERE) }
         plan.fresh.forEach { (key, alert) -> postAlert(context, key, alert, snapshot.locationName) }
         val editor = prefs.edit().clear()
         plan.announced.forEach { (key, until) -> editor.putLong(key, until) }
@@ -454,32 +502,51 @@ object WeatherNotifications {
 
     private fun postAlert(context: Context, tag: String, alert: WeatherAlert, place: String?): Boolean = post(
         context,
-        CHANNEL_SEVERE,
+        alertChannel(context, alert),
         ID_SEVERE,
         alert.event,
-        listOfNotNull(AlertTiming.label(context, alert), alert.headline.takeIf { it != alert.event }, alert.source).joinToString("\n"),
+        listOfNotNull(AlertTiming.label(context, alert), alert.headline.takeIf { it != alert.event } ?: alert.source).joinToString(" · "),
+        picture = runCatching { AlertImageRenderer.banner(context, alert) }.getOrNull(),
         tag = tag,
         place = place?.let(DemoMode::name),
         expiresMillis = alert.expiresMillis,
         iconRes = alert.kind.iconRes,
+        badge = runCatching { AlertImageRenderer.badge(context, alert) }.getOrNull(),
+        accent = alert.level.color,
+        alertTag = tag,
     )
 
     fun postTestAlert(context: Context, kind: AlertKind): Boolean = postAlert(
         context,
-        "test|${kind.name}",
+        TEST_TAG + kind.name,
         WeatherSimulation.alertOf(kind, System.currentTimeMillis()),
         WeatherRepository.state.value.snapshot?.locationName,
     )
 
-    internal class SevereAlertPlan(val fresh: Map<String, WeatherAlert>, val announced: Map<String, Long>)
+    // The alert a tapped notification was about, if it's still running.
+    internal fun findAlert(snapshot: WeatherSnapshot, tag: String, now: Long = System.currentTimeMillis()): WeatherAlert? {
+        if (tag.startsWith(TEST_TAG)) {
+            return AlertKind.entries.firstOrNull { it.name == tag.removePrefix(TEST_TAG) }?.let { WeatherSimulation.alertOf(it, now) }
+        }
+        return snapshot.activeAlerts(now).filter { alertTag(snapshot.locationName, it) == tag }.minByOrNull { it.effectiveMillis ?: 0L }
+    }
+
+    private fun alertTag(place: String, alert: WeatherAlert): String = "$place|${alert.event}|${alert.severity.name}"
+
+    internal class AlertPlan(val fresh: Map<String, WeatherAlert>, val announced: Map<String, Long>, val replaced: Set<String>)
 
     // Offices reissue a running warning every few hours under a new id, so alerts are told apart by place, event and severity.
-    internal fun severeAlertPlan(place: String, alerts: List<WeatherAlert>, announced: Map<String, Long>, now: Long): SevereAlertPlan {
-        val remembered = announced.filterValues { it > now }
-        val current = alerts.filter { it.severity.isSevere }.groupBy { "$place|${it.event}|${it.severity.name}" }
-        return SevereAlertPlan(
+    internal fun alertPlan(place: String, alerts: List<WeatherAlert>, announced: Map<String, Long>, now: Long): AlertPlan {
+        val current = alerts.groupBy { alertTag(place, it) }
+        val events = current.keys.map { it.substringBeforeLast('|') }.toSet()
+        // The same warning at a new severity takes the place of the earlier one.
+        val (replaced, remembered) = announced.filterValues { it > now }.entries
+            .partition { (key, _) -> key !in current && key.substringBeforeLast('|') in events }
+            .let { (old, kept) -> old.map { it.key }.toSet() to kept.associate { it.key to it.value } }
+        return AlertPlan(
             fresh = current.filterKeys { it !in remembered }.mapValues { (_, same) -> same.minBy { it.effectiveMillis ?: 0L } },
             announced = remembered + current.mapValues { (_, same) -> same.maxOf { it.expiresMillis ?: (now + DAY_MS) } },
+            replaced = replaced,
         )
     }
 

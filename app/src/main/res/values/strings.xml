@@ -504,6 +504,11 @@
     <string name="notify_morning_summary">Morning summary</string>
     <string name="notify_summary_time">Summary time</string>
     <string name="notify_severe_alert">Severe weather alerts</string>
+    <string name="notify_other_alert">Other weather alerts</string>
+    <string name="notify_extreme_alert">Extreme weather alerts</string>
+    <string name="notify_alert_haptics">Severe alert vibration</string>
+    <string name="alert_severity_minor">Minor</string>
+    <string name="alert_severity_severe">Severe</string>
     <string name="notify_condition_alerts">Condition alerts</string>
     <string name="alert_frost">Frost</string>
     <string name="alert_wind">Strong wind</string>

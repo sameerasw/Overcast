@@ -1,6 +1,7 @@
 package com.sameerasw.overcast.weather.alerts
 
 import com.sameerasw.overcast.weather.model.AlertKind
+import com.sameerasw.overcast.weather.model.AlertLevel
 import com.sameerasw.overcast.weather.model.AlertSeverity
 import com.sameerasw.overcast.weather.model.WeatherAlert
 import java.io.StringReader
@@ -30,6 +31,7 @@ internal class CapInfo(
     val expiresMillis: Long?,
     val source: String?,
     val awarenessType: String?,
+    val awarenessLevel: String?,
     val aboutWeather: Boolean,
     val areas: List<CapArea>,
 )
@@ -99,6 +101,7 @@ internal object CapAlerts {
                 }
                 val language = bestLanguage(infos.map { it.language }.distinct(), locale)
                 infos.filter { it.language == language }.map { info ->
+                    val versions = versionsOf(info, infos)
                     WeatherAlert(
                         id = "$identifier:${info.event}:${info.startsMillis}".hashCode().toString(),
                         event = info.event,
@@ -108,7 +111,8 @@ internal object CapAlerts {
                         effectiveMillis = info.startsMillis,
                         expiresMillis = info.expiresMillis,
                         source = info.source,
-                        knownKind = kindOf(info, infos),
+                        knownKind = kindOf(versions),
+                        knownLevel = levelOf(versions),
                     )
                 }
             }
@@ -116,11 +120,16 @@ internal object CapAlerts {
     }
 
     // A name we can't read is often clear in one of the warning's other languages.
-    private fun kindOf(info: CapInfo, all: List<CapInfo>): AlertKind? {
-        val same = listOf(info) + all.filter { it.startsMillis == info.startsMillis && it.expiresMillis == info.expiresMillis && it.severity == info.severity }
-        return same.firstNotNullOfOrNull { it.awarenessType?.let(AlertKind::fromAwarenessType) }
-            ?: same.firstNotNullOfOrNull { version -> AlertKind.fromText(version.event).takeIf { it != AlertKind.OTHER } }
-    }
+    private fun versionsOf(info: CapInfo, all: List<CapInfo>): List<CapInfo> =
+        listOf(info) + all.filter { it.startsMillis == info.startsMillis && it.expiresMillis == info.expiresMillis && it.severity == info.severity }
+
+    private fun kindOf(versions: List<CapInfo>): AlertKind? =
+        versions.firstNotNullOfOrNull { it.awarenessType?.let(AlertKind::fromAwarenessType) }
+            ?: versions.firstNotNullOfOrNull { version -> AlertKind.fromText(version.event).takeIf { it != AlertKind.OTHER } }
+
+    private fun levelOf(versions: List<CapInfo>): AlertLevel? =
+        versions.firstNotNullOfOrNull { it.awarenessLevel?.let(AlertLevel::fromAwarenessLevel) }
+            ?: versions.firstNotNullOfOrNull { AlertLevel.fromText(it.headline) ?: AlertLevel.fromText(it.event) }
 
     internal fun bestLanguage(tags: List<String>, locale: Locale): String? {
         fun closest(language: String) = tags.filter { languageOf(it) == language }.minByOrNull { it.length }
@@ -150,7 +159,8 @@ internal object CapAlerts {
         startsMillis = info.time("onset") ?: info.time("effective"),
         expiresMillis = info.time("expires"),
         source = info.text("senderName"),
-        awarenessType = info.children("parameter").firstOrNull { it.text("valueName") == "awareness_type" }?.text("value"),
+        awarenessType = info.parameter("awareness_type"),
+        awarenessLevel = info.parameter("awareness_level"),
         aboutWeather = info.children("category").any { it.textContent.trim() == "Met" } &&
             info.text("urgency") != "Past" &&
             info.children("responseType").none { it.textContent.trim() == "AllClear" },
@@ -178,6 +188,9 @@ internal object CapAlerts {
         (0 until childNodes.length).mapNotNull { childNodes.item(it) as? Element }.filter { it.localName == name }
 
     private fun Element.text(name: String): String? = children(name).firstOrNull()?.textContent?.trim()?.takeIf { it.isNotEmpty() }
+
+    private fun Element.parameter(name: String): String? =
+        children("parameter").firstOrNull { it.text("valueName") == name }?.text("value")
 
     private fun Element.time(name: String): Long? = try {
         text(name)?.let { OffsetDateTime.parse(it).toInstant().toEpochMilli() }

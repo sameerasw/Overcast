@@ -1,5 +1,7 @@
 package com.sameerasw.overcast.weather
 
+import android.content.Context
+import com.sameerasw.overcast.data.repository.SettingsRepository
 import com.sameerasw.overcast.weather.model.DailyForecast
 import com.sameerasw.overcast.weather.model.HourlyForecast
 import com.sameerasw.overcast.weather.model.WeatherExtras
@@ -7,6 +9,7 @@ import com.sameerasw.overcast.weather.model.WeatherLocation
 import com.sameerasw.overcast.weather.model.WeatherSnapshot
 import com.sameerasw.overcast.weather.provider.OpenMeteoModels
 import com.sameerasw.overcast.weather.provider.OpenMeteoProvider
+import com.sameerasw.overcast.weather.provider.WeatherProviders
 import kotlin.math.abs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -17,19 +20,67 @@ import kotlinx.coroutines.withTimeoutOrNull
 // Adds what a source leaves out, never replacing anything it sent. Rain is left alone, since two sources
 // disagreeing about it would set off rain alerts the chosen forecast doesn't back up.
 object ForecastGaps {
-    private const val TIMEOUT_MS = 6_000L
+    private const val SOURCE_TIMEOUT_MS = 4_000L
+    private const val TOTAL_TIMEOUT_MS = 10_000L
     private const val HOUR_MS = 60 * 60_000L
+    private const val IMGW_ID = "imgw"
 
-    private val filler = OpenMeteoProvider()
+    private val openMeteo = OpenMeteoProvider()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
-    suspend fun fill(snapshot: WeatherSnapshot, location: WeatherLocation): WeatherSnapshot {
-        if (snapshot.providerId == filler.id && OpenMeteoModels.selected() == null) return snapshot
-        // Requests can't be cancelled halfway, so this one runs on its own and a slow one is left behind.
+    suspend fun fill(context: Context, snapshot: WeatherSnapshot, location: WeatherLocation): WeatherSnapshot {
+        val settings = SettingsRepository(context)
         // The name isn't used, and giving one skips looking it up.
-        val request = scope.async { runCatching { filler.fetchModel(location.copy(name = ""), null) }.getOrNull() }
-        val other = withTimeoutOrNull(TIMEOUT_MS) { request.await() } ?: return snapshot
-        return merge(snapshot, other)
+        val spot = location.copy(name = "")
+        val automatic: (suspend () -> WeatherSnapshot)? =
+            if (snapshot.providerId == openMeteo.id && OpenMeteoModels.selected() == null) null else ({ openMeteo.fetchModel(spot, null) })
+        // Free sources go before the user's own keys. IMGW's forecast is Open-Meteo's, and sources with a tight daily limit are spared.
+        val backups = WeatherProviders.all
+            .filter { it.id != snapshot.providerId && it.id != openMeteo.id && it.id != IMGW_ID && it.minRefreshMinutes == 0 && it.covers(location) }
+            .sortedBy { it.requiresApiKey }
+            .mapNotNull { provider ->
+                val key = settings.getWeatherApiKey(provider.id)
+                if (provider.requiresApiKey && key == null) null else suspend { provider.fetch(spot, key) }
+            }
+        return fillFrom(snapshot, automatic, backups)
+    }
+
+    internal suspend fun fillFrom(
+        snapshot: WeatherSnapshot,
+        first: (suspend () -> WeatherSnapshot)?,
+        backups: List<suspend () -> WeatherSnapshot>,
+    ): WeatherSnapshot {
+        var filled = snapshot
+        withTimeoutOrNull(TOTAL_TIMEOUT_MS) {
+            first?.let { source -> request(source)?.let { filled = merge(filled, it) } }
+            for (source in backups) {
+                if (!hasGaps(filled)) break
+                request(source)?.let { filled = merge(filled, it) }
+            }
+        }
+        return filled
+    }
+
+    // Requests can't be cancelled halfway, so they run on their own and a slow one is left behind.
+    private suspend fun request(source: suspend () -> WeatherSnapshot): WeatherSnapshot? {
+        val answer = scope.async { runCatching { source() }.getOrNull() }
+        return withTimeoutOrNull(SOURCE_TIMEOUT_MS) { answer.await() }
+    }
+
+    // Only what most sources offer, so a rarer value never costs a request to every one of them.
+    private fun hasGaps(snapshot: WeatherSnapshot): Boolean {
+        val extras = snapshot.extras ?: return true
+        return snapshot.humidity == null || snapshot.daily.isNullOrEmpty() ||
+            listOf(
+                extras.uvIndex,
+                extras.pressureHpa,
+                extras.visibilityKm,
+                extras.dewPointC,
+                extras.cloudCover,
+                extras.windDirectionDeg,
+                extras.sunriseMillis,
+                extras.sunsetMillis,
+            ).any { it == null }
     }
 
     internal fun merge(snapshot: WeatherSnapshot, other: WeatherSnapshot): WeatherSnapshot {

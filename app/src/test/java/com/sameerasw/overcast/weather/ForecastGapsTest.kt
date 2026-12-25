@@ -6,6 +6,7 @@ import com.sameerasw.overcast.weather.model.MinutelyPrecipitation
 import com.sameerasw.overcast.weather.model.WeatherCondition
 import com.sameerasw.overcast.weather.model.WeatherExtras
 import com.sameerasw.overcast.weather.model.WeatherSnapshot
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -63,5 +64,36 @@ class ForecastGapsTest {
         val filled = ForecastGaps.merge(snapshot(null, uv = null), other)
         assertNull(filled.extras?.minutely)
         assertNull(filled.extras?.windGustKph)
+    }
+
+    private val complete = other.copy(
+        extras = WeatherExtras(
+            pressureHpa = 1010.0,
+            visibilityKm = 8.0,
+            dewPointC = 20.0,
+            cloudCover = 70,
+            uvIndex = 4.0,
+            windDirectionDeg = 90.0,
+            sunriseMillis = now,
+            sunsetMillis = now + hour,
+        ),
+    )
+
+    @Test fun laterSourcesFillWhatTheFirstLeavesOut() = runBlocking {
+        val filled = ForecastGaps.fillFrom(snapshot(null, uv = null), { snapshot(WeatherExtras(visibilityKm = 3.0), uv = null) }, listOf({ complete }))
+        assertEquals(3.0, filled.extras?.visibilityKm)
+        assertEquals(1010.0, filled.extras?.pressureHpa)
+        assertEquals(5.0, filled.hourly.first().uvIndex)
+    }
+
+    @Test fun aFailingSourceIsSkipped() = runBlocking {
+        val filled = ForecastGaps.fillFrom(snapshot(null, uv = null), { error("down") }, listOf({ error("down") }, { complete }))
+        assertEquals(1010.0, filled.extras?.pressureHpa)
+    }
+
+    @Test fun noMoreSourcesAreAskedOnceNothingIsMissing() = runBlocking {
+        var asked = 0
+        ForecastGaps.fillFrom(snapshot(null, uv = null), { complete }, listOf({ asked++; complete }))
+        assertEquals(0, asked)
     }
 }

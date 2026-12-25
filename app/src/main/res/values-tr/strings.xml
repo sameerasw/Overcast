@@ -1,18 +1,36 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="action_save">Kaydet</string>
+    <string name="action_search">Ara</string>
+    <string name="shorten_paste_button">Yapıştır</string>
+    <string name="weather_api_key_title">API anahtarı</string>
+    <string name="weather_detail_moon">Ay</string>
+    <string name="timeline_now">Şimdi</string>
+    <string name="timeline_tomorrow">Yarın</string>
+    <string name="timeline_back_to_now">Şu ana dön</string>
+    <string name="condition_clear">Açık</string>
+    <string name="condition_partly_cloudy">Parçalı bulutlu</string>
+    <string name="condition_cloudy">Bulutlu</string>
+    <string name="condition_fog">Sisli</string>
+    <string name="condition_rain">Yağmurlu</string>
+    <string name="condition_heavy_rain">Yoğun yağmurlu</string>
+    <string name="condition_snow">Karlı</string>
     <!-- Required by the Yandex Weather terms (point 2.4); keep the wording. -->
-    <string name="notify_channel_rain">Yağmur alarmı</string>
+    <string name="notify_channel_rain">Yağmur uyarıları</string>
     <string name="notify_summary_title">Bugün %1$s</string>
     <string name="notify_rain_title">Yaklaşan yağmur</string>
+    <string name="notify_evening_summary">Akşam özeti</string>
     <string name="notify_evening_title">Yarın %1$s</string>
     <string name="notify_evening_colder">%1$s bugüne göre daha soğuk</string>
     <string name="notify_evening_wetter">Bugüne göre çok daha yağışlı</string>
     <string name="notify_rain_from">%1$s itibarıyla yağmur</string>
     <string name="notify_sky_alert">Gökyüzü olayları</string>
+    <string name="notify_channel_sky">Gökyüzü olayları</string>
     <string name="notify_sky_peaks">Bu gece %1$s civarında zirve yapacak</string>
     <string name="notify_sky_clear">Gökyüzü açık</string>
     <string name="notify_sky_cloudy">Hava bulut lanabilir</string>
     <string name="notify_sky_aurora">%1$s bekleniyor. Hava karardıktan sonra kuzey ufkuna doğru bakın</string>
+    <string name="notify_sky_snow">%1$s civarında kar bekleniyor</string>
     <string name="notify_sky_today">Bugün</string>
     <string name="onboarding_perm_notifications_title">Bildirimler</string>
     <string name="onboarding_perm_notifications_usage">İsteğe bağlı. Sabah özeti ve yağmur öncesi bilgilendirme için.</string>
@@ -50,4 +68,24 @@
     <string name="nowcast_intensity_range">%1$s ile %2$s arasında</string>
     <string name="tab_weather">Hava durumu</string>
     <string name="tab_sky">Gökyüzü</string>
+    <string name="action_menu">Menü</string>
+    <string name="theme_title">Tema</string>
+    <string name="theme_system">Sistem</string>
+    <string name="theme_light">Açık tema</string>
+    <string name="theme_dark">Koyu tema</string>
+    <string name="full_light_title">Açık hava efektleri</string>
+    <string name="system_font_title">Sistem fontunu kullan</string>
+    <string name="island_dynamic_info">Dinamik bilgi görünümü</string>
+    <string name="action_more">Daha fazla</string>
+    <string name="immersive_mode_title">Sürükleyici mod</string>
+    <string name="backup_title">Yedekle</string>
+    <string name="backup_action">Yedekleniyor</string>
+    <string name="backup_message">API anahtarları yedeklere dahil edilmez. İsterseniz yeni kurulumda tekrar girebilirsiniz.</string>
+    <string name="backup_done">Yedekler kaydedildi</string>
+    <string name="backup_failed">Yedek kaydedilemedi</string>
+    <string name="restore_title">Veriler düzeltilecek</string>
+    <string name="restore_action">Düzeltiliyor</string>
+    <string name="restore_message">Mevcut ayarlar ve kayıtlı konumlarınız bu işlemle değiştirilir. Cihazınızda ki API anahtarları bundan etkilenmez.</string>
+    <string name="restore_done">Veri düzeltildi</string>
+    <string name="restore_failed">Bu dosya düzeltilemez</string>
 </resources>

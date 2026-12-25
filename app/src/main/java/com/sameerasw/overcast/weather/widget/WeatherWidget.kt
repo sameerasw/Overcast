@@ -66,7 +66,7 @@ class WeatherWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         if (!id.isHostedBy(context, WeatherWidgetReceiver::class.java)) return
         WidgetHub.ensureLoaded(context, id)
-        if (AnimatedWeatherWidget.publish(context, GlanceAppWidgetManager(context).getAppWidgetId(id))) return
+        if (AnimatedWeatherWidget.publish(context, id)) return
         provideContent {
             GlanceTheme {
                 WeatherWidgetUpdater.ConfirmResize()
@@ -130,13 +130,6 @@ private fun WeatherWidgetRoot() {
     val forecast = remember(revision) { WidgetConfigStore(context).forecast(GlanceAppWidgetManager(context).getAppWidgetId(glanceId)) }
     val spacing = remember(revision, mode) { resolveSpacing(context, GlanceAppWidgetManager(context).getAppWidgetId(glanceId), mode) }
     val current = weather ?: return
-    val appWidgetId = remember(glanceId) { GlanceAppWidgetManager(context).getAppWidgetId(glanceId) }
-    LaunchedEffect(current, revision) {
-        if (AnimatedWeatherWidget.isEnabled(context, appWidgetId)) {
-            delay(500)
-            AnimatedWeatherWidget.publish(context.applicationContext, appWidgetId)
-        }
-    }
     val data = remember(current, forecast) { weatherWidgetData(context, current, forecast) }
     WeatherWidgetContent(data.temperature, data.subtitle, data.icon, mode, current, data.forecast, spacing, data.description)
 }
@@ -417,6 +410,15 @@ object WeatherWidgetUpdater {
         val context = LocalContext.current
         val glanceId = LocalGlanceId.current
         val options = LocalAppWidgetOptions.current
+        val weather by WidgetHub.weather.collectAsState()
+        val revision by WidgetHub.revision.collectAsState()
+        LaunchedEffect(weather, revision) {
+            val id = GlanceAppWidgetManager(context).getAppWidgetId(glanceId)
+            if (AnimatedWeatherWidget.isEnabled(context, id)) {
+                delay(500)
+                AnimatedWeatherWidget.publish(context.applicationContext, id)
+            }
+        }
         SideEffect {
             if (resizing.isNotEmpty()) {
                 val id = GlanceAppWidgetManager(context).getAppWidgetId(glanceId)

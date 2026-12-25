@@ -61,6 +61,7 @@ class CardWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         if (!id.isHostedBy(context, CardWidgetReceiver::class.java)) return
         WidgetHub.ensureLoaded(context, id)
+        if (AnimatedWeatherWidget.publish(context, id)) return
         provideContent {
             GlanceTheme {
                 WeatherWidgetUpdater.ConfirmResize()
@@ -105,17 +106,20 @@ class CardWidgetReceiver : WeatherWidgetProvider() {
 
 class RefreshWeatherCallback : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
-        val location = widgetLocation(context, glanceId)
-        if (!WidgetPlaces.followsApp(context, location)) {
-            WeatherWidgetUpdater.refreshPlaces(context.applicationContext, 0L, location)
-            return
-        }
-        WeatherRepository.refresh(context, force = true)
-        WeatherWidgetUpdater.updateAll(context)
+        refreshWidgetWeather(context, widgetLocation(context, glanceId))
     }
 }
 
-private class CardData(
+internal suspend fun refreshWidgetWeather(context: Context, location: WidgetLocation) {
+    if (!WidgetPlaces.followsApp(context, location)) {
+        WeatherWidgetUpdater.refreshPlaces(context.applicationContext, 0L, location)
+        return
+    }
+    WeatherRepository.refresh(context, force = true)
+    WeatherWidgetUpdater.updateAll(context)
+}
+
+internal class CardData(
     val location: String,
     val temperature: String,
     val highLow: String,
@@ -123,6 +127,26 @@ private class CardData(
     val icon: WeatherIconArt,
     val hours: List<ForecastItem>,
 )
+
+internal fun cardData(context: Context, weather: WidgetWeather): CardData {
+    val snapshot = weather.snapshot
+    return CardData(
+        location = snapshot?.locationName?.takeIf { it.isNotBlank() }?.let { name ->
+            listOf(DemoMode.name(name), DemoMode.region(snapshot.region)).filter { it.isNotBlank() }.joinToString(", ")
+        } ?: context.getString(R.string.widget_weather_empty),
+        temperature = snapshot?.let { WeatherFormat.temperature(it.tempC, weather.units.temperature) } ?: "--°",
+        highLow = snapshot?.let {
+            context.getString(
+                R.string.weather_high_low,
+                WeatherFormat.temperature(it.todayHighC(weather.now), weather.units.temperature),
+                WeatherFormat.temperature(it.todayLowC(weather.now), weather.units.temperature),
+            )
+        }.orEmpty(),
+        condition = snapshot?.conditionText.orEmpty(),
+        icon = snapshot?.let { weather.style.art(it.condition, it.isDay) } ?: weather.style.art(WeatherIconSlot.CLOUDY),
+        hours = hourlyItems(context, weather).take(MAX_HOURS),
+    )
+}
 
 @Composable
 private fun CardRoot() {
@@ -134,26 +158,8 @@ private fun CardRoot() {
     val mode = remember(revision) { WidgetConfigStore(context).background(appWidgetId, CARD_DEFAULT_BACKGROUND) }
     val spacing = remember(revision, mode) { resolveSpacing(context, appWidgetId, mode) }
     val current = weather ?: return
-    val snapshot = current.snapshot
     val demo = DemoMode.enabled
-    val data = remember(current, demo) {
-        CardData(
-            location = snapshot?.locationName?.takeIf { it.isNotBlank() }?.let { name ->
-                listOf(DemoMode.name(name), DemoMode.region(snapshot.region)).filter { it.isNotBlank() }.joinToString(", ")
-            } ?: context.getString(R.string.widget_weather_empty),
-            temperature = snapshot?.let { WeatherFormat.temperature(it.tempC, current.units.temperature) } ?: "--°",
-            highLow = snapshot?.let {
-                context.getString(
-                    R.string.weather_high_low,
-                    WeatherFormat.temperature(it.todayHighC(current.now), current.units.temperature),
-                    WeatherFormat.temperature(it.todayLowC(current.now), current.units.temperature),
-                )
-            }.orEmpty(),
-            condition = snapshot?.conditionText.orEmpty(),
-            icon = snapshot?.let { current.style.art(it.condition, it.isDay) } ?: current.style.art(WeatherIconSlot.CLOUDY),
-            hours = hourlyItems(context, current).take(MAX_HOURS),
-        )
-    }
+    val data = remember(current, demo) { cardData(context, current) }
     CardContent(data, mode, current, spacing)
 }
 

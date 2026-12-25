@@ -56,6 +56,7 @@ class PillWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         if (!id.isHostedBy(context, PillWidgetReceiver::class.java)) return
         WidgetHub.ensureLoaded(context, id)
+        if (AnimatedWeatherWidget.publish(context, id)) return
         provideContent {
             GlanceTheme {
                 WeatherWidgetUpdater.ConfirmResize()
@@ -104,13 +105,13 @@ private fun pillColors(theme: WidgetTheme): PillColors {
     return PillColors(ColorProvider(scheme.primaryContainer), ColorProvider(scheme.onPrimaryContainer))
 }
 
-private fun forcedScheme(context: Context, dark: Boolean): ColorScheme = when {
+internal fun forcedScheme(context: Context, dark: Boolean): ColorScheme = when {
     Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
     dark -> darkColorScheme()
     else -> lightColorScheme()
 }
 
-private fun capsule(sidePx: Int): Bitmap {
+internal fun capsule(sidePx: Int): Bitmap {
     val side = sidePx.coerceAtLeast(1)
     val bitmap = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)
     val canvas = Canvas(bitmap)

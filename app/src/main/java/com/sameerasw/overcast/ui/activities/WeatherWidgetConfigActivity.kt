@@ -73,6 +73,7 @@ class WeatherWidgetConfigActivity : ComponentActivity() {
         val providerClass = AppWidgetManager.getInstance(this).getAppWidgetInfo(appWidgetId)?.provider?.className
         val supportsForecast = providerClass == WeatherWidgetReceiver::class.java.name
         val isPill = providerClass == PillWidgetReceiver::class.java.name
+        val supportsAnimation = AnimatedWeatherWidget.isSupported && AnimatedWeatherWidget.supports(providerClass)
         val defaultBackground = if (providerClass == CardWidgetReceiver::class.java.name) CARD_DEFAULT_BACKGROUND else WidgetBackground.NONE
         setContent {
             val context = LocalContext.current
@@ -97,7 +98,7 @@ class WeatherWidgetConfigActivity : ComponentActivity() {
                             if (supportsForecast) store.setForecast(appWidgetId, forecast)
                             spacing?.let { store.setSpacing(appWidgetId, it) }
                             store.setLocation(appWidgetId, location)
-                            if (supportsForecast) store.setAnimate(appWidgetId, animate)
+                            if (supportsAnimation) store.setAnimate(appWidgetId, animate)
                             WeatherWidgetUpdater.applyConfiguration(context, appWidgetId)
                             setResult(Activity.RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId))
                             finish()
@@ -164,6 +165,7 @@ class WeatherWidgetConfigActivity : ComponentActivity() {
                                 modifier = Modifier.fillMaxWidth(),
                             )
                         }
+                        if (supportsAnimation) AnimateToggle(animate) { animate = it }
                     } else {
                         SectionTitle(R.string.widget_config_section_background)
                         RoundedCardContainer(spacing = 2.dp, cornerRadius = 24.dp) {
@@ -188,17 +190,7 @@ class WeatherWidgetConfigActivity : ComponentActivity() {
                                 )
                             }
                         }
-                        if (supportsForecast && AnimatedWeatherWidget.isSupported && selected != WidgetBackground.BLUR) {
-                            Spacer(Modifier.height(16.dp))
-                            RoundedCardContainer(spacing = 2.dp, cornerRadius = 24.dp) {
-                                IconToggleItem(
-                                    iconRes = R.drawable.rounded_animation_24,
-                                    title = stringResource(R.string.widget_config_animate),
-                                    isChecked = animate,
-                                    onCheckedChange = { animate = it },
-                                )
-                            }
-                        }
+                        if (supportsAnimation && selected != WidgetBackground.BLUR) AnimateToggle(animate) { animate = it }
                         Spacer(Modifier.height(16.dp))
                         SectionTitle(R.string.widget_config_section_spacing)
                         RoundedCardContainer(spacing = 2.dp, cornerRadius = 24.dp) {
@@ -222,6 +214,19 @@ class WeatherWidgetConfigActivity : ComponentActivity() {
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun AnimateToggle(checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+    Spacer(Modifier.height(16.dp))
+    RoundedCardContainer(spacing = 2.dp, cornerRadius = 24.dp) {
+        IconToggleItem(
+            iconRes = R.drawable.rounded_animation_24,
+            title = stringResource(R.string.widget_config_animate),
+            isChecked = checked,
+            onCheckedChange = onCheckedChange,
+        )
     }
 }
 

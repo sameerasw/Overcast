@@ -52,7 +52,7 @@ private fun widgetModeAndSpacing(context: Context, glanceId: GlanceId): Pair<Wid
     return mode to resolveSpacing(context, id, mode)
 }
 
-private fun rainBars(slots: List<Double>, widthPx: Int, heightPx: Int): Bitmap {
+internal fun rainBars(slots: List<Double>, widthPx: Int, heightPx: Int): Bitmap {
     val bitmap = Bitmap.createBitmap(widthPx.coerceAtLeast(1), heightPx.coerceAtLeast(1), Bitmap.Config.ARGB_8888)
     if (slots.isEmpty()) return bitmap
     val canvas = Canvas(bitmap)
@@ -77,6 +77,7 @@ class NowcastWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         if (!id.isHostedBy(context, NowcastWidgetReceiver::class.java)) return
         WidgetHub.ensureLoaded(context, id)
+        if (AnimatedWeatherWidget.publish(context, id)) return
         provideContent {
             GlanceTheme {
                 WeatherWidgetUpdater.ConfirmResize()
@@ -113,9 +114,16 @@ private fun NowcastRoot() {
     val revision by WidgetHub.revision.collectAsState()
     val (mode, spacing) = remember(revision) { widgetModeAndSpacing(context, glanceId) }
     val current = weather ?: return
-    val slots = current.snapshot?.extras?.minutely.orEmpty().filter { it.timeMillis + Nowcast.SLOT_MS > current.now }.take(Nowcast.SHORT_RANGE_SLOTS)
-    val message = Nowcast.message(context, slots, current.now) ?: context.getString(R.string.nowcast_none)
-    NowcastContent(slots.map { it.mm }, message, mode, current, spacing)
+    val data = nowcastData(context, current)
+    NowcastContent(data.slots, data.message, mode, current, spacing)
+}
+
+internal class NowcastData(val slots: List<Double>, val message: String)
+
+internal fun nowcastData(context: Context, weather: WidgetWeather): NowcastData {
+    val slots = weather.snapshot?.extras?.minutely.orEmpty().filter { it.timeMillis + Nowcast.SLOT_MS > weather.now }.take(Nowcast.SHORT_RANGE_SLOTS)
+    val message = Nowcast.message(context, slots, weather.now) ?: context.getString(R.string.nowcast_none)
+    return NowcastData(slots.map { it.mm }, message)
 }
 
 @Composable
@@ -166,6 +174,7 @@ class AqiWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         if (!id.isHostedBy(context, AqiWidgetReceiver::class.java)) return
         WidgetHub.ensureLoaded(context, id)
+        if (AnimatedWeatherWidget.publish(context, id)) return
         val location = widgetLocation(context, id)
         val aqi = loadAqi(context, location)
         provideContent {
@@ -197,7 +206,7 @@ class AqiWidgetReceiver : WeatherWidgetProvider() {
     override val glanceAppWidget: GlanceAppWidget = AqiWidget()
 }
 
-private fun aqiArgb(category: AqiCategory): Int = when (category) {
+internal fun aqiArgb(category: AqiCategory): Int = when (category) {
     AqiCategory.GOOD -> 0xFF7ED491
     AqiCategory.MODERATE -> 0xFFFFD166
     AqiCategory.SENSITIVE -> 0xFFFF9E5E
@@ -217,7 +226,7 @@ internal fun aqiLabelRes(category: AqiCategory): Int = when (category) {
     AqiCategory.UNKNOWN -> R.string.condition_unknown
 }
 
-private suspend fun loadAqi(context: Context, location: WidgetLocation): AqiData? {
+internal suspend fun loadAqi(context: Context, location: WidgetLocation): AqiData? {
     val shared = WidgetPlaces.followsApp(context, location)
     return try {
         if (shared) AqiRepository.current(context) else WidgetPlaces.spot(context, location)?.let { AqiRepository.at(it) }

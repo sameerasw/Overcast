@@ -161,6 +161,7 @@ object WeatherRepository {
             }
             try {
                 val fetched = provider.fetch(location, config.apiKey)
+                    .let { if (SettingsRepository(app).isFillGapsEnabled()) ForecastGaps.fill(app, it, location) else it }
                 val knownAlerts = current?.alerts?.takeIf { !provider.hasAlerts && cache.lastFetchKey == fetchKey }
                 val snapshot = fetched.copy(
                     zoneId = fetched.zoneId ?: TimeZoneResolver.resolve(app, location),

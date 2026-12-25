@@ -306,6 +306,21 @@ internal fun LocationSettingsUI() {
                 }
             }
         }
+        var fillGaps by remember { mutableStateOf(settings.isFillGapsEnabled()) }
+        IconToggleItem(
+            iconRes = R.drawable.rounded_task_alt_24,
+            title = stringResource(R.string.weather_fill_gaps_title),
+            isChecked = fillGaps,
+            onCheckedChange = { checked ->
+                HapticUtil.performVirtualKeyHaptic(view)
+                fillGaps = checked
+                settings.setFillGapsEnabled(checked)
+                scope.launch {
+                    WeatherRepository.clear(context)
+                    WeatherRepository.refresh(context, force = true)
+                }
+            },
+        )
         var aqiProviderId by remember { mutableStateOf(AqiProviders.resolve(settings.getAqiProvider())) }
         val offLabel = stringResource(R.string.widget_forecast_off)
         ProviderPickerItem(

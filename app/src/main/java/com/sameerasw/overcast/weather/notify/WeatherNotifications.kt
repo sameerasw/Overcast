@@ -362,7 +362,7 @@ object WeatherNotifications {
         if (levels.isEmpty() || !canPost(context)) return false
         val now = System.currentTimeMillis()
         val zone = WeatherTime.zoneOf(snapshot)
-        val hours = conditionHours(snapshot, levels.keys, now)
+        val hours = conditionHours(context, snapshot, levels.keys, now)
         val aqi = if (ConditionKind.AIR in levels || ConditionKind.POLLEN in levels) airQuality(context, settings) else null
         val warned = if (settings.isSevereAlertEnabled()) snapshot.activeAlerts(now).filter { it.isUrgent }.map { it.kind }.toSet() else emptySet()
         val prefs = context.getSharedPreferences(CONDITION_PREFS, Context.MODE_PRIVATE)
@@ -385,11 +385,11 @@ object WeatherNotifications {
         return held
     }
 
-    private suspend fun conditionHours(snapshot: WeatherSnapshot, kinds: Set<ConditionKind>, now: Long): List<ConditionHour> {
+    private suspend fun conditionHours(context: Context, snapshot: WeatherSnapshot, kinds: Set<ConditionKind>, now: Long): List<ConditionHour> {
         val hours = snapshot.upcomingHours(now).map { ConditionHour(it.timeMillis, it.tempC, it.windGustKph ?: it.windKph, it.uvIndex) }
         val lacking = ConditionKind.WIND in kinds && hours.none { it.gustKph != null } || ConditionKind.UV in kinds && hours.none { it.uvIndex != null }
         val location = WeatherRepository.lastFetchLocation()
-        if (!lacking || location == null) return hours
+        if (!lacking || location == null || !SettingsRepository(context).isFillGapsEnabled()) return hours
         val extra = quietly { ExtraRepository.windAndUv(location) }.orEmpty()
         return hours + extra.map { hour ->
             ConditionHour(

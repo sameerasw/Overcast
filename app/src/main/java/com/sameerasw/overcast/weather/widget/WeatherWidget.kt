@@ -9,6 +9,7 @@ import android.os.Build
 import android.os.Bundle
 import android.util.SizeF
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -65,6 +66,7 @@ class WeatherWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         if (!id.isHostedBy(context, WeatherWidgetReceiver::class.java)) return
         WidgetHub.ensureLoaded(context, id)
+        if (AnimatedWeatherWidget.publish(context, GlanceAppWidgetManager(context).getAppWidgetId(id))) return
         provideContent {
             GlanceTheme {
                 WeatherWidgetUpdater.ConfirmResize()
@@ -94,6 +96,30 @@ class WeatherWidgetReceiver : WeatherWidgetProvider() {
     override val glanceAppWidget: GlanceAppWidget = WeatherWidget()
 }
 
+internal class WeatherWidgetData(
+    val temperature: String,
+    val subtitle: String,
+    val icon: WeatherIconArt,
+    val forecast: List<ForecastItem>,
+    val description: String,
+)
+
+internal fun weatherWidgetData(context: Context, weather: WidgetWeather, forecast: WidgetForecast): WeatherWidgetData {
+    val snapshot = weather.snapshot
+    val condition = snapshot?.conditionText ?: context.getString(R.string.widget_weather_empty)
+    return WeatherWidgetData(
+        temperature = snapshot?.let { WeatherFormat.temperature(it.tempC, weather.units.temperature) } ?: "--°",
+        subtitle = weather.ownPlace ?: condition,
+        icon = snapshot?.let { weather.style.art(it.condition, it.isDay) } ?: weather.style.art(WeatherIconSlot.CLOUDY),
+        forecast = when (forecast) {
+            WidgetForecast.HOURLY -> hourlyItems(context, weather)
+            WidgetForecast.DAILY -> dailyItems(context, weather)
+            WidgetForecast.OFF -> emptyList()
+        },
+        description = listOfNotNull(weather.ownPlace, condition).joinToString(", "),
+    )
+}
+
 @Composable
 private fun WeatherWidgetRoot() {
     val context = LocalContext.current
@@ -104,20 +130,15 @@ private fun WeatherWidgetRoot() {
     val forecast = remember(revision) { WidgetConfigStore(context).forecast(GlanceAppWidgetManager(context).getAppWidgetId(glanceId)) }
     val spacing = remember(revision, mode) { resolveSpacing(context, GlanceAppWidgetManager(context).getAppWidgetId(glanceId), mode) }
     val current = weather ?: return
-    val snapshot = current.snapshot
-    val temperature = snapshot?.let { WeatherFormat.temperature(it.tempC, current.units.temperature) } ?: "--°"
-    val condition = snapshot?.conditionText ?: context.getString(R.string.widget_weather_empty)
-    val subtitle = current.ownPlace ?: condition
-    val icon = snapshot?.let { current.style.art(it.condition, it.isDay) } ?: current.style.art(WeatherIconSlot.CLOUDY)
-    val items = remember(current, forecast) {
-        when (forecast) {
-            WidgetForecast.HOURLY -> hourlyItems(context, current)
-            WidgetForecast.DAILY -> dailyItems(context, current)
-            WidgetForecast.OFF -> emptyList()
+    val appWidgetId = remember(glanceId) { GlanceAppWidgetManager(context).getAppWidgetId(glanceId) }
+    LaunchedEffect(current, revision) {
+        if (AnimatedWeatherWidget.isEnabled(context, appWidgetId)) {
+            delay(500)
+            AnimatedWeatherWidget.publish(context.applicationContext, appWidgetId)
         }
     }
-    val description = listOfNotNull(current.ownPlace, condition).joinToString(", ")
-    WeatherWidgetContent(temperature, subtitle, icon, mode, current, items, spacing, description)
+    val data = remember(current, forecast) { weatherWidgetData(context, current, forecast) }
+    WeatherWidgetContent(data.temperature, data.subtitle, data.icon, mode, current, data.forecast, spacing, data.description)
 }
 
 @Composable
@@ -450,6 +471,7 @@ object WeatherWidgetUpdater {
     }
 
     private suspend fun publishSnapshot(app: Context, appWidgetId: Int) {
+        if (AnimatedWeatherWidget.publish(app, appWidgetId)) return
         val manager = AppWidgetManager.getInstance(app)
         val provider = manager.getAppWidgetInfo(appWidgetId)?.provider ?: return
         val widget = hosts.firstOrNull { ComponentName(app, it.first) == provider }?.second ?: return
@@ -469,7 +491,9 @@ object WeatherWidgetUpdater {
         val glance = GlanceAppWidgetManager(app)
         hosts.forEach { (receiver, widget) ->
             appWidgets.getAppWidgetIds(ComponentName(app, receiver)).forEach { appWidgetId ->
-                runCatching { widget.update(app, glance.getGlanceIdBy(appWidgetId)) }
+                runCatching {
+                    if (!AnimatedWeatherWidget.publish(app, appWidgetId)) widget.update(app, glance.getGlanceIdBy(appWidgetId))
+                }
             }
         }
     }

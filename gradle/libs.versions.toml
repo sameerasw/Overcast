@@ -26,6 +26,7 @@ coil = "2.7.0"
 androidsvg = "1.4"
 camerax = "1.7.0"
 glance = "1.2.0"
+remoteCompose = "1.0.0-alpha14"
 mlkitGenaiPrompt = "1.0.0-beta2"
 
 [libraries]
@@ -62,6 +63,9 @@ androidx-appcompat = { group = "androidx.appcompat", name = "appcompat", version
 androidx-core-splashscreen = { module = "androidx.core:core-splashscreen", version.ref = "coreSplashscreen" }
 androidx-glance-material3 = { group = "androidx.glance", name = "glance-material3", version.ref = "glance" }
 androidx-glance-appwidget = { group = "androidx.glance", name = "glance-appwidget", version.ref = "glance" }
+androidx-compose-remote-core = { group = "androidx.compose.remote", name = "remote-core", version.ref = "remoteCompose" }
+androidx-compose-remote-creation = { group = "androidx.compose.remote", name = "remote-creation", version.ref = "remoteCompose" }
+androidx-compose-remote-creation-core = { group = "androidx.compose.remote", name = "remote-creation-core", version.ref = "remoteCompose" }
 androidsvg = { module = "com.caverock:androidsvg-aar", version.ref = "androidsvg" }
 coil-compose = { module = "io.coil-kt:coil-compose", version.ref = "coil" }
 aboutlibraries-core = { group = "com.mikepenz", name = "aboutlibraries-core", version.ref = "aboutlibraries" }

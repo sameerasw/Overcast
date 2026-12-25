@@ -34,6 +34,7 @@ import com.sameerasw.overcast.R
 import com.sameerasw.overcast.ui.components.SettingsScaffold
 import com.sameerasw.overcast.ui.components.menus.SegmentedDropdownMenuItem
 import com.sameerasw.overcast.ui.core.cards.ConfigPickerItem
+import com.sameerasw.overcast.ui.core.cards.IconToggleItem
 import com.sameerasw.overcast.ui.core.containers.RoundedCardContainer
 import com.sameerasw.overcast.ui.core.pickers.SegmentedPicker
 import com.sameerasw.overcast.ui.features.weather.LocationsBottomSheet
@@ -41,6 +42,7 @@ import com.sameerasw.overcast.ui.features.weather.rememberLocationPermissionRequ
 import com.sameerasw.overcast.utils.HapticUtil
 import com.sameerasw.overcast.weather.DemoMode
 import com.sameerasw.overcast.weather.location.DeviceLocationSource
+import com.sameerasw.overcast.weather.widget.AnimatedWeatherWidget
 import com.sameerasw.overcast.weather.widget.WeatherWidgetUpdater
 import com.sameerasw.overcast.weather.widget.defaultWidgetSpacing
 import com.sameerasw.overcast.weather.widget.WIDGET_SPACING_MAX
@@ -81,6 +83,7 @@ class WeatherWidgetConfigActivity : ComponentActivity() {
             var forecast by remember { mutableStateOf(store.forecast(appWidgetId)) }
             var spacing by remember { mutableStateOf(store.spacing(appWidgetId)) }
             var location by remember { mutableStateOf(store.location(appWidgetId)) }
+            var animate by remember { mutableStateOf(store.animate(appWidgetId)) }
             var pickingPlace by remember { mutableStateOf(false) }
             val requestLocation = rememberLocationPermissionRequest()
             SettingsScaffold(
@@ -94,6 +97,7 @@ class WeatherWidgetConfigActivity : ComponentActivity() {
                             if (supportsForecast) store.setForecast(appWidgetId, forecast)
                             spacing?.let { store.setSpacing(appWidgetId, it) }
                             store.setLocation(appWidgetId, location)
+                            if (supportsForecast) store.setAnimate(appWidgetId, animate)
                             WeatherWidgetUpdater.applyConfiguration(context, appWidgetId)
                             setResult(Activity.RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId))
                             finish()
@@ -181,6 +185,17 @@ class WeatherWidgetConfigActivity : ComponentActivity() {
                                     onItemSelected = { forecast = it },
                                     labelProvider = { context.getString(it.labelRes) },
                                     modifier = Modifier.fillMaxWidth(),
+                                )
+                            }
+                        }
+                        if (supportsForecast && AnimatedWeatherWidget.isSupported && selected != WidgetBackground.BLUR) {
+                            Spacer(Modifier.height(16.dp))
+                            RoundedCardContainer(spacing = 2.dp, cornerRadius = 24.dp) {
+                                IconToggleItem(
+                                    iconRes = R.drawable.rounded_animation_24,
+                                    title = stringResource(R.string.widget_config_animate),
+                                    isChecked = animate,
+                                    onCheckedChange = { animate = it },
                                 )
                             }
                         }

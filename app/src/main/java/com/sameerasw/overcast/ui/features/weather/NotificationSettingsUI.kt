@@ -61,6 +61,7 @@ internal fun NotificationSettingsUI() {
         var evening by remember { mutableStateOf(settings.isEveningSummaryEnabled() && WeatherNotifications.canPost(context)) }
         var eveningHour by remember { mutableIntStateOf(settings.getEveningSummaryHour()) }
         var severeAlerts by remember { mutableStateOf(settings.isSevereAlertEnabled() && WeatherNotifications.canPost(context)) }
+        var otherAlerts by remember { mutableStateOf(settings.isOtherAlertEnabled() && WeatherNotifications.canPost(context)) }
         var rainAlerts by remember { mutableStateOf(settings.isRainAlertEnabled() && WeatherNotifications.canPost(context)) }
         var skyAlerts by remember { mutableStateOf(settings.isSkyAlertEnabled() && WeatherNotifications.canPost(context)) }
         var pendingToggle by remember { mutableStateOf<((Boolean) -> Unit)?>(null) }
@@ -69,6 +70,7 @@ internal fun NotificationSettingsUI() {
                 summary = settings.isMorningSummaryEnabled()
                 evening = settings.isEveningSummaryEnabled()
                 severeAlerts = settings.isSevereAlertEnabled()
+                otherAlerts = settings.isOtherAlertEnabled()
                 rainAlerts = settings.isRainAlertEnabled()
                 skyAlerts = settings.isSkyAlertEnabled()
             }
@@ -144,6 +146,21 @@ internal fun NotificationSettingsUI() {
                 val apply: (Boolean) -> Unit = { allowed ->
                     severeAlerts = checked && allowed
                     settings.setSevereAlertEnabled(severeAlerts)
+                    otherAlerts = settings.isOtherAlertEnabled() && allowed
+                    WeatherNotifications.enqueueAlertCheck(context)
+                }
+                if (checked) withPermission(apply) else apply(true)
+            },
+        )
+        IconToggleItem(
+            iconRes = R.drawable.rounded_info_24,
+            title = stringResource(R.string.notify_other_alert),
+            isChecked = otherAlerts,
+            onCheckedChange = { checked ->
+                HapticUtil.performVirtualKeyHaptic(view)
+                val apply: (Boolean) -> Unit = { allowed ->
+                    otherAlerts = checked && allowed
+                    settings.setOtherAlertEnabled(otherAlerts)
                     WeatherNotifications.enqueueAlertCheck(context)
                 }
                 if (checked) withPermission(apply) else apply(true)

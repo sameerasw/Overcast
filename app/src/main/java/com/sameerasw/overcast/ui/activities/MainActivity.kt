@@ -37,6 +37,7 @@ import com.sameerasw.overcast.ui.navigation.UnderlayBlur
 import com.sameerasw.overcast.ui.navigation.rememberPaneLayout
 import com.sameerasw.overcast.ui.theme.OvercastTheme
 import com.sameerasw.overcast.weather.WeatherRepository
+import com.sameerasw.overcast.weather.notify.WeatherNotifications
 import com.sameerasw.overcast.weather.widget.EXTRA_WIDGET_LOCATION
 import com.sameerasw.overcast.weather.widget.WeatherWidgetUpdater
 
@@ -45,16 +46,19 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        openWidgetPlace(intent)
+        openTarget(intent)
     }
 
-    private fun openWidgetPlace(intent: Intent) {
-        // Reopening from recents delivers the old widget tap again.
+    private fun openTarget(intent: Intent) {
+        // Reopening from recents delivers the old widget or notification tap again.
         if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
-        val location = intent.getStringExtra(EXTRA_WIDGET_LOCATION) ?: return
+        val alert = intent.getStringExtra(WeatherNotifications.EXTRA_ALERT)
+        val location = intent.getStringExtra(EXTRA_WIDGET_LOCATION)
+        if (alert == null && location == null) return
         if (navViewModel.backStack.firstOrNull() != OvercastRoute.Weather) return
         navViewModel.navigate(OvercastRoute.Weather)
-        WeatherWidgetUpdater.openInApp(this, location)
+        alert?.let { navViewModel.alertToOpen = it }
+        location?.let { WeatherWidgetUpdater.openInApp(this, it) }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -75,7 +79,7 @@ class MainActivity : ComponentActivity() {
             layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
         }
         navViewModel.ensureInitialized(onboarding)
-        if (savedInstanceState == null) openWidgetPlace(intent)
+        if (savedInstanceState == null) openTarget(intent)
 
         setContent {
             val backStack = navViewModel.backStack
@@ -132,6 +136,8 @@ class MainActivity : ComponentActivity() {
                                 CompositionLocalProvider(LocalViewModelStoreOwner provides this@MainActivity) {
                                     WeatherScreen(
                                         onOpenSettings = { navViewModel.navigate(OvercastRoute.Settings) },
+                                        openAlert = navViewModel.alertToOpen,
+                                        onAlertOpened = { navViewModel.alertToOpen = null },
                                     )
                                 }
                             }

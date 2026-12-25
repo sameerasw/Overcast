@@ -228,17 +228,17 @@ import com.sameerasw.overcast.weather.WeatherUnits
 import com.sameerasw.overcast.weather.location.WeatherPlace
 import androidx.compose.ui.res.pluralStringResource
 import com.sameerasw.overcast.weather.model.HourlyForecast
-import com.sameerasw.overcast.weather.alerts.AlertTiming
-import com.sameerasw.overcast.weather.model.WeatherAlert
 import com.sameerasw.overcast.weather.model.WeatherError
 import com.sameerasw.overcast.weather.model.WeatherLocation
 import com.sameerasw.overcast.weather.model.WeatherSnapshot
+import com.sameerasw.overcast.weather.notify.WeatherNotifications
 import com.sameerasw.overcast.weather.scene.SceneCatalog
 import com.sameerasw.overcast.weather.provider.WeatherProviders
 import com.sameerasw.overcast.weather.MoonPhase
 import com.sameerasw.overcast.weather.moonPhaseAt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.first
 import androidx.compose.runtime.SideEffect
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
@@ -363,7 +363,11 @@ internal fun rememberWeatherPresentation(real: WeatherSnapshot?, timeline: Weath
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
+fun WeatherScreen(
+    onOpenSettings: () -> Unit = {},
+    openAlert: String? = null,
+    onAlertOpened: () -> Unit = {},
+) {
     val context = LocalContext.current
     val view = LocalView.current
     val scope = rememberCoroutineScope()
@@ -526,6 +530,11 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                         null
                     }
                 }
+                key.startsWith(ALERT_SHEET_KEY) -> {
+                    val id = key.removePrefix(ALERT_SHEET_KEY)
+                    val alert = s.activeAlerts().firstOrNull { it.id == id } ?: WeatherNotifications.findAlert(s, id)
+                    alert?.let { ForecastSheetTarget.Alert(it) }
+                }
                 else -> null
             }
             if (restored != null) {
@@ -568,6 +577,20 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
         val backdrop = rememberGraphicsLayer()
         val tabOrder = rememberTabOrder()
         var showTabOrder by rememberSaveable { mutableStateOf(false) }
+        LaunchedEffect(openAlert) {
+            val tag = openAlert ?: return@LaunchedEffect
+            showLocations = false
+            showAsk = false
+            showShare = false
+            showTabOrder = false
+            mapHost.radarFullscreen = false
+            mapHost.dayTrend.fullscreen = false
+            mapHost.dialFullscreen = false
+            forecastSheetHost.close()
+            snapshotFlow { forecastSheetTransition.currentState == null && forecastSheetTransition.targetState == null }.first { it }
+            savedSheetKey = ALERT_SHEET_KEY + tag
+            onAlertOpened()
+        }
         val tabs = listOf(WeatherTab.HOME) + tabOrder.filter {
             when (it) {
                 WeatherTab.HOME -> false
@@ -1262,7 +1285,7 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                                         verticalArrangement = Arrangement.spacedBy(20.dp),
                                     ) {
                                         WeatherBriefCard(advice, palette, Modifier.padding(horizontal = SIDE_PADDING), onAsk = openAsk)
-                                        AlertsSection(snapshot.activeAlerts().sortedByDescending { it.severity.ordinal }, palette)
+                                        AlertsSection(snapshot.activeAlerts(), palette, Modifier.padding(horizontal = SIDE_PADDING))
                                         NowcastBanner(snapshot, palette, Modifier.padding(horizontal = SIDE_PADDING))
                                         ChangesBanner(units, palette, Modifier.padding(horizontal = SIDE_PADDING))
                                         HourlySection(snapshot, units.temperature, palette, units = units)
@@ -1335,7 +1358,7 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                                                     verticalArrangement = Arrangement.spacedBy(20.dp),
                                                 ) {
                                                     WeatherBriefCard(advice, palette, Modifier.padding(horizontal = SIDE_PADDING), onAsk = openAsk)
-                                                    AlertsSection(snapshot.activeAlerts().sortedByDescending { it.severity.ordinal }, palette)
+                                                    AlertsSection(snapshot.activeAlerts(), palette, Modifier.padding(horizontal = SIDE_PADDING))
                                                     NowcastBanner(snapshot, palette, Modifier.padding(horizontal = SIDE_PADDING))
                                                     ChangesBanner(units, palette, Modifier.padding(horizontal = SIDE_PADDING))
                                                     snapshot.upcomingDays().takeIf { it.isNotEmpty() }
@@ -1957,109 +1980,6 @@ private fun DegreeSign(digitSize: TextUnit, font: FontFamily, color: Color) {
         maxLines = 1,
         softWrap = false,
     )
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun AlertsSection(alerts: List<WeatherAlert>, palette: WeatherPalette) {
-    when {
-        alerts.isEmpty() -> Unit
-        alerts.size == 1 -> {
-            val alert = alerts.first()
-            AlertCard(
-                alert,
-                palette,
-                Modifier
-                    .padding(horizontal = SIDE_PADDING)
-                    .rainSurface("alert:${alert.id}")
-                    .fillMaxWidth()
-                    .clip(MaterialTheme.shapes.extraLarge),
-                compact = false,
-            )
-        }
-
-        else -> BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val spacing = 4.dp
-            val smallItemWidth = 44.dp
-            val carouselState = rememberCarouselState { alerts.size }
-            HorizontalMultiBrowseCarousel(
-                state = carouselState,
-                preferredItemWidth = maxWidth - SIDE_PADDING * 2 - smallItemWidth - spacing,
-                itemSpacing = spacing,
-                minSmallItemWidth = smallItemWidth,
-                maxSmallItemWidth = smallItemWidth,
-                contentPadding = PaddingValues(horizontal = SIDE_PADDING),
-                modifier = Modifier.fillMaxWidth().height(ALERT_CAROUSEL_HEIGHT).containHorizontalScroll(),
-            ) { index ->
-                val alert = alerts[index]
-                AlertCard(
-                    alert,
-                    palette,
-                    Modifier
-                        .rainSurface("alert:${alert.id}", mask = { carouselItemDrawInfo.maskRect })
-                        .fillMaxSize()
-                        .maskClip(MaterialTheme.shapes.extraLarge),
-                    compact = true,
-                )
-            }
-        }
-    }
-}
-
-private val ALERT_CAROUSEL_HEIGHT = 190.dp
-
-@Composable
-private fun AlertCard(alert: WeatherAlert, palette: WeatherPalette, modifier: Modifier, compact: Boolean) {
-    val context = LocalContext.current
-    val alertColor = MaterialTheme.colorScheme.error
-    Column(
-        modifier
-            .spokenTogether()
-            .background(alertColor.copy(alpha = 0.22f).compositeOver(palette.card))
-            .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Icon(painterResource(R.drawable.rounded_warning_24), null, tint = alertColor, modifier = Modifier.size(24.dp))
-            Text(
-                alert.event,
-                color = palette.onBase,
-                style = MaterialTheme.typography.titleMedium,
-                maxLines = if (compact) 1 else Int.MAX_VALUE,
-                softWrap = !compact,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
-        }
-        val details = listOfNotNull(AlertTiming.label(context, alert), alert.source)
-        if (details.isNotEmpty()) {
-            Text(
-                details.joinToString(" · "),
-                color = palette.onBaseMuted,
-                style = MaterialTheme.typography.bodyMedium,
-                maxLines = if (compact) 1 else Int.MAX_VALUE,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        if (alert.headline != alert.event) {
-            Text(
-                alert.headline,
-                color = palette.onBase,
-                style = MaterialTheme.typography.bodyMedium,
-                maxLines = if (compact) 2 else Int.MAX_VALUE,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        if (alert.description.isNotBlank()) {
-            Text(
-                alert.description,
-                color = palette.onBaseMuted,
-                style = MaterialTheme.typography.bodySmall,
-                maxLines = if (compact) 3 else Int.MAX_VALUE,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

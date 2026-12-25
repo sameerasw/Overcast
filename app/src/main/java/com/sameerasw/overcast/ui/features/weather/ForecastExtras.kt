@@ -126,6 +126,7 @@ import com.sameerasw.overcast.weather.WeatherUnits
 import com.sameerasw.overcast.weather.model.DailyForecast
 import com.sameerasw.overcast.weather.model.HourlyForecast
 import com.sameerasw.overcast.weather.model.MinutelyPrecipitation
+import com.sameerasw.overcast.weather.model.WeatherAlert
 import com.sameerasw.overcast.weather.model.WeatherCondition
 import com.sameerasw.overcast.weather.model.WeatherError
 import com.sameerasw.overcast.weather.model.WeatherSnapshot
@@ -247,6 +248,7 @@ internal fun dayDetails(context: Context, day: DailyForecast, units: WeatherUnit
 }
 
 internal const val SHEET_MENU_SURFACE_KEY = "surface_menu"
+internal const val ALERT_SHEET_KEY = "alert_"
 private const val BACK_WIDTH_DROP = 0.1f
 private val BACK_LEAN = 16.dp
 
@@ -273,6 +275,12 @@ internal sealed interface ForecastSheetTarget {
         override val key: String,
         override val shape: Shape,
     ) : ForecastSheetTarget
+
+    data class Alert(val alert: WeatherAlert) : ForecastSheetTarget {
+        override val key: String = ALERT_SHEET_KEY + alert.id
+        override val shape: Shape = CircleShape
+        override val details: List<Detail> = emptyList()
+    }
 
     data object Menu : ForecastSheetTarget {
         override val key: String = SHEET_MENU_SURFACE_KEY
@@ -538,6 +546,7 @@ internal fun BoxScope.ForecastDetailSheetOverlay(
                                         )
                                     }
                                 }
+                                is ForecastSheetTarget.Alert -> AlertSheetContent(state.alert, palette)
                                 is ForecastSheetTarget.Hour,
                                 is ForecastSheetTarget.Day,
                                 -> {
@@ -754,6 +763,7 @@ private fun ForecastSheetHeader(target: ForecastSheetTarget, palette: WeatherPal
                     )
                 }
             }
+            is ForecastSheetTarget.Alert,
             ForecastSheetTarget.Menu,
             -> Unit
         }

@@ -123,7 +123,7 @@ class WeatherIslandService : ComposeIslandProviderService() {
 
     private suspend fun announceAlerts(host: IslandHostHandle, snapshot: WeatherSnapshot?) {
         if (snapshot == null) return
-        val severe = snapshot.activeAlerts().filter { it.severity.isSevere }
+        val severe = snapshot.activeAlerts().filter { it.isUrgent }
         if (severe.isEmpty()) return
         val fresh = WeatherRepository.takeUnnotifiedAlerts(applicationContext, severe.map { it.id })
         if (fresh.isNotEmpty()) host.peek(WeatherIslandPayload.ITEM_KEY)

@@ -19,6 +19,7 @@ class OvercastNavigationViewModel : ViewModel() {
     val backStack = mutableStateListOf<OvercastRoute>()
     var lastNavWasPop by mutableStateOf(false)
     var isTwoPane = false
+    var alertToOpen by mutableStateOf<String?>(null)
 
     fun ensureInitialized(onboarding: Boolean) {
         if (backStack.isEmpty()) {

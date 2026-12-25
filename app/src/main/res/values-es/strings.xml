@@ -79,6 +79,7 @@
     <string name="spoken_high_low">Máxima de %1$s, mínima de %2$s</string>
     <string name="spoken_trend">Máxima de %1$s a las %2$s, mínima de %3$s a las %4$s</string>
     <string name="spoken_trend_rain">Mayor probabilidad de lluvia del %1$d%% a las %2$s</string>
+    <string name="spoken_map_pause">Pausa</string>
     <string name="weather_high_low">Máx:%1$s Mín:%2$s</string>
     <string name="weather_interval_hours">%1$d h</string>
     <string name="weather_interval_minutes">%1$d min</string>

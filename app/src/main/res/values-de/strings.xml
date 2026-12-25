@@ -102,5 +102,18 @@
     <string name="provider_about_weatherapi">Kommerzieller Dienst mit 3-Tage Vorhersage.</string>
     <string name="provider_about_accuweather">Kommerzieller Dienst mit 5-Tage Vorhersage.</string>
     <string name="provider_about_twc">5-Tage Vorhersage. Kostenlose Keys sind beim Besitz einer persönlichen Wetterstation enthalten und decken möglicherweise nur die Tagesvorhersage ab.</string>
+    <string name="provider_about_yandex">Nur heute und morgen, Aktualisierung maximal alle 50 Minuten. Kostenlose Schlüssel sind für den persönlichen Gebrauch bestimmt.</string>
+    <string name="ai_about_ondevice">Gemini Nano, läuft auf deinem Gerät.</string>
+    <string name="ai_about_gemini">Google Gemini Modelle.</string>
+    <string name="ai_about_openai">Open AI Modelle, oder jeder andere Server mit kompatibler API.</string>
+    <string name="ai_about_openrouter">Modelle vieler anderer Firmen hinter einem Key.</string>
+    <string name="aqi_about_openmeteo">Luftqualitätsindex und Schadstoffe. Pollen sind in Europa verfügbar.</string>
+    <string name="radar_about_rainviewer">Animierter Regenradar wo verfügbar.</string>
+    <string name="radar_about_openweathermap">Statische Regenkarte. Nutzt deinen OpenWeathetMap Key vom Wetteranbieter.</string>
+    <string name="provider_worldwide">Weltweit</string>
+    <string name="provider_only_poland">Nur in Polen</string>
+    <string name="provider_no_key">Kein API-Key</string>
+    <string name="provider_needs_key">Benötigt einen API-Key</string>
+    <string name="provider_daily_forecast">Tägliche Vorhersage</string>
     <!-- Required by the Yandex Weather terms (point 2.4); keep the wording. -->
 </resources>

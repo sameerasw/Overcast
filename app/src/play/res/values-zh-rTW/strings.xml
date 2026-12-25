@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="supporter_section">贊助者</string>
+    <string name="supporter_buy">成為贊助者</string>
+    <string name="supporter_active">你已是贊助者</string>
+    <string name="supporter_pending">處理中</string>
+    <string name="supporter_restore">恢復購買</string>
+    <string name="supporter_restored">已恢復購買</string>
+    <string name="supporter_none_found">找不到購買紀錄</string>
+    <string name="supporter_unavailable">目前無法使用 Google Play 購買功能</string>
+    <string name="app_icon_title">應用程式圖標</string>
+    <string name="app_icon_default">預設</string>
+    <string name="app_icon_cloud">雲朵</string>
+    <string name="app_icon_dusk">黃昏</string>
+    <string name="app_icon_midnight">深夜</string>
+    <string name="app_icon_aurora">極光</string>
+    <string name="app_icon_mono">單色</string>
+</resources>

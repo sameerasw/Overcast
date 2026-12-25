@@ -7,6 +7,7 @@ import android.text.format.DateFormat
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.ColorUtils
 import androidx.glance.ColorFilter
@@ -29,7 +30,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-private const val MIN_ITEM_DP = 52f
+private const val MIN_ITEM_DP = 56f
 private const val MIN_COLUMNS = 2
 private const val MAX_ITEMS = 14
 
@@ -80,7 +81,8 @@ internal fun ForecastRow(
     val context = LocalContext.current
     val resources = context.resources
     val density = resources.displayMetrics.density
-    val fontScale = resources.configuration.fontScale
+    val fontScale = context.widgetFontScale
+    val textScale = DpSize(width, height).textScale(DpSize(320.dp, 120.dp))
     val textColor = widgetTextColor(mode)
     val textArgb = WIDGET_TEXT_ARGB
     val textTint = widgetTextTint(mode)
@@ -89,10 +91,10 @@ internal fun ForecastRow(
 
     val count = (width.value / MIN_ITEM_DP).toInt().coerceAtLeast(MIN_COLUMNS).coerceIn(1, items.size.coerceAtLeast(1))
     val itemWidth = width / count
-    val iconSize = (height * if (hasSecondary) 0.28f else 0.32f).coerceIn(18.dp, 40.dp)
-    val tempHeight = (height * 0.2f).coerceIn(16.dp, 34.dp)
+    val iconSize = (height * if (hasSecondary) 0.28f else 0.32f).coerceIn(18.dp, 40.dp) * textScale
+    val tempHeight = (height * 0.2f).coerceIn(16.dp, 34.dp) * textScale
     val lowHeight = tempHeight * 0.8f
-    val labelSp = (height.value * 0.13f).coerceIn(10f, 14f)
+    val labelSp = ((height.value * 0.13f).coerceIn(10f, 14f) * textScale).coerceAtLeast(9f)
     // Scale the whole stack together when the minimum icon and text sizes would clip.
     val labelHeight = (labelSp * fontScale * 1.5f).dp
     val stackHeight = labelHeight + gap * 2 + iconSize + tempHeight + (if (hasSecondary) lowHeight else 0.dp)

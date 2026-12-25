@@ -93,7 +93,7 @@ internal class GlobeState {
             val friction = exp(-FRICTION * dt)
             longitudeVelocity *= friction
             latitudeVelocity *= friction
-            if (!reducedMotion && selected == null) {
+            if (!reducedMotion && selected == null && zoom <= SPIN_MAX_ZOOM) {
                 val ease = ((idleSeconds - IDLE_DELAY) / IDLE_EASE).coerceIn(0f, 1f)
                 longitude = wrapDegrees(longitude + IDLE_SPIN * ease * dt / zoom)
             }
@@ -178,13 +178,14 @@ internal class GlobeState {
         private const val CENTER = 0.52f
         private const val CENTER_SELECTED = 0.4f
         private const val MIN_ZOOM = 0.8f
-        private const val MAX_ZOOM = 16f
+        private const val MAX_ZOOM = 64f
         private const val MAX_LATITUDE = 85f
         private const val MAX_FLING = 540f
         private const val FRICTION = 2.4f
         private const val IDLE_DELAY = 2.5f
         private const val IDLE_EASE = 2f
         private const val IDLE_SPIN = 5f
+        private const val SPIN_MAX_ZOOM = 3f
         private const val TILT_SPEED = 8f
         private const val POP_STIFFNESS = 210f
         private const val POP_DAMPING = 15f

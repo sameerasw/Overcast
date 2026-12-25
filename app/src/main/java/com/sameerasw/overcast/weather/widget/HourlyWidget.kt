@@ -8,6 +8,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.GlanceTheme
@@ -35,6 +37,7 @@ class HourlyWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         if (!id.isHostedBy(context, HourlyWidgetReceiver::class.java)) return
         WidgetHub.ensureLoaded(context, id)
+        if (AnimatedWeatherWidget.publish(context, id)) return
         provideContent {
             GlanceTheme {
                 WeatherWidgetUpdater.ConfirmResize()
@@ -102,9 +105,10 @@ internal fun ForecastWidgetContent(
     WidgetSurface(mode, weather) {
         if (items.isEmpty()) {
             val textArgb = WIDGET_TEXT_ARGB
-            val message = remember(emptyText, textArgb, shadow, SystemFontState.enabled) {
+            val textSize = 14f * size.textScale(DpSize(250.dp, 110.dp)) * context.widgetFontScale
+            val message = remember(emptyText, textSize, textArgb, shadow, SystemFontState.enabled) {
                 WidgetTemperatureRenderer.renderText(
-                    context, emptyText.ifEmpty { " " }, 14f * density * context.resources.configuration.fontScale,
+                    context, emptyText.ifEmpty { " " }, textSize * density,
                     (size.width.value * density).toInt(), textArgb, shadow = shadow,
                 )
             }

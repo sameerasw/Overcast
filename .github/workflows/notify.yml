@@ -13,11 +13,22 @@ jobs:
   notify:
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
+    env:
+      IS_SCENE_REQUEST: ${{ github.event_name == 'issues' && github.event.action == 'opened' && (startsWith(github.event.issue.title, '[Scene]') || contains(github.event.issue.labels.*.name, 'scene')) }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Send scene request to Telegram
+        if: env.IS_SCENE_REQUEST == 'true'
+        env:
+          BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID || '-1001653455300' }}
+          TOPIC_ID: ${{ secrets.TELEGRAM_TOPIC_ID || '71370' }}
+        run: python3 .github/scripts/telegram_scene.py
+
       - name: Gather and Clean Data
+        if: env.IS_SCENE_REQUEST != 'true'
         id: info
         env:
           CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
@@ -93,6 +104,7 @@ jobs:
           fi
 
       - name: Send to Telegram
+        if: env.IS_SCENE_REQUEST != 'true'
         env:
           BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           CHAT_ID: ${{ steps.info.outputs.final_chat_id }}

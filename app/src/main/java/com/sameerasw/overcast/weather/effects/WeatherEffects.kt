@@ -616,7 +616,7 @@ private fun DrawScope.drawRain(
 }
 
 // A teardrop: round head at the leading end, tapering to a faded point behind it.
-private fun DrawScope.drawDrop(path: Path, tailX: Float, tailY: Float, headX: Float, headY: Float, radius: Float, alpha: Float) {
+internal fun DrawScope.drawDrop(path: Path, tailX: Float, tailY: Float, headX: Float, headY: Float, radius: Float, alpha: Float) {
     val dx = headX - tailX
     val dy = headY - tailY
     val length = sqrt(dx * dx + dy * dy)

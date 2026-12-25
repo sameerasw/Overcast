@@ -49,12 +49,23 @@ internal val widePreview = SizeMode.Responsive(
 
 const val WIDGET_SPACING_MAX = 32f
 
+private const val TEXT_DENSITY = 0.9f
+private const val MIN_SIZE_SCALE = 0.82f
+private const val MAX_FONT_SCALE = 1.1f
 
-fun defaultWidgetSpacing(mode: WidgetBackground): Float = if (mode == WidgetBackground.NONE) 8f else 14f
+fun defaultWidgetSpacing(mode: WidgetBackground): Float = if (mode == WidgetBackground.NONE) 10f else 18f
+
+internal fun DpSize.textScale(reference: DpSize): Float =
+    minOf(width / reference.width, height / reference.height).coerceIn(MIN_SIZE_SCALE, 1f) * TEXT_DENSITY
+
+internal val Context.widgetFontScale: Float
+    get() = resources.configuration.fontScale.coerceAtMost(MAX_FONT_SCALE)
 
 // Keep enough room for content when a saved spacing is reused after a resize.
 internal fun DpSize.fitSpacing(requested: Dp): Dp =
     minOf(requested, width / 4, height / 5).coerceAtLeast(0.dp)
+
+internal fun sidePadding(padding: Dp): Dp = padding * 1.25f
 
 internal fun widgetPadding(mode: WidgetBackground): Dp = defaultWidgetSpacing(mode).dp
 

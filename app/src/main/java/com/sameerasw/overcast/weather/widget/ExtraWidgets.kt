@@ -15,6 +15,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color as ComposeColor
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
@@ -51,7 +52,7 @@ private fun widgetModeAndSpacing(context: Context, glanceId: GlanceId): Pair<Wid
     return mode to resolveSpacing(context, id, mode)
 }
 
-private fun rainBars(slots: List<Double>, widthPx: Int, heightPx: Int): Bitmap {
+internal fun rainBars(slots: List<Double>, widthPx: Int, heightPx: Int): Bitmap {
     val bitmap = Bitmap.createBitmap(widthPx.coerceAtLeast(1), heightPx.coerceAtLeast(1), Bitmap.Config.ARGB_8888)
     if (slots.isEmpty()) return bitmap
     val canvas = Canvas(bitmap)
@@ -76,6 +77,7 @@ class NowcastWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         if (!id.isHostedBy(context, NowcastWidgetReceiver::class.java)) return
         WidgetHub.ensureLoaded(context, id)
+        if (AnimatedWeatherWidget.publish(context, id)) return
         provideContent {
             GlanceTheme {
                 WeatherWidgetUpdater.ConfirmResize()
@@ -112,9 +114,16 @@ private fun NowcastRoot() {
     val revision by WidgetHub.revision.collectAsState()
     val (mode, spacing) = remember(revision) { widgetModeAndSpacing(context, glanceId) }
     val current = weather ?: return
-    val slots = current.snapshot?.extras?.minutely.orEmpty().filter { it.timeMillis + Nowcast.SLOT_MS > current.now }.take(Nowcast.SHORT_RANGE_SLOTS)
-    val message = Nowcast.message(context, slots, current.now) ?: context.getString(R.string.nowcast_none)
-    NowcastContent(slots.map { it.mm }, message, mode, current, spacing)
+    val data = nowcastData(context, current)
+    NowcastContent(data.slots, data.message, mode, current, spacing)
+}
+
+internal class NowcastData(val slots: List<Double>, val message: String)
+
+internal fun nowcastData(context: Context, weather: WidgetWeather): NowcastData {
+    val slots = weather.snapshot?.extras?.minutely.orEmpty().filter { it.timeMillis + Nowcast.SLOT_MS > weather.now }.take(Nowcast.SHORT_RANGE_SLOTS)
+    val message = Nowcast.message(context, slots, weather.now) ?: context.getString(R.string.nowcast_none)
+    return NowcastData(slots.map { it.mm }, message)
 }
 
 @Composable
@@ -130,15 +139,17 @@ private fun NowcastContent(
     val density = context.resources.displayMetrics.density
     val shadow = mode == WidgetBackground.NONE
     val padding = size.fitSpacing(spacing)
-    val widthPx = ((size.width - padding * 2).value * density).toInt()
-    val textBitmap = remember(message, widthPx, shadow, SystemFontState.enabled) {
-        WidgetTemperatureRenderer.renderText(context, message, 15f * density * context.resources.configuration.fontScale, widthPx, WIDGET_TEXT_ARGB, shadow = shadow)
+    val side = sidePadding(padding)
+    val widthPx = ((size.width - side * 2).value * density).toInt()
+    val textSize = 15f * size.textScale(DpSize(300.dp, 150.dp)) * context.widgetFontScale
+    val textBitmap = remember(message, textSize, widthPx, shadow, SystemFontState.enabled) {
+        WidgetTemperatureRenderer.renderText(context, message, textSize * density, widthPx, WIDGET_TEXT_ARGB, shadow = shadow)
     }
     val barsHeightPx = (((size.height - padding * 2).value * 0.5f) * density).toInt()
     val bars = remember(slots, widthPx, barsHeightPx) { rainBars(slots, widthPx, barsHeightPx) }
     WidgetSurface(mode, weather) {
         Column(
-            modifier = GlanceModifier.fillMaxSize().padding(padding),
+            modifier = GlanceModifier.fillMaxSize().padding(horizontal = side, vertical = padding),
             verticalAlignment = Alignment.CenterVertically,
             horizontalAlignment = Alignment.Start,
         ) {
@@ -164,6 +175,7 @@ class AqiWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         if (!id.isHostedBy(context, AqiWidgetReceiver::class.java)) return
         WidgetHub.ensureLoaded(context, id)
+        if (AnimatedWeatherWidget.publish(context, id)) return
         val location = widgetLocation(context, id)
         val aqi = loadAqi(context, location)
         provideContent {
@@ -195,7 +207,7 @@ class AqiWidgetReceiver : WeatherWidgetProvider() {
     override val glanceAppWidget: GlanceAppWidget = AqiWidget()
 }
 
-private fun aqiArgb(category: AqiCategory): Int = when (category) {
+internal fun aqiArgb(category: AqiCategory): Int = when (category) {
     AqiCategory.GOOD -> 0xFF7ED491
     AqiCategory.MODERATE -> 0xFFFFD166
     AqiCategory.SENSITIVE -> 0xFFFF9E5E
@@ -215,7 +227,7 @@ internal fun aqiLabelRes(category: AqiCategory): Int = when (category) {
     AqiCategory.UNKNOWN -> R.string.condition_unknown
 }
 
-private suspend fun loadAqi(context: Context, location: WidgetLocation): AqiData? {
+internal suspend fun loadAqi(context: Context, location: WidgetLocation): AqiData? {
     val shared = WidgetPlaces.followsApp(context, location)
     return try {
         if (shared) AqiRepository.current(context) else WidgetPlaces.spot(context, location)?.let { AqiRepository.at(it) }
@@ -262,8 +274,9 @@ private fun AqiContent(
     val numberBitmap = remember(number, widthPx, heightPx, shadow, SystemFontState.enabled) {
         WidgetTemperatureRenderer.render(context, number, widthPx, (heightPx * 0.6f).toInt(), aqiArgb(category), shadow = shadow)
     }
-    val labelBitmap = remember(label, widthPx, shadow, SystemFontState.enabled) {
-        WidgetTemperatureRenderer.renderText(context, label, 13f * density * context.resources.configuration.fontScale, widthPx, WIDGET_TEXT_ARGB, shadow = shadow)
+    val labelSize = 13f * size.textScale(DpSize(170.dp, 170.dp)) * context.widgetFontScale
+    val labelBitmap = remember(label, labelSize, widthPx, shadow, SystemFontState.enabled) {
+        WidgetTemperatureRenderer.renderText(context, label, labelSize * density, widthPx, WIDGET_TEXT_ARGB, shadow = shadow)
     }
     WidgetSurface(mode, weather) {
         Column(
@@ -275,9 +288,9 @@ private fun AqiContent(
                 ImageProvider(numberBitmap),
                 contentDescription = number,
                 contentScale = ContentScale.Fit,
-                modifier = GlanceModifier.fillMaxWidth().defaultWeight(),
+                modifier = GlanceModifier.fillMaxWidth().defaultWeight().padding(horizontal = (size.width - padding * 2) * 0.08f),
             )
-            Spacer(GlanceModifier.height(4.dp))
+            Spacer(GlanceModifier.height(6.dp))
             Image(ImageProvider(labelBitmap), contentDescription = label, colorFilter = widgetTextTint(mode))
         }
     }

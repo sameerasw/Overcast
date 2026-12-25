@@ -9,6 +9,7 @@ import android.os.Build
 import android.os.Bundle
 import android.util.SizeF
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -65,6 +66,7 @@ class WeatherWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         if (!id.isHostedBy(context, WeatherWidgetReceiver::class.java)) return
         WidgetHub.ensureLoaded(context, id)
+        if (AnimatedWeatherWidget.publish(context, id)) return
         provideContent {
             GlanceTheme {
                 WeatherWidgetUpdater.ConfirmResize()
@@ -94,6 +96,30 @@ class WeatherWidgetReceiver : WeatherWidgetProvider() {
     override val glanceAppWidget: GlanceAppWidget = WeatherWidget()
 }
 
+internal class WeatherWidgetData(
+    val temperature: String,
+    val subtitle: String,
+    val icon: WeatherIconArt,
+    val forecast: List<ForecastItem>,
+    val description: String,
+)
+
+internal fun weatherWidgetData(context: Context, weather: WidgetWeather, forecast: WidgetForecast): WeatherWidgetData {
+    val snapshot = weather.snapshot
+    val condition = snapshot?.conditionText ?: context.getString(R.string.widget_weather_empty)
+    return WeatherWidgetData(
+        temperature = snapshot?.let { WeatherFormat.temperature(it.tempC, weather.units.temperature) } ?: "--°",
+        subtitle = weather.ownPlace ?: condition,
+        icon = snapshot?.let { weather.style.art(it.condition, it.isDay) } ?: weather.style.art(WeatherIconSlot.CLOUDY),
+        forecast = when (forecast) {
+            WidgetForecast.HOURLY -> hourlyItems(context, weather)
+            WidgetForecast.DAILY -> dailyItems(context, weather)
+            WidgetForecast.OFF -> emptyList()
+        },
+        description = listOfNotNull(weather.ownPlace, condition).joinToString(", "),
+    )
+}
+
 @Composable
 private fun WeatherWidgetRoot() {
     val context = LocalContext.current
@@ -104,20 +130,8 @@ private fun WeatherWidgetRoot() {
     val forecast = remember(revision) { WidgetConfigStore(context).forecast(GlanceAppWidgetManager(context).getAppWidgetId(glanceId)) }
     val spacing = remember(revision, mode) { resolveSpacing(context, GlanceAppWidgetManager(context).getAppWidgetId(glanceId), mode) }
     val current = weather ?: return
-    val snapshot = current.snapshot
-    val temperature = snapshot?.let { WeatherFormat.temperature(it.tempC, current.units.temperature) } ?: "--°"
-    val condition = snapshot?.conditionText ?: context.getString(R.string.widget_weather_empty)
-    val subtitle = current.ownPlace ?: condition
-    val icon = snapshot?.let { current.style.art(it.condition, it.isDay) } ?: current.style.art(WeatherIconSlot.CLOUDY)
-    val items = remember(current, forecast) {
-        when (forecast) {
-            WidgetForecast.HOURLY -> hourlyItems(context, current)
-            WidgetForecast.DAILY -> dailyItems(context, current)
-            WidgetForecast.OFF -> emptyList()
-        }
-    }
-    val description = listOfNotNull(current.ownPlace, condition).joinToString(", ")
-    WeatherWidgetContent(temperature, subtitle, icon, mode, current, items, spacing, description)
+    val data = remember(current, forecast) { weatherWidgetData(context, current, forecast) }
+    WeatherWidgetContent(data.temperature, data.subtitle, data.icon, mode, current, data.forecast, spacing, data.description)
 }
 
 @Composable
@@ -149,6 +163,7 @@ private fun WeatherWidgetContent(
     val topHeight = size.height - padding * 2 - forecastHeight - forecastGap
     val innerWidth = size.width - padding * 2
     val inline = useInlineWeather(innerWidth, topHeight)
+    val textScale = size.textScale(DpSize(220.dp, 180.dp))
     WidgetSurface(mode, weather) {
         Column(
             modifier = GlanceModifier.fillMaxSize().padding(padding),
@@ -156,10 +171,10 @@ private fun WeatherWidgetContent(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (inline) {
-                InlineWeather(temperature, subtitle, description, icon, mode, innerWidth, topHeight)
+                InlineWeather(temperature, subtitle, description, icon, mode, innerWidth, topHeight, textScale)
             } else {
                 val showSubtitle = topHeight >= 72.dp
-                val subtitleHeight = if (showSubtitle) (topHeight * 0.2f).coerceIn(24.dp, 34.dp) else 0.dp
+                val subtitleHeight = if (showSubtitle) (topHeight * 0.2f).coerceIn(24.dp, 34.dp) * textScale else 0.dp
                 val subtitleGap = if (showSubtitle) sectionGap else 0.dp
                 val iconSize = subtitleHeight * 0.7f
                 val tempWidth = ((size.width - padding * 2).value * density).toInt().coerceAtLeast(1)
@@ -167,11 +182,11 @@ private fun WeatherWidgetContent(
                 val bitmap = remember(temperature, tempWidth, tempHeight, textArgb, shadow, SystemFontState.enabled) {
                     WidgetTemperatureRenderer.render(context, temperature, tempWidth, tempHeight, textArgb, shadow = shadow)
                 }
-                val subtitleSp = (subtitleHeight.value * 0.5f).coerceIn(11f, 16f)
+                val subtitleSp = (subtitleHeight.value * 0.5f).coerceIn(10f, 15f)
                 val subtitleMaxWidth = ((size.width - padding * 2 - iconSize - 6.dp).value * density).toInt()
                 val subtitleBitmap = remember(subtitle, subtitleSp, subtitleMaxWidth, textArgb, shadow, SystemFontState.enabled) {
                     WidgetTemperatureRenderer.renderText(
-                        context, subtitle, subtitleSp * density * resources.configuration.fontScale, subtitleMaxWidth, textArgb, shadow = shadow,
+                        context, subtitle, subtitleSp * density * context.widgetFontScale, subtitleMaxWidth, textArgb, shadow = shadow,
                     )
                 }
                 Image(
@@ -179,7 +194,7 @@ private fun WeatherWidgetContent(
                     contentDescription = temperature,
                     contentScale = ContentScale.Fit,
                     colorFilter = widgetTextTint(mode),
-                    modifier = GlanceModifier.fillMaxWidth().defaultWeight(),
+                    modifier = GlanceModifier.fillMaxWidth().defaultWeight().padding(horizontal = innerWidth * 0.05f, vertical = topHeight * 0.04f),
                 )
                 if (showSubtitle) {
                     Spacer(GlanceModifier.height(subtitleGap))
@@ -231,16 +246,17 @@ private fun InlineWeather(
     mode: WidgetBackground,
     width: Dp,
     height: Dp,
+    textScale: Float,
 ) {
     val context = LocalContext.current
     val metrics = context.resources.displayMetrics
     val density = metrics.density
-    val fontScale = context.resources.configuration.fontScale
+    val fontScale = context.widgetFontScale
     val shadow = mode == WidgetBackground.NONE
     val gap = (width * 0.055f).coerceIn(8.dp, 22.dp)
-    val iconSize = if (width >= 190.dp) (height * 0.4f).coerceIn(18.dp, 40.dp) else 0.dp
-    val tempWidth = width * 0.36f
-    val tempHeight = minOf(height * 0.86f, width * 0.26f)
+    val iconSize = if (width >= 190.dp) (height * 0.4f).coerceIn(18.dp, 40.dp) * textScale else 0.dp
+    val tempWidth = width * 0.36f * textScale
+    val tempHeight = minOf(height * 0.86f, width * 0.26f) * textScale
     val digits = remember(temperature, tempWidth, tempHeight, density, shadow, SystemFontState.enabled) {
         WidgetTemperatureRenderer.render(
             context, temperature, (tempWidth.value * density).toInt(),
@@ -250,7 +266,7 @@ private fun InlineWeather(
     val digitsWidth = (digits.width / density).dp
     val iconGap = if (iconSize > 0.dp) 8.dp else 0.dp
     val textWidth = width - digitsWidth - gap - iconSize - iconGap - 2.dp
-    val textSize = minOf((width.value * 0.085f).coerceIn(12f, 24f) * fontScale, height.value * 0.45f)
+    val textSize = minOf((width.value * 0.085f).coerceIn(12f, 22f) * textScale * fontScale, height.value * 0.45f)
     val label = remember(subtitle, textSize, textWidth, density, shadow, SystemFontState.enabled) {
         WidgetTemperatureRenderer.renderText(
             context, subtitle, textSize * density, (textWidth.value * density).toInt().coerceAtLeast(1),
@@ -394,6 +410,15 @@ object WeatherWidgetUpdater {
         val context = LocalContext.current
         val glanceId = LocalGlanceId.current
         val options = LocalAppWidgetOptions.current
+        val weather by WidgetHub.weather.collectAsState()
+        val revision by WidgetHub.revision.collectAsState()
+        LaunchedEffect(weather, revision) {
+            val id = GlanceAppWidgetManager(context).getAppWidgetId(glanceId)
+            if (AnimatedWeatherWidget.isEnabled(context, id)) {
+                delay(500)
+                AnimatedWeatherWidget.publish(context.applicationContext, id)
+            }
+        }
         SideEffect {
             if (resizing.isNotEmpty()) {
                 val id = GlanceAppWidgetManager(context).getAppWidgetId(glanceId)
@@ -448,6 +473,7 @@ object WeatherWidgetUpdater {
     }
 
     private suspend fun publishSnapshot(app: Context, appWidgetId: Int) {
+        if (AnimatedWeatherWidget.publish(app, appWidgetId)) return
         val manager = AppWidgetManager.getInstance(app)
         val provider = manager.getAppWidgetInfo(appWidgetId)?.provider ?: return
         val widget = hosts.firstOrNull { ComponentName(app, it.first) == provider }?.second ?: return
@@ -467,7 +493,9 @@ object WeatherWidgetUpdater {
         val glance = GlanceAppWidgetManager(app)
         hosts.forEach { (receiver, widget) ->
             appWidgets.getAppWidgetIds(ComponentName(app, receiver)).forEach { appWidgetId ->
-                runCatching { widget.update(app, glance.getGlanceIdBy(appWidgetId)) }
+                runCatching {
+                    if (!AnimatedWeatherWidget.publish(app, appWidgetId)) widget.update(app, glance.getGlanceIdBy(appWidgetId))
+                }
             }
         }
     }

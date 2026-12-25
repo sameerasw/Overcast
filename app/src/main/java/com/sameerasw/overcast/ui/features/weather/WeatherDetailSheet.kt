@@ -1,5 +1,8 @@
 package com.sameerasw.overcast.ui.features.weather
 
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.material3.carousel.CarouselItemScope
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
@@ -1291,7 +1294,7 @@ fun WeatherScreen(
                                         HourlySection(snapshot, units.temperature, palette, units = units)
                                         if (MainSection.TREND in visibleSections) TrendSection(snapshot, units, palette, Modifier.padding(horizontal = SIDE_PADDING))
                                         snapshot.upcomingDays().takeIf { it.isNotEmpty() }
-                                            ?.let { DailySection(it, units, palette, Modifier.padding(horizontal = SIDE_PADDING)) }
+                                            ?.let { DailySection(it, units, palette) }
                                         if (MainSection.HISTORY in visibleSections) DayTrendSection(state.snapshot ?: snapshot, units, palette, Modifier.padding(horizontal = SIDE_PADDING))
                                         if (!shapedDetails && MainSection.DETAILS in visibleSections) DetailsSection(snapshot, units, palette, Modifier.padding(horizontal = SIDE_PADDING))
                                         if (MainSection.RADAR in visibleSections) RadarSection(state.snapshot ?: snapshot, units, palette, Modifier.padding(horizontal = SIDE_PADDING))
@@ -1362,7 +1365,7 @@ fun WeatherScreen(
                                                     NowcastBanner(snapshot, palette, Modifier.padding(horizontal = SIDE_PADDING))
                                                     ChangesBanner(units, palette, Modifier.padding(horizontal = SIDE_PADDING))
                                                     snapshot.upcomingDays().takeIf { it.isNotEmpty() }
-                                                        ?.let { DailySection(it, units, palette, Modifier.padding(horizontal = SIDE_PADDING)) }
+                                                        ?.let { DailySection(it, units, palette) }
                                                 }
                                                 leftSections.forEach { section -> key(section) { balancedSection(section) } }
                                             }
@@ -1999,8 +2002,6 @@ internal fun HourlySection(
     if (hours.isEmpty()) return
     val carouselState = key(hours.size) { rememberCarouselState { hours.size } }
     val cardShape = MaterialTheme.shapes.extraLarge
-    val morphConfig = LocalSheetMorphConfig.current
-    val sharedScope = LocalSheetSharedTransitionScope.current
     Column {
         HorizontalMultiBrowseCarousel(
             state = carouselState,
@@ -2013,128 +2014,154 @@ internal fun HourlySection(
             val itemKey = "hour_${hour.timeMillis}"
             val hourLabel = hourCardLabel(context, hour.timeMillis, now)
             val tempLabel = WeatherFormat.temperature(hour.tempC, unit)
-            var itemWidth by remember { mutableIntStateOf(0) }
-            // The carousel slides items with a layer, which shared element measurements ignore.
-            var layerShift by remember { mutableFloatStateOf(0f) }
 
-            val card: @Composable (Modifier) -> Unit = { shared ->
-                Box(
-                    Modifier
-                        .graphicsLayer { translationX = -layerShift }
-                        .layout { measurable, constraints ->
-                            itemWidth = constraints.maxWidth
-                            val mask = carouselItemDrawInfo.maskRect
-                            val masked = mask.width > 0.5f
-                            val width = if (masked) mask.width.roundToInt() else constraints.maxWidth
-                            val placeable = measurable.measure(Constraints.fixed(width, constraints.maxHeight))
-                            layout(constraints.maxWidth, constraints.maxHeight) {
-                                placeable.place(((if (masked) mask.left else 0f) + layerShift).roundToInt(), 0)
-                            }
-                        }
-                        .then(shared)
-                        .clip(cardShape)
-                        .background(palette.card)
-                        .then(
-                            if (units != null && sheetHost != null) {
-                                Modifier.clickable {
-                                    HapticUtil.performVirtualKeyHaptic(view)
-                                    sheetHost.open(
-                                        ForecastSheetTarget.Hour(
-                                            hour = hour,
-                                            hourLabel = hourLabel,
-                                            tempLabel = tempLabel,
-                                            details = hourDetails(context, hour, units),
-                                            key = itemKey,
-                                            shape = cardShape,
-                                        ),
-                                    )
-                                }
-                            } else {
-                                Modifier
-                            },
-                        ),
-                ) {
-                    Column(
-                        Modifier
-                            .spoken(Spoken.hour(context, hour, hourLabel, unit))
-                            .layout { measurable, constraints ->
-                                val mask = carouselItemDrawInfo.maskRect
-                                val placeable = measurable.measure(Constraints.fixed(itemWidth, constraints.maxHeight))
-                                val centre = if (mask.width > 0.5f) mask.center.x else itemWidth / 2f
-                                layout(constraints.maxWidth, constraints.maxHeight) {
-                                    placeable.place((constraints.maxWidth / 2f - centre).roundToInt(), 0)
-                                }
-                            }
-                            .padding(vertical = 16.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.SpaceBetween,
-                    ) {
-                        Text(
-                            hourLabel,
-                            color = palette.onBaseMuted,
-                            style = MaterialTheme.typography.labelLarge,
-                            maxLines = 1,
-                            softWrap = false,
-                            modifier = Modifier.sheetSharedText("hour_title_${hour.timeMillis}"),
+            ForecastCarouselCard(
+                surfaceKey = "$surfacePrefix:$index",
+                itemKey = itemKey,
+                shape = cardShape,
+                palette = palette,
+                description = Spoken.hour(context, hour, hourLabel, unit),
+                sheetHost = sheetHost.takeIf { units != null },
+                onClick = if (units != null && sheetHost != null) {
+                    {
+                        HapticUtil.performVirtualKeyHaptic(view)
+                        sheetHost.open(
+                            ForecastSheetTarget.Hour(
+                                hour = hour,
+                                hourLabel = hourLabel,
+                                tempLabel = tempLabel,
+                                details = hourDetails(context, hour, units),
+                                key = itemKey,
+                                shape = cardShape,
+                            ),
                         )
-                        WeatherIcon(
-                            hour.condition,
-                            hour.isDay,
-                            palette.accent,
-                            Modifier.size(32.dp).sheetSharedBounds("hour_icon_${hour.timeMillis}"),
-                        )
-                        Text(
-                            tempLabel,
-                            color = palette.onBase,
-                            style = MaterialTheme.typography.titleLarge,
-                            maxLines = 1,
-                            softWrap = false,
-                            modifier = Modifier.sheetSharedText("hour_temp_${hour.timeMillis}"),
-                        )
-                        Text(
-                            "${hour.chanceOfRain}%",
-                            color = palette.accent,
-                            style = MaterialTheme.typography.labelMedium,
-                            maxLines = 1,
-                            softWrap = false,
-                        )
-                    }
-                }
-            }
-
-            Box(
-                Modifier
-                    .rainSurface("$surfacePrefix:$index", mask = { carouselItemDrawInfo.maskRect })
-                    .fillMaxSize()
-                    .onGloballyPositioned { coords ->
-                        val root = morphConfig.root
-                        if (sharedScope != null && root != null && root.isAttached) {
-                            layerShift = with(sharedScope) {
-                                root.localPositionOf(coords, Offset.Zero).x - root.localLookaheadPositionOf(coords).x
-                            }
-                        }
-                    },
-            ) {
-                if (sheetHost != null && units != null) {
-                    sheetHost.transition.AnimatedVisibility(
-                        visible = { it?.key != itemKey },
-                        enter = fadeIn(),
-                        exit = fadeOut(),
-                    ) {
-                        CompositionLocalProvider(LocalSheetAnimatedVisibilityScope provides this) {
-                            card(Modifier.sheetSharedContainer(itemKey, cardShape))
-                        }
                     }
                 } else {
-                    card(Modifier)
-                }
+                    null
+                },
+            ) {
+                Text(
+                    hourLabel,
+                    color = palette.onBaseMuted,
+                    style = MaterialTheme.typography.labelLarge,
+                    maxLines = 1,
+                    softWrap = false,
+                    modifier = Modifier.sheetSharedText("hour_title_${hour.timeMillis}"),
+                )
+                WeatherIcon(
+                    hour.condition,
+                    hour.isDay,
+                    palette.accent,
+                    Modifier.size(32.dp).sheetSharedBounds("hour_icon_${hour.timeMillis}"),
+                )
+                Text(
+                    tempLabel,
+                    color = palette.onBase,
+                    style = MaterialTheme.typography.titleLarge,
+                    maxLines = 1,
+                    softWrap = false,
+                    modifier = Modifier.sheetSharedText("hour_temp_${hour.timeMillis}"),
+                )
+                Text(
+                    "${hour.chanceOfRain}%",
+                    color = palette.accent,
+                    style = MaterialTheme.typography.labelMedium,
+                    maxLines = 1,
+                    softWrap = false,
+                )
             }
         }
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun DailySection(days: List<DailyForecast>, units: WeatherUnits, palette: WeatherPalette, modifier: Modifier) {
+private fun CarouselItemScope.ForecastCarouselCard(
+    surfaceKey: String,
+    itemKey: String,
+    shape: Shape,
+    palette: WeatherPalette,
+    description: String,
+    sheetHost: ForecastSheetHost?,
+    onClick: (() -> Unit)?,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val morphConfig = LocalSheetMorphConfig.current
+    val sharedScope = LocalSheetSharedTransitionScope.current
+    var itemWidth by remember { mutableIntStateOf(0) }
+    // The carousel slides items with a layer, which shared element measurements ignore.
+    var layerShift by remember { mutableFloatStateOf(0f) }
+
+    val card: @Composable (Modifier) -> Unit = { shared ->
+        Box(
+            Modifier
+                .graphicsLayer { translationX = -layerShift }
+                .layout { measurable, constraints ->
+                    itemWidth = constraints.maxWidth
+                    val mask = carouselItemDrawInfo.maskRect
+                    val masked = mask.width > 0.5f
+                    val width = if (masked) mask.width.roundToInt() else constraints.maxWidth
+                    val placeable = measurable.measure(Constraints.fixed(width, constraints.maxHeight))
+                    layout(constraints.maxWidth, constraints.maxHeight) {
+                        placeable.place(((if (masked) mask.left else 0f) + layerShift).roundToInt(), 0)
+                    }
+                }
+                .then(shared)
+                .clip(shape)
+                .background(palette.card)
+                .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
+        ) {
+            Column(
+                Modifier
+                    .spoken(description)
+                    .layout { measurable, constraints ->
+                        val mask = carouselItemDrawInfo.maskRect
+                        val placeable = measurable.measure(Constraints.fixed(itemWidth, constraints.maxHeight))
+                        val centre = if (mask.width > 0.5f) mask.center.x else itemWidth / 2f
+                        layout(constraints.maxWidth, constraints.maxHeight) {
+                            placeable.place((constraints.maxWidth / 2f - centre).roundToInt(), 0)
+                        }
+                    }
+                    .padding(vertical = 16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.SpaceBetween,
+                content = content,
+            )
+        }
+    }
+
+    Box(
+        Modifier
+            .rainSurface(surfaceKey, mask = { carouselItemDrawInfo.maskRect })
+            .fillMaxSize()
+            .onGloballyPositioned { coords ->
+                val root = morphConfig.root
+                if (sharedScope != null && root != null && root.isAttached) {
+                    layerShift = with(sharedScope) {
+                        root.localPositionOf(coords, Offset.Zero).x - root.localLookaheadPositionOf(coords).x
+                    }
+                }
+            },
+    ) {
+        if (sheetHost != null) {
+            sheetHost.transition.AnimatedVisibility(
+                visible = { it?.key != itemKey },
+                enter = fadeIn(),
+                exit = fadeOut(),
+            ) {
+                CompositionLocalProvider(LocalSheetAnimatedVisibilityScope provides this) {
+                    card(Modifier.sheetSharedContainer(itemKey, shape))
+                }
+            }
+        } else {
+            card(Modifier)
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DailySection(days: List<DailyForecast>, units: WeatherUnits, palette: WeatherPalette) {
     val context = LocalContext.current
     val view = LocalView.current
     val sheetHost = LocalForecastSheetHost.current
@@ -2143,125 +2170,95 @@ private fun DailySection(days: List<DailyForecast>, units: WeatherUnits, palette
     val low = days.minOf { it.lowC }
     val high = days.maxOf { it.highC }
     val span = (high - low).coerceAtLeast(1.0)
-    val outerCorner = 28.dp
-    val innerCorner = 4.dp
-    Column(modifier) {
-        RoundedCardContainer(modifier = Modifier.rainSurface("daily"), spacing = 2.dp, cornerRadius = outerCorner) {
-            days.forEachIndexed { index, day ->
-                val rowShape = when {
-                    days.size == 1 -> RoundedCornerShape(outerCorner)
-                    index == 0 -> RoundedCornerShape(topStart = outerCorner, topEnd = outerCorner, bottomStart = innerCorner, bottomEnd = innerCorner)
-                    index == days.lastIndex -> RoundedCornerShape(topStart = innerCorner, topEnd = innerCorner, bottomStart = outerCorner, bottomEnd = outerCorner)
-                    else -> RoundedCornerShape(innerCorner)
-                }
-                val itemKey = "day_${day.dayMillis}"
-                val dayLabel = if (index == 0) todayLabel else dayName(day.dayMillis)
-                val lowLabel = WeatherFormat.temperature(day.lowC, unit)
-                val highLabel = WeatherFormat.temperature(day.highC, unit)
-                val isInSheet = sheetHost?.transition?.targetState?.key == itemKey ||
-                sheetHost?.transition?.currentState?.key == itemKey
+    val carouselState = key(days.size) { rememberCarouselState { days.size } }
+    val cardShape = MaterialTheme.shapes.extraLarge
+    HorizontalMultiBrowseCarousel(
+        state = carouselState,
+        preferredItemWidth = 88.dp,
+        itemSpacing = 4.dp,
+        contentPadding = PaddingValues(horizontal = SIDE_PADDING),
+        modifier = Modifier.fillMaxWidth().height(304.dp).containHorizontalScroll(),
+    ) { index ->
+        val day = days[index]
+        val itemKey = "day_${day.dayMillis}"
+        val dayLabel = if (index == 0) todayLabel else dayName(day.dayMillis)
+        val lowLabel = WeatherFormat.temperature(day.lowC, unit)
+        val highLabel = WeatherFormat.temperature(day.highC, unit)
 
-                @Composable
-                fun DayRow(rowModifier: Modifier) {
-                    Surface(
-                        onClick = {
-                            HapticUtil.performVirtualKeyHaptic(view)
-                            sheetHost?.open(
-                                ForecastSheetTarget.Day(
-                                    day = day,
-                                    dayLabel = dayLabel,
-                                    lowLabel = lowLabel,
-                                    highLabel = highLabel,
-                                    details = dayDetails(context, day, units),
-                                    key = itemKey,
-                                    shape = rowShape,
-                                ),
-                            )
-                        },
-                        color = palette.card,
-                        shape = rowShape,
-                        modifier = rowModifier.fillMaxWidth(),
-                    ) {
-                        Row(
-                            Modifier.spoken(Spoken.day(context, day, index == 0, unit)).padding(horizontal = 20.dp, vertical = 18.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            Text(
-                                dayLabel,
-                                color = palette.onBase,
-                                style = MaterialTheme.typography.titleMedium,
-                                modifier = Modifier
-                                    .width(64.dp)
-                                    .sheetSharedText("day_title_${day.dayMillis}"),
-                                maxLines = 1,
-                            )
-                            WeatherIcon(
-                                day.condition,
-                                true,
-                                palette.accent,
-                                Modifier
-                                    .size(26.dp)
-                                    .sheetSharedBounds("day_icon_${day.dayMillis}"),
-                            )
-                            Text(
-                                "${day.chanceOfRain}%",
-                                color = palette.accent,
-                                style = MaterialTheme.typography.labelMedium,
-                                modifier = Modifier.width(36.dp),
-                            )
-                            Text(
-                                lowLabel,
-                                color = palette.onBaseMuted,
-                                style = MaterialTheme.typography.bodyLarge,
-                                modifier = Modifier
-                                    .width(38.dp)
-                                    .sheetSharedText("day_low_${day.dayMillis}"),
-                                textAlign = TextAlign.End,
-                            )
-                            Box(Modifier.weight(1f).height(8.dp).clip(CircleShape).background(palette.onBase.copy(alpha = 0.12f))) {
-                                val start = ((day.lowC - low) / span).toFloat().coerceIn(0f, 1f)
-                                val end = ((day.highC - low) / span).toFloat().coerceIn(start, 1f)
-                                Row(Modifier.matchParentSize()) {
-                                    if (start > 0f) Spacer(Modifier.weight(start))
-                                    Box(Modifier.weight((end - start).coerceAtLeast(0.05f)).fillMaxHeight().clip(CircleShape).background(palette.accent))
-                                    if (end < 1f) Spacer(Modifier.weight(1f - end))
-                                }
-                            }
-                            Text(
-                                highLabel,
-                                color = palette.onBase,
-                                style = MaterialTheme.typography.bodyLarge,
-                                modifier = Modifier
-                                    .width(38.dp)
-                                    .sheetSharedText("day_high_${day.dayMillis}"),
-                            )
-                        }
-                    }
-                }
-
-                if (sheetHost == null) {
-                    DayRow(Modifier)
-                } else {
-                    Box(Modifier.fillMaxWidth()) {
-                        if (isInSheet) {
-                            CompositionLocalProvider(LocalSheetAnimatedVisibilityScope provides null) {
-                                DayRow(Modifier.alpha(0f))
-                            }
-                        }
-                        sheetHost.transition.AnimatedVisibility(
-                            visible = { it?.key != itemKey },
-                            enter = fadeIn(),
-                            exit = fadeOut(),
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            CompositionLocalProvider(LocalSheetAnimatedVisibilityScope provides this) {
-                                DayRow(Modifier.sheetSharedContainer(itemKey, rowShape))
-                            }
-                        }
-                    }
-                }
+        ForecastCarouselCard(
+            surfaceKey = "daily:$index",
+            itemKey = itemKey,
+            shape = cardShape,
+            palette = palette,
+            description = Spoken.day(context, day, index == 0, unit),
+            sheetHost = sheetHost,
+            onClick = {
+                HapticUtil.performVirtualKeyHaptic(view)
+                sheetHost?.open(
+                    ForecastSheetTarget.Day(
+                        day = day,
+                        dayLabel = dayLabel,
+                        lowLabel = lowLabel,
+                        highLabel = highLabel,
+                        details = dayDetails(context, day, units),
+                        key = itemKey,
+                        shape = cardShape,
+                    ),
+                )
+            },
+        ) {
+            Text(
+                dayLabel,
+                color = palette.onBaseMuted,
+                style = MaterialTheme.typography.labelLarge,
+                maxLines = 1,
+                softWrap = false,
+                modifier = Modifier.sheetSharedText("day_title_${day.dayMillis}"),
+            )
+            WeatherIcon(
+                day.condition,
+                true,
+                palette.accent,
+                Modifier.size(32.dp).sheetSharedBounds("day_icon_${day.dayMillis}"),
+            )
+            Text(
+                highLabel,
+                color = palette.onBase,
+                style = MaterialTheme.typography.titleLarge,
+                maxLines = 1,
+                softWrap = false,
+                modifier = Modifier.sheetSharedText("day_high_${day.dayMillis}"),
+            )
+            val top = ((high - day.highC) / span).toFloat().coerceIn(0f, 1f)
+            val bottom = ((day.lowC - low) / span).toFloat().coerceIn(0f, 1f - top)
+            Column(
+                Modifier
+                    .weight(1f)
+                    .padding(vertical = 8.dp)
+                    .width(8.dp)
+                    .clip(CircleShape)
+                    .background(palette.onBase.copy(alpha = 0.12f)),
+            ) {
+                if (top > 0f) Spacer(Modifier.weight(top))
+                Box(Modifier.weight((1f - top - bottom).coerceAtLeast(0.05f)).fillMaxWidth().clip(CircleShape).background(palette.accent))
+                if (bottom > 0f) Spacer(Modifier.weight(bottom))
             }
+            Text(
+                lowLabel,
+                color = palette.onBaseMuted,
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 1,
+                softWrap = false,
+                modifier = Modifier.sheetSharedText("day_low_${day.dayMillis}"),
+            )
+            Text(
+                "${day.chanceOfRain}%",
+                color = palette.accent,
+                style = MaterialTheme.typography.labelMedium,
+                maxLines = 1,
+                softWrap = false,
+                modifier = Modifier.padding(top = 8.dp),
+            )
         }
     }
 }

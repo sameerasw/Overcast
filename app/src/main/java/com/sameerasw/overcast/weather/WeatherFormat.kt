@@ -56,6 +56,13 @@ object WeatherFormat {
         }
     }
 
+    fun snow(cm: Double, unit: PrecipitationUnit): String = format(cm) {
+        when (unit) {
+            PrecipitationUnit.MM -> "%.1f cm".format(Locale.US, it)
+            PrecipitationUnit.INCHES -> "%.1f in".format(Locale.US, it / 2.54)
+        }
+    }
+
     @StringRes
     fun conditionLabelRes(condition: WeatherCondition): Int = when (condition) {
         WeatherCondition.CLEAR -> R.string.condition_clear

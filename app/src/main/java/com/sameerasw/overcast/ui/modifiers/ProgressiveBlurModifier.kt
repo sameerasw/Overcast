@@ -17,13 +17,21 @@ import androidx.compose.ui.composed
 import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.blur.BlurRadiusSpec
 import androidx.compose.ui.graphics.blur.BlurStop
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.sameerasw.overcast.utils.CompatibilityMode
 import com.sameerasw.overcast.utils.DeviceUtils
@@ -271,5 +279,62 @@ fun Modifier.progressiveSideBlur(maxRadius: Dp, fraction: Float): Modifier =
             }
         } else {
             this
+        }
+    }
+
+// Lets a scrolling row reach past its parent's side padding.
+fun Modifier.bleed(horizontal: Dp): Modifier = layout { measurable, constraints ->
+    val extra = horizontal.roundToPx()
+    val width = constraints.maxWidth + extra * 2
+    val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
+    layout(constraints.maxWidth, placeable.height) { placeable.place(-extra, 0) }
+}
+
+// Blurs, and optionally fades, the two ends of a horizontally scrolling row.
+fun Modifier.scrollEdges(start: Dp, end: Dp = start, maxRadius: Dp = 12.dp, fade: Boolean = true): Modifier =
+    composed {
+        val context = LocalContext.current
+        val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+        val left = if (rtl) end else start
+        val right = if (rtl) start else end
+        val isPowerSave = remember(context) { DeviceUtils.isPowerSaveMode(context) }
+        val faded = if (fade) {
+            graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                .drawWithContent {
+                    drawContent()
+                    val leftPx = left.toPx()
+                    val rightPx = right.toPx()
+                    drawRect(
+                        brush = Brush.horizontalGradient(listOf(Color.Transparent, Color.Black), startX = 0f, endX = leftPx),
+                        size = Size(leftPx, size.height),
+                        blendMode = BlendMode.DstIn,
+                    )
+                    drawRect(
+                        brush = Brush.horizontalGradient(listOf(Color.Black, Color.Transparent), startX = size.width - rightPx, endX = size.width),
+                        topLeft = Offset(size.width - rightPx, 0f),
+                        size = Size(rightPx, size.height),
+                        blendMode = BlendMode.DstIn,
+                    )
+                }
+        } else {
+            this
+        }
+        if (!isPowerSave && !CompatibilityMode.noBlur && EffectQuality.blurEnabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            faded.blur {
+                edgeTreatment = BlurredEdgeTreatment.Rectangle
+                val width = size.width.toPx()
+                if (width > 0f) {
+                    radius = BlurRadiusSpec.horizontalGradient(
+                        listOf(
+                            BlurStop(0f, maxRadius),
+                            BlurStop((left.toPx() / width).coerceIn(0f, 0.45f), 0.dp),
+                            BlurStop(1f - (right.toPx() / width).coerceIn(0f, 0.45f), 0.dp),
+                            BlurStop(1f, maxRadius),
+                        ),
+                    )
+                }
+            }
+        } else {
+            faded
         }
     }

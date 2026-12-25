@@ -8,6 +8,7 @@ import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -41,6 +42,8 @@ import com.sameerasw.overcast.R
 import com.sameerasw.overcast.ui.components.WeatherDetailIcon
 import com.sameerasw.overcast.ui.core.sheets.sheetSharedBounds
 import com.sameerasw.overcast.ui.core.sheets.sheetSharedText
+import com.sameerasw.overcast.ui.modifiers.bleed
+import com.sameerasw.overcast.ui.modifiers.scrollEdges
 import com.sameerasw.overcast.utils.HapticUtil
 import com.sameerasw.overcast.weather.WeatherFormat
 import com.sameerasw.overcast.weather.WeatherUnits
@@ -52,6 +55,7 @@ import kotlin.math.roundToInt
 
 private const val CHART_HOURS = 24
 private val BAR_HEIGHT = 112.dp
+private val SHEET_INSET = 24.dp
 
 internal fun metricKey(label: Int) = "metric_$label"
 
@@ -211,7 +215,11 @@ internal fun MetricSheetContent(detail: Detail, snapshot: WeatherSnapshot?, unit
 private fun BarChart(chart: Chart, palette: WeatherPalette) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(stringResource(chart.title), color = palette.onBase, style = MaterialTheme.typography.titleMedium)
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        LazyRow(
+            modifier = Modifier.bleed(SHEET_INSET).scrollEdges(SHEET_INSET),
+            contentPadding = PaddingValues(horizontal = SHEET_INSET),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
             items(chart.bars) { bar ->
                 Column(Modifier.width(56.dp).spokenTogether(), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(bar.text, color = palette.onBase, style = MaterialTheme.typography.labelSmall, maxLines = 1, softWrap = false)

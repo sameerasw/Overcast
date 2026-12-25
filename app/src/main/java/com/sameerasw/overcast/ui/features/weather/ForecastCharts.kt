@@ -825,11 +825,13 @@ private fun HistoryScrollableChart(
             val w = size.width.toPx()
             val fadeF = if (w > 0f) (56.dp.toPx() / w).coerceIn(0.05f, 0.45f) else 0.16f
             val strong = 18.dp * detailAlpha
+            val endF = if (w > 0f) (rightPadDp.toPx() / w).coerceIn(0.02f, 0.45f) else 0.08f
+            val soft = 12.dp * detailAlpha
             radius = BlurRadiusSpec.horizontalGradient(
                 if (isRtlLocale()) {
-                    listOf(BlurStop(0.0f, 0.dp), BlurStop(1.0f - fadeF, 0.dp), BlurStop(1.0f, strong))
+                    listOf(BlurStop(0.0f, soft), BlurStop(endF, 0.dp), BlurStop(1.0f - fadeF, 0.dp), BlurStop(1.0f, strong))
                 } else {
-                    listOf(BlurStop(0.0f, strong), BlurStop(fadeF, 0.dp), BlurStop(1.0f, 0.dp))
+                    listOf(BlurStop(0.0f, strong), BlurStop(fadeF, 0.dp), BlurStop(1.0f - endF, 0.dp), BlurStop(1.0f, soft))
                 },
             )
         }

@@ -1,5 +1,9 @@
 package com.sameerasw.overcast.ui.features.weather
 
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -41,6 +45,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.sameerasw.overcast.R
 import com.sameerasw.overcast.ui.modifiers.containHorizontalScroll
+import com.sameerasw.overcast.ui.modifiers.scrollEdges
 import com.sameerasw.overcast.weather.Nowcast
 import com.sameerasw.overcast.weather.RainIntensity
 import com.sameerasw.overcast.weather.RainSpell
@@ -80,7 +85,7 @@ fun NowcastBanner(snapshot: WeatherSnapshot, palette: WeatherPalette, modifier: 
                 style = MaterialTheme.typography.bodyLarge,
                 modifier = Modifier.padding(horizontal = 20.dp),
             )
-            RainChart(slots, spell, palette, Modifier.padding(start = 20.dp, top = 8.dp))
+            RainChart(slots, spell, palette, Modifier.padding(top = 8.dp))
         }
     }
 }
@@ -129,18 +134,17 @@ private fun RainChart(slots: List<MinutelyPrecipitation>, spell: RainSpell, pale
         val minutes = WeatherTime.formatter("mm")
         slots.map { slot -> if (minutes.format(Date(slot.timeMillis)) == "00") formatTime(context, slot.timeMillis) else null }
     }
-    Row(modifier.unspoken()) {
-        Box(Modifier.padding(end = 12.dp).height(CHIP_AREA + PLOT_HEIGHT)) {
-            listOf(R.string.nowcast_heavy to 1f, R.string.nowcast_moderate to 2f / 3f, R.string.nowcast_light to 1f / 3f).forEach { (label, level) ->
-                Text(
-                    stringResource(label),
-                    color = palette.onBaseMuted,
-                    style = style,
-                    modifier = Modifier.padding(top = CHIP_AREA + PLOT_HEIGHT * (1f - level) - lineHeight / 2),
-                )
-            }
-        }
-        Box(Modifier.weight(1f).containHorizontalScroll().horizontalScroll(rememberScrollState())) {
+    var labelsWidth by remember { mutableIntStateOf(0) }
+    Box(modifier.fillMaxWidth().unspoken()) {
+        val lead = with(LocalDensity.current) { labelsWidth.toDp() } + 32.dp
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .scrollEdges(start = lead, end = 20.dp)
+                .containHorizontalScroll()
+                .horizontalScroll(rememberScrollState()),
+        ) {
+            Spacer(Modifier.width(lead))
             Canvas(Modifier.width(SLOT_WIDTH * slots.size + CHART_END_PADDING).height(CHIP_AREA + PLOT_HEIGHT + AXIS_HEIGHT)) {
                 val slotPx = SLOT_WIDTH.toPx()
                 val barPx = BAR_WIDTH.toPx()
@@ -179,6 +183,16 @@ private fun RainChart(slots: List<MinutelyPrecipitation>, spell: RainSpell, pale
                     val barTop = bottom - if (level <= 0f) dryPx else maxOf(level * plot, barPx)
                     drawMarker(measurer, markedLabel, style, left(marked * slotPx + barPx / 2f, 0f), barTop, palette, icon)
                 }
+            }
+        }
+        Box(Modifier.padding(start = 20.dp).height(CHIP_AREA + PLOT_HEIGHT).onSizeChanged { labelsWidth = it.width }) {
+            listOf(R.string.nowcast_heavy to 1f, R.string.nowcast_moderate to 2f / 3f, R.string.nowcast_light to 1f / 3f).forEach { (label, level) ->
+                Text(
+                    stringResource(label),
+                    color = palette.onBaseMuted,
+                    style = style,
+                    modifier = Modifier.padding(top = CHIP_AREA + PLOT_HEIGHT * (1f - level) - lineHeight / 2),
+                )
             }
         }
     }

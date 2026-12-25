@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import com.sameerasw.overcast.ui.core.sheets.LocalSheetMorphConfig
 import com.sameerasw.overcast.ui.core.sheets.SheetMorphConfig
 import com.sameerasw.overcast.ui.modifiers.containHorizontalScroll
+import com.sameerasw.overcast.ui.modifiers.scrollEdges
 import com.sameerasw.overcast.ui.theme.isFullLightMode
 import com.sameerasw.overcast.weather.effects.withoutStars
 import com.sameerasw.overcast.weather.effects.LIGHT_EFFECT_INK
@@ -2027,7 +2028,7 @@ internal fun HourlySection(
             preferredItemWidth = 104.dp,
             itemSpacing = 4.dp,
             contentPadding = PaddingValues(horizontal = SIDE_PADDING),
-            modifier = Modifier.fillMaxWidth().height(176.dp).containHorizontalScroll(),
+            modifier = Modifier.fillMaxWidth().height(176.dp).scrollEdges(SIDE_PADDING, fade = false).containHorizontalScroll(),
         ) { index ->
             val hour = hours[index]
             val itemKey = "hour_${hour.timeMillis}"
@@ -2197,7 +2198,7 @@ private fun DailySection(days: List<DailyForecast>, units: WeatherUnits, palette
         preferredItemWidth = 88.dp,
         itemSpacing = 4.dp,
         contentPadding = PaddingValues(horizontal = SIDE_PADDING),
-        modifier = Modifier.fillMaxWidth().height(320.dp).containHorizontalScroll(),
+        modifier = Modifier.fillMaxWidth().height(320.dp).scrollEdges(SIDE_PADDING, fade = false).containHorizontalScroll(),
     ) { index ->
         val day = days[index]
         val itemKey = "day_${day.dayMillis}"

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="supporter_section">داعم</string>
+    <string name="supporter_buy">كن داعمًا</string>
+    <string name="supporter_active">أنت داعم</string>
+    <string name="supporter_pending">قيد الانتظار</string>
+    <string name="supporter_restore">استعادة عملية الشراء</string>
+    <string name="supporter_restored">تم استعادة الاشتراك</string>
+    <string name="supporter_none_found">لم يتم العثور على أي عملية شراء</string>
+    <string name="supporter_unavailable">مشتريات Google Play غير متاحة الآن</string>
+    <string name="app_icon_title">أيقونة التطبيق</string>
+    <string name="app_icon_default">الافتراضية</string>
+    <string name="app_icon_cloud">السحابة</string>
+    <string name="app_icon_dusk">الغسق</string>
+    <string name="app_icon_midnight">منتصف الليل</string>
+    <string name="app_icon_aurora">الأضواء القطبية</string>
+    <string name="app_icon_mono">أحادي اللون</string>
+</resources>

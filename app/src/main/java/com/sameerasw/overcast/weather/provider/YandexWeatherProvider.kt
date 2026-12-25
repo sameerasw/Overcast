@@ -11,6 +11,7 @@ import com.sameerasw.overcast.weather.model.WeatherCondition
 import com.sameerasw.overcast.weather.model.WeatherExtras
 import com.sameerasw.overcast.weather.model.WeatherLocation
 import com.sameerasw.overcast.weather.model.WeatherSnapshot
+import com.sameerasw.overcast.weather.model.withNights
 import org.json.JSONException
 import org.json.JSONObject
 import kotlin.math.roundToInt
@@ -108,7 +109,7 @@ class YandexWeatherProvider : WeatherProvider {
             sunsetMillis = days.getJSONObject(0).optLong("sunsetTimestamp").takeIf { it > 0 }?.times(1000L),
         )
 
-        val hourly = buildList {
+        val allHours = buildList {
             for (d in 0 until days.length()) {
                 val hours = days.getJSONObject(d).getJSONArray("hours")
                 for (h in 0 until hours.length()) {
@@ -126,7 +127,8 @@ class YandexWeatherProvider : WeatherProvider {
                     )
                 }
             }
-        }.take(MAX_FORECAST_HOURS)
+        }
+        val hourly = allHours.take(MAX_FORECAST_HOURS)
 
         return WeatherSnapshot(
             locationName = place?.first.orEmpty(),
@@ -146,7 +148,7 @@ class YandexWeatherProvider : WeatherProvider {
             updatedAt = nowMillis,
             providerId = id,
             extras = extras,
-            daily = daily,
+            daily = daily.withNights(allHours),
         )
     }
 

@@ -10,6 +10,7 @@ import com.sameerasw.overcast.weather.model.WeatherAlert
 import com.sameerasw.overcast.weather.model.WeatherCondition
 import com.sameerasw.overcast.weather.model.WeatherLocation
 import com.sameerasw.overcast.weather.model.WeatherSnapshot
+import com.sameerasw.overcast.weather.model.withNights
 import org.json.JSONException
 import org.json.JSONObject
 import java.time.OffsetDateTime
@@ -46,7 +47,7 @@ class VisualCrossingProvider : WeatherProvider {
         val days = json.getJSONArray("days")
         val today = days.getJSONObject(0)
 
-        val hourly = buildList {
+        val allHours = buildList {
             for (d in 0 until days.length()) {
                 val hours = days.getJSONObject(d).optJSONArray("hours") ?: continue
                 for (h in 0 until hours.length()) {
@@ -65,7 +66,8 @@ class VisualCrossingProvider : WeatherProvider {
                     )
                 }
             }
-        }.take(MAX_FORECAST_HOURS)
+        }
+        val hourly = allHours.take(MAX_FORECAST_HOURS)
 
         val alertArray = json.optJSONArray("alerts")
         val alerts = buildList {
@@ -129,7 +131,7 @@ class VisualCrossingProvider : WeatherProvider {
                     condition = conditionFor(d.optString("icon")),
                     chanceOfRain = d.optDouble("precipprob", 0.0).toInt(),
                 )
-            },
+            }.withNights(allHours),
         )
     }
 

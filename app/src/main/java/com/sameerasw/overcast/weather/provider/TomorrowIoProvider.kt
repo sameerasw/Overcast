@@ -10,6 +10,7 @@ import com.sameerasw.overcast.weather.model.HourlyForecast
 import com.sameerasw.overcast.weather.model.WeatherCondition
 import com.sameerasw.overcast.weather.model.WeatherLocation
 import com.sameerasw.overcast.weather.model.WeatherSnapshot
+import com.sameerasw.overcast.weather.model.withNights
 import org.json.JSONException
 import org.json.JSONObject
 import java.time.Instant
@@ -52,7 +53,7 @@ class TomorrowIoProvider : WeatherProvider {
         fun isDay(time: Long) = suns.isEmpty() || suns.any { (rise, set) -> time in rise until set }
 
         val currentValues = hours.getJSONObject(0).getJSONObject("values")
-        val forecast = buildList {
+        val allHours = buildList {
             for (i in 0 until hours.length()) {
                 val h = hours.getJSONObject(i)
                 val time = Instant.parse(h.getString("time")).toEpochMilli()
@@ -68,7 +69,8 @@ class TomorrowIoProvider : WeatherProvider {
                     ),
                 )
             }
-        }.take(MAX_FORECAST_HOURS)
+        }
+        val forecast = allHours.take(MAX_FORECAST_HOURS)
 
         val today = days.getJSONObject(0).getJSONObject("values")
         fun num(o: JSONObject, name: String): Double? = if (o.has(name) && !o.isNull(name)) o.getDouble(name) else null
@@ -113,7 +115,7 @@ class TomorrowIoProvider : WeatherProvider {
                     condition = conditionFor(v.optInt("weatherCodeMax", v.optInt("weatherCode"))),
                     chanceOfRain = v.optDouble("precipitationProbabilityMax", 0.0).toInt(),
                 )
-            },
+            }.withNights(allHours),
         )
     }
 

@@ -2170,6 +2170,7 @@ private fun DailySection(days: List<DailyForecast>, units: WeatherUnits, palette
     val low = days.minOf { it.lowC }
     val high = days.maxOf { it.highC }
     val span = (high - low).coerceAtLeast(1.0)
+    val hasNights = days.any { it.nightCondition != null }
     val carouselState = key(days.size) { rememberCarouselState { days.size } }
     val cardShape = MaterialTheme.shapes.extraLarge
     HorizontalMultiBrowseCarousel(
@@ -2177,7 +2178,7 @@ private fun DailySection(days: List<DailyForecast>, units: WeatherUnits, palette
         preferredItemWidth = 88.dp,
         itemSpacing = 4.dp,
         contentPadding = PaddingValues(horizontal = SIDE_PADDING),
-        modifier = Modifier.fillMaxWidth().height(304.dp).containHorizontalScroll(),
+        modifier = Modifier.fillMaxWidth().height(368.dp).containHorizontalScroll(),
     ) { index ->
         val day = days[index]
         val itemKey = "day_${day.dayMillis}"
@@ -2219,7 +2220,7 @@ private fun DailySection(days: List<DailyForecast>, units: WeatherUnits, palette
                 day.condition,
                 true,
                 palette.accent,
-                Modifier.size(32.dp).sheetSharedBounds("day_icon_${day.dayMillis}"),
+                Modifier.padding(top = 12.dp).size(32.dp).sheetSharedBounds("day_icon_${day.dayMillis}"),
             )
             Text(
                 highLabel,
@@ -2227,7 +2228,7 @@ private fun DailySection(days: List<DailyForecast>, units: WeatherUnits, palette
                 style = MaterialTheme.typography.titleLarge,
                 maxLines = 1,
                 softWrap = false,
-                modifier = Modifier.sheetSharedText("day_high_${day.dayMillis}"),
+                modifier = Modifier.padding(top = 12.dp).sheetSharedText("day_high_${day.dayMillis}"),
             )
             val top = ((high - day.highC) / span).toFloat().coerceIn(0f, 1f)
             val bottom = ((day.lowC - low) / span).toFloat().coerceIn(0f, 1f - top)
@@ -2251,6 +2252,11 @@ private fun DailySection(days: List<DailyForecast>, units: WeatherUnits, palette
                 softWrap = false,
                 modifier = Modifier.sheetSharedText("day_low_${day.dayMillis}"),
             )
+            if (hasNights) {
+                Box(Modifier.padding(top = 8.dp).size(32.dp)) {
+                    day.nightCondition?.let { WeatherIcon(it, false, palette.accent, Modifier.fillMaxSize()) }
+                }
+            }
             Text(
                 "${day.chanceOfRain}%",
                 color = palette.accent,

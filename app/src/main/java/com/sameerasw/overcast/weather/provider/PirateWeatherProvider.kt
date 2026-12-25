@@ -10,6 +10,7 @@ import com.sameerasw.overcast.weather.model.WeatherAlert
 import com.sameerasw.overcast.weather.model.WeatherCondition
 import com.sameerasw.overcast.weather.model.WeatherLocation
 import com.sameerasw.overcast.weather.model.WeatherSnapshot
+import com.sameerasw.overcast.weather.model.withNights
 import org.json.JSONException
 import org.json.JSONObject
 
@@ -45,7 +46,7 @@ class PirateWeatherProvider : WeatherProvider {
         val dailyToday = dailyArray.getJSONObject(0)
         fun num(o: JSONObject, name: String): Double? = if (o.has(name) && !o.isNull(name)) o.getDouble(name) else null
 
-        val hourly = buildList {
+        val allHours = buildList {
             for (i in 0 until hourlyData.length()) {
                 val h = hourlyData.getJSONObject(i)
                 val time = h.getLong("time") * 1000L
@@ -60,7 +61,8 @@ class PirateWeatherProvider : WeatherProvider {
                     ),
                 )
             }
-        }.take(MAX_FORECAST_HOURS)
+        }
+        val hourly = allHours.take(MAX_FORECAST_HOURS)
 
         val alertArray = json.optJSONArray("alerts")
         val alerts = buildList {
@@ -124,7 +126,7 @@ class PirateWeatherProvider : WeatherProvider {
                     condition = conditionFor(d.optString("icon"), d.optDouble("precipIntensity", 0.0)),
                     chanceOfRain = (d.optDouble("precipProbability", 0.0) * 100).toInt(),
                 )
-            },
+            }.withNights(allHours),
         )
     }
 

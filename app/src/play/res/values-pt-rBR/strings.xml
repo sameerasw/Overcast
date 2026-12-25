@@ -10,6 +10,7 @@
     <string name="supporter_unavailable">As compras da Google Play não estão disponíveis no momento</string>
     <string name="app_icon_title">Ícone do app</string>
     <string name="app_icon_default">Padrão</string>
+    <string name="app_icon_cloud">Nuvem</string>
     <string name="app_icon_dusk">Anoitecer</string>
     <string name="app_icon_midnight">Meia-noite</string>
     <string name="app_icon_aurora">Aurora</string>

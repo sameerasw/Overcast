@@ -1,5 +1,50 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="action_refresh">Rafraîchir</string>
+    <string name="action_save">Sauvegarder</string>
+    <string name="action_search">Rechercher</string>
+    <string name="dev_simulate_weather_title">Simuler la météo</string>
+    <string name="shorten_paste_button">Coller</string>
+    <string name="weather_alert_until">Jusqu\'à %1$s</string>
+    <string name="weather_api_key_title">Clé API</string>
+    <string name="weather_detail_cloud_cover">Couverture nuageuse</string>
+    <string name="weather_detail_dew_point">Point de rosée</string>
+    <string name="weather_detail_gusts">Rafales</string>
+    <string name="weather_detail_direction">Direction</string>
+    <string name="weather_detail_humidity">Humidité</string>
+    <string name="weather_detail_precipitation">Précipitation</string>
+    <string name="weather_detail_pressure">Pression</string>
+    <string name="weather_detail_rain_chance">Risque de pluie</string>
+    <string name="weather_detail_sunrise">Lever de soleil</string>
+    <string name="weather_detail_sunset">Coucher du soleil</string>
+    <string name="weather_detail_moon">Lune</string>
+    <string name="timeline_mode">Mode chronologique</string>
+    <string name="timeline_now">Maintenant</string>
+    <string name="timeline_tomorrow">Demain</string>
+    <string name="timeline_back_to_now">Revenir à maintenant</string>
+    <string name="condition_clear">Nettoyer</string>
+    <string name="condition_partly_cloudy">Partiellement nuageux</string>
+    <string name="condition_cloudy">Nuageux</string>
+    <string name="condition_fog">Brouillard</string>
+    <string name="condition_drizzle">Pluie fine</string>
+    <string name="condition_rain">Pluie</string>
+    <string name="condition_heavy_rain">Forte pluie</string>
+    <string name="condition_sleet">Verglas</string>
+    <string name="condition_snow">Neige</string>
+    <string name="condition_hail">Grêle</string>
+    <string name="condition_thunderstorm">Orage</string>
+    <string name="condition_mostly_clear">Partiellement dégagé</string>
+    <string name="condition_mostly_cloudy">Partiellement nuageux</string>
+    <string name="condition_overcast">Couvert</string>
+    <string name="condition_light_fog">Brouillard léger</string>
     <string name="condition_light_rain">Pluie faible</string>
+    <string name="condition_freezing_drizzle">Bruine verglaçante</string>
+    <string name="condition_freezing_rain">Pluie verglaçante</string>
+    <string name="condition_rain_showers">Averses</string>
+    <string name="condition_violent_showers">Pluie violente</string>
+    <string name="condition_light_snow">Légère neige</string>
+    <string name="condition_heavy_snow">Forte chute de neige</string>
+    <string name="condition_snow_showers">Chute de neige</string>
+    <string name="condition_flurries">Rafales</string>
     <!-- Required by the Yandex Weather terms (point 2.4); keep the wording. -->
 </resources>

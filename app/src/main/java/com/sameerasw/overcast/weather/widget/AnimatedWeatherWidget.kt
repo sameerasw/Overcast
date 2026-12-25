@@ -21,8 +21,14 @@ import androidx.compose.remote.creation.RemoteComposeWriter
 import androidx.compose.remote.creation.actions.HostAction
 import androidx.compose.remote.creation.modifiers.RecordingModifier
 import androidx.compose.remote.creation.profile.RcPlatformProfiles
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Canvas as ComposeCanvas
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
@@ -31,16 +37,27 @@ import androidx.core.graphics.drawable.toBitmap
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.color.DynamicThemeColorProviders
 import com.sameerasw.overcast.R
+import com.sameerasw.overcast.weather.effects.WeatherEffectLayer
+import com.sameerasw.overcast.weather.effects.WeatherEffectSpec
+import com.sameerasw.overcast.weather.effects.drawDrop
 import com.sameerasw.overcast.weather.icons.WeatherIconArt
 import com.sameerasw.overcast.weather.icons.WeatherIconPacks
 import kotlin.coroutines.cancellation.CancellationException
+import kotlin.math.ceil
 import kotlin.math.roundToInt
+import kotlin.random.Random
 
 private const val TAG = "AnimatedWidget"
 private const val CLICK_ID = 1
 private const val MIN_DOCUMENT_VERSION = 6L
 private const val DURATION_S = 0.6f
 private const val AMBIENT_SCALE = 0.5f
+private const val DROP_AREA_DP = 700f
+private const val DROP_VARIANTS = 4
+private const val DROP_STRENGTH = 1.7f * 1.6f
+private const val DROP_SPEED_DP = 260f
+private const val DROP_SLOW_FACTOR = 0.055f
+private const val DROP_SLOWDOWN_S = 0.5f
 
 private enum class Entrance { RISE, POP }
 
@@ -111,12 +128,14 @@ object AnimatedWeatherWidget {
         val width = (size.width.value * density).roundToInt().coerceAtLeast(1)
         val height = (size.height.value * density).roundToInt().coerceAtLeast(1)
         val sprites = sprites(context, appWidgetId, weather, size, mode)
+        val rain = weather.effectSpec.layers.filterIsInstance<WeatherEffectLayer.Rain>().firstOrNull()
+        val dropColor = if (mode.plated) DynamicThemeColorProviders.onSurface.getColor(context).toArgb() else WIDGET_TEXT_ARGB
         val ambient = if (mode == WidgetBackground.AMBIENT) {
             WidgetAmbientRenderer.render(
                 weather.snapshot,
                 weather.now,
                 weather.timeOverride,
-                weather.effectSpec,
+                WeatherEffectSpec(weather.effectSpec.layers.filterNot { it is WeatherEffectLayer.Rain }),
                 (width * AMBIENT_SCALE).toInt().coerceAtLeast(1),
                 (height * AMBIENT_SCALE).toInt().coerceAtLeast(1),
                 WIDGET_CORNER.value * density * AMBIENT_SCALE,
@@ -134,6 +153,7 @@ object AnimatedWeatherWidget {
             }
             writer.rcPaint.setColor(android.graphics.Color.WHITE).commit()
             ambient?.let { writer.drawBitmap(it, 0f, 0f, width.toFloat(), height.toFloat(), "") }
+            rain?.let { writer.drawRain(it, width.toFloat(), height.toFloat(), density, dropColor, appWidgetId) }
             sprites.forEach { writer.draw(it, density) }
             writer.endCanvas()
         }
@@ -146,9 +166,68 @@ object AnimatedWeatherWidget {
         0f, Rc.FloatExpression.MAX, 1f, Rc.FloatExpression.MIN,
         Rc.FloatExpression.SUB, 3f, Rc.FloatExpression.POW,
         Rc.FloatExpression.SUB,
-        // The player only schedules frames for documents that read the continuous clock.
         Rc.Time.CONTINUOUS_SEC, 0f, Rc.FloatExpression.MUL, Rc.FloatExpression.ADD,
     )
+
+    private fun RemoteComposeWriter.drawRain(
+        rain: WeatherEffectLayer.Rain,
+        width: Float,
+        height: Float,
+        density: Float,
+        color: Int,
+        seed: Int,
+    ) {
+        val count = (width * height / (density * density) / DROP_AREA_DP * rain.intensity).toInt().coerceIn(8, 60)
+        val drops = List(DROP_VARIANTS) { dropBitmap(rain, it / (DROP_VARIANTS - 1f), density, color) }
+        val span = height + drops.maxOf { it.height }
+        val drift = rain.slant * span
+        val random = Random(seed)
+        rcPaint.setColor(android.graphics.Color.WHITE).setAlpha(1f).commit()
+        val travel = floatExpression(
+            Rc.Time.ANIMATION_TIME, DROP_SLOW_FACTOR, Rc.FloatExpression.MUL,
+            (1f - DROP_SLOW_FACTOR) * DROP_SLOWDOWN_S,
+            1f, 0f, Rc.Time.ANIMATION_TIME, Rc.FloatExpression.SUB, DROP_SLOWDOWN_S, Rc.FloatExpression.DIV,
+            Rc.FloatExpression.EXP, Rc.FloatExpression.SUB,
+            Rc.FloatExpression.MUL, Rc.FloatExpression.ADD,
+        )
+        repeat(count) {
+            val drop = drops.random(random)
+            val x = random.nextFloat() * (width + drift) - drift
+            val phase = random.nextFloat() * span
+            val speed = DROP_SPEED_DP * density * (0.85f + random.nextFloat() * 0.3f)
+            val fall = floatExpression(
+                travel, speed, Rc.FloatExpression.MUL, phase, Rc.FloatExpression.ADD,
+                span, Rc.FloatExpression.MOD,
+            )
+            save()
+            translate(floatExpression(fall, rain.slant, Rc.FloatExpression.MUL), fall)
+            drawBitmap(drop, x, -drop.height.toFloat(), x + drop.width, 0f, "")
+            restore()
+        }
+    }
+
+    private fun dropBitmap(rain: WeatherEffectLayer.Rain, size: Float, density: Float, color: Int): Bitmap {
+        val length = (8f + 10f * rain.intensity) * (0.6f + 0.4f * size) * density
+        val radius = 1.5f * (0.75f + 0.5f * size) * density
+        val lean = rain.slant * length
+        val width = ceil(lean + radius * 2).toInt() + 2
+        val height = ceil(length + radius).toInt() + 2
+        val alpha = ((0.12f + 0.2f * rain.intensity) * (0.6f + 0.4f * size) * DROP_STRENGTH).coerceAtMost(1f)
+        val bitmap = createBitmap(width, height)
+        CanvasDrawScope().draw(
+            Density(density),
+            LayoutDirection.Ltr,
+            ComposeCanvas(Canvas(bitmap)),
+            Size(width.toFloat(), height.toFloat()),
+        ) {
+            val tail = radius + 1f
+            drawDrop(Path(), tail, 1f, tail + lean, 1f + length, radius, alpha)
+        }
+        val tinted = createBitmap(width, height)
+        val paint = Paint().apply { colorFilter = PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN) }
+        Canvas(tinted).drawBitmap(bitmap, 0f, 0f, paint)
+        return tinted
+    }
 
     private fun RemoteComposeWriter.draw(sprite: Sprite, density: Float) {
         val progress = progress(sprite.delay)

@@ -2178,7 +2178,7 @@ private fun DailySection(days: List<DailyForecast>, units: WeatherUnits, palette
         preferredItemWidth = 88.dp,
         itemSpacing = 4.dp,
         contentPadding = PaddingValues(horizontal = SIDE_PADDING),
-        modifier = Modifier.fillMaxWidth().height(368.dp).containHorizontalScroll(),
+        modifier = Modifier.fillMaxWidth().height(320.dp).containHorizontalScroll(),
     ) { index ->
         val day = days[index]
         val itemKey = "day_${day.dayMillis}"

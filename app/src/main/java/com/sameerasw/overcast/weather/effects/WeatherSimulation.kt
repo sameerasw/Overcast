@@ -62,7 +62,7 @@ object WeatherSimulation {
         id = "sim_${kind.name}",
         event = "${kind.label} warning",
         headline = "${kind.label} warning in effect for your area",
-        severity = AlertSeverity.SEVERE,
+        severity = if (kind == AlertKind.TORNADO || kind == AlertKind.HURRICANE) AlertSeverity.EXTREME else AlertSeverity.SEVERE,
         description = "Simulated ${kind.label.lowercase()} alert for testing how alerts are shown.",
         effectiveMillis = now,
         expiresMillis = now + 60 * 60_000L,

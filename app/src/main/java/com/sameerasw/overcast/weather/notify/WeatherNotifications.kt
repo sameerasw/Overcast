@@ -60,6 +60,8 @@ object WeatherNotifications {
     private const val CHANNEL_RAIN = "rain_soon"
     private const val CHANNEL_SKY = "sky_events"
     private const val CHANNEL_SEVERE = "severe_weather"
+    private const val CHANNEL_SEVERE_HAPTIC = "severe_weather_haptic"
+    private const val CHANNEL_EXTREME_HAPTIC = "extreme_weather_haptic"
     private const val CHANNEL_OTHER = "other_weather"
     private const val CHANNEL_CONDITIONS = "conditions"
     private const val ID_SKY_BASE = 3200
@@ -115,15 +117,44 @@ object WeatherNotifications {
         manager.createNotificationChannel(
             NotificationChannel(CHANNEL_SKY, context.getString(R.string.notify_channel_sky), NotificationManager.IMPORTANCE_DEFAULT),
         )
-        manager.createNotificationChannel(
-            NotificationChannel(CHANNEL_SEVERE, context.getString(R.string.notify_severe_alert), NotificationManager.IMPORTANCE_HIGH),
-        )
+        ensureSevereChannels(context, manager)
         manager.createNotificationChannel(
             NotificationChannel(CHANNEL_OTHER, context.getString(R.string.notify_other_alert), NotificationManager.IMPORTANCE_LOW),
         )
         manager.createNotificationChannel(
             NotificationChannel(CHANNEL_CONDITIONS, context.getString(R.string.notify_condition_alerts), NotificationManager.IMPORTANCE_LOW),
         )
+    }
+
+    // A channel's vibration is fixed once it exists, so the custom ones need channels of their own.
+    private fun ensureSevereChannels(context: Context, manager: NotificationManager) {
+        val severe = context.getString(R.string.notify_severe_alert)
+        if (SettingsRepository(context).isAlertHapticsEnabled()) {
+            manager.createNotificationChannel(
+                NotificationChannel(CHANNEL_SEVERE_HAPTIC, severe, NotificationManager.IMPORTANCE_HIGH).also(AlertHaptic.SEVERE::applyTo),
+            )
+            manager.createNotificationChannel(
+                NotificationChannel(CHANNEL_EXTREME_HAPTIC, context.getString(R.string.notify_extreme_alert), NotificationManager.IMPORTANCE_HIGH)
+                    .also(AlertHaptic.EXTREME::applyTo),
+            )
+            retireChannels(manager, CHANNEL_SEVERE)
+        } else {
+            manager.createNotificationChannel(NotificationChannel(CHANNEL_SEVERE, severe, NotificationManager.IMPORTANCE_HIGH))
+            retireChannels(manager, CHANNEL_SEVERE_HAPTIC, CHANNEL_EXTREME_HAPTIC)
+        }
+    }
+
+    // Deleting a channel also removes its notifications, so one with a warning still showing is left for later.
+    private fun retireChannels(manager: NotificationManager, vararg ids: String) {
+        val showing = manager.activeNotifications.map { it.notification.channelId }.toSet()
+        ids.filter { it !in showing && manager.getNotificationChannel(it) != null }.forEach(manager::deleteNotificationChannel)
+    }
+
+    private fun alertChannel(context: Context, alert: WeatherAlert): String = when {
+        !alert.isUrgent -> CHANNEL_OTHER
+        !SettingsRepository(context).isAlertHapticsEnabled() -> CHANNEL_SEVERE
+        AlertHaptic.of(alert) == AlertHaptic.EXTREME -> CHANNEL_EXTREME_HAPTIC
+        else -> CHANNEL_SEVERE_HAPTIC
     }
 
     private fun post(
@@ -471,7 +502,7 @@ object WeatherNotifications {
 
     private fun postAlert(context: Context, tag: String, alert: WeatherAlert, place: String?): Boolean = post(
         context,
-        if (alert.isUrgent) CHANNEL_SEVERE else CHANNEL_OTHER,
+        alertChannel(context, alert),
         ID_SEVERE,
         alert.event,
         listOfNotNull(AlertTiming.label(context, alert), alert.headline.takeIf { it != alert.event } ?: alert.source).joinToString(" · "),

@@ -9,6 +9,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.glance.ColorFilter
 import androidx.glance.GlanceId
@@ -48,7 +49,7 @@ import androidx.core.graphics.ColorUtils
 
 private const val HOURLY_MIN_HEIGHT_DP = 120f
 private const val SIDE_ART_MIN_WIDTH_DP = 210f
-private const val HOUR_MIN_WIDTH_DP = 46f
+private const val HOUR_MIN_WIDTH_DP = 50f
 private const val MAX_HOURS = 8
 
 val CARD_DEFAULT_BACKGROUND = WidgetBackground.MATERIAL
@@ -182,7 +183,8 @@ private fun CardContent(
     val size = LocalSize.current
     val resources = context.resources
     val density = resources.displayMetrics.density
-    val fontScale = resources.configuration.fontScale
+    val fontScale = context.widgetFontScale
+    val textScale = size.textScale(DpSize(360.dp, 210.dp))
     val shadow = mode == WidgetBackground.NONE
     val textArgb = WIDGET_TEXT_ARGB
     val mutedArgb = ColorUtils.setAlphaComponent(textArgb, 190)
@@ -201,7 +203,7 @@ private fun CardContent(
     val hourlyGap = if (showHourly) gap + 6.dp else 0.dp
     val midHeight = (innerHeight - headerHeight - hourlyHeight - gap - hourlyGap).coerceAtLeast(24.dp)
 
-    val locationSp = (headerHeight.value * 0.66f).coerceIn(12f, 18f)
+    val locationSp = ((headerHeight.value * 0.66f) * textScale).coerceIn(11f, 16f)
     val locationBitmap = remember(data.location, locationSp, innerWidth, textArgb, mutedArgb, shadow, SystemFontState.enabled) {
         WidgetTemperatureRenderer.renderText(
             context, data.location, locationSp * density * fontScale,
@@ -209,7 +211,7 @@ private fun CardContent(
         )
     }
 
-    val tempHeight = (midHeight * if (data.highLow.isNotEmpty()) 0.64f else 0.9f).coerceAtLeast(20.dp)
+    val tempHeight = (midHeight * (if (data.highLow.isNotEmpty()) 0.64f else 0.9f) * textScale).coerceAtLeast(20.dp)
     val tempMaxWidth = (innerWidth * if (showSideArt) 0.52f else 0.9f)
     val tempBitmap = remember(data.temperature, tempMaxWidth, tempHeight, textArgb, shadow, SystemFontState.enabled) {
         WidgetTemperatureRenderer.render(
@@ -217,7 +219,7 @@ private fun CardContent(
             textArgb, widthAxis = 100, weightAxis = 400, shadow = shadow,
         )
     }
-    val subSp = (midHeight.value * 0.2f).coerceIn(11f, 15f)
+    val subSp = (midHeight.value * 0.2f * textScale).coerceIn(10f, 14f)
     val highLowBitmap = remember(data.highLow, subSp, tempMaxWidth, mutedArgb, shadow, SystemFontState.enabled) {
         WidgetTemperatureRenderer.renderText(context, data.highLow, subSp * density * fontScale, (tempMaxWidth.value * density).toInt(), mutedArgb, shadow = shadow)
     }
@@ -227,7 +229,7 @@ private fun CardContent(
             ((innerWidth * 0.4f).value * density).toInt(), mutedArgb, shadow = shadow,
         )
     }
-    val artSize = (midHeight - (subSp + 6).dp).coerceIn(28.dp, 76.dp)
+    val artSize = ((midHeight - (subSp + 6).dp) * textScale).coerceIn(24.dp, 64.dp)
 
     WidgetSurface(mode, weather) {
         Column(
@@ -284,6 +286,7 @@ private fun CardContent(
                     width = innerWidth,
                     height = hourlyHeight,
                     shadow = shadow,
+                    textScale = textScale,
                 )
             }
         }
@@ -297,11 +300,12 @@ private fun HourlyStrip(
     width: Dp,
     height: Dp,
     shadow: Boolean,
+    textScale: Float,
 ) {
     val context = LocalContext.current
     val resources = context.resources
     val density = resources.displayMetrics.density
-    val fontScale = resources.configuration.fontScale
+    val fontScale = context.widgetFontScale
     val textArgb = WIDGET_TEXT_ARGB
     val mutedArgb = ColorUtils.setAlphaComponent(textArgb, 190)
     val textTint = widgetTextTint(mode)
@@ -310,9 +314,9 @@ private fun HourlyStrip(
 
     val count = (width.value / HOUR_MIN_WIDTH_DP).toInt().coerceIn(1, items.size)
     val itemWidth = width / count
-    val tempHeight = (height * 0.22f).coerceIn(10.dp, 18.dp)
-    val iconSize = (height * 0.34f).coerceIn(16.dp, 34.dp)
-    val labelSp = (height.value * 0.2f).coerceIn(9f, 13f)
+    val tempHeight = (height * 0.22f * textScale).coerceIn(9.dp, 16.dp)
+    val iconSize = (height * 0.34f * textScale).coerceIn(14.dp, 30.dp)
+    val labelSp = (height.value * 0.2f * textScale).coerceIn(9f, 12f)
     val tempWidthPx = (itemWidth.value * 0.9f * density).toInt()
     val labelWidthPx = (itemWidth.value * density).toInt()
 
@@ -336,14 +340,14 @@ private fun HourlyStrip(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 BitmapImage(tempBitmap, item.primary, textTint, density)
-                Spacer(GlanceModifier.height(2.dp))
+                Spacer(GlanceModifier.height(4.dp))
                 Image(
                     provider = item.icon.imageProvider(iconSize),
                     contentDescription = null,
                     colorFilter = if (item.icon.tintable) ColorFilter.tint(textColor) else null,
                     modifier = GlanceModifier.size(iconSize),
                 )
-                Spacer(GlanceModifier.height(2.dp))
+                Spacer(GlanceModifier.height(4.dp))
                 BitmapImage(labelBitmap, item.label, muted, density)
             }
         }

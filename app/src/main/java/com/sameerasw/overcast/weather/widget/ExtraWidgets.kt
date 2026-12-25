@@ -15,6 +15,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color as ComposeColor
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
@@ -131,8 +132,9 @@ private fun NowcastContent(
     val shadow = mode == WidgetBackground.NONE
     val padding = size.fitSpacing(spacing)
     val widthPx = ((size.width - padding * 2).value * density).toInt()
-    val textBitmap = remember(message, widthPx, shadow, SystemFontState.enabled) {
-        WidgetTemperatureRenderer.renderText(context, message, 15f * density * context.resources.configuration.fontScale, widthPx, WIDGET_TEXT_ARGB, shadow = shadow)
+    val textSize = 15f * size.textScale(DpSize(300.dp, 150.dp)) * context.widgetFontScale
+    val textBitmap = remember(message, textSize, widthPx, shadow, SystemFontState.enabled) {
+        WidgetTemperatureRenderer.renderText(context, message, textSize * density, widthPx, WIDGET_TEXT_ARGB, shadow = shadow)
     }
     val barsHeightPx = (((size.height - padding * 2).value * 0.5f) * density).toInt()
     val bars = remember(slots, widthPx, barsHeightPx) { rainBars(slots, widthPx, barsHeightPx) }
@@ -262,8 +264,9 @@ private fun AqiContent(
     val numberBitmap = remember(number, widthPx, heightPx, shadow, SystemFontState.enabled) {
         WidgetTemperatureRenderer.render(context, number, widthPx, (heightPx * 0.6f).toInt(), aqiArgb(category), shadow = shadow)
     }
-    val labelBitmap = remember(label, widthPx, shadow, SystemFontState.enabled) {
-        WidgetTemperatureRenderer.renderText(context, label, 13f * density * context.resources.configuration.fontScale, widthPx, WIDGET_TEXT_ARGB, shadow = shadow)
+    val labelSize = 13f * size.textScale(DpSize(170.dp, 170.dp)) * context.widgetFontScale
+    val labelBitmap = remember(label, labelSize, widthPx, shadow, SystemFontState.enabled) {
+        WidgetTemperatureRenderer.renderText(context, label, labelSize * density, widthPx, WIDGET_TEXT_ARGB, shadow = shadow)
     }
     WidgetSurface(mode, weather) {
         Column(
@@ -275,9 +278,9 @@ private fun AqiContent(
                 ImageProvider(numberBitmap),
                 contentDescription = number,
                 contentScale = ContentScale.Fit,
-                modifier = GlanceModifier.fillMaxWidth().defaultWeight(),
+                modifier = GlanceModifier.fillMaxWidth().defaultWeight().padding(horizontal = (size.width - padding * 2) * 0.08f),
             )
-            Spacer(GlanceModifier.height(4.dp))
+            Spacer(GlanceModifier.height(6.dp))
             Image(ImageProvider(labelBitmap), contentDescription = label, colorFilter = widgetTextTint(mode))
         }
     }

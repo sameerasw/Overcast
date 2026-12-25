@@ -131,13 +131,13 @@ private fun PillContent(temperature: String, icon: WeatherIconArt, theme: Widget
     val colors = pillColors(theme)
     val side: Dp = min(size.width.value, size.height.value).dp
     val sidePx = (side.value * density).toInt()
-    val tempHeight = side * 0.265f
-    val iconSize = side * 0.38f
+    val tempHeight = side * 0.24f
+    val iconSize = side * 0.34f
 
     val shape = remember(sidePx) { capsule(sidePx) }
     val tempBitmap = remember(temperature, sidePx, SystemFontState.enabled) {
         WidgetTemperatureRenderer.render(
-            context, temperature, (side.value * 0.48f * density).toInt(), (tempHeight.value * density).toInt(),
+            context, temperature, (side.value * 0.44f * density).toInt(), (tempHeight.value * density).toInt(),
             WIDGET_TEXT_ARGB, widthAxis = 100, weightAxis = 300, shadow = false,
         )
     }
@@ -165,7 +165,7 @@ private fun PillContent(temperature: String, icon: WeatherIconArt, theme: Widget
                     modifier = GlanceModifier.size(tempWidth, tempBitmapHeight),
                 )
             }
-            Box(modifier = GlanceModifier.fillMaxSize().padding(start = side * 0.12f, top = side * 0.5f)) {
+            Box(modifier = GlanceModifier.fillMaxSize().padding(start = side * 0.14f, top = side * 0.52f)) {
                 Image(
                     provider = icon.imageProvider(iconSize),
                     contentDescription = null,

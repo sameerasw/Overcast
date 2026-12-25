@@ -100,5 +100,12 @@
     <string name="provider_about_visualcrossing">خدمة تجارية تجمع بين المحطات و نموذجات التنبؤ.</string>
     <string name="provider_about_openweathermap">خدمة تجارية. نفس المفتاح يعمل لرادار المطر الخاص بها أيضًا.</string>
     <string name="provider_about_weatherapi">خدمة تجارية توفر 3 أيام من النشرات الجوية.</string>
+    <string name="provider_about_accuweather">خدمة تجارية توفر 5 أيام من النشرات الجوية.</string>
+    <string name="provider_about_twc">5 أيام من النشرات الجوية. المفاتيح المجانية تأتي مع امتلاك محطة طقس شخصية و قد تغطي النشرة الجوية اليومية فقط.</string>
+    <string name="provider_about_yandex">اليوم و غدًا فقط. تُحدّث كل 50 دقيقة على الأكثر. المفاتيح المجانية للاستخدام الشخصي.</string>
+    <string name="ai_about_ondevice">Gemini Nano من على جهازك.</string>
+    <string name="ai_about_gemini">تماذج Google Gemini.</string>
+    <string name="ai_about_openai">نماذج OpenAI أو أي خادم آخر لديه API مناسب.</string>
+    <string name="ai_about_openrouter">نماذج من العديد من الشركات خلف مفتاح واحد.</string>
     <!-- Required by the Yandex Weather terms (point 2.4); keep the wording. -->
 </resources>

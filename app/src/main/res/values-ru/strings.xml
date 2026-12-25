@@ -79,6 +79,8 @@
     <string name="spoken_high_low">Макс. %1$s, мин. %2$s</string>
     <string name="spoken_trend">Макс. %1$s в %2$s, мин %3$s в %4$s</string>
     <string name="spoken_trend_rain">Наивысшая вероятность дождя — %1$d%% в %2$s</string>
+    <string name="spoken_map_play">Воспроизвести</string>
+    <string name="spoken_map_pause">Остановить</string>
     <string name="weather_high_low">Макс.:\u00a0%1$s Мин.:\u00a0%2$s</string>
     <string name="weather_interval_hours">%1$d\u00a0ч</string>
     <string name="weather_interval_minutes">%1$d\u00a0мин</string>
@@ -86,6 +88,19 @@
     <string name="weather_model_title">Модель прогноза</string>
     <string name="weather_not_loaded">Пока нет данных</string>
     <string name="weather_provider_title">Источник погоды</string>
+    <string name="provider_about_openmeteo">Сочетает национальные погодные модели и берёт лучшие под каждое место. 7 дней, осадки с шагом в 15 минут.</string>
+    <string name="provider_about_metno">Национальный погодный сервис Норвегии, источник данных для Yr.</string>
+    <string name="provider_about_nws">Официальный прогноз и оповещения США.</string>
+    <string name="provider_about_imgw">Национальный погодный сервис Польши. Показания и официальные оповещения в реальном времени на польском языке с прогнозом из Open-Meteo.</string>
+    <string name="provider_about_pirateweather">Замена Dark Sky с использованием открытых погодных моделей.</string>
+    <string name="provider_about_tomorrowio">Коммерческий сервис прогнозов.</string>
+    <string name="provider_about_visualcrossing">Коммерческий сервис, совмещающий станции и модели прогнозов.</string>
+    <string name="provider_about_openweathermap">Коммерческий сервис. Тот же ключ работает и для радара осадков.</string>
+    <string name="provider_about_weatherapi">Коммерческий сервис с трёхдневным прогнозом.</string>
+    <string name="provider_about_accuweather">Коммерческий сервис с пятидневным прогнозом.</string>
+    <string name="provider_about_twc">Пятидневный прогноз. Бесплатные ключи идут с личной метеостанцией и включают только ежедневный прогноз.</string>
+    <string name="provider_about_yandex">Только сегодня и завтра, обновления каждые 50 минут. Бесплатные ключи только для личного пользования.</string>
+    <string name="ai_about_ondevice">Gemini Nano прямо на телефоне.</string>
     <string name="ai_about_gemini">Модели Google Gemini.</string>
     <string name="provider_worldwide">По всему миру</string>
     <string name="provider_only_us">Только США</string>
@@ -119,6 +134,21 @@
     <string name="weather_sim_time_dusk">Сумерки</string>
     <string name="weather_sim_time_night">Ночь</string>
     <string name="weather_icon_style_title">Стиль значков</string>
+    <string name="icon_pack_import">Импортировать значки</string>
+    <string name="icon_pack_notice">Импортированные значки не созданы, не лицензированы и не проверены Overcast или его разработчиками. Импортируйте только те, которые вы создали сами или на использование которых у вас есть разрешение.</string>
+    <string name="icon_pack_guide">Как создать набор</string>
+    <string name="icon_pack_choose_file">Выбрать файл</string>
+    <string name="icon_pack_delete">Удалить набор значков</string>
+    <string name="icon_pack_delete_message">%1$s будет удалён из Overcast. Для повторного использования импортируйте архив.</string>
+    <string name="icon_pack_delete_action">Удалить</string>
+    <string name="icon_pack_error">Не удалось импортировать набор значков</string>
+    <string name="icon_pack_error_zip">Файл — недопустимый архив</string>
+    <string name="icon_pack_error_size">Набор значков слишком большой</string>
+    <string name="icon_pack_error_no_icons">Значки погоды не найдены. Проверьте названия файлов в архиве.</string>
+    <string name="icon_pack_error_manifest">pack.json не может быть прочитан</string>
+    <string name="icon_pack_error_missing">%1$s есть в pack.json, но не в архиве</string>
+    <string name="icon_pack_error_type">%1$s — не PNG, WebP или SVG</string>
+    <string name="icon_pack_error_image">%1$s не может быть прочитан как изображение</string>
     <string name="weather_icon_style_rounded">Скруглённые</string>
     <string name="weather_icon_style_filled">С\u00a0заливкой</string>
     <string name="widget_weather_description">Температура и\u00a0погодные условия без\u00a0фона</string>
@@ -223,6 +253,7 @@
     <string name="sky_dome_direction">Направление</string>
     <string name="sky_dome_height">Высота</string>
     <string name="sky_dome_time">Время</string>
+    <string name="sky_dome_search">Искать в интернете</string>
     <string name="sky_view_no_sensor">У телефона нет датчика движения</string>
     <string name="sky_view_calibrate">Двигайте телефон в форме восьмёрки для калибровки</string>
     <string name="sky_view_close">Закрыть</string>
@@ -290,6 +321,7 @@
     <string name="dev_reset_welcome_done">Приветствие появится при следующем запуске</string>
     <string name="dev_fetch_scenes_title">Получить фон</string>
     <!-- Required by the Yandex Weather terms (point 2.4); keep the wording. -->
+    <string name="weather_attribution_yandex">Данные предоставлены сервисом «Яндекс Погода».</string>
     <string name="aqi_title">Качество воздуха</string>
     <string name="aqi_provider_title">Источник качества воздуха</string>
     <string name="radar_provider_title">Источник радара осадков</string>
@@ -492,6 +524,7 @@
     <string name="nowcast_title_starting">Дождь скоро начнётся</string>
     <string name="nowcast_title_raining">Сейчас дождь</string>
     <string name="nowcast_title_stopping">Дождь скоро прекратится</string>
+    <string name="dev_simulate_rain_title">Имитировать прогноз осадков</string>
     <string name="shaped_details_title">Показывать условия в формах Material You</string>
     <string name="tab_weather">Погода</string>
     <string name="tab_sky">Небо</string>
@@ -512,4 +545,8 @@
     <string name="backup_title">Резервировать данные</string>
     <string name="backup_action">Скопировать</string>
     <string name="backup_message">API-ключи не резервируются. Вам придётся их заново ввести на новом устройстве.</string>
+    <string name="restore_action">Восстановить</string>
+    <string name="restore_message">Заменяет текущие настройки и сохранённые места. API-ключи на устройстве останутся как есть.</string>
+    <string name="restore_done">Данные восстановлены</string>
+    <string name="restore_failed">Файл не удалось восстановить</string>
 </resources>

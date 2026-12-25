@@ -139,7 +139,8 @@ private fun NowcastContent(
     val density = context.resources.displayMetrics.density
     val shadow = mode == WidgetBackground.NONE
     val padding = size.fitSpacing(spacing)
-    val widthPx = ((size.width - padding * 2).value * density).toInt()
+    val side = sidePadding(padding)
+    val widthPx = ((size.width - side * 2).value * density).toInt()
     val textSize = 15f * size.textScale(DpSize(300.dp, 150.dp)) * context.widgetFontScale
     val textBitmap = remember(message, textSize, widthPx, shadow, SystemFontState.enabled) {
         WidgetTemperatureRenderer.renderText(context, message, textSize * density, widthPx, WIDGET_TEXT_ARGB, shadow = shadow)
@@ -148,7 +149,7 @@ private fun NowcastContent(
     val bars = remember(slots, widthPx, barsHeightPx) { rainBars(slots, widthPx, barsHeightPx) }
     WidgetSurface(mode, weather) {
         Column(
-            modifier = GlanceModifier.fillMaxSize().padding(padding),
+            modifier = GlanceModifier.fillMaxSize().padding(horizontal = side, vertical = padding),
             verticalAlignment = Alignment.CenterVertically,
             horizontalAlignment = Alignment.Start,
         ) {

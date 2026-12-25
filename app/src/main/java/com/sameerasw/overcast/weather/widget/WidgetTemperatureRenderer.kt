@@ -63,6 +63,7 @@ object WidgetTemperatureRenderer {
         widthAxis: Int = 52,
         weightAxis: Int = 1,
         shadow: Boolean = true,
+        balanceDegree: Boolean = true,
     ): Bitmap {
         val maxW = maxWidthPx.coerceIn(1, MAX_SIDE_PX)
         val maxH = maxHeightPx.coerceIn(1, MAX_SIDE_PX)
@@ -80,7 +81,8 @@ object WidgetTemperatureRenderer {
         }
 
         val (baseDigits, _, baseSide) = measure(MEASURE_SIZE)
-        val totalW = baseDigits.width() + 2 * baseSide
+        val sides = if (balanceDegree) 2 else 1
+        val totalW = baseDigits.width() + sides * baseSide
         val scale = min(maxW / totalW.coerceAtLeast(1f), maxH.toFloat() / baseDigits.height().coerceAtLeast(1))
         val size = MEASURE_SIZE * scale
         val (digitBounds, degreeBounds, side) = measure(size)
@@ -94,11 +96,11 @@ object WidgetTemperatureRenderer {
         }
         val pad = ceil(shadowRadius * 2).toInt() + 1
 
-        val width = ceil(digitBounds.width() + 2 * side).toInt() + pad * 2
+        val width = ceil(digitBounds.width() + sides * side).toInt() + pad * 2
         val height = digitBounds.height() + pad * 2
         val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
-        val digitsLeft = pad + side
+        val digitsLeft = pad + if (balanceDegree) side else 0f
         canvas.drawText(digits, digitsLeft - digitBounds.left, (pad - digitBounds.top).toFloat(), digitPaint)
         if (hasDegree) {
             val degreeLeft = digitsLeft + digitBounds.width() + size * DEGREE_GAP

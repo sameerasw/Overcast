@@ -169,7 +169,7 @@ object AnimatedWeatherWidget {
     }
 
     private fun RemoteComposeWriter.tapTarget(target: TapTarget, id: Int) {
-        startBox(RecordingModifier().fillMaxSize().padding(0f, target.inset, target.inset, 0f), BoxLayout.END, BoxLayout.TOP)
+        startBox(RecordingModifier().fillMaxSize().padding(0f, target.top, target.right, 0f), BoxLayout.END, BoxLayout.TOP)
         startBox(RecordingModifier().size(target.size).onClick(HostAction(id)))
         endBox()
         endBox()

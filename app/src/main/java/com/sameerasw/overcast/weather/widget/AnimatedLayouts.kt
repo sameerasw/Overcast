@@ -38,7 +38,7 @@ internal enum class AnimatedKind(private val receiver: Class<*>, val defaultBack
     }
 }
 
-internal class TapTarget(val inset: Float, val size: Float)
+internal class TapTarget(val right: Float, val top: Float, val size: Float)
 
 internal class AnimatedScene(
     val mode: WidgetBackground,
@@ -106,11 +106,18 @@ private class SpriteBuilder(
         context, value, sizeDp * density, maxWidth.toInt().coerceAtLeast(1), argb, shadow = shadow,
     )
 
-    private fun digits(value: String, maxWidth: Float, maxHeight: Float, argb: Int = color, widthAxis: Int = 52, weightAxis: Int = 1) =
-        WidgetTemperatureRenderer.render(
-            context, value, maxWidth.toInt().coerceAtLeast(1), maxHeight.toInt().coerceAtLeast(1), argb,
-            widthAxis = widthAxis, weightAxis = weightAxis, shadow = shadow,
-        )
+    private fun digits(
+        value: String,
+        maxWidth: Float,
+        maxHeight: Float,
+        argb: Int = color,
+        widthAxis: Int = 52,
+        weightAxis: Int = 1,
+        balanceDegree: Boolean = true,
+    ) = WidgetTemperatureRenderer.render(
+        context, value, maxWidth.toInt().coerceAtLeast(1), maxHeight.toInt().coerceAtLeast(1), argb,
+        widthAxis = widthAxis, weightAxis = weightAxis, shadow = shadow, balanceDegree = balanceDegree,
+    )
 
     private fun tinted(source: Bitmap, argb: Int): Bitmap {
         val result = createBitmap(source.width, source.height)
@@ -238,6 +245,10 @@ private class SpriteBuilder(
             ColorUtils.setAlphaComponent(color, 190)
         }
         val showHourly = innerHeight.value >= 120f && data.hours.isNotEmpty()
+        val side = sidePadding(padding)
+        val left = px(side)
+        val innerWidth = size.width - side * 2
+        val innerPx = px(innerWidth)
         val showSideArt = innerWidth.value >= 210f
         val headerHeight = (innerHeight * 0.15f).coerceIn(18.dp, 28.dp)
         val hourlyHeight = if (showHourly) (innerHeight * 0.38f).coerceIn(44.dp, 100.dp) else 0.dp
@@ -258,7 +269,7 @@ private class SpriteBuilder(
         val midPx = px(midHeight)
         val tempHeight = (midHeight * (if (data.highLow.isNotEmpty()) 0.64f else 0.9f) * textScale).coerceAtLeast(20.dp)
         val tempWidth = innerPx * if (showSideArt) 0.52f else 0.9f
-        val temperature = digits(data.temperature, tempWidth, px(tempHeight), widthAxis = 100, weightAxis = 400)
+        val temperature = digits(data.temperature, tempWidth, px(tempHeight), widthAxis = 100, weightAxis = 400, balanceDegree = false)
         val subSize = (midHeight.value * 0.2f * textScale).coerceIn(10f, 14f)
         val highLow = data.highLow.takeIf { it.isNotEmpty() }?.let { text(it, subSize * fontScale, tempWidth, secondary) }
         var y = midTop + (midPx - temperature.height - (highLow?.let { it.height + 2f * density } ?: 0f)) / 2
@@ -285,19 +296,27 @@ private class SpriteBuilder(
             val iconPx = px((hourlyHeight * 0.34f * textScale).coerceIn(14.dp, 30.dp)).toInt()
             val labelSize = (hourlyHeight.value * 0.2f * textScale).coerceIn(9f, 12f) * fontScale
             val stripTop = midTop + midPx + px(hourlyGap)
-            data.hours.take(count).forEachIndexed { index, item ->
-                val stack = listOf(
+            val stacks = data.hours.take(count).map { item ->
+                listOf(
                     digits(item.primary, columnPx * 0.9f, tempPx, widthAxis = 100, weightAxis = 400),
                     icon(item.icon, iconPx),
                     text(item.label, labelSize, columnPx, secondary),
                 )
-                column(stack, left + columnPx * (index + 0.5f), stripTop, px(hourlyHeight), 4f * density, 0.35f + index * 0.07f)
+            }
+            val content = stacks.maxOf { stack -> stack.maxOf { it.width } }.toFloat()
+            val step = if (count > 1) (innerPx - content) / (count - 1) else 0f
+            stacks.forEachIndexed { index, stack ->
+                val centre = if (count > 1) left + content / 2 + step * index else left + innerPx / 2
+                column(stack, centre, stripTop, px(hourlyHeight), 4f * density, 0.35f + index * 0.07f)
             }
         }
-        return TapTarget(px(padding), headerPx)
+        return TapTarget(left, top, headerPx)
     }
 
     fun nowcast(data: NowcastData) {
+        val side = sidePadding(padding)
+        val left = px(side)
+        val innerPx = px(size.width - side * 2)
         val textSize = 15f * size.textScale(DpSize(300.dp, 150.dp)) * fontScale
         val label = text(data.message, textSize, innerPx)
         if (data.slots.isEmpty()) {

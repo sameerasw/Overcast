@@ -65,6 +65,8 @@ internal val Context.widgetFontScale: Float
 internal fun DpSize.fitSpacing(requested: Dp): Dp =
     minOf(requested, width / 4, height / 5).coerceAtLeast(0.dp)
 
+internal fun sidePadding(padding: Dp): Dp = padding * 1.25f
+
 internal fun widgetPadding(mode: WidgetBackground): Dp = defaultWidgetSpacing(mode).dp
 
 internal fun resolveSpacing(context: android.content.Context, appWidgetId: Int, mode: WidgetBackground): Dp =

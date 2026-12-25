@@ -199,7 +199,8 @@ private fun CardContent(
     val textColor = widgetTextColor(mode)
 
     val padding = size.fitSpacing(spacing)
-    val innerWidth = size.width - padding * 2
+    val side = sidePadding(padding)
+    val innerWidth = size.width - side * 2
     val innerHeight = size.height - padding * 2
     val showHourly = innerHeight.value >= HOURLY_MIN_HEIGHT_DP && data.hours.isNotEmpty()
     val showSideArt = innerWidth.value >= SIDE_ART_MIN_WIDTH_DP
@@ -222,7 +223,7 @@ private fun CardContent(
     val tempBitmap = remember(data.temperature, tempMaxWidth, tempHeight, textArgb, shadow, SystemFontState.enabled) {
         WidgetTemperatureRenderer.render(
             context, data.temperature, (tempMaxWidth.value * density).toInt(), (tempHeight.value * density).toInt(),
-            textArgb, widthAxis = 100, weightAxis = 400, shadow = shadow,
+            textArgb, widthAxis = 100, weightAxis = 400, shadow = shadow, balanceDegree = false,
         )
     }
     val subSp = (midHeight.value * 0.2f * textScale).coerceIn(10f, 14f)
@@ -239,12 +240,12 @@ private fun CardContent(
 
     WidgetSurface(mode, weather) {
         Column(
-            modifier = GlanceModifier.fillMaxSize().padding(padding),
+            modifier = GlanceModifier.fillMaxSize().padding(vertical = padding),
             horizontalAlignment = Alignment.Start,
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Row(
-                modifier = GlanceModifier.fillMaxWidth().height(headerHeight),
+                modifier = GlanceModifier.fillMaxWidth().height(headerHeight).padding(horizontal = side),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 BitmapImage(locationBitmap, data.location, muted, density)
@@ -258,7 +259,7 @@ private fun CardContent(
             }
             Spacer(GlanceModifier.height(gap))
             Row(
-                modifier = GlanceModifier.fillMaxWidth().height(midHeight),
+                modifier = GlanceModifier.fillMaxWidth().height(midHeight).padding(horizontal = side),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(verticalAlignment = Alignment.CenterVertically, horizontalAlignment = Alignment.Start) {
@@ -291,6 +292,7 @@ private fun CardContent(
                     mode = mode,
                     width = innerWidth,
                     height = hourlyHeight,
+                    side = side,
                     shadow = shadow,
                     textScale = textScale,
                 )
@@ -305,6 +307,7 @@ private fun HourlyStrip(
     mode: WidgetBackground,
     width: Dp,
     height: Dp,
+    side: Dp,
     shadow: Boolean,
     textScale: Float,
 ) {
@@ -319,27 +322,34 @@ private fun HourlyStrip(
     val textColor = widgetTextColor(mode)
 
     val count = (width.value / HOUR_MIN_WIDTH_DP).toInt().coerceIn(1, items.size)
-    val itemWidth = width / count
+    val fittedWidth = width / count
     val tempHeight = (height * 0.22f * textScale).coerceIn(9.dp, 16.dp)
     val iconSize = (height * 0.34f * textScale).coerceIn(14.dp, 30.dp)
     val labelSp = (height.value * 0.2f * textScale).coerceIn(9f, 12f)
-    val tempWidthPx = (itemWidth.value * 0.9f * density).toInt()
-    val labelWidthPx = (itemWidth.value * density).toInt()
+    val tempWidthPx = (fittedWidth.value * 0.9f * density).toInt()
+    val labelWidthPx = (fittedWidth.value * density).toInt()
+
+    val bitmaps = items.take(count).map { item ->
+        val tempBitmap = remember(item.primary, tempWidthPx, tempHeight, textArgb, shadow, SystemFontState.enabled) {
+            WidgetTemperatureRenderer.render(
+                context, item.primary, tempWidthPx, (tempHeight.value * density).toInt(),
+                textArgb, widthAxis = 100, weightAxis = 400, shadow = shadow,
+            )
+        }
+        val labelBitmap = remember(item.label, labelSp, labelWidthPx, mutedArgb, shadow, SystemFontState.enabled) {
+            WidgetTemperatureRenderer.renderText(context, item.label, labelSp * density * fontScale, labelWidthPx, mutedArgb, shadow = shadow)
+        }
+        tempBitmap to labelBitmap
+    }
+    val content = (bitmaps.maxOf { maxOf(it.first.width, it.second.width) } / density).dp.coerceAtLeast(iconSize)
+    val bleed = if (count > 1) (((width - content) / (count - 1) - content) / 2).coerceIn(0.dp, side) else 0.dp
 
     Row(
-        modifier = GlanceModifier.fillMaxWidth().height(height),
+        modifier = GlanceModifier.fillMaxWidth().height(height).padding(horizontal = side - bleed),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        items.take(count).forEach { item ->
-            val tempBitmap = remember(item.primary, tempWidthPx, tempHeight, textArgb, shadow, SystemFontState.enabled) {
-                WidgetTemperatureRenderer.render(
-                    context, item.primary, tempWidthPx, (tempHeight.value * density).toInt(),
-                    textArgb, widthAxis = 100, weightAxis = 400, shadow = shadow,
-                )
-            }
-            val labelBitmap = remember(item.label, labelSp, labelWidthPx, mutedArgb, shadow, SystemFontState.enabled) {
-                WidgetTemperatureRenderer.renderText(context, item.label, labelSp * density * fontScale, labelWidthPx, mutedArgb, shadow = shadow)
-            }
+        items.take(count).forEachIndexed { index, item ->
+            val (tempBitmap, labelBitmap) = bitmaps[index]
             Column(
                 modifier = GlanceModifier.defaultWeight().fillMaxHeight(),
                 horizontalAlignment = Alignment.CenterHorizontally,

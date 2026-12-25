@@ -60,6 +60,7 @@ internal fun AlertsSection(alerts: List<WeatherAlert>, palette: WeatherPalette, 
 
 @Composable
 private fun AlertChip(alert: WeatherAlert, palette: WeatherPalette) {
+    val context = LocalContext.current
     val view = LocalView.current
     val host = LocalForecastSheetHost.current ?: return
     val target = ForecastSheetTarget.Alert(alert)
@@ -90,6 +91,16 @@ private fun AlertChip(alert: WeatherAlert, palette: WeatherPalette) {
                             .weight(1f, fill = false)
                             .sheetSharedText("alert_title_${alert.id}"),
                     )
+                    AlertTiming.label(context, alert)?.let {
+                        Text(
+                            it,
+                            color = palette.onBaseMuted,
+                            style = MaterialTheme.typography.labelMedium,
+                            maxLines = 1,
+                            softWrap = false,
+                            modifier = Modifier.sheetSharedText("alert_time_${alert.id}"),
+                        )
+                    }
                 }
             }
         }
@@ -146,7 +157,12 @@ internal fun AlertSheetContent(alert: WeatherAlert, palette: WeatherPalette) {
                 }
             }
             AlertTiming.label(context, alert)?.let {
-                Text(it, color = palette.onBase, style = MaterialTheme.typography.bodyMedium)
+                Text(
+                    it,
+                    color = palette.onBase,
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.sheetSharedText("alert_time_${alert.id}"),
+                )
             }
         }
         if (alert.headline != alert.event) {

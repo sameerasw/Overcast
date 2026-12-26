@@ -386,4 +386,7 @@
     <string name="dev_notification_sent">Сповіщення надіслано</string>
     <string name="dev_notification_blocked">Сповіщення Overcast заблоковано</string>
     <string name="dev_notification_no_weather">Дані про\u00a0погоду ще не завантажено</string>
+    <!-- Localized display units, directions and sky-event names. -->
+    <!-- Settings, simulation labels and built-in credits. -->
+    <!-- Additional built-in weather descriptions and localized diagnostics. -->
 </resources>

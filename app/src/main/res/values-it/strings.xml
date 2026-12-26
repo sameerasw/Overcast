@@ -84,4 +84,7 @@
     <string name="weather_units_precipitation">Precipitazioni</string>
     <string name="weather_updated_at">Aggiornati a %1$s</string>
     <!-- Required by the Yandex Weather terms (point 2.4); keep the wording. -->
+    <!-- Localized display units, directions and sky-event names. -->
+    <!-- Settings, simulation labels and built-in credits. -->
+    <!-- Additional built-in weather descriptions and localized diagnostics. -->
 </resources>

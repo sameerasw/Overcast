@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="condition_light_snow">小雪</string>
+    <string name="action_refresh">再読み込み</string>
+    <string name="action_save">保存</string>
+    <string name="action_search">検索</string>
     <!-- Required by the Yandex Weather terms (point 2.4); keep the wording. -->
     <!-- Localized display units, directions and sky-event names. -->
     <!-- Settings, simulation labels and built-in credits. -->

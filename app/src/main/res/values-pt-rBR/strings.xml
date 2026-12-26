@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="condition_light_snow">Neve fraca</string>
     <string name="action_refresh">Atualizar</string>
     <string name="action_save">Salvar</string>
     <string name="action_search">Procurar</string>
@@ -43,7 +44,6 @@
     <string name="condition_freezing_rain">Chuva congelante</string>
     <string name="condition_rain_showers">Pancadas de chuva</string>
     <string name="condition_violent_showers">Pancadas de chuva fortes</string>
-    <string name="condition_light_snow">Neve fraca</string>
     <string name="condition_heavy_snow">Neve forte</string>
     <string name="condition_snow_showers">Pancadas de neve</string>
     <string name="condition_snow_grains">Grãos de neve</string>
@@ -391,5 +391,8 @@
     <string name="history_actual">Máxima diária</string>
     <string name="history_usual">Normal</string>
     <string name="history_low">Mínima diária</string>
+    <!-- Localized display units, directions and sky-event names. -->
+    <!-- Settings, simulation labels and built-in credits. -->
+    <!-- Additional built-in weather descriptions and localized diagnostics. -->
     <string name="location_at_top_title">Mostrar localização no topo</string>
 </resources>

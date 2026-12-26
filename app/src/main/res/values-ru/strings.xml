@@ -6,7 +6,7 @@
     <string name="action_search">Поиск</string>
     <string name="dev_simulate_weather_title">Имитация погоды</string>
     <string name="shorten_paste_button">Вставить</string>
-    <string name="weather_alert_until">До\u00a0%1$s</string>
+    <string name="weather_alert_until">До %1$s</string>
     <string name="weather_api_key_title">API-ключ</string>
     <string name="weather_detail_cloud_cover">Облачность</string>
     <string name="weather_detail_dew_point">Точка росы</string>
@@ -31,7 +31,7 @@
     <string name="condition_drizzle">Морось</string>
     <string name="condition_rain">Дождь</string>
     <string name="condition_heavy_rain">Сильный дождь</string>
-    <string name="condition_sleet">Дождь со\u00a0снегом</string>
+    <string name="condition_sleet">Мокрый снег</string>
     <string name="condition_snow">Снег</string>
     <string name="condition_hail">Град</string>
     <string name="condition_thunderstorm">Гроза</string>
@@ -803,4 +803,6 @@
     <string name="sky_constellation_virgo">Дева</string>
     <string name="sky_constellation_volans">Летучая Рыба</string>
     <string name="sky_constellation_vulpecula">Лисичка</string>
+    <string name="widget_config_animate">Оживить</string>
+    <string name="weather_attribution_yandex">Данные предоставлены сервисом «Яндекс Погода».</string>
 </resources>

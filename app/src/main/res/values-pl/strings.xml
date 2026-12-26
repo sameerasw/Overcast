@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="condition_light_snow">Lekkie opady śniegu</string>
     <string name="action_refresh">Odśwież</string>
     <string name="action_save">Zapisz</string>
     <string name="action_search">Szukaj</string>
@@ -43,7 +44,6 @@
     <string name="condition_freezing_rain">Marznące opady</string>
     <string name="condition_rain_showers">Przelotne opady l</string>
     <string name="condition_violent_showers">Gwałtowne przelotne opady</string>
-    <string name="condition_light_snow">Lekkie opady śniegu</string>
     <string name="condition_heavy_snow">Mocne opady śniegu</string>
     <string name="condition_snow_showers">Przelotne opady śniegu</string>
     <string name="condition_snow_grains">Drobny śnieg</string>
@@ -194,4 +194,7 @@
     <string name="sky_solar_eclipse">%1$s zaćmienie słoneczne</string>
     <string name="sky_lunar_eclipse">%1$s zaćmienie księżyca</string>
     <!-- Required by the Yandex Weather terms (point 2.4); keep the wording. -->
+    <!-- Localized display units, directions and sky-event names. -->
+    <!-- Settings, simulation labels and built-in credits. -->
+    <!-- Additional built-in weather descriptions and localized diagnostics. -->
 </resources>

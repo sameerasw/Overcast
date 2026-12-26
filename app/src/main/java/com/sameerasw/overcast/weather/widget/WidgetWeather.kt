@@ -42,10 +42,10 @@ internal suspend fun loadWidgetWeather(context: Context, location: WidgetLocatio
     val real = WidgetPlaces.snapshot(context, location)
     val now = WeatherSimulation.timeFor(real, timeOverride, System.currentTimeMillis())
     val resolved = real?.let { if (simulation == null) it.atTime(now) { condition -> WeatherFormat.conditionLabel(context, condition) } else it }
-    val simulated = resolved?.let { r -> simulation?.let { WeatherSimulation.apply(r, it) } ?: r }
+    val simulated = resolved?.let { r -> simulation?.let { WeatherSimulation.apply(r, it, context) } ?: r }
     val snapshot = simulated?.let { WeatherSimulation.withTimeOfDay(it, timeOverride) }
         ?.let { s -> tempOverride?.let { s.copy(tempC = it) } ?: s }
-        ?.let { s -> WeatherSimulation.alertsFor(alertOverride, System.currentTimeMillis())?.let { s.copy(alerts = it) } ?: s }
+        ?.let { s -> WeatherSimulation.alertsFor(alertOverride, System.currentTimeMillis(), context)?.let { s.copy(alerts = it) } ?: s }
     val shown = snapshot?.atSkyTime(now)
     return WidgetWeather(
         snapshot = shown,

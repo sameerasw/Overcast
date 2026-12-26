@@ -7,6 +7,7 @@ import org.json.JSONException
 import org.json.JSONObject
 import java.io.IOException
 import java.net.HttpURLConnection
+import java.util.Locale
 import java.net.URL
 import java.net.URLEncoder
 
@@ -65,10 +66,12 @@ internal object ProviderHttp {
         }
     }
 
+    fun language(): String = Locale.getDefault().language.ifBlank { "en" }
+
     suspend fun searchCities(query: String): List<CityResult> {
         if (query.isBlank()) return emptyList()
         val json = try {
-            JSONObject(get("https://geocoding-api.open-meteo.com/v1/search?name=${encode(query.trim())}&count=8&language=en&format=json"))
+            JSONObject(get("https://geocoding-api.open-meteo.com/v1/search?name=${encode(query.trim())}&count=8&language=${encode(language())}&format=json"))
         } catch (e: JSONException) {
             throw WeatherProviderException(WeatherProviderException.Reason.BAD_RESPONSE, e.message)
         }
@@ -79,6 +82,7 @@ internal object ProviderHttp {
                 name = o.optString("name"),
                 region = o.optString("admin1"),
                 country = o.optString("country"),
+                countryCode = o.optString("country_code"),
                 latitude = o.optDouble("latitude"),
                 longitude = o.optDouble("longitude"),
             )
@@ -88,7 +92,7 @@ internal object ProviderHttp {
     // Best effort; providers without their own geocoder fall back to an empty name when this fails.
     suspend fun reverseGeocode(latitude: Double, longitude: Double): Pair<String, String>? = try {
         val json = JSONObject(
-            get("https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=$latitude&longitude=$longitude&localityLanguage=en"),
+            get("https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=$latitude&longitude=$longitude&localityLanguage=${encode(language())}"),
         )
         val name = json.optString("city").ifBlank { json.optString("locality") }
         val region = json.optString("principalSubdivision").ifBlank { json.optString("countryName") }

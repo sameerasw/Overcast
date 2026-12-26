@@ -213,6 +213,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.sameerasw.overcast.weather.conditionLabel
+import com.sameerasw.overcast.weather.localizedConditionText
+import com.sameerasw.overcast.weather.localizedWeatherErrorDetail
 import com.sameerasw.overcast.R
 import com.sameerasw.overcast.data.repository.SettingsRepository
 import com.sameerasw.overcast.utils.DeviceUtils
@@ -319,9 +322,9 @@ internal fun rememberWeatherPresentation(real: WeatherSnapshot?, timeline: Weath
         }
     }
     val resolvedReal = remember(real, clock / 60_000L) { real?.atTime(clock) { WeatherFormat.conditionLabel(context, it) } }
-    val simulated = resolvedReal?.let { r -> simulation?.let { WeatherSimulation.apply(r, it) } ?: r }
+    val simulated = resolvedReal?.let { r -> simulation?.let { WeatherSimulation.apply(r, it, context) } ?: r }
     val baseSnapshot = simulated?.let { WeatherSimulation.withTimeOfDay(it, timeOverride) }?.let { s -> tempOverride?.let { s.copy(tempC = it) } ?: s }
-        ?.let { s -> WeatherSimulation.alertsFor(alertOverride, System.currentTimeMillis())?.let { s.copy(alerts = it) } ?: s }
+        ?.let { s -> WeatherSimulation.alertsFor(alertOverride, System.currentTimeMillis(), context)?.let { s.copy(alerts = it) } ?: s }
         ?.let { WeatherSimulation.rainFor(it, rainOverride, System.currentTimeMillis()) }
     val units = remember(settingsVersion) { WeatherUnits.from(settings) }
     val iconStyle = remember(settingsVersion) { WeatherIconPacks.resolve(context, settings.getWeatherIconStyle()) }
@@ -549,7 +552,7 @@ fun WeatherScreen(
                     ?.let { ForecastSheetTarget.ActivityInfo(it, key, RoundedCornerShape(28.dp)) }
                 key.startsWith(ALERT_SHEET_KEY) -> {
                     val id = key.removePrefix(ALERT_SHEET_KEY)
-                    val alert = s.activeAlerts().firstOrNull { it.id == id } ?: WeatherNotifications.findAlert(s, id)
+                    val alert = s.activeAlerts().firstOrNull { it.id == id } ?: WeatherNotifications.findAlert(s, id, context = context)
                     alert?.let { ForecastSheetTarget.Alert(it) }
                 }
                 else -> null
@@ -1900,7 +1903,7 @@ internal fun Header(snapshot: WeatherSnapshot, unit: TemperatureUnit, palette: W
                     ) { (condition, isDay, text) ->
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             WeatherIcon(condition, isDay, palette.accent, Modifier.size(if (combined) 24.dp else 32.dp))
-                            Text(text, color = palette.onBase, style = if (combined) MaterialTheme.typography.titleMedium else MaterialTheme.typography.headlineSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(localizedConditionText(LocalContext.current, condition, text, snapshot.conditionTextLanguage ?: "und"), color = palette.onBase, style = if (combined) MaterialTheme.typography.titleMedium else MaterialTheme.typography.headlineSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 },
@@ -2317,13 +2320,13 @@ private fun snapshotDetails(context: Context, snapshot: WeatherSnapshot, units: 
             add(Detail(WeatherDetailSlot.UV, R.string.weather_detail_uv, uvText(context, it)))
         }
         extras?.precipitationMm?.let {
-            add(Detail(WeatherDetailSlot.PRECIPITATION, R.string.weather_detail_precipitation, WeatherFormat.precipitation(it, units.precipitation)))
+            add(Detail(WeatherDetailSlot.PRECIPITATION, R.string.weather_detail_precipitation, WeatherFormat.precipitation(it, units.precipitation, context)))
         }
         extras?.pressureHpa?.let {
-            add(Detail(WeatherDetailSlot.PRESSURE, R.string.weather_detail_pressure, WeatherFormat.pressure(it, units.pressure)))
+            add(Detail(WeatherDetailSlot.PRESSURE, R.string.weather_detail_pressure, WeatherFormat.pressure(it, units.pressure, context)))
         }
         extras?.visibilityKm?.let {
-            add(Detail(WeatherDetailSlot.VISIBILITY, R.string.weather_detail_visibility, WeatherFormat.distance(it, units.distance)))
+            add(Detail(WeatherDetailSlot.VISIBILITY, R.string.weather_detail_visibility, WeatherFormat.distance(it, units.distance, context)))
         }
         extras?.dewPointC?.let { add(Detail(WeatherDetailSlot.DEW_POINT, R.string.weather_detail_dew_point, WeatherFormat.temperature(it, units.temperature))) }
         extras?.cloudCover?.let { add(Detail(WeatherDetailSlot.CLOUD_COVER, R.string.weather_detail_cloud_cover, "$it%".localized())) }
@@ -2333,8 +2336,8 @@ private fun snapshotDetails(context: Context, snapshot: WeatherSnapshot, units: 
         uvProtectionWindow(snapshot, System.currentTimeMillis())?.let { (start, end) ->
             add(Detail(WeatherDetailSlot.UV, R.string.uv_protection, "${formatHour(context, start)}–${formatHour(context, end)}"))
         }
-        extras?.snowDepthCm?.takeIf { it >= 1 }?.let { add(Detail(WeatherDetailSlot.PRECIPITATION, R.string.weather_detail_snow_depth, WeatherFormat.snow(it, units.precipitation))) }
-        extras?.freezingLevelM?.takeIf { it < 3000 }?.let { add(Detail(WeatherDetailSlot.DEW_POINT, R.string.weather_detail_freezing_level, "${it.roundToInt()} m".localized())) }
+        extras?.snowDepthCm?.takeIf { it >= 1 }?.let { add(Detail(WeatherDetailSlot.PRECIPITATION, R.string.weather_detail_snow_depth, WeatherFormat.snow(it, units.precipitation, context))) }
+        extras?.freezingLevelM?.takeIf { it < 3000 }?.let { add(Detail(WeatherDetailSlot.DEW_POINT, R.string.weather_detail_freezing_level, "${it.roundToInt()} ${WeatherFormat.unit(context, "m")}".localized())) }
         snapshot.hourly.firstOrNull()?.let { stormRisk(it.cape, it.lightningPotential) }?.takeIf { it != StormRisk.LOW }?.let {
             add(Detail(WeatherDetailSlot.RAIN_CHANCE, R.string.weather_detail_storm_risk, context.getString(stormRiskLabel(it))))
         }
@@ -2590,12 +2593,14 @@ internal fun errorLabel(context: Context, error: WeatherError?): String {
         },
     )
     val detail = (error as? WeatherError.Unknown)?.message?.takeIf { it.isNotBlank() }
-    return if (detail != null) "$base: $detail" else base
+    return if (detail != null) "$base: ${localizedWeatherErrorDetail(context, detail)}" else base
 }
 
-internal fun compass(degrees: Double): String {
+internal fun compass(degrees: Double, context: Context? = null): String {
     val points = listOf("N", "NE", "E", "SE", "S", "SW", "W", "NW")
-    return points[(((degrees % 360 + 360) % 360) / 45.0).roundToInt() % 8]
+    val index = (((degrees % 360 + 360) % 360) / 45.0).roundToInt() % 8
+    val resources = listOf(R.string.compass_n, R.string.compass_ne, R.string.compass_e, R.string.compass_se, R.string.compass_s, R.string.compass_sw, R.string.compass_w, R.string.compass_nw)
+    return context?.getString(resources[index]) ?: points[index]
 }
 
 private const val DAY_MS = 24 * 60 * 60_000L

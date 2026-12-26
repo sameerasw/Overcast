@@ -69,6 +69,7 @@ import com.sameerasw.overcast.R
 import com.sameerasw.overcast.ui.theme.AppFontFamily
 import com.sameerasw.overcast.data.repository.SettingsRepository
 import com.sameerasw.overcast.ui.components.WeatherIcon
+import com.sameerasw.overcast.weather.localizedConditionText
 import com.sameerasw.overcast.weather.WeatherFormat
 import com.sameerasw.overcast.weather.icons.WeatherIconPacks
 import com.sameerasw.overcast.weather.icons.WeatherIconSet
@@ -173,7 +174,7 @@ fun WeatherIslandExpanded(
                     HourlyStrip(snapshot, units, iconStyle)
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         DetailChip(R.drawable.rounded_water_drop_24, snapshot.humidity?.let { "$it%".localized() } ?: "–", Modifier.weight(1f))
-                        DetailChip(R.drawable.rounded_air_24, WeatherFormat.wind(snapshot.windKph, units.wind), Modifier.weight(1f))
+                        DetailChip(R.drawable.rounded_air_24, WeatherFormat.wind(snapshot.windKph, units.wind, LocalContext.current), Modifier.weight(1f))
                         DetailChip(R.drawable.rounded_rainy_24, snapshot.chanceOfRain?.let { "$it%".localized() } ?: "–", Modifier.weight(1f))
                     }
                     UpdatedRow(snapshot, state.loading, state.error, onKeepAlive, onRefresh)
@@ -245,7 +246,7 @@ private val SKY_TOP_FADE = 140.dp
 private fun Summary(snapshot: WeatherSnapshot, units: WeatherUnits) {
     Text(
         text = listOf(
-            snapshot.conditionText,
+            localizedConditionText(LocalContext.current, snapshot),
             stringResource(
                 R.string.weather_high_low,
                 WeatherFormat.temperature(snapshot.todayHighC(), units.temperature),

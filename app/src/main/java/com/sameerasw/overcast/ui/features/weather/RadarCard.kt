@@ -919,7 +919,7 @@ private fun frameLabel(context: Context, frame: MapFrame, layer: MapLayer, grid:
     val reading = when (layer) {
         MapLayer.TEMPERATURE -> WeatherFormat.temperature(value.toDouble(), units.temperature)
         MapLayer.CLOUDS -> "${value.roundToInt()}%".localized()
-        MapLayer.RAIN -> WeatherFormat.precipitation(value.toDouble(), units.precipitation)
+        MapLayer.RAIN -> WeatherFormat.precipitation(value.toDouble(), units.precipitation, context)
         MapLayer.WIND, MapLayer.SATELLITE -> return time
     }
     return "$time · $reading"
@@ -1040,6 +1040,7 @@ private fun rememberCompassHeading(active: Boolean): State<Float> {
 
 @Composable
 private fun WindStats(snapshot: WeatherSnapshot, units: WeatherUnits, direction: Double?, expanded: Boolean) {
+    val context = LocalContext.current
     Row(
         Modifier
             .fillMaxWidth()
@@ -1047,9 +1048,9 @@ private fun WindStats(snapshot: WeatherSnapshot, units: WeatherUnits, direction:
             .then(if (expanded) Modifier.navigationBarsPadding() else Modifier)
             .padding(start = 20.dp, end = 20.dp, top = 28.dp, bottom = 16.dp),
     ) {
-        WindStat(stringResource(R.string.weather_detail_direction), direction?.let { compass(it) } ?: "–", Modifier.weight(1f))
-        WindStat(stringResource(R.string.weather_detail_wind), WeatherFormat.wind(snapshot.windKph, units.wind), Modifier.weight(1f))
-        WindStat(stringResource(R.string.weather_detail_gusts), snapshot.extras?.windGustKph?.let { WeatherFormat.wind(it, units.wind) } ?: "–", Modifier.weight(1f))
+        WindStat(stringResource(R.string.weather_detail_direction), direction?.let { compass(it, context) } ?: "–", Modifier.weight(1f))
+        WindStat(stringResource(R.string.weather_detail_wind), WeatherFormat.wind(snapshot.windKph, units.wind, context), Modifier.weight(1f))
+        WindStat(stringResource(R.string.weather_detail_gusts), snapshot.extras?.windGustKph?.let { WeatherFormat.wind(it, units.wind, context) } ?: "–", Modifier.weight(1f))
     }
 }
 

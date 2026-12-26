@@ -69,7 +69,7 @@ internal object Spoken {
         "${context.getString(R.string.history_actual)} ${WeatherFormat.temperature(day.highC, units.temperature)}",
         day.lowC?.let { "${context.getString(R.string.history_low)} ${WeatherFormat.temperature(it, units.temperature)}" },
         day.normalHighC?.let { "${context.getString(R.string.history_usual)} ${WeatherFormat.temperature(it, units.temperature)}" },
-        day.precipitationMm?.takeIf { it > 0 }?.let { "${context.getString(R.string.weather_detail_precipitation)} ${WeatherFormat.precipitation(it, units.precipitation)}" },
+        day.precipitationMm?.takeIf { it > 0 }?.let { "${context.getString(R.string.weather_detail_precipitation)} ${WeatherFormat.precipitation(it, units.precipitation, context)}" },
     ).joinToString(", ")
 
     private fun rainChance(context: Context, chance: Int) = "${context.getString(R.string.weather_detail_rain_chance)} $chance%"

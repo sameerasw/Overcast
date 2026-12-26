@@ -17,7 +17,7 @@ import kotlin.math.roundToInt
 object ConditionText {
     fun level(context: Context, kind: ConditionKind, level: Int, units: WeatherUnits): String = when (kind) {
         ConditionKind.FROST -> context.getString(R.string.alert_level_below, WeatherFormat.temperature(level.toDouble(), units.temperature))
-        ConditionKind.WIND -> context.getString(R.string.alert_level_above, WeatherFormat.wind(level.toDouble(), units.wind))
+        ConditionKind.WIND -> context.getString(R.string.alert_level_above, WeatherFormat.wind(level.toDouble(), units.wind, context))
         ConditionKind.UV -> context.getString(uvLevelRes(level.toDouble()))
         ConditionKind.AIR -> context.getString(aqiLabelRes(AqiCategory.from(level)))
         ConditionKind.POLLEN -> context.getString(pollenLabel(PollenLevel.from(level.toDouble())))
@@ -27,7 +27,7 @@ object ConditionText {
         fun moment(millis: Long) = AlertTiming.moment(context, millis, now)
         val value = when (event.kind) {
             ConditionKind.FROST -> WeatherFormat.temperature(event.value, units.temperature)
-            ConditionKind.WIND -> "${context.getString(R.string.weather_detail_gusts)} ${WeatherFormat.wind(event.value, units.wind)}"
+            ConditionKind.WIND -> "${context.getString(R.string.weather_detail_gusts)} ${WeatherFormat.wind(event.value, units.wind, context)}"
             ConditionKind.UV -> return "${uvText(context, event.value)}, ${moment(maxOf(event.fromMillis, now))} – ${moment(event.untilMillis)}"
             ConditionKind.AIR -> "${event.value.roundToInt()} · ${context.getString(aqiLabelRes(AqiCategory.from(event.value.roundToInt())))}"
             ConditionKind.POLLEN -> return pollen.entries.sortedByDescending { it.value }.filter { PollenLevel.from(it.value) >= PollenLevel.MODERATE }

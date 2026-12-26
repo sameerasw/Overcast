@@ -155,8 +155,39 @@
     <string name="icon_pack_error_zip">To nie jest prawidłowy plik ZIP</string>
     <string name="icon_pack_error_size">Pakiet ikon jest zbyt duży</string>
     <string name="icon_pack_error_no_icons">Nie znaleziono ikon pogody. Sprawdź nazwy plików w archiwum ZIP.</string>
+    <string name="icon_pack_error_manifest">pack.json nie może zostać odczytany</string>
+    <string name="icon_pack_error_missing">%1$s jest wymieniony w pack.json ale nie w pliku zip</string>
+    <string name="icon_pack_error_type">%1$s nie jest plikiem PNG, WebP albo SVG</string>
+    <string name="icon_pack_error_image">%1$s nie można odczytać jako obrazu</string>
+    <string name="weather_icon_style_rounded">Zaokrąglone</string>
+    <string name="weather_icon_style_filled">Wypełnione</string>
+    <string name="widget_weather_description">Temperatura i warunki pogodowe, bez tła</string>
+    <string name="widget_hourly_label">Overcast godzinowo</string>
+    <string name="widget_hourly_description">Prognoza godzinowa, która pokazuje więcej po rozwinięciu widżetu</string>
+    <string name="widget_hourly_now">Teraz</string>
+    <string name="widget_daily_label">Overcast dobowo</string>
+    <string name="widget_daily_description">Prognoza dzienna, która pokazuje więcej dni po rozwinięciu widżetu</string>
+    <string name="widget_card_label">Karta Overcast</string>
+    <string name="widget_card_description">Aktualna pogoda z prognozą godzinową</string>
+    <string name="widget_pill_label">Kapsuła Overcast</string>
+    <string name="widget_pill_description">Temperatura i warunki w kompaktowej formie</string>
+    <string name="widget_config_location">Lokalizacja</string>
+    <string name="widget_location_app">Tak samo jak aplikacja główna</string>
+    <string name="widget_config_section_theme">Motyw</string>
+    <string name="widget_theme_system">Systemowy</string>
+    <string name="widget_theme_light">Jasny</string>
+    <string name="widget_theme_dark">Ciemny</string>
+    <string name="widget_refresh">Odśwież</string>
+    <string name="widget_config_title">Tło widżetu</string>
+    <string name="widget_config_section_background">Tło</string>
+    <string name="widget_config_section_forecast">Prognoza</string>
+    <string name="widget_config_section_spacing">Odstęp</string>
+    <string name="widget_config_animate">Animacje</string>
+    <string name="widget_forecast_off">Wyłączona</string>
     <string name="widget_forecast_hourly">Godzinowo</string>
     <string name="widget_forecast_daily">Dzienna</string>
+    <string name="widget_bg_none">Brak</string>
+    <string name="widget_bg_blur">Rozmycie</string>
     <string name="widget_weather_empty">Otwórz aplikację Overcast</string>
     <string name="compatibility_mode_title">Tryb zgodności</string>
     <string name="compatibility_info">Wyłącz animacje i rozmycie. \nPomocne dla słabszych urządzeń.</string>
@@ -173,6 +204,8 @@
     <string name="settings_page_location">Lokalizacja i źródła</string>
     <string name="settings_page_display">Wyświetlanie i zachowanie</string>
     <string name="settings_page_notifications">Powiadomienia i ostrzeżenia</string>
+    <string name="settings_page_ai">Prognoza SI</string>
+    <string name="developed_by_format">Stworzone przez %1$s\n z ❤\uFE0F z \uD83C\uD83C\uD83C\uD83C</string>
     <string name="action_website">Strona</string>
     <string name="action_contact">Kontakt</string>
     <string name="label_other_apps">Pozostałe aplikacje</string>
@@ -211,7 +244,25 @@
     <string name="sky_dark_skies">Najciemniejsze nocne niebo</string>
     <string name="sky_solar_eclipse">%1$s zaćmienie słoneczne</string>
     <string name="sky_lunar_eclipse">%1$s zaćmienie księżyca</string>
+    <string name="support_banner_title">Overcast jest teraz darmowe w Google Play!</string>
+    <string name="support_banner_text">Wciąż możesz wspomóc rozwój aplikacji poprzez zakup bezpośrednio w aplikacji, który odblokowuje dostęp do personalizacji ikony aplikacji.</string>
+    <string name="onboarding_thanks">Dziękuję za wsparcie &lt;3</string>
+    <string name="welcome_title">Witaj w Overcast</string>
     <!-- Required by the Yandex Weather terms (point 2.4); keep the wording. -->
+    <string name="aqi_good">Dobra</string>
+    <string name="aqi_moderate">Umiarkowana</string>
+    <string name="aqi_sensitive"></string>
+    <string name="aqi_unhealthy">Niekorzystna</string>
+    <string name="aqi_very_unhealthy">Bardzo niekorzystna</string>
+    <string name="aqi_hazardous">Niebezpieczna</string>
+    <string name="ai_section_title">Porada pogodowa</string>
+    <string name="ai_brief_title">Skrót pogody</string>
+    <string name="ai_provider_title">Dostawca modelu SI</string>
+    <string name="ai_model_title">Model</string>
+    <string name="ai_advanced_title">Zaawansowane</string>
+    <string name="ai_error_invalid_key">Klucz SI został odrzucony</string>
+    <string name="ai_error_rate_limited">Limit AI został wykorzystany, spróbuj ponownie później</string>
+    <string name="ai_error_network">Nie udało się nawiązać połączenia z usługą SI</string>
     <!-- Localized display units, directions and sky-event names. -->
     <!-- Settings, simulation labels and built-in credits. -->
     <!-- Additional built-in weather descriptions and localized diagnostics. -->

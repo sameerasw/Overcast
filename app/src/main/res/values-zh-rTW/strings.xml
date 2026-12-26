@@ -48,6 +48,10 @@
     <string name="moon_waning_gibbous">虧凸月</string>
     <string name="moon_last_quarter">下弦月</string>
     <string name="moon_waning_crescent">殘月</string>
+    <string name="weather_detail_today">今天</string>
+    <string name="weather_detail_visibility">可視度</string>
+    <string name="weather_detail_wind">風</string>
+    <string name="weather_error_location_permission">需要當前位置權限</string>
     <string name="weather_provider_title">天氣提供者</string>
     <string name="provider_about_imgw">波蘭國家氣象局。提供波蘭語的即時氣象站讀數和官方預警，天氣預報來自 Open-Meteo。</string>
     <string name="radar_about_openweathermap">目前降雨的靜態地圖。使用您從天氣提供者取得的 OpenWeatherMap 金鑰。</string>
@@ -76,7 +80,41 @@
     <string name="icon_pack_error_missing">%1$s 列在 pack.json 中，但不在 zip 檔案中</string>
     <string name="icon_pack_error_type">%1$s 不是 PNG、WebP 或 SVG 文件</string>
     <string name="icon_pack_error_image">%1$s 無法被辨識為影像</string>
+    <string name="widget_theme_system">系統</string>
+    <string name="widget_theme_light">亮度</string>
+    <string name="sky_pick_all">全部</string>
+    <string name="sky_pick_stars">開始</string>
+    <string name="sky_first_snow">當季第一場下雪</string>
+    <string name="share_rain">下雨</string>
+    <string name="share_include_details">資訊</string>
+    <string name="share_include_hourly">小時</string>
+    <string name="share_include_sun">日若 日出</string>
+    <string name="map_layer_rain">下雨</string>
+    <string name="map_layer_temperature">溫度</string>
+    <string name="map_layer_clouds">雲</string>
+    <string name="map_layer_satellite">衛星圖層</string>
+    <string name="location_visualization_title">位置可視化</string>
+    <string name="scene_globe_title">地球儀場景</string>
+    <string name="scene_contribute">貢獻</string>
+    <string name="contribute_translate">幫忙翻譯！</string>
+    <string name="contribute_translate_description">讓程式支援你的語言</string>
+    <string name="contribute_scene">為你的地點增加場景</string>
+    <string name="contribute_scene_description">在背景中顯示圖示</string>
     <!-- Required by the Yandex Weather terms (point 2.4); keep the wording. -->
+    <string name="ai_error_unknown">無法取得建議</string>
+    <string name="ai_error_model">找不到模型</string>
+    <string name="ai_error_unsupported">本地AI無法適用您的裝置</string>
+    <string name="ai_error_download">無法下載本地模型</string>
+    <string name="ai_provider_on_device">本地</string>
+    <string name="ai_error_unavailable">AI系統正在忙線中，請稍後再試</string>
+    <string name="ask_placeholder">詢問預測</string>
+    <string name="ask_send">傳送</string>
+    <string name="ask_disclaimer">AI可能不準確</string>
+    <string name="ask_example_umbrella">我今天需要帶雨傘出門嗎？</string>
+    <string name="ask_example_wear">我明天要穿啥？</string>
+    <string name="ask_example_outside">什麼時候是最佳的外出時間？</string>
+    <string name="aqi_error">無法加載空氣品質</string>
+    <string name="compat_no_blur">關閉模糊效果</string>
     <!-- Localized display units, directions and sky-event names. -->
     <!-- Settings, simulation labels and built-in credits. -->
     <!-- Additional built-in weather descriptions and localized diagnostics. -->

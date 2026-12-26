@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="condition_light_snow">ثلوج خفيفة</string>
     <string name="action_refresh">تحديث</string>
     <string name="action_save">حفظ</string>
     <string name="action_search">بحث</string>
@@ -43,7 +44,6 @@
     <string name="condition_freezing_rain">مطر متجمد</string>
     <string name="condition_rain_showers">زخات مطر</string>
     <string name="condition_violent_showers">زخات مطر عنيفة</string>
-    <string name="condition_light_snow">ثلوج خفيفة</string>
     <string name="condition_heavy_snow">ثلوج كثيفة</string>
     <string name="condition_snow_showers">زخات ثلجية</string>
     <string name="condition_snow_grains">حبيبات ثلجية</string>
@@ -162,4 +162,7 @@
     <string name="weather_icon_style_rounded">مدوّر</string>
     <string name="weather_icon_style_filled">ممتلئ</string>
     <!-- Required by the Yandex Weather terms (point 2.4); keep the wording. -->
+    <!-- Localized display units, directions and sky-event names. -->
+    <!-- Settings, simulation labels and built-in credits. -->
+    <!-- Additional built-in weather descriptions and localized diagnostics. -->
 </resources>

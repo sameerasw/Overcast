@@ -876,7 +876,7 @@ fun WeatherScreen(
                     .weatherGlass(effectSpec, snapshot, presentation.clock, { collapse.floatValue }, effectRamp, !sheetOpen && !mapHost.active),
             ) {
                 val expandedFadePx = with(density) { 36.dp.toPx() }
-                val collapsedFadeExtraPx = with(density) { 40.dp.toPx() }
+                val collapsedFadeExtraPx = with(density) { 16.dp.toPx() }
                 val statusTopPx = WindowInsets.statusBars.getTop(density).toFloat()
                 val topFade = remember(expandedFadePx, collapsedFadeExtraPx, wide, statusTopPx) {
                     {
@@ -1447,10 +1447,21 @@ fun WeatherScreen(
                                             if (ambient.floatValue == 0f && (!wide || awayFromHome == 0f)) topPx = placeable.height.toFloat()
                                             layout(placeable.width, placeable.height) { placeable.place(0, 0) }
                                         }
+                                        .layout { measurable, constraints ->
+                                            val placeable = measurable.measure(constraints)
+                                            val pull = (COLLAPSED_STATUS_OVERLAP.toPx() * collapse.floatValue).roundToInt()
+                                            layout(placeable.width, (placeable.height - pull).coerceAtLeast(0)) { placeable.place(0, -pull) }
+                                        }
                                         .statusBarsPadding(),
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                 ) {
-                                    Spacer(Modifier.height(14.dp))
+                                    Spacer(
+                                        Modifier.layout { measurable, constraints ->
+                                            val height = lerp(14.dp.toPx(), 0f, collapse.floatValue).roundToInt()
+                                            val placeable = measurable.measure(constraints.copy(minHeight = height, maxHeight = height))
+                                            layout(placeable.width, height) { placeable.place(0, 0) }
+                                        },
+                                    )
                                     if (locationAtTop) {
                                         Box(Modifier.foldAway { maxOf(((collapse.floatValue - 0.25f) / 0.5f).coerceIn(0f, 1f), ambient.floatValue) }) {
                                             LocationChip(snapshot, skyPalette, backdrop, { overlayOrigin }, Modifier.padding(horizontal = SIDE_PADDING), onClick = { showLocations = true })
@@ -1752,6 +1763,7 @@ private const val EFFECTS_DELAY_MS = 450L
 private const val EFFECTS_FADE_MS = 1800
 private const val REFRESH_DELAY_MS = 600L
 private val COLLAPSE_RANGE = 520.dp
+private val COLLAPSED_STATUS_OVERLAP = 10.dp
 private const val QUARTER_HOUR_MS = 15 * 60_000L
 private const val TIMELINE_STEPS_PER_SCREEN = 4f
 private val TIMELINE_RETURN_SIZE = 48.dp
@@ -1857,7 +1869,7 @@ internal fun Header(snapshot: WeatherSnapshot, unit: TemperatureUnit, palette: W
     if (progress >= COMBINE_AT) combined = true else if (progress < COMBINE_AT - 0.08f) combined = false
     val morph by animateFloatAsState(if (combined) 1f else 0f, tween(320), label = "weatherHeaderMorph")
     BoxWithConstraints(modifier.fillMaxWidth().spokenTogether()) {
-        val size = fitDigitSize(textMeasurer, number, negative, font, letterSpacing, lerp(lerp(expanded, 44f, progress), ambientMax, ambient), constraints.maxWidth * DIGITS_MAX_WIDTH_FRACTION).sp
+        val size = fitDigitSize(textMeasurer, number, negative, font, letterSpacing, lerp(lerp(expanded, COLLAPSED_DIGITS_SP, progress), ambientMax, ambient), constraints.maxWidth * DIGITS_MAX_WIDTH_FRACTION).sp
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             Spacer(Modifier.height(lerp(20f, 0f, progress).dp))
             TemperatureAndCondition(
@@ -1887,8 +1899,8 @@ internal fun Header(snapshot: WeatherSnapshot, unit: TemperatureUnit, palette: W
                         label = "headerCondition",
                     ) { (condition, isDay, text) ->
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            WeatherIcon(condition, isDay, palette.accent, Modifier.size(32.dp))
-                            Text(text, color = palette.onBase, style = MaterialTheme.typography.headlineSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            WeatherIcon(condition, isDay, palette.accent, Modifier.size(if (combined) 24.dp else 32.dp))
+                            Text(text, color = palette.onBase, style = if (combined) MaterialTheme.typography.titleMedium else MaterialTheme.typography.headlineSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 },
@@ -1911,6 +1923,7 @@ internal fun Header(snapshot: WeatherSnapshot, unit: TemperatureUnit, palette: W
 }
 
 private const val DIGITS_MAX_WIDTH_FRACTION = 0.95f
+private const val COLLAPSED_DIGITS_SP = 34f
 
 private fun fitDigitSize(
     measurer: TextMeasurer,

@@ -1,6 +1,7 @@
 package com.sameerasw.overcast.weather.island
 
 import com.sameerasw.overcast.weather.localized
+import com.sameerasw.overcast.weather.localizedConditionText
 import com.sameerasw.overcast.weather.model.WeatherCondition
 import com.sameerasw.overcast.weather.icons.WeatherIconArt
 import com.sameerasw.overcast.weather.icons.WeatherIconSet
@@ -49,7 +50,7 @@ object WeatherIslandInsights {
     }
 
     private fun rain(context: Context, style: WeatherIconSet, snapshot: WeatherSnapshot, now: Long): IslandInsight? {
-        fun insight(title: String) = IslandInsight(style.art(WeatherDetailSlot.RAIN_CHANCE), title, snapshot.conditionText, title)
+        fun insight(title: String) = IslandInsight(style.art(WeatherDetailSlot.RAIN_CHANCE), title, localizedConditionText(context, snapshot), title)
         fun minutes(until: Long) = max(5L, (until - now) / 60_000L).toInt()
         val slots = snapshot.extras?.minutely.orEmpty().filter { it.timeMillis + Nowcast.SLOT_MS > now }
         if (slots.isNotEmpty()) {
@@ -100,7 +101,7 @@ object WeatherIslandInsights {
     private fun wind(context: Context, style: WeatherIconSet, snapshot: WeatherSnapshot, units: WeatherUnits): IslandInsight? {
         val gust = snapshot.extras?.windGustKph ?: return null
         if (gust < STRONG_GUST_KPH) return null
-        val value = WeatherFormat.wind(gust, units.wind)
+        val value = WeatherFormat.wind(gust, units.wind, context)
         return IslandInsight(style.art(WeatherDetailSlot.WIND), context.getString(R.string.weather_detail_gusts), value, value)
     }
 

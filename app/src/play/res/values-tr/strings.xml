@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="supporter_section">Destekçiler</string>
+    <string name="supporter_buy">Destek ol</string>
+    <string name="supporter_active">Destekçimiz oldun</string>
+    <string name="supporter_pending">Bekleniyor</string>
+    <string name="supporter_restore">Satın almayı yeniden yükle</string>
+    <string name="supporter_restored">Sipariş düzeltiliyor</string>
+    <string name="supporter_none_found">Satın alma bulunamadı</string>
+    <string name="supporter_unavailable">GooglePlay satın almaları şu anda kullanılamıyor</string>
+    <string name="app_icon_title">Uygulama ikonu</string>
+    <string name="app_icon_default">Varsayılan</string>
+    <string name="app_icon_cloud">Bulut</string>
+    <string name="app_icon_dusk">Alaca karanlık</string>
+    <string name="app_icon_midnight">Gece yarısı</string>
+    <string name="app_icon_aurora">Kutup ışıkları</string>
+    <string name="app_icon_mono">Sadelik</string>
+</resources>

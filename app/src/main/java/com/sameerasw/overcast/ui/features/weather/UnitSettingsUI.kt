@@ -9,6 +9,8 @@
 
 package com.sameerasw.overcast.ui.features.weather
 
+import com.sameerasw.overcast.weather.WeatherFormat
+
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -42,7 +44,7 @@ internal fun UnitSettingsUI() {
             options = TemperatureUnit.entries,
             iconRes = R.drawable.rounded_thermostat_24,
             id = { it.id },
-            symbol = { it.symbol },
+            symbol = { WeatherFormat.unit(context, it.symbol) },
             system = WeatherUnits.systemTemperature(),
             stored = settings.getWeatherUnits(),
             onSelected = settings::setWeatherUnits,
@@ -52,7 +54,7 @@ internal fun UnitSettingsUI() {
             options = WindSpeedUnit.entries,
             iconRes = R.drawable.rounded_air_24,
             id = { it.id },
-            symbol = { it.symbol },
+            symbol = { WeatherFormat.unit(context, it.symbol) },
             system = WeatherUnits.systemWind(),
             stored = settings.getWindUnit(),
             onSelected = settings::setWindUnit,
@@ -62,7 +64,7 @@ internal fun UnitSettingsUI() {
             options = PressureUnit.entries,
             iconRes = R.drawable.rounded_compress_24,
             id = { it.id },
-            symbol = { it.symbol },
+            symbol = { WeatherFormat.unit(context, it.symbol) },
             system = WeatherUnits.systemPressure(),
             stored = settings.getPressureUnit(),
             onSelected = settings::setPressureUnit,
@@ -72,7 +74,7 @@ internal fun UnitSettingsUI() {
             options = DistanceUnit.entries,
             iconRes = R.drawable.rounded_visibility_24,
             id = { it.id },
-            symbol = { it.symbol },
+            symbol = { WeatherFormat.unit(context, it.symbol) },
             system = WeatherUnits.systemDistance(),
             stored = settings.getDistanceUnit(),
             onSelected = settings::setDistanceUnit,
@@ -82,7 +84,7 @@ internal fun UnitSettingsUI() {
             options = PrecipitationUnit.entries,
             iconRes = R.drawable.rounded_water_drop_24,
             id = { it.id },
-            symbol = { it.symbol },
+            symbol = { WeatherFormat.unit(context, it.symbol) },
             system = WeatherUnits.systemPrecipitation(),
             stored = settings.getPrecipitationUnit(),
             onSelected = settings::setPrecipitationUnit,

@@ -117,7 +117,7 @@ internal object WidgetPlaces {
         for (source in listOfNotNull(chosen.takeIf { usable }, WeatherProviders.default).distinct()) {
             try {
                 val fetched = source.fetch(spot, config.apiKey.takeIf { source === chosen })
-                val snapshot = fetched.copy(zoneId = fetched.zoneId ?: TimeZoneResolver.resolve(context, spot))
+                val snapshot = fetched.copy(zoneId = fetched.zoneId ?: TimeZoneResolver.resolve(context, spot), conditionTextLanguage = context.resources.configuration.locales[0].language)
                 return PlaceWeather(snapshot, spot.latitude, spot.longitude, config.providerId)
             } catch (e: CancellationException) {
                 throw e

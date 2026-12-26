@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="condition_light_snow">Nieve ligera</string>
     <string name="action_refresh">Recargar</string>
     <string name="action_save">Guardar</string>
     <string name="action_search">Buscar</string>
@@ -43,12 +44,12 @@
     <string name="condition_freezing_rain">Granizada</string>
     <string name="condition_rain_showers">Aguaceros</string>
     <string name="condition_violent_showers">Fuertes chubascos</string>
-    <string name="condition_light_snow">Nieve ligera</string>
     <string name="condition_heavy_snow">Nieve intensa</string>
     <string name="condition_snow_showers">Nevadas</string>
     <string name="condition_snow_grains">Granizada</string>
     <string name="condition_flurries">Nevisca</string>
     <string name="condition_ice_pellets">Granizo</string>
+    <string name="condition_thunderstorm_hail">Tormenta eléctrica con granizo</string>
     <string name="condition_unknown">Desconocido</string>
     <string name="moon_new">Luna nueva</string>
     <string name="moon_waxing_crescent">Luna creciente</string>
@@ -75,6 +76,10 @@
     <string name="weather_grant_location">Permitir ubicación</string>
     <string name="search_engine_title">Motor de búsqueda</string>
     <string name="weather_haptics_title">Simulación háptica</string>
+    <string name="spoken_high_low">Máxima de %1$s, mínima de %2$s</string>
+    <string name="spoken_trend">Máxima de %1$s a las %2$s, mínima de %3$s a las %4$s</string>
+    <string name="spoken_trend_rain">Mayor probabilidad de lluvia del %1$d%% a las %2$s</string>
+    <string name="spoken_map_pause">Pausa</string>
     <string name="weather_high_low">Máx:%1$s Mín:%2$s</string>
     <string name="weather_interval_hours">%1$d h</string>
     <string name="weather_interval_minutes">%1$d min</string>
@@ -463,6 +468,9 @@
     <string name="dev_notification_sent">Notificación enviada</string>
     <string name="dev_notification_blocked">Las notificaciones están bloqueadas para Overcast</string>
     <string name="dev_notification_no_weather">No hay tiempo cargado aún</string>
+    <!-- Localized display units, directions and sky-event names. -->
+    <!-- Settings, simulation labels and built-in credits. -->
+    <!-- Additional built-in weather descriptions and localized diagnostics. -->
     <string name="nowcast_title_starting">La lluvia empieza pronto</string>
     <string name="nowcast_title_raining">Lloviendo ahora</string>
     <string name="nowcast_title_stopping">La lluvia se detiene pronto</string>

@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -247,19 +248,26 @@ private fun ShapedTile(detail: Detail, dewPoint: Detail?, snapshot: WeatherSnaps
         }
         if (uv != null) Box(Modifier.fillMaxSize().graphicsLayer { entrance() }) { UvDots(uv) }
 
+        val comparison = label == R.string.insight_vs_usual
         val split = label == R.string.weather_detail_precipitation || label == R.string.weather_detail_pressure ||
-            label == R.string.weather_detail_visibility || label == R.string.insight_vs_usual || label == R.string.weather_detail_uv
-        val parts = if (split) detail.value.replace("·", "").split(" ").filter { it.isNotBlank() } else listOf(detail.value)
+            label == R.string.weather_detail_visibility || label == R.string.weather_detail_uv
+        // Unit separators may be ordinary, nonbreaking or narrow nonbreaking spaces.
+        // A translated comparison is a complete sentence, so keep its word order intact.
+        val parts = if (split) detail.value.replace("·", "").split(Regex("[\\s\u00a0\u202f]+")).filter { it.isNotBlank() } else listOf(detail.value)
         val number = parts.first()
         val rest = parts.drop(1).joinToString(" ")
         val inline = label == R.string.weather_detail_precipitation || label == R.string.weather_detail_visibility
 
         Column(
-            Modifier.graphicsLayer { entrance() }.padding(horizontal = 22.dp),
+            Modifier.graphicsLayer { entrance() }.fillMaxWidth().padding(horizontal = if (round) 26.dp else 18.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(
+                Modifier.fillMaxWidth().height(36.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+            ) {
                 WeatherDetailIcon(detail.slot, palette.onBase, Modifier.size(18.dp).sheetSharedBounds("metric_icon_$label"))
                 Text(
                     stringResource(label),
@@ -267,32 +275,44 @@ private fun ShapedTile(detail: Detail, dewPoint: Detail?, snapshot: WeatherSnaps
                     style = MaterialTheme.typography.titleSmall,
                     textAlign = TextAlign.Center,
                     maxLines = 2,
+                    autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 14.sp),
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.sheetSharedText("metric_title_$label"),
+                    modifier = Modifier.weight(1f, fill = false).sheetSharedText("metric_title_$label"),
                 )
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(
+                Modifier.fillMaxWidth().height(48.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Text(
                     number,
                     color = palette.onBase,
                     style = MaterialTheme.typography.headlineLarge,
-                    autoSize = TextAutoSize.StepBased(minFontSize = 16.sp, maxFontSize = 40.sp),
-                    maxLines = 1,
-                    modifier = Modifier.weight(1f, fill = false).alignByBaseline(),
+                    autoSize = TextAutoSize.StepBased(minFontSize = 16.sp, maxFontSize = if (comparison) 28.sp else 40.sp),
+                    textAlign = TextAlign.Center,
+                    maxLines = if (comparison) 2 else 1,
+                    modifier = Modifier.weight(1f, fill = false).then(if (comparison) Modifier else Modifier.alignByBaseline()),
                 )
                 if (inline && rest.isNotEmpty()) {
                     Text(rest, color = palette.onBase, style = MaterialTheme.typography.titleMedium, maxLines = 1, modifier = Modifier.alignByBaseline())
                 }
             }
-            if (!inline && rest.isNotEmpty()) {
-                Text(rest, color = palette.onBaseMuted, style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center, maxLines = 1)
-            }
-            if (label == R.string.weather_detail_humidity && dewPoint != null) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Box(Modifier.size(40.dp).clip(CircleShape).background(palette.accent), contentAlignment = Alignment.Center) {
+            // Reserve the same footer space even when this tile has no secondary text.
+            // A two-line title must not move the primary reading relative to its neighbours.
+            Box(Modifier.fillMaxWidth().height(32.dp), contentAlignment = Alignment.Center) {
+                if (!inline && rest.isNotEmpty()) {
+                    Text(rest, color = palette.onBaseMuted, style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center,
+                        maxLines = 2, autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 14.sp))
+                }
+                if (label == R.string.weather_detail_humidity && dewPoint != null) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)) {
+                    Box(Modifier.size(32.dp).clip(CircleShape).background(palette.accent), contentAlignment = Alignment.Center) {
                         Text(dewPoint.value, color = palette.base, style = MaterialTheme.typography.labelLarge, maxLines = 1)
                     }
-                    Text(stringResource(dewPoint.label), color = palette.onBaseMuted, style = MaterialTheme.typography.labelMedium, maxLines = 2)
+                    Text(stringResource(dewPoint.label), color = palette.onBaseMuted, style = MaterialTheme.typography.labelMedium, maxLines = 2,
+                        autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 12.sp), modifier = Modifier.weight(1f, fill = false))
+                    }
                 }
             }
         }

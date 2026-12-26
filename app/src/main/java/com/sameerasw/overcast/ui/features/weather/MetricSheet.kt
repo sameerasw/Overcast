@@ -124,8 +124,8 @@ internal fun charts(context: Context, label: Int, snapshot: WeatherSnapshot, uni
         max,
     )
     val percent = { value: Double -> "${value.roundToInt()}%".localized() }
-    val rain = { value: Double -> WeatherFormat.precipitation(value, units.precipitation) }
-    val snow = { value: Double -> WeatherFormat.snow(value, units.precipitation) }
+    val rain = { value: Double -> WeatherFormat.precipitation(value, units.precipitation, context) }
+    val snow = { value: Double -> WeatherFormat.snow(value, units.precipitation, context) }
     val temperature = { value: Double -> WeatherFormat.temperature(value, units.temperature) }
     val whole = { value: Double -> "${value.roundToInt()}".localized() }
     val duration = { value: Double -> formatDuration(context, value) }

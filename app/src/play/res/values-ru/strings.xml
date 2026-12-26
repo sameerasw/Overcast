@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="supporter_section">Поддержка проекта</string>
+    <string name="supporter_buy">Поддержать проект</string>
+    <string name="supporter_active">Вы поддержали проект</string>
+    <string name="supporter_pending">Ожидание</string>
+    <string name="supporter_restore">Восстановить покупку</string>
+    <string name="supporter_restored">Покупка восстановлена</string>
+    <string name="supporter_none_found">Покупка не найдена</string>
+    <string name="supporter_unavailable">Покупки Google Play сейчас недоступны</string>
+    <string name="app_icon_title">Значок приложения</string>
+    <string name="app_icon_default">По умолчанию</string>
+    <string name="app_icon_cloud">Облако</string>
+    <string name="app_icon_dusk">Сумерки</string>
+    <string name="app_icon_midnight">Полночь</string>
+    <string name="app_icon_aurora">Полярное сияние</string>
+    <string name="app_icon_mono">Монохромный</string>
+</resources>

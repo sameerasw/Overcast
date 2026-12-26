@@ -8,6 +8,7 @@ import android.graphics.Bitmap
 import android.text.format.DateFormat
 import com.sameerasw.overcast.R
 import com.sameerasw.overcast.data.repository.SettingsRepository
+import com.sameerasw.overcast.weather.localizedConditionText
 import com.sameerasw.overcast.weather.WeatherFormat
 import com.sameerasw.overcast.weather.WeatherIconSlot
 import com.sameerasw.overcast.weather.TemperatureUnit
@@ -81,7 +82,7 @@ object WeatherIslandPayload {
         val lineEnd = if (alert != null) {
             AlertTiming.label(context, alert) ?: temperature
         } else {
-            listOf(temperature, snapshot.conditionText).filter { it.isNotBlank() }.joinToString(" · ")
+            listOf(temperature, localizedConditionText(context, snapshot)).filter { it.isNotBlank() }.joinToString(" · ")
         }
 
         val item = IslandItemPayload(
@@ -114,7 +115,7 @@ object WeatherIslandPayload {
         val card = BriefCardPayload(
             key = ITEM_KEY,
             title = temperature,
-            subtitle = insight?.title ?: alert?.event ?: snapshot.conditionText,
+            subtitle = insight?.title ?: alert?.event ?: localizedConditionText(context, snapshot),
             iconId = iconId,
             tone = toneOf(conditionArt),
             trailingIconId = insightIconId ?: trailingId,

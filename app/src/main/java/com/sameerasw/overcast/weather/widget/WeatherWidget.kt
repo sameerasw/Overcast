@@ -44,6 +44,7 @@ import androidx.glance.layout.height
 import androidx.glance.layout.padding
 import androidx.glance.layout.size
 import androidx.glance.layout.width
+import com.sameerasw.overcast.weather.localizedConditionText
 import com.sameerasw.overcast.R
 import com.sameerasw.overcast.weather.WeatherFormat
 import com.sameerasw.overcast.weather.WeatherIconSlot
@@ -106,7 +107,7 @@ internal class WeatherWidgetData(
 
 internal fun weatherWidgetData(context: Context, weather: WidgetWeather, forecast: WidgetForecast): WeatherWidgetData {
     val snapshot = weather.snapshot
-    val condition = snapshot?.conditionText ?: context.getString(R.string.widget_weather_empty)
+    val condition = snapshot?.let { localizedConditionText(context, it) } ?: context.getString(R.string.widget_weather_empty)
     return WeatherWidgetData(
         temperature = snapshot?.let { WeatherFormat.temperature(it.tempC, weather.units.temperature) } ?: "--°",
         subtitle = weather.ownPlace ?: condition,

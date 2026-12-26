@@ -8,6 +8,8 @@ object Supporter {
     const val isSupporter = false
 
     fun initialize(context: Context) = Unit
+
+    fun clear() = Unit
 }
 
 @Composable

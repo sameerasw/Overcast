@@ -23,8 +23,10 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.sameerasw.overcast.BuildConfig
 import com.sameerasw.overcast.R
 import com.sameerasw.overcast.data.repository.SettingsRepository
+import com.sameerasw.overcast.supporter.Supporter
 import com.sameerasw.overcast.ui.components.menus.SegmentedDropdownMenuItem
 import com.sameerasw.overcast.ui.core.cards.ConfigPickerItem
 import com.sameerasw.overcast.ui.core.cards.IconToggleItem
@@ -293,5 +295,16 @@ fun WeatherExperimentsUI(modifier: Modifier = Modifier) {
                 Toast.makeText(context, R.string.dev_reset_welcome_done, Toast.LENGTH_SHORT).show()
             },
         )
+        if (BuildConfig.PLAY_BUILD) {
+            IconToggleItem(
+                iconRes = R.drawable.rounded_heart_smile_24,
+                title = stringResource(R.string.dev_clear_supporter_title),
+                showToggle = false,
+                onClick = {
+                    Supporter.clear()
+                    Toast.makeText(context, R.string.dev_clear_supporter_done, Toast.LENGTH_SHORT).show()
+                },
+            )
+        }
     }
 }

@@ -331,6 +331,7 @@
     <string name="dev_reset_welcome_title">Сбросить приветствие</string>
     <string name="dev_reset_welcome_done">Приветствие появится при следующем запуске</string>
     <string name="dev_fetch_scenes_title">Получить фон</string>
+    <string name="dev_fetch_scenes_failed">Не удалось получить фоны</string>
     <!-- Required by the Yandex Weather terms (point 2.4); keep the wording. -->
     <string name="weather_attribution_yandex">Данные предоставлены сервисом «Яндекс Погода».</string>
     <string name="aqi_title">Качество воздуха</string>
@@ -480,6 +481,9 @@
     <string name="notify_section">Уведомления</string>
     <string name="notify_morning_summary">Утренняя сводка</string>
     <string name="notify_summary_time">Время сводки</string>
+    <string name="notify_severe_alert">Оповещения о суровой погоде</string>
+    <string name="notify_other_alert">Прочие погодные оповещения</string>
+    <string name="notify_extreme_alert">Оповещения об экстремальной погоде</string>
     <string name="alert_wind">Сильный ветер</string>
     <string name="alert_uv">Высокий УФ</string>
     <string name="alert_air">Низкое качество воздуха</string>
@@ -592,6 +596,9 @@
     <string name="simulation_weather_dry_lightning">Сухая гроза</string>
     <string name="simulation_weather_everything">Всё</string>
     <!-- Additional built-in weather descriptions and localized diagnostics. -->
+    <string name="weather_error_nws_region">NWS охватывает только США</string>
+    <string name="widget_preview_city">Нью-Йорк, шт. Нью-Йорк</string>
+    <string name="widget_preview_rain">Дождь начнётся примерно через 15 мин</string>
     <string name="widget_preview_thu">Чт</string>
     <string name="widget_preview_fri">Пт</string>
     <string name="widget_preview_sat">Сб</string>
@@ -625,6 +632,7 @@
     <string name="restore_message">Заменяет текущие настройки и сохранённые места. API-ключи на устройстве останутся как есть.</string>
     <string name="restore_done">Данные восстановлены</string>
     <string name="restore_failed">Файл не удалось восстановить</string>
+    <string name="detail_about_vs_usual">Сегодняшний день в сравнении с нормой для времени года.</string>
     <string name="detail_about_rain_chance">Вероятность дождя в целом. Сила и продолжительность не уточняются.</string>
     <string name="detail_about_uv">Сила ультрафиолетовых лучей Солнца. При 3 и выше защищайте кожу и глаза.</string>
     <string name="detail_about_precipitation">Вода, недавно выпавшая как дождь или талый снег. Период зависит от источника погоды.</string>
@@ -633,6 +641,9 @@
     <string name="detail_about_dew_point">Температура, до которой воздух должен остыть для образования росы. Выше — душнее.</string>
     <string name="detail_about_cloud_cover">Покрытая облаками доля неба.</string>
     <string name="detail_about_sunshine">Сегодняшняя продолжительность прямого солнечного света.</string>
+    <string name="detail_about_daylight">Время от восхода до заката сегодня.</string>
+    <string name="detail_about_uv_protection">Часы, когда сила ультрафиолета требует защиты от солнца.</string>
+    <string name="detail_about_snow_depth">Глубина снежного покрова.</string>
     <string name="activity_factor_temperature">Температура</string>
     <string name="activity_factor_air">Качество воздуха</string>
     <string name="activity_factor_moon">Лунный свет</string>

@@ -625,6 +625,14 @@
     <string name="restore_message">Заменяет текущие настройки и сохранённые места. API-ключи на устройстве останутся как есть.</string>
     <string name="restore_done">Данные восстановлены</string>
     <string name="restore_failed">Файл не удалось восстановить</string>
+    <string name="detail_about_rain_chance">Вероятность дождя в целом. Сила и продолжительность не уточняются.</string>
+    <string name="detail_about_uv">Сила ультрафиолетовых лучей Солнца. При 3 и выше защищайте кожу и глаза.</string>
+    <string name="detail_about_precipitation">Вода, недавно выпавшая как дождь или талый снег. Период зависит от источника погоды.</string>
+    <string name="detail_about_pressure">Вес столба воздуха над вами. Падение давления часто приводит к непогоде, а повышение — к спокойной погоде.</string>
+    <string name="detail_about_visibility">Дальность видимости. Туман, дымка, дождь и дым снижают её.</string>
+    <string name="detail_about_dew_point">Температура, до которой воздух должен остыть для образования росы. Выше — душнее.</string>
+    <string name="detail_about_cloud_cover">Покрытая облаками доля неба.</string>
+    <string name="detail_about_sunshine">Сегодняшняя продолжительность прямого солнечного света.</string>
     <string name="activity_factor_temperature">Температура</string>
     <string name="activity_factor_air">Качество воздуха</string>
     <string name="activity_factor_moon">Лунный свет</string>

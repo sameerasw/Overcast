@@ -30,12 +30,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.State
-import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -165,11 +162,8 @@ internal fun ShapedDetails(
         scrollState = scrollState,
     ) { key, lift ->
         tiles[key]?.let { detail ->
-            val risen = remember { mutableStateOf(false) }
-            CompositionLocalProvider(LocalTileRisen provides risen) {
-                MetricSource(detail, tileShape(detail.label)) { shared ->
-                    ShapedTile(detail, dewPoint, snapshot, palette, lift, shared)
-                }
+            MetricSource(detail, tileShape(detail.label)) { shared ->
+                ShapedTile(detail, dewPoint, snapshot, palette, lift, shared)
             }
         }
     }
@@ -203,8 +197,6 @@ private fun Density.foldedSlots(width: Int, count: Int, leftFraction: Float, hin
         }
     }
 }
-
-private val LocalTileRisen = compositionLocalOf<MutableState<Boolean>?> { null }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -243,7 +235,8 @@ private fun ShapedTile(detail: Detail, dewPoint: Detail?, snapshot: WeatherSnaps
         contentAlignment = Alignment.Center,
     ) {
         val fill = palette.accent.copy(alpha = INNER_ALPHA)
-        if (inner != null) InnerShape(label, inner, fill)
+        val entrance = popIn()
+        if (inner != null) InnerShape(label, inner, fill, entrance)
         when (label) {
             R.string.weather_detail_humidity -> WaveFill((snapshot.humidity ?: 0) / 100f, fill)
             R.string.weather_detail_precipitation -> RainStreaks(fill)
@@ -252,7 +245,7 @@ private fun ShapedTile(detail: Detail, dewPoint: Detail?, snapshot: WeatherSnaps
             }
             R.string.weather_detail_rain_chance -> Gauge((snapshot.chanceOfRain ?: 0) / 100f, palette.accent, fill)
         }
-        if (uv != null) UvDots(uv)
+        if (uv != null) Box(Modifier.fillMaxSize().graphicsLayer { entrance() }) { UvDots(uv) }
 
         val split = label == R.string.weather_detail_precipitation || label == R.string.weather_detail_pressure ||
             label == R.string.weather_detail_visibility || label == R.string.insight_vs_usual || label == R.string.weather_detail_uv
@@ -262,7 +255,7 @@ private fun ShapedTile(detail: Detail, dewPoint: Detail?, snapshot: WeatherSnaps
         val inline = label == R.string.weather_detail_precipitation || label == R.string.weather_detail_visibility
 
         Column(
-            Modifier.padding(horizontal = 22.dp),
+            Modifier.graphicsLayer { entrance() }.padding(horizontal = 22.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
@@ -323,17 +316,15 @@ private fun loop(durationMillis: Int, reverse: Boolean = false): State<Float> {
 @Composable
 private fun rise(target: Float): State<Float> {
     val reduced = CompatibilityMode.reducedMotion
-    val risen = LocalTileRisen.current
-    val value = remember { Animatable(if (reduced || risen?.value == true) target else 0f) }
+    val value = remember { Animatable(if (reduced) target else 0f) }
     LaunchedEffect(target, reduced) {
         if (reduced) value.snapTo(target) else value.animateTo(target, tween(RISE_MILLIS, easing = FastOutSlowInEasing))
-        risen?.value = true
     }
     return value.asState()
 }
 
 @Composable
-private fun InnerShape(label: Int, shape: Shape, color: Color) {
+private fun InnerShape(label: Int, shape: Shape, color: Color, entrance: GraphicsLayerScope.() -> Unit) {
     val motion = when (label) {
         R.string.insight_vs_usual -> spin(24_000)
         R.string.weather_detail_visibility -> spin(40_000)
@@ -344,7 +335,7 @@ private fun InnerShape(label: Int, shape: Shape, color: Color) {
         R.string.weather_detail_storm_risk -> popIn()
         else -> breathe(0.93f, 1.04f, 3_500)
     }
-    Box(Modifier.fillMaxSize().padding(14.dp).graphicsLayer { motion() }.clip(shape).background(color))
+    Box(Modifier.fillMaxSize().graphicsLayer { entrance() }.padding(14.dp).graphicsLayer { motion() }.clip(shape).background(color))
 }
 
 @Composable

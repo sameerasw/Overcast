@@ -58,6 +58,7 @@
     <string name="moon_full">Luna piena</string>
     <string name="moon_waning_gibbous">Gibbosa calante</string>
     <string name="moon_last_quarter">Ultimo quarto</string>
+    <string name="moon_waning_crescent">Luna calante</string>
     <string name="weather_detail_today">Oggi</string>
     <string name="weather_detail_uv">Indice UV</string>
     <string name="weather_detail_visibility">Visibilità</string>
@@ -74,6 +75,8 @@
     <string name="weather_get_api_key">Ottieni una chiave gratuita</string>
     <string name="weather_grant_location">Consenti la posizione</string>
     <string name="search_engine_title">Motore di ricerca</string>
+    <string name="weather_haptics_title">Feedback aptico per la simulazione</string>
+    <string name="spoken_high_low">Alto %1$s, basso %2$s</string>
     <string name="spoken_map_play">Riproduci</string>
     <string name="spoken_map_pause">Pausa</string>
     <string name="weather_interval_hours">%1$d ore</string>

@@ -8,6 +8,7 @@ import android.graphics.Bitmap
 import android.text.format.DateFormat
 import com.sameerasw.overcast.R
 import com.sameerasw.overcast.data.repository.SettingsRepository
+import com.sameerasw.overcast.weather.localizedConditionText
 import com.sameerasw.overcast.weather.WeatherFormat
 import com.sameerasw.overcast.weather.WeatherIconSlot
 import com.sameerasw.overcast.weather.TemperatureUnit
@@ -15,6 +16,7 @@ import com.sameerasw.overcast.weather.icons.WeatherIconArt
 import com.sameerasw.overcast.weather.icons.WeatherIconPacks
 import com.sameerasw.overcast.weather.WeatherUnits
 import com.sameerasw.overcast.weather.alerts.AlertTiming
+import com.sameerasw.overcast.weather.localized
 import com.sameerasw.overcast.weather.model.WeatherAlert
 import com.sameerasw.overcast.weather.model.WeatherSnapshot
 import com.sameerasw.island.sdk.BriefCardPayload
@@ -80,7 +82,7 @@ object WeatherIslandPayload {
         val lineEnd = if (alert != null) {
             AlertTiming.label(context, alert) ?: temperature
         } else {
-            listOf(temperature, snapshot.conditionText).filter { it.isNotBlank() }.joinToString(" · ")
+            listOf(temperature, localizedConditionText(context, snapshot)).filter { it.isNotBlank() }.joinToString(" · ")
         }
 
         val item = IslandItemPayload(
@@ -113,11 +115,11 @@ object WeatherIslandPayload {
         val card = BriefCardPayload(
             key = ITEM_KEY,
             title = temperature,
-            subtitle = insight?.title ?: alert?.event ?: snapshot.conditionText,
+            subtitle = insight?.title ?: alert?.event ?: localizedConditionText(context, snapshot),
             iconId = iconId,
             tone = toneOf(conditionArt),
             trailingIconId = insightIconId ?: trailingId,
-            trailingText = insight?.short ?: snapshot.chanceOfRain?.let { "$it%" }.takeIf { alert == null && trailingId != null },
+            trailingText = insight?.short ?: snapshot.chanceOfRain?.let { "$it%".localized() }.takeIf { alert == null && trailingId != null },
             trailingTone = if (alert != null) IslandTone.ALERT else toneOf(insight?.icon ?: rainArt),
             pageHeightDp = if (alert != null) HEIGHT_ALERT_DP else HEIGHT_DP,
             drawsContent = true,
@@ -168,7 +170,7 @@ object WeatherIslandPayload {
             cells += IslandCellPayload(key = "weather.feels", text = feels, tone = IslandTone.NONE)
         }
         if (showRain) {
-            cells += IslandCellPayload(key = "weather.rain", text = "${snapshot.chanceOfRain}%", tone = IslandTone.ACCENT)
+            cells += IslandCellPayload(key = "weather.rain", text = "${snapshot.chanceOfRain}%".localized(), tone = IslandTone.ACCENT)
         }
         return cells
     }

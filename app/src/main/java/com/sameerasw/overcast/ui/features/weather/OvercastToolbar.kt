@@ -1,5 +1,7 @@
 package com.sameerasw.overcast.ui.features.weather
 
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.material3.Surface
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.Role
@@ -7,6 +9,8 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import com.sameerasw.overcast.data.repository.SettingsRepository
+import com.sameerasw.overcast.ui.activities.SettingsActivity
 import kotlinx.coroutines.withTimeoutOrNull
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.input.pointer.pointerInput
@@ -63,8 +67,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.FloatingToolbarDefaults
 import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.material3.Icon
@@ -230,18 +232,32 @@ internal fun BoxScope.OvercastToolbar(
                     ToolbarTabs(tabs, selectedIndex, onSelect, onReorder, condition, isDay, palette)
                 }
                 MorphSource(host, SHEET_MENU_SURFACE_KEY, MaterialTheme.shapes.large, { it is ForecastSheetTarget.Menu }) { morph ->
-                    FloatingActionButton(
-                        onClick = {
-                            HapticUtil.performUIHaptic(view)
-                            onOpenMenu()
-                        },
+                    Surface(
                         modifier = morph.size(TOOLBAR_HEIGHT),
-                        containerColor = lerp(palette.base, palette.accent, 0.35f),
-                        contentColor = palette.onBase,
                         shape = MaterialTheme.shapes.large,
-                        elevation = FloatingActionButtonDefaults.elevation(0.dp, 0.dp, 0.dp, 0.dp),
+                        color = lerp(palette.base, palette.accent, 0.35f),
+                        contentColor = palette.onBase,
                     ) {
-                        Icon(painterResource(R.drawable.rounded_menu_24), stringResource(R.string.action_menu), Modifier.size(ICON_SIZE))
+                        Box(
+                            modifier = Modifier.combinedClickable(
+                                role = Role.Button,
+                                onClick = {
+                                    HapticUtil.performUIHaptic(view)
+                                    onOpenMenu()
+                                },
+                                onLongClick = {
+                                    HapticUtil.performUIHaptic(view)
+                                    if (SettingsRepository(view.context).isDeveloperModeEnabled()) {
+                                        view.context.startActivity(SettingsActivity.developerOptionsIntent(view.context))
+                                    } else {
+                                        onOpenMenu()
+                                    }
+                                },
+                            ),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(painterResource(R.drawable.rounded_menu_24), stringResource(R.string.action_menu), Modifier.size(ICON_SIZE))
+                        }
                     }
                 }
             }

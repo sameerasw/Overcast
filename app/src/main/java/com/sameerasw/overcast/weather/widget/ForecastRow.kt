@@ -7,6 +7,7 @@ import android.text.format.DateFormat
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.ColorUtils
 import androidx.glance.ColorFilter
@@ -26,10 +27,11 @@ import androidx.glance.layout.size
 import com.sameerasw.overcast.R
 import com.sameerasw.overcast.weather.icons.WeatherIconArt
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
-private const val MIN_ITEM_DP = 52f
+private const val MIN_ITEM_DP = 56f
 private const val MIN_COLUMNS = 2
 private const val MAX_ITEMS = 14
 
@@ -39,7 +41,7 @@ internal class ForecastItem(val label: String, val icon: WeatherIconArt, val pri
 internal fun hourlyItems(context: Context, weather: WidgetWeather): List<ForecastItem> {
     val now = weather.now
     val pattern = if (DateFormat.is24HourFormat(context)) "HH:mm" else "ha"
-    val format = WeatherTime.formatter(pattern, WeatherTime.zoneOf(weather.snapshot))
+    val format = SimpleDateFormat(pattern, context.resources.configuration.locales[0]).apply { timeZone = java.util.TimeZone.getTimeZone(WeatherTime.zoneOf(weather.snapshot)) }
     return weather.snapshot?.upcomingHours(now).orEmpty()
         .take(MAX_ITEMS)
         .map {
@@ -47,7 +49,7 @@ internal fun hourlyItems(context: Context, weather: WidgetWeather): List<Forecas
                 label = if (it.timeMillis <= now) {
                     context.getString(R.string.widget_hourly_now)
                 } else {
-                    format.format(Date(it.timeMillis)).lowercase(Locale.getDefault())
+                    format.format(Date(it.timeMillis)).lowercase(context.resources.configuration.locales[0])
                 },
                 icon = weather.style.art(it.condition, it.isDay),
                 primary = com.sameerasw.overcast.weather.WeatherFormat.temperature(it.tempC, weather.units.temperature),
@@ -56,7 +58,7 @@ internal fun hourlyItems(context: Context, weather: WidgetWeather): List<Forecas
 }
 
 internal fun dailyItems(context: Context, weather: WidgetWeather): List<ForecastItem> {
-    val format = WeatherTime.formatter("EEE", WeatherTime.zoneOf(weather.snapshot))
+    val format = SimpleDateFormat("EEE", context.resources.configuration.locales[0]).apply { timeZone = java.util.TimeZone.getTimeZone(WeatherTime.zoneOf(weather.snapshot)) }
     return weather.snapshot?.upcomingDays(weather.now).orEmpty().take(MAX_ITEMS).mapIndexed { index, day ->
         ForecastItem(
             label = if (index == 0) context.getString(R.string.weather_detail_today) else format.format(Date(day.dayMillis)),
@@ -80,7 +82,8 @@ internal fun ForecastRow(
     val context = LocalContext.current
     val resources = context.resources
     val density = resources.displayMetrics.density
-    val fontScale = resources.configuration.fontScale
+    val fontScale = context.widgetFontScale
+    val textScale = DpSize(width, height).textScale(DpSize(320.dp, 120.dp))
     val textColor = widgetTextColor(mode)
     val textArgb = WIDGET_TEXT_ARGB
     val textTint = widgetTextTint(mode)
@@ -89,10 +92,10 @@ internal fun ForecastRow(
 
     val count = (width.value / MIN_ITEM_DP).toInt().coerceAtLeast(MIN_COLUMNS).coerceIn(1, items.size.coerceAtLeast(1))
     val itemWidth = width / count
-    val iconSize = (height * if (hasSecondary) 0.28f else 0.32f).coerceIn(18.dp, 40.dp)
-    val tempHeight = (height * 0.2f).coerceIn(16.dp, 34.dp)
+    val iconSize = (height * if (hasSecondary) 0.28f else 0.32f).coerceIn(18.dp, 40.dp) * textScale
+    val tempHeight = (height * 0.2f).coerceIn(16.dp, 34.dp) * textScale
     val lowHeight = tempHeight * 0.8f
-    val labelSp = (height.value * 0.13f).coerceIn(10f, 14f)
+    val labelSp = ((height.value * 0.13f).coerceIn(10f, 14f) * textScale).coerceAtLeast(9f)
     // Scale the whole stack together when the minimum icon and text sizes would clip.
     val labelHeight = (labelSp * fontScale * 1.5f).dp
     val stackHeight = labelHeight + gap * 2 + iconSize + tempHeight + (if (hasSecondary) lowHeight else 0.dp)
@@ -156,4 +159,17 @@ internal fun ForecastRow(
             }
         }
     }
+}
+
+internal fun widgetPreviewHour(context: Context, hour: Int): String {
+    val sample = Calendar.getInstance().apply {
+        set(Calendar.HOUR_OF_DAY, hour)
+        set(Calendar.MINUTE, 0)
+    }
+    return DateFormat.getTimeFormat(context).format(sample.time)
+}
+
+internal fun widgetPreviewDay(context: Context, dayOfWeek: Int): String {
+    val sample = Calendar.getInstance().apply { set(Calendar.DAY_OF_WEEK, dayOfWeek) }
+    return SimpleDateFormat("EEE", context.resources.configuration.locales[0]).format(sample.time)
 }

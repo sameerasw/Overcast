@@ -7,6 +7,10 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.LayoutDirection
+import com.sameerasw.overcast.weather.isRtlLocale
+import com.sameerasw.overcast.weather.localized
+import com.sameerasw.overcast.weather.rtlSign
 import kotlinx.coroutines.delay
 import com.sameerasw.overcast.ui.modifiers.containHorizontalScroll
 import com.sameerasw.overcast.weather.WeatherTime
@@ -191,6 +195,7 @@ fun TrendSection(snapshot: WeatherSnapshot, units: WeatherUnits, palette: Weathe
             val step = size.width / (hours.size - 1)
             val span = (maxTemp - minTemp).coerceAtLeast(1.0)
             fun yFor(temp: Double) = (chartBottom - (temp - minTemp) / span * (chartBottom - chartTop)).toFloat()
+            fun mx(x: Float) = if (layoutDirection == LayoutDirection.Rtl) size.width - x else x
 
             val barWidth = (step * 0.55f).coerceAtMost(10.dp.toPx())
             val rainBottom = size.height - labelBand
@@ -199,7 +204,7 @@ fun TrendSection(snapshot: WeatherSnapshot, units: WeatherUnits, palette: Weathe
                 val barHeight = rainBand * hour.chanceOfRain / 100f
                 drawRoundRect(
                     color = palette.accent.copy(alpha = 0.25f + 0.55f * hour.chanceOfRain / 100f),
-                    topLeft = Offset(index * step - barWidth / 2, rainBottom - barHeight),
+                    topLeft = Offset(mx(index * step) - barWidth / 2, rainBottom - barHeight),
                     size = Size(barWidth, barHeight),
                     cornerRadius = CornerRadius(barWidth / 2, barWidth / 2),
                 )
@@ -210,18 +215,18 @@ fun TrendSection(snapshot: WeatherSnapshot, units: WeatherUnits, palette: Weathe
                 val x = index * step
                 val y = yFor(hour.tempC)
                 if (index == 0) {
-                    path.moveTo(x, y)
+                    path.moveTo(mx(x), y)
                 } else {
                     val px = (index - 1) * step
                     val py = yFor(hours[index - 1].tempC)
-                    path.cubicTo(px + step / 2, py, x - step / 2, y, x, y)
+                    path.cubicTo(mx(px + step / 2), py, mx(x - step / 2), y, mx(x), y)
                 }
             }
             drawPath(path, palette.accent, style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round))
 
             val extremes = listOf(hours.indexOfFirst { it.tempC == maxTemp }, hours.indexOfFirst { it.tempC == minTemp }).distinct()
             extremes.forEach { index ->
-                val x = index * step
+                val x = mx(index * step)
                 val y = yFor(hours[index].tempC)
                 drawCircle(palette.onBase, radius = 4.dp.toPx(), center = Offset(x, y))
                 val layout = measurer.measure(WeatherFormat.temperature(hours[index].tempC, units.temperature), valueStyle)
@@ -240,7 +245,7 @@ fun TrendSection(snapshot: WeatherSnapshot, units: WeatherUnits, palette: Weathe
                 val layout = measurer.measure(formatHour(context, hour.timeMillis), labelStyle)
                 drawText(
                     layout,
-                    topLeft = Offset((index * step - layout.size.width / 2f).coerceIn(0f, size.width - layout.size.width), size.height - layout.size.height),
+                    topLeft = Offset((mx(index * step) - layout.size.width / 2f).coerceIn(0f, size.width - layout.size.width), size.height - layout.size.height),
                 )
             }
         }
@@ -265,7 +270,7 @@ internal fun DayTrendSection(snapshot: WeatherSnapshot, units: WeatherUnits, pal
     val selectedView = state.view.takeIf { it in data.views } ?: data.views.first()
     val transition = state.transition
     val dayCount = data.count(selectedView)
-    val daysLabel = pluralStringResource(R.plurals.day_trend_days, dayCount, dayCount)
+    val daysLabel = pluralStringResource(R.plurals.day_trend_days, dayCount, dayCount).localized()
     val anomalyLabel = data.averageAnomalyC(selectedView)?.let { anomalyText(it, units) }
     val cardShape = RoundedCornerShape(28.dp)
     val isInFullscreen = transition?.let { it.currentState || it.targetState } ?: false
@@ -363,7 +368,7 @@ internal fun DayTrendSection(snapshot: WeatherSnapshot, units: WeatherUnits, pal
 }
 
 private fun anomalyText(anomalyC: Double, units: WeatherUnits): String =
-    "%+.1f°".format(if (units.temperature == TemperatureUnit.FAHRENHEIT) anomalyC * 9 / 5 else anomalyC)
+    "%+.1f°".format(if (units.temperature == TemperatureUnit.FAHRENHEIT) anomalyC * 9 / 5 else anomalyC).localized()
 
 // A window onto one side of the timeline; switching views slides it across today.
 @Composable
@@ -393,7 +398,10 @@ private fun DayTrendCardGraph(data: DayTrendData, selectedView: DayTrendView, pa
             size.width / (days.lastIndex - today).coerceAtLeast(1),
             pan,
         )
-        fun x(index: Int) = (index - today * pan) * step
+        fun x(index: Int): Float {
+            val x = (index - today * pan) * step
+            return if (layoutDirection == LayoutDirection.Rtl) size.width - x else x
+        }
         fun y(temp: Double) = (bottom - (temp - low) / span * (bottom - top)).toFloat()
         fun line(selector: (HistoryDay) -> Double?): Path {
             val path = Path()
@@ -554,7 +562,7 @@ private fun FullscreenHistory(
                                 color = palette.onBase,
                                 style = MaterialTheme.typography.headlineSmall,
                             )
-                            val daysLabel = pluralStringResource(R.plurals.day_trend_days, data.totalCount, data.totalCount)
+                            val daysLabel = pluralStringResource(R.plurals.day_trend_days, data.totalCount, data.totalCount).localized()
                             val anomalyLabel = data.averageAnomalyC()?.let { "${stringResource(R.string.history_avg_anomaly)}: ${anomalyText(it, units)}" }
                             Text(
                                 listOfNotNull(daysLabel, anomalyLabel).joinToString(" · "),
@@ -663,6 +671,7 @@ private fun HistoryLegendRow(palette: WeatherPalette, modifier: Modifier = Modif
 
 @Composable
 private fun HistorySelectedDayCard(selectedDay: HistoryDay, units: WeatherUnits, palette: WeatherPalette) {
+    val context = LocalContext.current
     val dateLabel = remember(selectedDay.dayMillis) { WeatherTime.formatter("EEEE, d MMM").format(Date(selectedDay.dayMillis)) }
     val dayAnomaly = selectedDay.normalHighC?.let { selectedDay.highC - it }
     RoundedCardContainer(spacing = 2.dp, cornerRadius = 24.dp) {
@@ -693,12 +702,12 @@ private fun HistorySelectedDayCard(selectedDay: HistoryDay, units: WeatherUnits,
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     val anomalyText = dayAnomaly?.let {
                         val delta = if (units.temperature == TemperatureUnit.FAHRENHEIT) it * 9 / 5 else it
-                        "%+.1f°".format(delta)
+                        "%+.1f°".format(delta).localized()
                     } ?: "—"
                     HistoryStatCell(stringResource(R.string.history_anomaly), anomalyText, palette, Modifier.weight(1f))
                     HistoryStatCell(
                         stringResource(R.string.weather_detail_precipitation),
-                        selectedDay.precipitationMm?.let { WeatherFormat.precipitation(it, units.precipitation) } ?: "—",
+                        selectedDay.precipitationMm?.let { WeatherFormat.precipitation(it, units.precipitation, context) } ?: "—",
                         palette,
                         Modifier.weight(1f),
                     )
@@ -717,6 +726,7 @@ private fun HistorySummaryCard(
     units: WeatherUnits,
     palette: WeatherPalette,
 ) {
+    val context = LocalContext.current
     RoundedCardContainer(spacing = 2.dp, cornerRadius = 24.dp) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
             Surface(color = palette.card, shape = MaterialTheme.shapes.extraSmall, modifier = Modifier.weight(1f)) {
@@ -749,7 +759,7 @@ private fun HistorySummaryCard(
         Surface(color = palette.card, shape = MaterialTheme.shapes.extraSmall, modifier = Modifier.fillMaxWidth()) {
             Row(Modifier.spokenTogether().padding(horizontal = 16.dp, vertical = 12.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.history_total_rain), color = palette.onBaseMuted, style = MaterialTheme.typography.labelLarge)
-                Text(WeatherFormat.precipitation(totalRainMm, units.precipitation), color = palette.onBase, style = MaterialTheme.typography.titleMedium)
+                Text(WeatherFormat.precipitation(totalRainMm, units.precipitation, context), color = palette.onBase, style = MaterialTheme.typography.titleMedium)
             }
         }
     }
@@ -816,12 +826,15 @@ private fun HistoryScrollableChart(
             edgeTreatment = BlurredEdgeTreatment.Rectangle
             val w = size.width.toPx()
             val fadeF = if (w > 0f) (56.dp.toPx() / w).coerceIn(0.05f, 0.45f) else 0.16f
+            val strong = 18.dp * detailAlpha
+            val endF = if (w > 0f) (rightPadDp.toPx() / w).coerceIn(0.02f, 0.45f) else 0.08f
+            val soft = 12.dp * detailAlpha
             radius = BlurRadiusSpec.horizontalGradient(
-                listOf(
-                    BlurStop(0.0f, 18.dp * detailAlpha),
-                    BlurStop(fadeF, 0.dp),
-                    BlurStop(1.0f, 0.dp),
-                ),
+                if (isRtlLocale()) {
+                    listOf(BlurStop(0.0f, soft), BlurStop(endF, 0.dp), BlurStop(1.0f - fadeF, 0.dp), BlurStop(1.0f, strong))
+                } else {
+                    listOf(BlurStop(0.0f, strong), BlurStop(fadeF, 0.dp), BlurStop(1.0f - endF, 0.dp), BlurStop(1.0f, soft))
+                },
             )
         }
     } else {
@@ -893,8 +906,9 @@ private fun HistoryScrollableChart(
                     .drawWithContent {
                         drawContent()
                         if (detailAlpha > 0f) {
-                            val leftFadePx = 56.dp.toPx() * detailAlpha
-                            val rightFadePx = 14.dp.toPx() * detailAlpha
+                            val rtl = layoutDirection == LayoutDirection.Rtl
+                            val leftFadePx = (if (rtl) 14.dp else 56.dp).toPx() * detailAlpha
+                            val rightFadePx = (if (rtl) 56.dp else 14.dp).toPx() * detailAlpha
                             if (leftFadePx > 0.5f) {
                                 drawRect(
                                     brush = Brush.horizontalGradient(
@@ -939,12 +953,13 @@ private fun HistoryScrollableChart(
                         }
                         .width(totalWidth)
                         .fillMaxHeight()
-                        .graphicsLayer { translationX = if (settled) detent.lag else hScroll.value - animatedScrollPx }
+                        .graphicsLayer { translationX = rtlSign * if (settled) detent.lag else hScroll.value - animatedScrollPx }
                         .pointerInput(history, stepDp, leftInsetDp) {
                             detectTapGestures { offset ->
                                 val stepPx = stepDp.toPx()
                                 val leftInsetPx = leftInsetDp.toPx()
-                                val idx = ((offset.x - leftInsetPx - stepPx / 2f) / stepPx).roundToInt().coerceIn(0, history.lastIndex)
+                                val fromStart = if (isRtlLocale()) size.width - offset.x else offset.x
+                                val idx = ((fromStart - leftInsetPx - stepPx / 2f) / stepPx).roundToInt().coerceIn(0, history.lastIndex)
                                 onSelect(idx)
                             }
                         },
@@ -954,7 +969,10 @@ private fun HistoryScrollableChart(
                 val plotBottom = size.height - bottomPad
                 val stepPx = stepDp.toPx()
                 val leftInsetPx = leftInsetDp.toPx()
-                fun x(i: Int) = leftInsetPx + stepPx / 2f + i * stepPx
+                fun x(i: Int): Float {
+                    val x = leftInsetPx + stepPx / 2f + i * stepPx
+                    return if (layoutDirection == LayoutDirection.Rtl) size.width - x else x
+                }
                 fun y(temp: Double) = (plotBottom - (temp - minTemp) / span * (plotBottom - topPad)).toFloat()
 
                 // Horizontal grid lines
@@ -1072,7 +1090,8 @@ private fun HistoryScrollableChart(
                         val py = plotBottom - frac * (plotBottom - topPad)
                         val text = WeatherFormat.temperature(temp, units.temperature)
                         val layout = measurer.measure(text, labelStyle)
-                        drawText(layout, topLeft = Offset((size.width - layout.size.width - 4.dp.toPx()).coerceAtLeast(0f), py - layout.size.height / 2f))
+                        val labelLeft = if (layoutDirection == LayoutDirection.Rtl) 4.dp.toPx() else (size.width - layout.size.width - 4.dp.toPx()).coerceAtLeast(0f)
+                        drawText(layout, topLeft = Offset(labelLeft, py - layout.size.height / 2f))
                     }
                 }
             }

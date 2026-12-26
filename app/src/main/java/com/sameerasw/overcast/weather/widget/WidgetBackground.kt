@@ -67,7 +67,12 @@ class WidgetConfigStore(context: Context) {
         prefs.edit().putString("forecast_$appWidgetId", forecast.id).apply()
     }
 
-    
+    fun animate(appWidgetId: Int): Boolean = prefs.getBoolean("animate_$appWidgetId", false)
+
+    fun setAnimate(appWidgetId: Int, animate: Boolean) {
+        prefs.edit().putBoolean("animate_$appWidgetId", animate).apply()
+    }
+
     fun spacing(appWidgetId: Int): Float? = prefs.getFloat("spacing_$appWidgetId", Float.NaN).takeUnless { it.isNaN() }
 
     fun setSpacing(appWidgetId: Int, spacing: Float) {
@@ -82,7 +87,7 @@ class WidgetConfigStore(context: Context) {
 
     fun remove(appWidgetId: Int) {
         prefs.edit().remove(key(appWidgetId)).remove("forecast_$appWidgetId").remove("spacing_$appWidgetId").remove("theme_$appWidgetId")
-            .remove("location_$appWidgetId").apply()
+            .remove("location_$appWidgetId").remove("animate_$appWidgetId").apply()
     }
 
     private fun key(appWidgetId: Int) = "background_$appWidgetId"

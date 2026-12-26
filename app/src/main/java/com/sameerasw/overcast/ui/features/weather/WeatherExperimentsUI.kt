@@ -44,8 +44,19 @@ import com.sameerasw.overcast.weather.scene.SceneType
 import com.sameerasw.overcast.weather.widget.WeatherWidgetUpdater
 import kotlinx.coroutines.launch
 
-private val SceneType.label: String
-    get() = name.lowercase().split('_').joinToString(" ") { it.replaceFirstChar(Char::uppercase) }
+private fun SceneType.label(context: android.content.Context): String = context.getString(
+    when (this) {
+        SceneType.CITY -> R.string.simulation_scene_city
+        SceneType.COASTAL_CITY -> R.string.simulation_scene_coastal_city
+        SceneType.COAST -> R.string.simulation_scene_coast
+        SceneType.MOUNTAINS -> R.string.simulation_scene_mountains
+        SceneType.SNOWY_MOUNTAINS -> R.string.simulation_scene_snowy_mountains
+        SceneType.HILLS -> R.string.simulation_scene_hills
+        SceneType.FOREST -> R.string.simulation_scene_forest
+        SceneType.FIELDS -> R.string.simulation_scene_fields
+        SceneType.DESERT -> R.string.simulation_scene_desert
+    },
+)
 
 private class TestAlert(val label: String, val iconRes: Int, val send: () -> Boolean)
 
@@ -62,7 +73,7 @@ fun WeatherExperimentsUI(modifier: Modifier = Modifier) {
     var fetchingScenes by remember { mutableStateOf(false) }
     val placeScenes by SceneCatalog.scenes.collectAsState()
     LaunchedEffect(Unit) { SceneCatalog.load(context) }
-    val sceneOptions = remember(placeScenes) { SceneType.entries.map { it.name to it.label } + placeScenes.map { LocationScene.simulationId(it) to it.name } }
+    val sceneOptions = remember(placeScenes, context.resources.configuration) { SceneType.entries.map { it.name to it.label(context) } + placeScenes.map { LocationScene.simulationId(it) to it.name } }
     var simulatedTemp by remember { mutableStateOf(settings.getString(SettingsRepository.KEY_DEBUG_SIMULATED_TEMP, "auto") ?: "auto") }
 
     var simulatedRain by remember { mutableStateOf(settings.getString(SettingsRepository.KEY_DEBUG_SIMULATED_RAIN, WeatherSimulation.OFF) ?: WeatherSimulation.OFF) }
@@ -71,7 +82,7 @@ fun WeatherExperimentsUI(modifier: Modifier = Modifier) {
 
     var demoMode by remember { mutableStateOf(settings.getBoolean(SettingsRepository.KEY_DEBUG_DEMO_MODE, false)) }
 
-    val testAlerts = AlertKind.entries.map { kind -> TestAlert(kind.label, kind.iconRes) { WeatherNotifications.postTestAlert(context, kind) } } +
+    val testAlerts = AlertKind.entries.map { kind -> TestAlert(kind.label(context), kind.iconRes) { WeatherNotifications.postTestAlert(context, kind) } } +
         ConditionKind.entries.map { kind -> TestAlert(stringResource(kind.titleRes), kind.iconRes) { WeatherNotifications.postTestCondition(context, kind) } } +
         TestAlert(stringResource(R.string.notify_evening_summary), R.drawable.rounded_bedtime_24) {
             WeatherRepository.state.value.snapshot?.let { WeatherNotifications.postEveningSummary(context, it) } == true
@@ -113,12 +124,12 @@ fun WeatherExperimentsUI(modifier: Modifier = Modifier) {
         ConfigPickerItem(
             title = stringResource(R.string.dev_simulate_weather_title),
             iconRes = R.drawable.rounded_partly_cloudy_day_24,
-            selectedValue = WeatherSimulation.presets.firstOrNull { it.id == simulatedWeather }?.label.orEmpty(),
+            selectedValue = WeatherSimulation.presets.firstOrNull { it.id == simulatedWeather }?.let { WeatherSimulation.label(context, it) }.orEmpty(),
             modifier = Modifier.fillMaxWidth(),
         ) {
             WeatherSimulation.presets.forEach { preset ->
                 SegmentedDropdownMenuItem(
-                    text = { Text(preset.label) },
+                    text = { Text(WeatherSimulation.label(context, preset)) },
                     onClick = {
                         HapticUtil.performVirtualKeyHaptic(view)
                         simulatedWeather = preset.id
@@ -135,7 +146,7 @@ fun WeatherExperimentsUI(modifier: Modifier = Modifier) {
         ) {
             WeatherSimulation.rainPresets.forEach { preset ->
                 SegmentedDropdownMenuItem(
-                    text = { Text(preset.label) },
+                    text = { Text(WeatherSimulation.label(context, preset)) },
                     onClick = {
                         HapticUtil.performVirtualKeyHaptic(view)
                         simulatedRain = preset.id
@@ -147,12 +158,12 @@ fun WeatherExperimentsUI(modifier: Modifier = Modifier) {
         ConfigPickerItem(
             title = stringResource(R.string.dev_simulate_alerts_title),
             iconRes = R.drawable.rounded_warning_24,
-            selectedValue = WeatherSimulation.alertPresets.firstOrNull { it.id == simulatedAlert }?.label.orEmpty(),
+            selectedValue = WeatherSimulation.alertPresets.firstOrNull { it.id == simulatedAlert }?.let { WeatherSimulation.label(context, it) }.orEmpty(),
             modifier = Modifier.fillMaxWidth(),
         ) {
             WeatherSimulation.alertPresets.forEach { preset ->
                 SegmentedDropdownMenuItem(
-                    text = { Text(preset.label) },
+                    text = { Text(WeatherSimulation.label(context, preset)) },
                     onClick = {
                         HapticUtil.performVirtualKeyHaptic(view)
                         simulatedAlert = preset.id

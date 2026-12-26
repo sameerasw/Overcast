@@ -88,6 +88,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
 import androidx.core.content.FileProvider
+import com.sameerasw.overcast.weather.conditionLabel
+import com.sameerasw.overcast.weather.localizedConditionText
 import com.sameerasw.overcast.R
 import com.sameerasw.overcast.ui.core.containers.RoundedCardContainer
 import com.sameerasw.overcast.ui.core.sheets.OvercastBottomSheet
@@ -100,6 +102,7 @@ import com.sameerasw.overcast.weather.WeatherTime
 import com.sameerasw.overcast.weather.WeatherUnits
 import com.sameerasw.overcast.weather.effects.WeatherEffectSpec
 import com.sameerasw.overcast.weather.effects.drawWeatherEffectsStill
+import com.sameerasw.overcast.weather.localized
 import com.sameerasw.overcast.weather.model.HourlyForecast
 import com.sameerasw.overcast.weather.model.WeatherSnapshot
 import com.sameerasw.overcast.weather.scene.LocationScene
@@ -480,13 +483,13 @@ private fun ShareCardContent(moment: ShareMoment, units: WeatherUnits, scene: Lo
             )
             Spacer(Modifier.weight(1f))
             Text(
-                "${temperature.roundToInt()}°",
+                "${temperature.roundToInt()}°".localized(),
                 color = palette.onBase,
                 style = TextStyle(fontFamily = temperatureFont(100, 250), fontSize = 150.sp, lineHeight = 150.sp),
             )
-            Text(snapshot.conditionText, color = palette.onBase, style = MaterialTheme.typography.headlineSmall)
+            Text(localizedConditionText(LocalContext.current, snapshot), color = palette.onBase, style = MaterialTheme.typography.headlineSmall)
             Text(
-                "H ${temp(snapshot.todayHighC(moment.timeMillis))}  ·  L ${temp(snapshot.todayLowC(moment.timeMillis))}",
+                stringResource(R.string.weather_high_low, temp(snapshot.todayHighC(moment.timeMillis)), temp(snapshot.todayLowC(moment.timeMillis))),
                 color = palette.onBaseMuted,
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.padding(top = 4.dp),
@@ -494,9 +497,9 @@ private fun ShareCardContent(moment: ShareMoment, units: WeatherUnits, scene: Lo
             if (ShareExtra.DETAILS.name in extras) {
                 Row(Modifier.fillMaxWidth().padding(top = 20.dp)) {
                     CardStat(stringResource(R.string.weather_detail_feels_like), temp(snapshot.feelsLikeC), palette, Modifier.weight(1f))
-                    CardStat(stringResource(R.string.weather_detail_wind), WeatherFormat.wind(snapshot.windKph, units.wind), palette, Modifier.weight(1f))
-                    snapshot.humidity?.let { CardStat(stringResource(R.string.weather_detail_humidity), "$it%", palette, Modifier.weight(1f)) }
-                    snapshot.chanceOfRain?.let { CardStat(stringResource(R.string.share_rain), "$it%", palette, Modifier.weight(1f)) }
+                    CardStat(stringResource(R.string.weather_detail_wind), WeatherFormat.wind(snapshot.windKph, units.wind, context), palette, Modifier.weight(1f))
+                    snapshot.humidity?.let { CardStat(stringResource(R.string.weather_detail_humidity), "$it%".localized(), palette, Modifier.weight(1f)) }
+                    snapshot.chanceOfRain?.let { CardStat(stringResource(R.string.share_rain), "$it%".localized(), palette, Modifier.weight(1f)) }
                 }
             }
             if (ShareExtra.HOURLY.name in extras && moment.hours.size > 1) {
@@ -505,7 +508,7 @@ private fun ShareCardContent(moment: ShareMoment, units: WeatherUnits, scene: Lo
                         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(formatHour(context, hour.timeMillis), color = palette.onBaseMuted, style = MaterialTheme.typography.labelMedium)
                             Text(temp(hour.tempC), color = palette.onBase, style = MaterialTheme.typography.titleMedium)
-                            Text("${hour.chanceOfRain}%", color = palette.onBaseMuted, style = MaterialTheme.typography.labelSmall)
+                            Text("${hour.chanceOfRain}%".localized(), color = palette.onBaseMuted, style = MaterialTheme.typography.labelSmall)
                         }
                     }
                 }

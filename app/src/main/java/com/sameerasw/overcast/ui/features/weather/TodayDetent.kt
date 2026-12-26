@@ -14,6 +14,7 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.unit.Velocity
 import com.sameerasw.overcast.utils.HapticUtil
+import com.sameerasw.overcast.weather.rtlSign
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
@@ -61,7 +62,7 @@ internal class TodayDetent(
         if (caught) return Offset(available.x, 0f)
         if (holding) return Offset.Zero
         val from = scroll.value - today
-        val to = from - available.x
+        val to = from - available.x * rtlSign
         if (abs(from) < AT_TODAY_PX || from * to > 0f) return Offset.Zero
         // A fling comes to rest on today rather than sailing past it.
         caught = true
@@ -71,7 +72,7 @@ internal class TodayDetent(
             scroll.scrollTo(today.roundToInt())
             caught = false
         }
-        return Offset(available.x - from, 0f)
+        return Offset(available.x - from * rtlSign, 0f)
     }
 
     override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
@@ -79,7 +80,7 @@ internal class TodayDetent(
         if (consumed.x == 0f) return Offset.Zero
         val now = scroll.value - today
         if (source == NestedScrollSource.UserInput) {
-            drag(from = now + consumed.x, now = now)
+            drag(from = now + consumed.x * rtlSign, now = now)
         } else if (engaged) {
             pull = now
         }
@@ -90,7 +91,7 @@ internal class TodayDetent(
         rumble.stop()
         val today = centre()
         if (today == null || !holding) return Velocity.Zero
-        val velocity = -available.x
+        val velocity = -available.x * rtlSign
         if (abs(velocity) >= BREAK_FLING_DP * density && velocity * pull > 0f) {
             detached = true
             HapticUtil.performDetachHaptic(context)

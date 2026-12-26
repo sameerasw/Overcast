@@ -25,6 +25,7 @@ import com.sameerasw.overcast.ui.activities.MainActivity
 import com.sameerasw.overcast.weather.DemoMode
 import com.sameerasw.overcast.weather.Nowcast
 import com.sameerasw.overcast.weather.TemperatureUnit
+import com.sameerasw.overcast.weather.localizedConditionText
 import com.sameerasw.overcast.weather.WeatherFormat
 import com.sameerasw.overcast.weather.WeatherRepository
 import com.sameerasw.overcast.weather.WeatherTime
@@ -41,6 +42,7 @@ import com.sameerasw.overcast.weather.aqi.AqiRepository
 import com.sameerasw.overcast.weather.aqi.PollenType
 import com.sameerasw.overcast.weather.extra.ExtraRepository
 import com.sameerasw.overcast.weather.effects.WeatherSimulation
+import com.sameerasw.overcast.weather.localized
 import com.sameerasw.overcast.weather.model.AlertKind
 import com.sameerasw.overcast.weather.model.WeatherAlert
 import com.sameerasw.overcast.weather.model.WeatherSnapshot
@@ -272,7 +274,7 @@ object WeatherNotifications {
         val parts = listOfNotNull(
             outlook.colderByC?.let {
                 val amount = if (units.temperature == TemperatureUnit.FAHRENHEIT) it * 9 / 5 else it
-                context.getString(R.string.notify_evening_colder, "${amount.roundToInt()}°")
+                context.getString(R.string.notify_evening_colder, "${amount.roundToInt()}°".localized())
             },
             if (outlook.muchWetter) context.getString(R.string.notify_evening_wetter) else null,
             "${WeatherFormat.temperature(outlook.highC, units.temperature)} / ${WeatherFormat.temperature(outlook.lowC, units.temperature)}",
@@ -301,7 +303,7 @@ object WeatherNotifications {
         val rainFrom = snapshot.upcomingHours(now).firstOrNull { it.chanceOfRain >= RAIN_CHANCE && isToday(it.timeMillis, now) }
         val parts = buildList {
             add("${WeatherFormat.temperature(snapshot.todayHighC(now), units.temperature)} / ${WeatherFormat.temperature(snapshot.todayLowC(now), units.temperature)}")
-            add(snapshot.conditionText)
+            add(localizedConditionText(context, snapshot))
             rainFrom?.let { add(context.getString(R.string.notify_rain_from, clockTime(it.timeMillis))) }
         }
         val picture = runCatching { DayPreviewRenderer.render(context, snapshot, now) }.getOrNull()
@@ -350,7 +352,7 @@ object WeatherNotifications {
         plan.alertFor?.takeIf { !held }?.let { startsAt ->
             settings.setLastRainAlertMillis(startsAt)
             val minutes = ((startsAt - now) / 60_000L).toInt().coerceAtLeast(5)
-            post(context, CHANNEL_RAIN, ID_RAIN, context.getString(R.string.notify_rain_title), context.getString(R.string.nowcast_rain_starting, minutes))
+            post(context, CHANNEL_RAIN, ID_RAIN, context.getString(R.string.notify_rain_title), context.getString(R.string.nowcast_rain_starting, minutes).localized())
         }
         scheduleRainCheck(context, plan.checkAt)
         return held
@@ -489,7 +491,7 @@ object WeatherNotifications {
         }
         if (!canPost(context)) return
         val now = System.currentTimeMillis()
-        val alerts = (WeatherSimulation.alertsFor(settings.getSimulatedAlertId(), now) ?: snapshot.activeAlerts(now))
+        val alerts = (WeatherSimulation.alertsFor(settings.getSimulatedAlertId(), now, context) ?: snapshot.activeAlerts(now))
             .filter { if (it.isUrgent) severe else other }
         val announced = prefs.all.mapNotNull { (key, until) -> (until as? Long)?.let { key to it } }.toMap()
         val plan = alertPlan(snapshot.locationName, alerts, announced, now)
@@ -519,14 +521,14 @@ object WeatherNotifications {
     fun postTestAlert(context: Context, kind: AlertKind): Boolean = postAlert(
         context,
         TEST_TAG + kind.name,
-        WeatherSimulation.alertOf(kind, System.currentTimeMillis()),
+        WeatherSimulation.alertOf(kind, System.currentTimeMillis(), context),
         WeatherRepository.state.value.snapshot?.locationName,
     )
 
     // The alert a tapped notification was about, if it's still running.
-    internal fun findAlert(snapshot: WeatherSnapshot, tag: String, now: Long = System.currentTimeMillis()): WeatherAlert? {
+    internal fun findAlert(snapshot: WeatherSnapshot, tag: String, now: Long = System.currentTimeMillis(), context: Context? = null): WeatherAlert? {
         if (tag.startsWith(TEST_TAG)) {
-            return AlertKind.entries.firstOrNull { it.name == tag.removePrefix(TEST_TAG) }?.let { WeatherSimulation.alertOf(it, now) }
+            return AlertKind.entries.firstOrNull { it.name == tag.removePrefix(TEST_TAG) }?.let { WeatherSimulation.alertOf(it, now, context) }
         }
         return snapshot.activeAlerts(now).filter { alertTag(snapshot.locationName, it) == tag }.minByOrNull { it.effectiveMillis ?: 0L }
     }

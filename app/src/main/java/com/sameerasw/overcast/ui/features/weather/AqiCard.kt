@@ -69,6 +69,7 @@ import com.sameerasw.overcast.weather.aqi.AqiProviders
 import com.sameerasw.overcast.weather.aqi.AqiRepository
 import com.sameerasw.overcast.weather.aqi.PollenLevel
 import com.sameerasw.overcast.weather.aqi.PollenType
+import com.sameerasw.overcast.weather.localized
 import com.sameerasw.overcast.weather.model.WeatherSnapshot
 import kotlinx.coroutines.CancellationException
 
@@ -333,11 +334,11 @@ internal fun pollenName(type: PollenType): Int = when (type) {
 }
 
 internal fun pollenLabel(level: PollenLevel): Int = when (level) {
-    PollenLevel.NONE -> R.string.pollen_level_none
-    PollenLevel.LOW -> R.string.pollen_level_low
-    PollenLevel.MODERATE -> R.string.aqi_moderate
-    PollenLevel.HIGH -> R.string.pollen_level_high
-    PollenLevel.VERY_HIGH -> R.string.pollen_level_very_high
+    PollenLevel.NONE -> R.string.pollen_concentration_none
+    PollenLevel.LOW -> R.string.pollen_concentration_low
+    PollenLevel.MODERATE -> R.string.pollen_concentration_moderate
+    PollenLevel.HIGH -> R.string.pollen_concentration_high
+    PollenLevel.VERY_HIGH -> R.string.pollen_concentration_very_high
 }
 
 private fun pollenColor(level: PollenLevel, light: Boolean): Color = when (level) {
@@ -349,7 +350,7 @@ private fun pollenColor(level: PollenLevel, light: Boolean): Color = when (level
 }
 
 @Composable
-private fun Pollutant(name: String, value: Double, palette: WeatherPalette, unit: String = " µg/m³") {
+private fun Pollutant(name: String, value: Double, palette: WeatherPalette, unit: String? = null) {
     Row(Modifier.spokenTogether(), verticalAlignment = Alignment.CenterVertically) {
         Text(
             name,
@@ -358,12 +359,12 @@ private fun Pollutant(name: String, value: Double, palette: WeatherPalette, unit
             modifier = Modifier.weight(1f),
         )
         Text(
-            if (value < 10) "%.1f".format(value) else value.toInt().toString(),
+            (if (value < 10) "%.1f".format(value) else value.toInt().toString()).localized(),
             color = palette.onBase,
             style = MaterialTheme.typography.titleMedium,
         )
         Text(
-            unit,
+            unit ?: (" " + stringResource(R.string.weather_unit_concentration)),
             color = palette.onBaseMuted,
             style = MaterialTheme.typography.labelSmall,
         )
@@ -374,7 +375,7 @@ private fun Pollutant(name: String, value: Double, palette: WeatherPalette, unit
 private fun aqiLabel(category: AqiCategory): String = stringResource(
     when (category) {
         AqiCategory.GOOD -> R.string.aqi_good
-        AqiCategory.MODERATE -> R.string.aqi_moderate
+        AqiCategory.MODERATE -> R.string.aqi_category_moderate
         AqiCategory.SENSITIVE -> R.string.aqi_sensitive
         AqiCategory.UNHEALTHY -> R.string.aqi_unhealthy
         AqiCategory.VERY_UNHEALTHY -> R.string.aqi_very_unhealthy

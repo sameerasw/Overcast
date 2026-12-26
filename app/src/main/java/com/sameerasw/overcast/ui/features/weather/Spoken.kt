@@ -11,6 +11,7 @@ import com.sameerasw.overcast.weather.WeatherTime
 import com.sameerasw.overcast.weather.WeatherUnits
 import com.sameerasw.overcast.weather.TemperatureUnit
 import com.sameerasw.overcast.weather.extra.HistoryDay
+import com.sameerasw.overcast.weather.localized
 import com.sameerasw.overcast.weather.model.DailyForecast
 import com.sameerasw.overcast.weather.model.HourlyForecast
 import java.util.Date
@@ -52,7 +53,7 @@ internal object Spoken {
                 WeatherFormat.temperature(coolest.tempC, unit),
                 formatHour(context, coolest.timeMillis),
             ),
-            if (wettest.chanceOfRain > 0) context.getString(R.string.spoken_trend_rain, wettest.chanceOfRain, formatHour(context, wettest.timeMillis)) else null,
+            if (wettest.chanceOfRain > 0) context.getString(R.string.spoken_trend_rain, wettest.chanceOfRain, formatHour(context, wettest.timeMillis)).localized() else null,
         ).joinToString(". ")
     }
 
@@ -68,7 +69,7 @@ internal object Spoken {
         "${context.getString(R.string.history_actual)} ${WeatherFormat.temperature(day.highC, units.temperature)}",
         day.lowC?.let { "${context.getString(R.string.history_low)} ${WeatherFormat.temperature(it, units.temperature)}" },
         day.normalHighC?.let { "${context.getString(R.string.history_usual)} ${WeatherFormat.temperature(it, units.temperature)}" },
-        day.precipitationMm?.takeIf { it > 0 }?.let { "${context.getString(R.string.weather_detail_precipitation)} ${WeatherFormat.precipitation(it, units.precipitation)}" },
+        day.precipitationMm?.takeIf { it > 0 }?.let { "${context.getString(R.string.weather_detail_precipitation)} ${WeatherFormat.precipitation(it, units.precipitation, context)}" },
     ).joinToString(", ")
 
     private fun rainChance(context: Context, chance: Int) = "${context.getString(R.string.weather_detail_rain_chance)} $chance%"

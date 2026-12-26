@@ -1,5 +1,7 @@
 package com.sameerasw.overcast.ui.activities
 
+import android.content.Context
+import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -38,12 +40,18 @@ class SettingsActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        val openDeveloperOptions = intent.getBooleanExtra(EXTRA_DEVELOPER_OPTIONS, false) &&
+            SettingsRepository(this).isDeveloperModeEnabled()
         setContent {
-            var page by rememberSaveable { mutableStateOf<SettingsPage?>(null) }
+            var page by rememberSaveable { mutableStateOf(SettingsPage.DEVELOPER.takeIf { openDeveloperOptions }) }
             var showGlobe by rememberSaveable { mutableStateOf(false) }
             val screens = rememberSaveableStateHolder()
             fun goBack() {
-                if (showGlobe) showGlobe = false else page = null
+                when {
+                    showGlobe -> showGlobe = false
+                    openDeveloperOptions -> finish()
+                    else -> page = null
+                }
             }
             BackHandler(enabled = showGlobe || page != null) { goBack() }
             val shownPage = page
@@ -59,6 +67,13 @@ class SettingsActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    companion object {
+        private const val EXTRA_DEVELOPER_OPTIONS = "developer_options"
+
+        fun developerOptionsIntent(context: Context): Intent =
+            Intent(context, SettingsActivity::class.java).putExtra(EXTRA_DEVELOPER_OPTIONS, true)
     }
 }
 

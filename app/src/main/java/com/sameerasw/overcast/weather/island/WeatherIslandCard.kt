@@ -1,5 +1,6 @@
 package com.sameerasw.overcast.weather.island
 
+import com.sameerasw.overcast.weather.localizedConditionText
 import android.graphics.Bitmap
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,18 +33,20 @@ import com.sameerasw.overcast.R
 import com.sameerasw.overcast.ui.components.WeatherIcon
 import com.sameerasw.overcast.ui.theme.AppFontFamily
 import com.sameerasw.overcast.weather.WeatherFormat
+import com.sameerasw.overcast.weather.localized
 
 private val large get() = TextStyle(color = Color.White, fontWeight = FontWeight.SemiBold, fontFamily = AppFontFamily)
 private val small get() = TextStyle(color = Color.White.copy(alpha = 0.7f), fontSize = 13.sp, fontFamily = AppFontFamily)
 
 @Composable
 fun WeatherIslandCard(host: HostInfo?, square: Boolean, onSnapshot: (Bitmap) -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
     val weather by WeatherIslandState.weather.collectAsState()
     val current = weather ?: return
     val snapshot = current.snapshot ?: return
     val accent = Color(host?.accent ?: 0xFFFFFFFF.toInt())
     val temperature = WeatherFormat.temperature(snapshot.tempC, current.units.temperature)
-    val condition = WeatherIslandPayload.severeAlert(snapshot)?.event ?: snapshot.conditionText
+    val condition = WeatherIslandPayload.severeAlert(snapshot)?.event ?: localizedConditionText(context, snapshot)
     val rain = snapshot.chanceOfRain
 
     val icon: @Composable (Modifier) -> Unit = { modifier ->
@@ -54,7 +57,7 @@ fun WeatherIslandCard(host: HostInfo?, square: Boolean, onSnapshot: (Bitmap) -> 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(painterResource(R.drawable.rounded_rainy_24), null, Modifier.size(16.dp), tint = accent)
                 Spacer(Modifier.width(4.dp))
-                Text("$rain%", style = small)
+                Text("$rain%".localized(), style = small)
             }
         }
     }

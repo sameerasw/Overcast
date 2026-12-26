@@ -64,6 +64,7 @@ import com.sameerasw.overcast.utils.HapticUtil
 import com.sameerasw.overcast.weather.DemoMode
 import com.sameerasw.overcast.weather.WeatherRepository
 import com.sameerasw.overcast.weather.aqi.AqiProviders
+import com.sameerasw.overcast.weather.localized
 import com.sameerasw.overcast.weather.location.DeviceLocationSource
 import com.sameerasw.overcast.weather.model.WeatherError
 import com.sameerasw.overcast.weather.model.WeatherLocation
@@ -219,13 +220,13 @@ internal fun LocationSettingsUI() {
             var modelId by remember { mutableStateOf(settings.getWeatherOpenMeteoModel()) }
             ConfigPickerItem(
                 title = stringResource(R.string.weather_model_title),
-                selectedValue = OpenMeteoModels.label(modelId),
+                selectedValue = if (modelId == null) context.getString(R.string.weather_model_auto) else OpenMeteoModels.label(modelId),
                 iconRes = R.drawable.rounded_model_training_24,
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 OpenMeteoModels.all.forEach { option ->
                     SegmentedDropdownMenuItem(
-                        text = { Text(option.label) },
+                        text = { Text(if (option.id == null) context.getString(R.string.weather_model_auto) else option.label) },
                         onClick = {
                             if (option.id != modelId) {
                                 settings.setWeatherOpenMeteoModel(option.id)
@@ -498,9 +499,9 @@ private fun radarErrorText(context: Context, error: RadarException): String = co
 
 private fun intervalLabel(context: Context, minutes: Int): String =
     if (minutes < 60) {
-        context.getString(R.string.weather_interval_minutes, minutes)
+        context.getString(R.string.weather_interval_minutes, minutes).localized()
     } else {
-        context.getString(R.string.weather_interval_hours, minutes / 60)
+        context.getString(R.string.weather_interval_hours, minutes / 60).localized()
     }
 
 private fun errorText(context: Context, error: WeatherError): String {

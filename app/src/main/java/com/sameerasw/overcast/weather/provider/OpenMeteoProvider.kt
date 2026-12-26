@@ -12,6 +12,7 @@ import com.sameerasw.overcast.weather.model.WeatherExtras
 import com.sameerasw.overcast.weather.model.WeatherCondition
 import com.sameerasw.overcast.weather.model.WeatherLocation
 import com.sameerasw.overcast.weather.model.WeatherSnapshot
+import com.sameerasw.overcast.weather.model.withNights
 import org.json.JSONException
 import org.json.JSONObject
 
@@ -82,7 +83,7 @@ class OpenMeteoProvider : WeatherProvider {
         val day = hourlyJson.optJSONArray("is_day")
         fun hourlyNumber(name: String, i: Int): Double? = hourlyJson.optJSONArray(name)?.takeIf { !it.isNull(i) }?.getDouble(i)
         fun dailyNumber(name: String, i: Int): Double? = daily.optJSONArray(name)?.takeIf { !it.isNull(i) }?.getDouble(i)
-        val hourly = buildList {
+        val allHours = buildList {
             for (i in 0 until times.length()) {
                 val time = times.getLong(i) * 1000L
                 if (time + HOUR_MS <= now || temps.isNull(i)) continue
@@ -107,7 +108,8 @@ class OpenMeteoProvider : WeatherProvider {
                     ),
                 )
             }
-        }.take(MAX_FORECAST_HOURS)
+        }
+        val hourly = allHours.take(MAX_FORECAST_HOURS)
 
         val code = current.optInt("weather_code")
         val temp = current.getDouble("temperature_2m")
@@ -137,7 +139,7 @@ class OpenMeteoProvider : WeatherProvider {
                 sunriseMillis = daily.optJSONArray("sunrise")?.takeIf { !it.isNull(i) }?.getLong(i)?.times(1000L),
                 sunsetMillis = daily.optJSONArray("sunset")?.takeIf { !it.isNull(i) }?.getLong(i)?.times(1000L),
             )
-        }
+        }.withNights(allHours)
         val minutely = json.optJSONObject("minutely_15")?.let { block ->
             val minuteTimes = block.optJSONArray("time")
             val minuteRain = block.optJSONArray("precipitation")

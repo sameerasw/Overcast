@@ -122,6 +122,7 @@ import com.sameerasw.overcast.utils.HapticUtil
 import com.sameerasw.overcast.weather.MoonPhase
 import com.sameerasw.overcast.weather.WeatherTime
 import com.sameerasw.overcast.weather.effects.DeviceWeatherHaptics
+import com.sameerasw.overcast.weather.localized
 import com.sameerasw.overcast.weather.model.WeatherLocation
 import com.sameerasw.overcast.weather.model.WeatherSnapshot
 import com.sameerasw.overcast.weather.sky.Constellation
@@ -586,9 +587,9 @@ private fun PickRow(picks: List<SkyPick>, selected: SkyPick, onPick: (SkyPick) -
 
 @Composable
 private fun pickInfo(pick: SkyPick, scene: SkyScene, weather: SkyWeather, figure: Constellation?): String? = when (pick) {
-    SkyPick.All -> figure?.name
-    SkyPick.Stars -> figure?.name ?: "${stringResource(R.string.weather_detail_cloud_cover)} ${(weather.cover * 100).roundToInt()}%"
-    SkyPick.Moon -> "${stringResource(MoonPhase.nameRes(scene.moonPhase))} · ${MoonPhase.illuminationPercent(scene.moonPhase)}%"
+    SkyPick.All -> figure?.label(LocalContext.current)
+    SkyPick.Stars -> figure?.label(LocalContext.current) ?: "${stringResource(R.string.weather_detail_cloud_cover)} ${(weather.cover * 100).roundToInt()}%".localized()
+    SkyPick.Moon -> "${stringResource(MoonPhase.nameRes(scene.moonPhase))} · ${MoonPhase.illuminationPercent(scene.moonPhase)}%".localized()
     is SkyPick.Event -> listOfNotNull(pick.event.detailRes?.let { stringResource(it) }, pick.event.detail).joinToString(" · ").ifEmpty { null }
 }
 
@@ -631,7 +632,7 @@ private fun rememberSecondClock(running: Boolean, offset: Long): State<Long> = p
 }
 
 private fun formatDegrees(value: Double, precise: Boolean): String =
-    if (precise) "%.2f°".format(value) else "${value.roundToInt()}°"
+    if (precise) "%.2f°".format(value).localized() else "${value.roundToInt()}°".localized()
 
 private fun formatSeconds(context: Context, millis: Long): String {
     val pattern = if (DateFormat.is24HourFormat(context)) "HH:mm:ss" else "h:mm:ss a"
@@ -958,7 +959,7 @@ private fun SkyCanvas(
                 val centre = layer.figures.centre(figure)
                 val turn = scene.starTurn
                 project(FloatArray(3) { turn[it * 3] * centre[0] + turn[it * 3 + 1] * centre[1] + turn[it * 3 + 2] * centre[2] })?.let {
-                    drawLabel(textMeasurer, figure.name, labelStyle.copy(color = Color.White.copy(alpha = reveal.value)), it)
+                    drawLabel(textMeasurer, figure.label(context), labelStyle.copy(color = Color.White.copy(alpha = reveal.value)), it)
                 }
             }
         }

@@ -2,6 +2,7 @@ package com.sameerasw.overcast.weather.widget
 
 import android.app.AlarmManager
 import android.app.PendingIntent
+import android.appwidget.AppWidgetManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -22,6 +23,16 @@ internal object WidgetRedraw {
     private const val WINDOW_MS = 10 * 60_000L
     private const val UNLOCK_GAP_MS = 5 * 60_000L
     private const val TIMEOUT_MS = 8_000L
+    const val ACTION_REFRESH = "com.sameerasw.overcast.action.REFRESH_WIDGET"
+
+    fun refreshIntent(context: Context, appWidgetId: Int): PendingIntent = PendingIntent.getBroadcast(
+        context,
+        appWidgetId,
+        Intent(context, WidgetRedrawReceiver::class.java)
+            .setAction(ACTION_REFRESH)
+            .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId),
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+    )
 
     @Volatile private var drawnAt: Long? = null
 
@@ -76,7 +87,12 @@ class WidgetRedrawReceiver : BroadcastReceiver() {
         val result = goAsync()
         scope.launch {
             try {
-                if (WeatherWidgetUpdater.hasWidgets(app)) WidgetRedraw.onBroadcast(app, intent?.action)
+                if (intent?.action == WidgetRedraw.ACTION_REFRESH) {
+                    val id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
+                    refreshWidgetWeather(app, WidgetConfigStore(app).location(id))
+                } else if (WeatherWidgetUpdater.hasWidgets(app)) {
+                    WidgetRedraw.onBroadcast(app, intent?.action)
+                }
             } finally {
                 result.finish()
             }

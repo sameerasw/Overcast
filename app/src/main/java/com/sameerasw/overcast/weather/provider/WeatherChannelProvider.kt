@@ -134,6 +134,7 @@ class WeatherChannelProvider : WeatherProvider {
                 uvIndex = parts?.optJSONArray("uvIndex").num(day) ?: parts?.optJSONArray("uvIndex").num(night),
                 sunriseMillis = json.optJSONArray("sunriseTimeUtc").long(i)?.times(1000L),
                 sunsetMillis = json.optJSONArray("sunsetTimeUtc").long(i)?.times(1000L),
+                nightCondition = icons.int(night)?.let(::conditionFor),
             )
         }
     }

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="supporter_section">Người ủng hộ</string>
+    <string name="supporter_buy">Trở thành một người ủng hộ</string>
+    <string name="supporter_active">Bạn là một người ủng hộ</string>
+    <string name="app_icon_title">Icon của app</string>
+    <string name="app_icon_default">Mặc định</string>
+    <string name="app_icon_cloud">Mây</string>
+    <string name="app_icon_midnight">Nửa đêm</string>
+</resources>

@@ -1,5 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="action_refresh">Tải lại</string>
+    <string name="action_save">Lưu</string>
+    <string name="action_search">Tìm kiếm</string>
+    <string name="weather_alert_until">Tới khi %1$s</string>
+    <string name="weather_detail_direction">Hướng</string>
+    <string name="weather_detail_rain_chance">Khả năng mưa</string>
+    <string name="weather_detail_sunrise">Bình minh</string>
+    <string name="weather_detail_sunset">Hoàng hôn</string>
+    <string name="weather_detail_moon">Mặt trăng</string>
+    <string name="timeline_now">Ngay bây giờ</string>
+    <string name="timeline_tomorrow">Ngày mai</string>
+    <string name="timeline_back_to_now">Quay lại bây giờ</string>
+    <string name="condition_rain">mưa</string>
+    <string name="condition_snow">Tuyết</string>
+    <string name="condition_unknown">Không xác định</string>
+    <string name="weather_detail_today">Hôm nay</string>
+    <string name="weather_detail_wind">Gió</string>
+    <string name="weather_feels_like">Cảm giác như %1$s</string>
+    <string name="weather_grant_location">Cho phép truy cập vị trí</string>
+    <string name="weather_location_device">Vị trí hiện tại</string>
+    <string name="weather_not_loaded">Chưa tải</string>
     <!-- Required by the Yandex Weather terms (point 2.4); keep the wording. -->
     <!-- Localized display units, directions and sky-event names. -->
     <!-- Settings, simulation labels and built-in credits. -->

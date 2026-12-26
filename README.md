@@ -14,22 +14,23 @@ An immersive weather app for Android built with Material 3 Expressive. Further i
 </p>
 
 <p align="center">
-<img width="33%" alt="rain" src="https://github.com/user-attachments/assets/93e83128-bb93-40c1-8472-ea5e689d877f" />
-<img width="33%" alt="snow" src="https://github.com/user-attachments/assets/49997203-5c13-483a-b651-23f7e3b67a69" />
-<img width="33%" alt="hot" src="https://github.com/user-attachments/assets/b877dbed-0814-4b73-9b43-10e00b57fcb3" />
+<img width="33%" alt="rain" src="https://github.com/user-attachments/assets/127d1708-31f1-4b7b-9636-a9528b26dd15" />
+<img width="33%" alt="snow" src="https://github.com/user-attachments/assets/f644e2b3-6a3e-4cfb-80e9-96e73dd4c7e8" />
+<img width="33%" alt="hot" src="https://github.com/user-attachments/assets/b6efce06-17a0-410c-8b2c-90c4d6f44537" />
 </p>
+
 
 <p align="center">
-<h3 align="center"> <a href="https://crowdin.com/project/overcast" >Help us translate Overcast into your language!</a> </h3>
+<a href="https://crowdin.com/project/overcast"><img width="45%" alt="Translate" src="https://github.com/user-attachments/assets/ab3e1f2b-74f0-45a3-97f8-4ad31a3b8fd8" /></a>
+<a href="https://sameerasw.com/overcast/globe"><img width="45%" alt="scenes" src="https://github.com/user-attachments/assets/d0b9412a-c3ef-450b-a826-f2af35f2dbe1" /></a>
 </p>
 
----
 
 ## Navigation
 
 - [Forecast sources](#forecast-sources)
 - [Essentials integration](#essentials-integration)
-- [Installation](#installation)
+- [Screenshots](#screenshots)
 - [Building](#building)
 - [Contributing](#contributing)
 - [Credits](#credits)
@@ -73,11 +74,8 @@ Launchers, widgets and watch apps can read the weather, forecast, warnings and i
 
 Apps that support Gadgetbridge's weather broadcast work too. Turn them on in Settings, under Location and sources.
 
-## Installation
+## Screenshots
 
-Download the latest APK from the [releases page](https://github.com/sameerasw/Overcast/releases/latest) and install it.
-
-Requires Android 13 or newer.
 
 ## Building
 

@@ -340,6 +340,16 @@
     <string name="dev_clear_supporter_title">Wyczyść status wspierającego</string>
     <string name="dev_clear_supporter_done">Status wspierającego wyczyszczony</string>
     <!-- Required by the Yandex Weather terms (point 2.4); keep the wording. -->
+    <string name="weather_attribution_yandex">Dane są dostarczane przez serwis Yandex Weather.</string>
+    <string name="aqi_title">Jakość powietrza</string>
+    <string name="aqi_provider_title">Dostawca jakości powietrza</string>
+    <string name="radar_provider_title">Dostawca radaru deszczowego</string>
+    <string name="radar_error_no_location">Nie można uzyskać lokalizacji radaru</string>
+    <string name="radar_error_missing_key">Dodaj klucz API OpenWeatherMap w dostawcy pogody, aby użyć jego radaru</string>
+    <string name="radar_error_invalid_key">Klucz OpenWeatherMap został odrzucony. Aktywacja nowych kluczy może potrwać kilka godzin</string>
+    <string name="radar_error_rate_limited">Osiągnięto limit radaru, spróbuj ponownie później</string>
+    <string name="radar_error_network">Nie udało się nawiązać połączenia z usługą radarową</string>
+    <string name="radar_error_unknown">Nie udało się załadować radaru</string>
     <string name="aqi_good">Dobra</string>
     <string name="aqi_moderate">Umiarkowana</string>
     <string name="aqi_sensitive"></string>
@@ -350,10 +360,25 @@
     <string name="ai_brief_title">Skrót pogody</string>
     <string name="ai_provider_title">Dostawca modelu SI</string>
     <string name="ai_model_title">Model</string>
+    <string name="ai_base_url_title">Bazowy adres URL API</string>
     <string name="ai_advanced_title">Zaawansowane</string>
     <string name="ai_error_invalid_key">Klucz SI został odrzucony</string>
     <string name="ai_error_rate_limited">Limit AI został wykorzystany, spróbuj ponownie później</string>
     <string name="ai_error_network">Nie udało się nawiązać połączenia z usługą SI</string>
+    <string name="ai_error_unknown">Nie udało się uzyskać porady</string>
+    <string name="ai_error_model">Nie znaleziono modelu</string>
+    <string name="ai_error_unsupported">Lokalna sztuczna inteligencja nie jest dostępna</string>
+    <string name="ai_error_download">Nie udało się pobrać lokalnego modelu</string>
+    <string name="ai_provider_on_device">Lokalny</string>
+    <string name="ai_error_unavailable">Usługa AI jest zajęta, spróbuj ponownie później</string>
+    <string name="ask_title">Zapytaj Overcast</string>
+    <string name="ask_placeholder">Zapytaj o prognozę</string>
+    <string name="ask_send">Wyślij</string>
+    <string name="ask_disclaimer">AI może być niedokładne</string>
+    <string name="ask_example_umbrella">Czy potrzebuję dziś parasola?</string>
+    <string name="ask_example_wear">Co powinienem założyć jutro?</string>
+    <string name="ask_example_outside">Kiedy jest najlepszy czas, aby wyjść na zewnątrz?</string>
+    <string name="aqi_error">Nie można załadować jakości powietrza</string>
     <!-- Localized display units, directions and sky-event names. -->
     <!-- Settings, simulation labels and built-in credits. -->
     <!-- Additional built-in weather descriptions and localized diagnostics. -->

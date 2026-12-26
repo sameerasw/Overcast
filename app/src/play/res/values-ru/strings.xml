@@ -7,6 +7,8 @@
     <string name="supporter_restore">Восстановить покупки</string>
     <string name="supporter_restored">Покупки восстановлены</string>
     <string name="supporter_none_found">Покупок не нейдено</string>
+    <string name="supporter_bought_app">Я купил приложение перед тем, как оно стало бесплатным</string>
+    <string name="supporter_activate_now">Активировать</string>
     <string name="supporter_unavailable">Покупки в Google Play сейчас недоступны</string>
     <string name="app_icon_title">Значок</string>
     <string name="app_icon_default">Обычный</string>

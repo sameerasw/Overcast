@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="condition_light_snow"></string>
     <string name="action_refresh">Ricarica</string>
     <string name="action_save">Salva</string>
     <string name="action_search">Cerca</string>
@@ -7,6 +8,9 @@
     <string name="shorten_paste_button">Incolla</string>
     <string name="weather_alert_until">Fino a %1$s</string>
     <string name="weather_api_key_title">Chiave API</string>
+    <string name="weather_detail_cloud_cover">Copertura nuvolosa</string>
+    <string name="weather_detail_dew_point">Punto di sviluppo</string>
+    <string name="weather_detail_gusts">Raffiche</string>
     <string name="weather_detail_direction">Direzione</string>
     <string name="weather_detail_humidity">Umidità</string>
     <string name="weather_detail_precipitation">Precipitazione</string>
@@ -15,9 +19,12 @@
     <string name="weather_detail_sunrise">Alba</string>
     <string name="weather_detail_sunset">Tramonto</string>
     <string name="weather_detail_moon">Luna</string>
+    <string name="timeline_mode">Modalità cronologia</string>
+    <string name="screensaver_auto_animate">Salvaschermo con pulizia automatica</string>
     <string name="timeline_now">Ora</string>
     <string name="timeline_tomorrow">Domani</string>
     <string name="timeline_back_to_now">Fino ad ora</string>
+    <string name="condition_clear">Chiaro</string>
     <string name="condition_partly_cloudy">Parzialmente nuvoloso</string>
     <string name="condition_cloudy">Nuvoloso</string>
     <string name="condition_fog">Nebbia</string>
@@ -26,8 +33,16 @@
     <string name="condition_heavy_rain">Pioggia fitta</string>
     <string name="condition_sleet">Nevischio</string>
     <string name="condition_snow">Neve</string>
+    <string name="condition_hail">Grandine</string>
+    <string name="condition_thunderstorm">Temporale</string>
+    <string name="condition_mostly_clear">Prevalentemente sereno</string>
+    <string name="condition_mostly_cloudy">Prevalentemente nuvoloso</string>
+    <string name="condition_overcast">Coperto</string>
     <string name="condition_light_fog">Nebbia leggera</string>
     <string name="condition_light_rain">Pioggia leggera</string>
+    <string name="condition_freezing_drizzle">Pioviggine gelata</string>
+    <string name="condition_freezing_rain">Pioggia gelata</string>
+    <string name="condition_rain_showers">Rovesci di pioggia</string>
     <string name="condition_unknown">Sconosciuto</string>
     <string name="moon_new">Luna nuova</string>
     <string name="moon_full">Luna piena</string>
@@ -42,7 +57,7 @@
     <string name="weather_error_network">Impossibile raggiungere il servizio meteo</string>
     <string name="weather_error_no_location">Impossibile ottenere la posizione</string>
     <string name="weather_error_unknown">Impossibile caricare il meteo</string>
-    <string name="weather_feels_like">Sembra %1$s</string>
+    <string name="weather_feels_like">Percepita %1$s</string>
     <string name="weather_get_api_key">Ottieni una chiave gratuita</string>
     <string name="weather_grant_location">Consenti la posizione</string>
     <string name="search_engine_title">Motore di ricerca</string>
@@ -83,7 +98,9 @@
     <string name="weather_units_distance">Visibilità</string>
     <string name="weather_units_precipitation">Precipitazioni</string>
     <string name="weather_updated_at">Aggiornati a %1$s</string>
+    <string name="settings_page_location">Posizione e fonti</string>
     <!-- Required by the Yandex Weather terms (point 2.4); keep the wording. -->
+    <string name="weather_detail_feels_like">Percepita</string>
     <!-- Localized display units, directions and sky-event names. -->
     <!-- Settings, simulation labels and built-in credits. -->
     <!-- Additional built-in weather descriptions and localized diagnostics. -->

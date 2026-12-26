@@ -1,2 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources></resources>
+<resources>
+    <string name="supporter_section">Прихильник</string>
+    <string name="supporter_buy">Стати прихильником</string>
+    <string name="supporter_active">Ви — прихильник</string>
+    <string name="supporter_pending">Очікується</string>
+    <string name="supporter_restore">Відновити покупку</string>
+    <string name="supporter_restored">Покупку відновлено</string>
+    <string name="supporter_none_found">Покупку не знайдено</string>
+    <string name="supporter_bought_app">Я купив застосунок до того, як він став безкоштовним</string>
+    <string name="supporter_find_order">Знайдіть у своїй електронній пошті квитанцію Google Play для Overcast за пошуком «GPA», а потім введіть тут номер замовлення. Він починається з GPA. Це безпечно й не потребує входу.</string>
+    <string name="supporter_check_order">Перевірити замовлення</string>
+    <string name="supporter_activate_now">Активувати наразі</string>
+    <string name="supporter_activate_now_description">Можливо, доведеться повторити в майбутньому</string>
+    <string name="supporter_contact_promo">Звернутися щодо промокоду</string>
+    <string name="supporter_contact_promo_description">Щоб легко активувати один раз</string>
+    <string name="supporter_order_number">Номер замовлення Google Play</string>
+    <string name="supporter_order_not_found">Жодне платне замовлення не відповідає цьому номеру</string>
+    <string name="supporter_unavailable">Покупки в Google Play зараз недоступні</string>
+    <string name="app_icon_title">Значок застосунку</string>
+    <string name="app_icon_default">Стандартний</string>
+    <string name="app_icon_cloud">Хмара</string>
+    <string name="app_icon_dusk">Сутінки</string>
+    <string name="app_icon_midnight">Опівніч</string>
+    <string name="app_icon_aurora">Аврора</string>
+    <string name="app_icon_mono">Моно</string>
+</resources>

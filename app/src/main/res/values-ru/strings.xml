@@ -333,7 +333,7 @@
     <string name="dev_reset_welcome_title">Сбросить приветствие</string>
     <string name="dev_reset_welcome_done">Приветствие появится при следующем запуске</string>
     <string name="dev_clear_supporter_title">Стереть статус поддержки</string>
-    <string name="dev_clear_supporter_done">Статус поддержки очищен</string>
+    <string name="dev_clear_supporter_done">Статус поддержки стёрт</string>
     <string name="dev_fetch_scenes_title">Получить фон</string>
     <string name="dev_fetch_scenes_failed">Не удалось получить фоны</string>
     <!-- Required by the Yandex Weather terms (point 2.4); keep the wording. -->
@@ -653,10 +653,13 @@
     <string name="backup_title">Резервировать данные</string>
     <string name="backup_action">Скопировать</string>
     <string name="backup_message">API-ключи не резервируются. Вам придётся их заново ввести на новом устройстве.</string>
+    <string name="restore_title">Восстановите данные</string>
     <string name="restore_action">Восстановить</string>
     <string name="restore_message">Заменяет текущие настройки и сохранённые места. API-ключи на устройстве останутся как есть.</string>
     <string name="restore_done">Данные восстановлены</string>
     <string name="restore_failed">Файл не удалось восстановить</string>
+    <string name="detail_chart_hourly">Ближайшие 24 часа</string>
+    <string name="detail_chart_daily">Ближайшие дни</string>
     <string name="detail_about_humidity">Количество водяного пара в воздухе в сравнении с максимальной вместимостью при данной температуре. Выше влажность — липче тепло.</string>
     <string name="detail_about_vs_usual">Сегодняшний день в сравнении с нормой для времени года.</string>
     <string name="detail_about_rain_chance">Вероятность дождя в целом. Сила и продолжительность не уточняются.</string>

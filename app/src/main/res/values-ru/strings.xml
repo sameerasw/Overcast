@@ -263,6 +263,7 @@
     <string name="sky_dome_direction">Направление</string>
     <string name="sky_dome_height">Высота</string>
     <string name="sky_dome_time">Время</string>
+    <string name="sky_dome_sun_warning">Не смотрите на солнце без очков для затмений</string>
     <string name="sky_dome_search">Искать в интернете</string>
     <string name="sky_view_no_sensor">У телефона нет датчика движения</string>
     <string name="sky_view_calibrate">Двигайте телефон в форме восьмёрки для калибровки</string>
@@ -689,4 +690,6 @@
     <string name="alert_kind_cold">Холод</string>
     <string name="alert_kind_wind">Ветер</string>
     <string name="alert_kind_other">Другое</string>
+    <string name="license_description_osm">© Участники OpenStreetMap. Находит польский округ, к которому применяются предупреждения IMGW.</string>
+    <string name="sky_constellation_andromeda">Андромеда</string>
 </resources>

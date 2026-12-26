@@ -692,4 +692,10 @@
     <string name="alert_kind_other">Другое</string>
     <string name="license_description_osm">© Участники OpenStreetMap. Находит польский округ, к которому применяются предупреждения IMGW.</string>
     <string name="sky_constellation_andromeda">Андромеда</string>
+    <string name="sky_constellation_antlia">Насос</string>
+    <string name="sky_constellation_apus">Райская птица</string>
+    <string name="sky_constellation_aquarius">Водолей</string>
+    <string name="sky_constellation_aquila">Орёл</string>
+    <string name="sky_constellation_ara">Жертвенник</string>
+    <string name="sky_constellation_aries">Овен</string>
 </resources>

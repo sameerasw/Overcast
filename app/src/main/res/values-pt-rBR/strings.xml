@@ -3,7 +3,7 @@
     <string name="condition_light_snow">Neve fraca</string>
     <string name="action_refresh">Atualizar</string>
     <string name="action_save">Salvar</string>
-    <string name="action_search">Procurar</string>
+    <string name="action_search">Buscar</string>
     <string name="dev_simulate_weather_title">Simular tempo</string>
     <string name="shorten_paste_button">Colar</string>
     <string name="weather_alert_until">Até %1$s</string>
@@ -56,7 +56,7 @@
     <string name="moon_first_quarter">Quarto crescente</string>
     <string name="moon_waxing_gibbous">Gibosa crescente</string>
     <string name="moon_full">Lua cheia</string>
-    <string name="moon_waning_gibbous">Gibosa minguante</string>
+    <string name="moon_waning_gibbous">Minguante gibosa</string>
     <string name="moon_last_quarter">Quarto crescente</string>
     <string name="moon_waning_crescent">Lua minguante</string>
     <string name="weather_detail_today">Hoje</string>
@@ -83,7 +83,7 @@
     <string name="spoken_move_later">Adiar para mais tarde</string>
     <string name="spoken_map_play">Reproduzir</string>
     <string name="spoken_map_pause">Pausar</string>
-    <string name="weather_high_low">Máx: %1$s Mín: %2$s</string>
+    <string name="weather_high_low">Máx.: %1$s Mín.: %2$s</string>
     <string name="weather_interval_hours">%1$d h</string>
     <string name="weather_interval_minutes">%1$d min</string>
     <string name="weather_location_device">Localização atual</string>

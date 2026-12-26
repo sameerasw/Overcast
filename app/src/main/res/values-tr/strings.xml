@@ -59,6 +59,9 @@
     <string name="dev_notification_sent">Bildirim gönderildi</string>
     <string name="dev_notification_blocked">Uygulama bildirimleri engellendi</string>
     <string name="dev_notification_no_weather">Hava durumu henüz yüklenemedi</string>
+    <!-- Localized display units, directions and sky-event names. -->
+    <!-- Settings, simulation labels and built-in credits. -->
+    <!-- Additional built-in weather descriptions and localized diagnostics. -->
     <string name="nowcast_title_starting">Yağmur yakında başlıyor</string>
     <string name="nowcast_title_raining">Yağmurlu</string>
     <string name="nowcast_title_stopping">Yağmur yakında duracak</string>

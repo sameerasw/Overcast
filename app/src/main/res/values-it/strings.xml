@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="condition_light_snow"></string>
+    <string name="condition_light_snow">Neve leggera</string>
     <string name="action_refresh">Ricarica</string>
     <string name="action_save">Salva</string>
     <string name="action_search">Cerca</string>
@@ -9,12 +9,12 @@
     <string name="weather_alert_until">Fino a %1$s</string>
     <string name="weather_api_key_title">Chiave API</string>
     <string name="weather_detail_cloud_cover">Copertura nuvolosa</string>
-    <string name="weather_detail_dew_point">Punto di sviluppo</string>
+    <string name="weather_detail_dew_point">Punto di rugiada</string>
     <string name="weather_detail_gusts">Raffiche</string>
     <string name="weather_detail_direction">Direzione</string>
     <string name="weather_detail_humidity">Umidità</string>
-    <string name="weather_detail_precipitation">Precipitazione</string>
-    <string name="weather_detail_pressure">Prestazione</string>
+    <string name="weather_detail_precipitation">Precipitazioni</string>
+    <string name="weather_detail_pressure">Pressione</string>
     <string name="weather_detail_rain_chance">Possibilità di pioggia</string>
     <string name="weather_detail_sunrise">Alba</string>
     <string name="weather_detail_sunset">Tramonto</string>
@@ -23,7 +23,7 @@
     <string name="screensaver_auto_animate">Salvaschermo con pulizia automatica</string>
     <string name="timeline_now">Ora</string>
     <string name="timeline_tomorrow">Domani</string>
-    <string name="timeline_back_to_now">Fino ad ora</string>
+    <string name="timeline_back_to_now">Fino a ora</string>
     <string name="condition_clear">Chiaro</string>
     <string name="condition_partly_cloudy">Parzialmente nuvoloso</string>
     <string name="condition_cloudy">Nuvoloso</string>
@@ -43,10 +43,23 @@
     <string name="condition_freezing_drizzle">Pioviggine gelata</string>
     <string name="condition_freezing_rain">Pioggia gelata</string>
     <string name="condition_rain_showers">Rovesci di pioggia</string>
+    <string name="condition_violent_showers">Rovesci di pioggia violenti</string>
+    <string name="condition_heavy_snow">Forte nevicata</string>
+    <string name="condition_snow_showers">Rovesci di neve</string>
+    <string name="condition_snow_grains">Granelli di neve</string>
+    <string name="condition_flurries">Fiocchi di neve</string>
+    <string name="condition_ice_pellets">Granuli di ghiaccio</string>
+    <string name="condition_thunderstorm_hail">Temporale con grandine</string>
     <string name="condition_unknown">Sconosciuto</string>
     <string name="moon_new">Luna nuova</string>
+    <string name="moon_waxing_crescent">Luna crescente</string>
+    <string name="moon_first_quarter">Primo quarto</string>
+    <string name="moon_waxing_gibbous">Gibbosa crescente</string>
     <string name="moon_full">Luna piena</string>
+    <string name="moon_waning_gibbous">Gibbosa calante</string>
+    <string name="moon_last_quarter">Ultimo quarto</string>
     <string name="weather_detail_today">Oggi</string>
+    <string name="weather_detail_uv">Indice UV</string>
     <string name="weather_detail_visibility">Visibilità</string>
     <string name="weather_detail_wind">Vento</string>
     <string name="weather_effects_title">Effetti meteo</string>
@@ -68,6 +81,7 @@
     <string name="weather_location_device">Posizione corrente</string>
     <string name="weather_not_loaded">Ancora non caricato</string>
     <string name="weather_provider_title">Provider meteo</string>
+    <string name="provider_unavailable_here">Non disponibile per la tua posizione</string>
     <string name="icon_pack_error_size">Il pacchetto di icone è troppo pesante</string>
     <string name="icon_pack_error_no_icons">Icone meteo non trovate. Controlla i nomi dei file nel file zip.</string>
     <string name="icon_pack_error_manifest">Impossibile leggere pack.json</string>
@@ -99,9 +113,39 @@
     <string name="weather_units_precipitation">Precipitazioni</string>
     <string name="weather_updated_at">Aggiornati a %1$s</string>
     <string name="settings_page_location">Posizione e fonti</string>
+    <string name="share_rain">Pioggia</string>
+    <string name="map_layer_rain">Pioggia</string>
+    <string name="map_layer_temperature">Temperatura</string>
+    <string name="contribute_translate">Aiuta a tradurre Overcast</string>
     <!-- Required by the Yandex Weather terms (point 2.4); keep the wording. -->
+    <string name="aqi_title">Qualità aria</string>
     <string name="weather_detail_feels_like">Percepita</string>
+    <string name="weather_detail_sunshine">Ore di sole</string>
+    <string name="weather_detail_daylight">Ore di luce</string>
+    <string name="insight_vs_usual">Oggi vs norma</string>
+    <string name="insight_warmer">%1$s più caldo</string>
+    <string name="trend_title">Prossime 24 ore</string>
+    <string name="day_trend_title">Storico e previsioni</string>
+    <string name="day_trend_upcoming">Previsioni</string>
+    <string name="day_trend_history">Storico</string>
+    <string name="history_actual">Massima giornaliera</string>
+    <string name="history_usual">Media abituale</string>
+    <string name="history_low">Minima giornaliera</string>
+    <string name="history_anomaly">Anomalia</string>
+    <string name="history_warmest">Giorno più caldo</string>
+    <string name="history_coolest">Giorno più freddo</string>
+    <string name="history_avg_anomaly">Anomalia media</string>
+    <string name="history_total_rain">Pioggia totale</string>
     <!-- Localized display units, directions and sky-event names. -->
     <!-- Settings, simulation labels and built-in credits. -->
+    <string name="simulation_weather_rain">Pioggia</string>
     <!-- Additional built-in weather descriptions and localized diagnostics. -->
+    <string name="detail_about_vs_usual">Confronto tra la giornata di oggi e ciò che è normale qui in questo periodo dell\'anno.</string>
+    <string name="detail_about_precipitation">Acqua caduta di recente sotto forma di pioggia o neve sciolta. L\'intervallo di tempo coperto dipende dal fornitore dei dati meteo.</string>
+    <string name="detail_about_dew_point">La temperatura alla quale l\'aria deve raffreddarsi affinché si formi la rugiada. Più è alta, maggiore è la sensazione di afa.</string>
+    <string name="detail_about_cloud_cover">La parte di cielo coperta da nuvole.</string>
+    <string name="detail_about_sunshine">Per quanto tempo è previsto che il sole splenda direttamente oggi.</string>
+    <string name="activity_factor_temperature">Temperatura</string>
+    <string name="activity_about_laundry">Il punteggio si riferisce alle prossime 6 ore. Il bucato si asciuga al meglio senza pioggia, con aria secca e ventilata, caldo, sole e luce del giorno.</string>
+    <string name="alert_kind_rain">Pioggia</string>
 </resources>

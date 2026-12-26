@@ -90,6 +90,7 @@
     <string name="weather_model_title">Modelo de previsão</string>
     <string name="weather_not_loaded">Não carregado ainda</string>
     <string name="weather_provider_title">Provedor de clima</string>
+    <string name="weather_fill_gaps_title">Preencher lacunas de API com outros provedores</string>
     <string name="provider_about_openmeteo">Combina modelos meteorológicos nacionais e escolhe o melhor para cada local. Previsão de 7 dias, com chuva a cada 15 minutos.</string>
     <string name="provider_about_metno">Serviço nacional de meteorologia da Noruega, a fonte por trás do Yr.</string>
     <string name="provider_about_nws">Previsão e avisos oficiais dos Estados Unidos.</string>
@@ -154,6 +155,9 @@
     <string name="icon_pack_error_zip">O arquivo não é um zip válido</string>
     <string name="icon_pack_error_size">O pacote de ícones é muito grande</string>
     <string name="icon_pack_error_no_icons">Nenhum ícone de clima encontrado. Verifique o nome dos arquivos no zip.</string>
+    <string name="icon_pack_error_manifest">.pack.json não pode ser lido</string>
+    <string name="icon_pack_error_missing">%1$s está listado no pack.json mas não está no zip</string>
+    <string name="icon_pack_error_type">%1$s não é um arquivo PNG, WebP ou SVG</string>
     <string name="icon_pack_error_image">%1$s não pode ser lido como uma imagem</string>
     <string name="weather_icon_style_rounded">Arredondado</string>
     <string name="weather_icon_style_filled">Preenchido</string>
@@ -178,6 +182,7 @@
     <string name="widget_config_section_background">Plano de fundo</string>
     <string name="widget_config_section_forecast">Previsão</string>
     <string name="widget_config_section_spacing">Espaçamento</string>
+    <string name="widget_config_animate">Animado</string>
     <string name="widget_forecast_off">Desligado</string>
     <string name="widget_forecast_hourly">Por hora</string>
     <string name="widget_forecast_daily">Diariamente</string>
@@ -273,9 +278,14 @@
     <string name="sky_view_camera">Câmera</string>
     <string name="sky_view_hide_controls">Ocultar controles</string>
     <string name="sky_view_show_controls">Exibir controles</string>
+    <string name="sky_viewfinder">Visão do Céu</string>
     <string name="sky_pick_all">Tudo</string>
     <string name="sky_pick_stars">Estrelas</string>
+    <string name="sky_first_snow">Primeira neve da temporada</string>
+    <string name="sky_aurora">É possível Aurora</string>
     <string name="share_save">Salvar</string>
+    <string name="share_saved">Salvo em Fotos/Overcast</string>
+    <string name="share_save_failed">Não foi possível salvar a imagem</string>
     <string name="share_time_now">Agora</string>
     <string name="share_rain">Chuva</string>
     <string name="share_include_effects">Efeitos</string>
@@ -292,6 +302,9 @@
     <string name="scene_credit">Por %1$s</string>
     <string name="location_has_scene">Tem sua própria cena</string>
     <string name="scene_contribute">Contribuir</string>
+    <string name="contribute_translate">Ajude a traduzir Overcast</string>
+    <string name="contribute_translate_description">Traga o aplicativo para o seu idioma</string>
+    <string name="contribute_scene">Adicionar uma cena para seu lugar</string>
     <string name="scene_contribute_open">Abrir GitHub</string>
     <string name="scene_contribute_exists">Já está no globo</string>
     <string name="scene_contribute_search_failed">Não foi possível buscar por locais</string>

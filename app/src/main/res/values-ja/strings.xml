@@ -4,6 +4,47 @@
     <string name="action_refresh">再読み込み</string>
     <string name="action_save">保存</string>
     <string name="action_search">検索</string>
+    <string name="shorten_paste_button">貼り付け</string>
+    <string name="weather_api_key_title">API キー</string>
+    <string name="weather_detail_cloud_cover">雲量</string>
+    <string name="weather_detail_dew_point">露点</string>
+    <string name="weather_detail_gusts">突風</string>
+    <string name="weather_detail_direction">向き</string>
+    <string name="weather_detail_humidity">湿度</string>
+    <string name="weather_detail_precipitation">降水量</string>
+    <string name="weather_detail_pressure">気圧</string>
+    <string name="weather_detail_rain_chance">降水確率</string>
+    <string name="weather_detail_sunrise">日の出</string>
+    <string name="weather_detail_sunset">日の入り</string>
+    <string name="weather_detail_moon">月</string>
+    <string name="screensaver_auto_animate">スクリーンセーバーの自動再生</string>
+    <string name="timeline_now">現在</string>
+    <string name="timeline_tomorrow">明日</string>
+    <string name="timeline_back_to_now">現在に戻る</string>
+    <string name="condition_clear">クリア</string>
+    <string name="condition_partly_cloudy">晴れ時々曇り</string>
+    <string name="condition_cloudy">曇り</string>
+    <string name="condition_fog">曇り</string>
+    <string name="condition_drizzle">霧雨</string>
+    <string name="condition_rain">雨</string>
+    <string name="condition_heavy_rain">大雨</string>
+    <string name="condition_sleet">みぞれ</string>
+    <string name="condition_snow">雪</string>
+    <string name="condition_hail">ひょう</string>
+    <string name="condition_thunderstorm">雷雨</string>
+    <string name="condition_mostly_clear">おおむね晴れ</string>
+    <string name="condition_mostly_cloudy">おおむね曇り</string>
+    <string name="condition_overcast">曇り</string>
+    <string name="condition_light_fog">薄霧</string>
+    <string name="condition_light_rain">小雨</string>
+    <string name="condition_freezing_drizzle">着氷性の霧雨</string>
+    <string name="condition_freezing_rain">着氷性の雨</string>
+    <string name="condition_rain_showers">にわか雨</string>
+    <string name="condition_violent_showers">激しいにわか雨</string>
+    <string name="condition_heavy_snow">大雪</string>
+    <string name="condition_snow_showers">にわか雪</string>
+    <string name="condition_snow_grains">霧雪</string>
+    <string name="condition_flurries">小雪</string>
     <!-- Required by the Yandex Weather terms (point 2.4); keep the wording. -->
     <!-- Localized display units, directions and sky-event names. -->
     <!-- Settings, simulation labels and built-in credits. -->

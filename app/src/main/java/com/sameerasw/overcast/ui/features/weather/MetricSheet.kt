@@ -27,6 +27,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
@@ -98,9 +99,9 @@ internal fun MetricSource(detail: Detail, shape: Shape, content: @Composable (Mo
     }
 }
 
-private class Bar(val time: String, val value: Double, val text: String)
+internal class Bar(val time: String, val value: Double, val text: String, val color: Color? = null)
 
-private class Chart(val title: Int, val bars: List<Bar>, val max: Double)
+internal class Chart(val title: Int, val bars: List<Bar>, val max: Double)
 
 private fun chart(title: Int, bars: List<Bar>, max: Double? = null): Chart? {
     if (bars.size < 2) return null
@@ -108,7 +109,7 @@ private fun chart(title: Int, bars: List<Bar>, max: Double? = null): Chart? {
     return Chart(title, bars, top.coerceAtLeast(0.0001))
 }
 
-private fun charts(context: Context, label: Int, snapshot: WeatherSnapshot, units: WeatherUnits): List<Chart> {
+internal fun charts(context: Context, label: Int, snapshot: WeatherSnapshot, units: WeatherUnits): List<Chart> {
     val now = System.currentTimeMillis()
     val hours = snapshot.upcomingHours(now).take(CHART_HOURS)
     val days = snapshot.upcomingDays(now)
@@ -212,7 +213,7 @@ internal fun MetricSheetContent(detail: Detail, snapshot: WeatherSnapshot?, unit
 }
 
 @Composable
-private fun BarChart(chart: Chart, palette: WeatherPalette) {
+internal fun BarChart(chart: Chart, palette: WeatherPalette) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(stringResource(chart.title), color = palette.onBase, style = MaterialTheme.typography.titleMedium)
         LazyRow(
@@ -227,7 +228,7 @@ private fun BarChart(chart: Chart, palette: WeatherPalette) {
                         val fraction = (bar.value / chart.max).toFloat().coerceIn(0f, 1f)
                         Spacer(Modifier.width(10.dp).height(BAR_HEIGHT).clip(CircleShape).background(palette.onBase.copy(alpha = 0.12f)))
                         if (fraction > 0f) {
-                            Spacer(Modifier.width(10.dp).height((BAR_HEIGHT * fraction).coerceAtLeast(10.dp)).clip(CircleShape).background(palette.accent))
+                            Spacer(Modifier.width(10.dp).height((BAR_HEIGHT * fraction).coerceAtLeast(10.dp)).clip(CircleShape).background(bar.color ?: palette.accent))
                         }
                     }
                     Text(bar.time, color = palette.onBaseMuted, style = MaterialTheme.typography.labelSmall, maxLines = 1, softWrap = false)

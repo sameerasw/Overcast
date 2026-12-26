@@ -285,6 +285,14 @@ internal sealed interface ForecastSheetTarget {
         override val details: List<Detail> = emptyList()
     }
 
+    data class ActivityInfo(
+        val item: Guidance,
+        override val key: String,
+        override val shape: Shape,
+    ) : ForecastSheetTarget {
+        override val details: List<Detail> = emptyList()
+    }
+
     data class Alert(val alert: WeatherAlert) : ForecastSheetTarget {
         override val key: String = ALERT_SHEET_KEY + alert.id
         override val shape: Shape = CircleShape
@@ -557,6 +565,7 @@ internal fun BoxScope.ForecastDetailSheetOverlay(
                                 }
                                 is ForecastSheetTarget.Alert -> AlertSheetContent(state.alert, palette)
                                 is ForecastSheetTarget.Metric -> MetricSheetContent(state.detail, snapshot, units, palette)
+                                is ForecastSheetTarget.ActivityInfo -> ActivitySheetContent(state.item, snapshot, units, palette)
                                 is ForecastSheetTarget.Hour,
                                 is ForecastSheetTarget.Day,
                                 -> {
@@ -775,6 +784,7 @@ private fun ForecastSheetHeader(target: ForecastSheetTarget, palette: WeatherPal
             }
             is ForecastSheetTarget.Alert,
             is ForecastSheetTarget.Metric,
+            is ForecastSheetTarget.ActivityInfo,
             ForecastSheetTarget.Menu,
             -> Unit
         }

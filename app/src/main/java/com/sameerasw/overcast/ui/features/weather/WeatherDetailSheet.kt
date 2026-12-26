@@ -544,6 +544,9 @@ fun WeatherScreen(
                 key.startsWith("metric_") -> snapshotDetails(context, s, units, null)
                     .firstOrNull { metricKey(it.label) == key }
                     ?.let { ForecastSheetTarget.Metric(it, key, RoundedCornerShape(28.dp)) }
+                key.startsWith("activity_") -> guidance(context, s, units, now)
+                    .firstOrNull { activityKey(it.questionRes) == key }
+                    ?.let { ForecastSheetTarget.ActivityInfo(it, key, RoundedCornerShape(28.dp)) }
                 key.startsWith(ALERT_SHEET_KEY) -> {
                     val id = key.removePrefix(ALERT_SHEET_KEY)
                     val alert = s.activeAlerts().firstOrNull { it.id == id } ?: WeatherNotifications.findAlert(s, id)

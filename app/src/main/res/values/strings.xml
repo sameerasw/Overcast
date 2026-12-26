@@ -621,4 +621,14 @@
     <string name="detail_about_snow_depth">How deep the snow lying on the ground is.</string>
     <string name="detail_about_freezing_level">The height above which the air is below freezing. When it is low, snow can reach the ground more easily.</string>
     <string name="detail_about_storm_risk">How ready the air is to build thunderstorms. The chart shows CAPE, the energy available to them in J/kg.</string>
+    <string name="activity_factor_temperature">Temperature</string>
+    <string name="activity_factor_air">Air quality</string>
+    <string name="activity_factor_moon">Moonlight</string>
+    <string name="activity_factors">What affects the score</string>
+    <string name="activity_about_run">The score is for the next 3 hours. Running is best between %1$s and %2$s, when it is dry and not too windy. Humid air, strong sun and poor air quality also count against it.</string>
+    <string name="activity_about_ride">The score is for the next 3 hours. Riding is best between %1$s and %2$s, when it is dry with little wind. Poor air quality also counts against it.</string>
+    <string name="activity_about_laundry">The score is for the next 6 hours. Laundry dries best with no rain, dry and moving air, warmth, sunshine and daylight.</string>
+    <string name="activity_about_stars">The score is for the next 3 hours. Stars show best in a dark, clear and dry sky with little moonlight.</string>
+    <string name="activity_about_umbrella" formatted="false">Looks at the next 12 hours. A 50% chance of rain or measurable rain means yes, and 30% means maybe.</string>
+    <string name="activity_about_sunscreen">Shows when the sun\'s ultraviolet rays are strong enough that your skin needs protection.</string>
 </resources>

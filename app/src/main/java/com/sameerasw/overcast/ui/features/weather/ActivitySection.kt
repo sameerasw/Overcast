@@ -1,5 +1,14 @@
 package com.sameerasw.overcast.ui.features.weather
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import com.sameerasw.overcast.ui.core.sheets.sheetSharedBounds
+import com.sameerasw.overcast.ui.core.sheets.sheetSharedText
+import com.sameerasw.overcast.utils.HapticUtil
 import com.sameerasw.overcast.weather.localized
 import kotlin.math.roundToInt
 import androidx.compose.ui.draw.clip
@@ -74,7 +83,25 @@ internal fun activityScore(activity: Activity, snapshot: WeatherSnapshot, now: L
 
 private fun windowHours(activity: Activity): Int = if (activity == Activity.LAUNDRY) 6 else 3
 
-private fun windowScore(activity: Activity, window: List<HourlyForecast>, snapshot: WeatherSnapshot, now: Long): Double? {
+private fun windowScore(activity: Activity, window: List<HourlyForecast>, snapshot: WeatherSnapshot, now: Long): Double? =
+    scoreFactors(activity, window, snapshot, now)?.let { factors -> (10.0 - factors.sumOf { it.lost }).coerceIn(0.0, 10.0) }
+
+private enum class ScoreFactor(val labelRes: Int) {
+    TEMPERATURE(R.string.activity_factor_temperature),
+    RAIN_CHANCE(R.string.weather_detail_rain_chance),
+    RAIN_AMOUNT(R.string.weather_detail_precipitation),
+    WIND(R.string.weather_detail_wind),
+    HUMIDITY(R.string.weather_detail_humidity),
+    UV(R.string.weather_detail_uv),
+    AIR(R.string.activity_factor_air),
+    CLOUD(R.string.weather_detail_cloud_cover),
+    MOON(R.string.activity_factor_moon),
+    DAYLIGHT(R.string.weather_detail_daylight),
+}
+
+private class Factor(val kind: ScoreFactor, val value: Double?, val lost: Double)
+
+private fun scoreFactors(activity: Activity, window: List<HourlyForecast>, snapshot: WeatherSnapshot, now: Long): List<Factor>? {
     if (window.isEmpty()) return null
     fun avg(selector: (HourlyForecast) -> Double?) = window.mapNotNull(selector).takeIf { it.isNotEmpty() }?.average()
     val temp = window.map { it.tempC }.average()
@@ -84,51 +111,57 @@ private fun windowScore(activity: Activity, window: List<HourlyForecast>, snapsh
     val humidity = avg { it.humidity?.toDouble() } ?: snapshot.humidity?.toDouble() ?: 60.0
     val uv = avg { it.uvIndex } ?: 0.0
     val cloud = avg { it.cloudCover?.toDouble() } ?: snapshot.extras?.cloudCover?.toDouble() ?: 50.0
-    val aqi = AqiRepository.cached()?.aqi ?: 0
+    val aqi = AqiRepository.cached()?.aqi
 
-    var score = 10.0
-    fun outside(value: Double, low: Double, high: Double, perUnit: Double) {
-        if (value < low) score -= (low - value) * perUnit
-        if (value > high) score -= (value - high) * perUnit
+    fun outside(value: Double, low: Double, high: Double, perUnit: Double) =
+        ((low - value).coerceAtLeast(0.0) + (value - high).coerceAtLeast(0.0)) * perUnit
+    fun above(value: Double, limit: Double) = (value - limit).coerceAtLeast(0.0)
+    return buildList {
+        fun add(kind: ScoreFactor, value: Double?, lost: Double) = add(Factor(kind, value, lost))
+        when (activity) {
+            Activity.RUNNING -> {
+                add(ScoreFactor.TEMPERATURE, temp, outside(temp, 6.0, 20.0, 0.4))
+                add(ScoreFactor.RAIN_CHANCE, rainChance, rainChance / 15)
+                add(ScoreFactor.RAIN_AMOUNT, rainMm, rainMm * 1.5)
+                add(ScoreFactor.WIND, wind, above(wind, 25.0) / 5)
+                add(ScoreFactor.HUMIDITY, humidity, above(humidity, 80.0) / 8)
+                add(ScoreFactor.UV, uv, above(uv, 6.0) * 0.6)
+                aqi?.let { add(ScoreFactor.AIR, it.toDouble(), above(it.toDouble(), 100.0) / 20) }
+            }
+            Activity.CYCLING -> {
+                add(ScoreFactor.TEMPERATURE, temp, outside(temp, 10.0, 25.0, 0.35))
+                add(ScoreFactor.RAIN_CHANCE, rainChance, rainChance / 12)
+                add(ScoreFactor.RAIN_AMOUNT, rainMm, rainMm * 2)
+                add(ScoreFactor.WIND, wind, above(wind, 15.0) / 4)
+                aqi?.let { add(ScoreFactor.AIR, it.toDouble(), above(it.toDouble(), 100.0) / 25) }
+            }
+            Activity.LAUNDRY -> {
+                add(ScoreFactor.RAIN_CHANCE, rainChance, rainChance / 8)
+                add(ScoreFactor.RAIN_AMOUNT, rainMm, rainMm * 3)
+                add(ScoreFactor.HUMIDITY, humidity, above(humidity, 60.0) / 6)
+                add(ScoreFactor.WIND, wind, if (wind < 5) 1.5 else 0.0)
+                add(ScoreFactor.TEMPERATURE, temp, (10 - temp).coerceAtLeast(0.0) * 0.3)
+                add(ScoreFactor.CLOUD, cloud, cloud / 40)
+                add(ScoreFactor.DAYLIGHT, null, if (window.first().isDay) 0.0 else 3.0)
+            }
+            Activity.STARGAZING -> {
+                val moon = MoonPhase.illumination(snapshot.moonPhaseAt(now))
+                add(ScoreFactor.CLOUD, cloud, cloud / 10)
+                add(ScoreFactor.RAIN_CHANCE, rainChance, rainChance / 15)
+                add(ScoreFactor.MOON, moon * 100, moon * 3)
+                add(ScoreFactor.DAYLIGHT, null, if (window.first().isDay) 2.0 else 0.0)
+            }
+        }
     }
-    when (activity) {
-        Activity.RUNNING -> {
-            outside(temp, 6.0, 20.0, 0.4)
-            score -= rainChance / 15 + rainMm * 1.5
-            if (wind > 25) score -= (wind - 25) / 5
-            if (humidity > 80) score -= (humidity - 80) / 8
-            if (uv > 6) score -= (uv - 6) * 0.6
-            if (aqi > 100) score -= (aqi - 100) / 20.0
-        }
-        Activity.CYCLING -> {
-            outside(temp, 10.0, 25.0, 0.35)
-            score -= rainChance / 12 + rainMm * 2
-            if (wind > 15) score -= (wind - 15) / 4
-            if (aqi > 100) score -= (aqi - 100) / 25.0
-        }
-        Activity.LAUNDRY -> {
-            score -= rainChance / 8 + rainMm * 3
-            if (humidity > 60) score -= (humidity - 60) / 6
-            if (wind < 5) score -= 1.5
-            if (temp < 10) score -= (10 - temp) * 0.3
-            score -= cloud / 40
-            if (!window.first().isDay) score -= 3
-        }
-        Activity.STARGAZING -> {
-            score -= cloud / 10
-            score -= rainChance / 15
-            score -= MoonPhase.illumination(snapshot.moonPhaseAt(now)) * 3
-            if (window.first().isDay) score -= 2
-        }
-    }
-    return score.coerceIn(0.0, 10.0)
 }
 
-private class Guidance(val iconRes: Int, val questionRes: Int, val answer: String, val rating: ActivityRating, val activity: Activity? = null)
+internal fun activityKey(questionRes: Int) = "activity_$questionRes"
+
+internal class Guidance(val iconRes: Int, val questionRes: Int, val answer: String, val rating: ActivityRating, val activity: Activity? = null)
 
 private const val HOUR_MS = 60 * 60_000L
 
-private fun guidance(context: Context, snapshot: WeatherSnapshot, units: WeatherUnits, now: Long): List<Guidance> {
+internal fun guidance(context: Context, snapshot: WeatherSnapshot, units: WeatherUnits, now: Long): List<Guidance> {
     val hours = snapshot.upcomingHours(now)
     if (hours.isEmpty()) return emptyList()
     fun at(millis: Long): String {
@@ -287,59 +320,163 @@ private fun ActivityCard(item: Guidance, snapshot: WeatherSnapshot, units: Weath
     }
     val current = scores.firstOrNull()?.second
     val rating = current?.let { ActivityRating.from(it) } ?: item.rating
-    Surface(
-        color = palette.card,
-        shape = RoundedCornerShape(CARD_CORNER),
-        modifier = Modifier.rainSurface("activity_${item.questionRes}").fillMaxWidth(),
-    ) {
-        Column(Modifier.spokenTogether().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Icon(painterResource(item.iconRes), contentDescription = null, tint = lerp(rating.color, palette.onBase, 0.35f), modifier = Modifier.size(26.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(stringResource(item.questionRes), color = palette.onBaseMuted, style = MaterialTheme.typography.labelMedium)
-                    Text(item.answer, color = palette.onBase, style = MaterialTheme.typography.titleMedium)
-                }
-                current?.let {
-                    val score = "${it.roundToInt()}/10".localized()
-                    Text(
-                        score,
-                        color = lerp(rating.color, palette.onBase, if (palette.isLight) 0.45f else 0f),
-                        style = MaterialTheme.typography.headlineMedium,
-                        modifier = Modifier.spoken("$score, ${stringResource(rating.labelRes)}"),
-                    )
-                }
-            }
-            if (activity != null && current != null) {
-                Row(Modifier.fillMaxWidth().height(56.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    scores.forEach { (_, score) ->
-                        Box(
-                            Modifier
-                                .weight(1f)
-                                .fillMaxHeight((score / 10).toFloat().coerceAtLeast(0.12f))
-                                .clip(CircleShape)
-                                .background(ActivityRating.from(score).color),
+    val host = LocalForecastSheetHost.current
+    val view = LocalView.current
+    val key = activityKey(item.questionRes)
+    val shape = RoundedCornerShape(CARD_CORNER)
+    val body: @Composable (Modifier) -> Unit = { shared ->
+        Surface(
+            color = palette.card,
+            shape = shape,
+            modifier = shared.rainSurface(key).fillMaxWidth(),
+        ) {
+            Column(
+                Modifier
+                    .clickable(enabled = host != null) {
+                        HapticUtil.performVirtualKeyHaptic(view)
+                        host?.open(ForecastSheetTarget.ActivityInfo(item, key, shape))
+                    }
+                    .spokenTogether()
+                    .padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Icon(painterResource(item.iconRes), contentDescription = null, tint = lerp(rating.color, palette.onBase, 0.35f), modifier = Modifier.size(26.dp).sheetSharedBounds("${key}_icon"))
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(item.questionRes), color = palette.onBaseMuted, style = MaterialTheme.typography.labelMedium, modifier = Modifier.sheetSharedText("${key}_title"))
+                        Text(item.answer, color = palette.onBase, style = MaterialTheme.typography.titleMedium)
+                    }
+                    current?.let {
+                        val score = "${it.roundToInt()}/10".localized()
+                        Text(
+                            score,
+                            color = lerp(rating.color, palette.onBase, if (palette.isLight) 0.45f else 0f),
+                            style = MaterialTheme.typography.headlineMedium,
+                            modifier = Modifier.spoken("$score, ${stringResource(rating.labelRes)}"),
                         )
                     }
                 }
-                Row(Modifier.fillMaxWidth().unspoken(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    scores.filterIndexed { index, _ -> index % 3 == 0 }.forEach { (hour, _) ->
-                        Text(formatHour(context, hour.timeMillis), color = palette.onBaseMuted, style = MaterialTheme.typography.labelSmall)
+                if (activity != null && current != null) {
+                    Row(Modifier.fillMaxWidth().height(56.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        scores.forEach { (_, score) ->
+                            Box(
+                                Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight((score / 10).toFloat().coerceAtLeast(0.12f))
+                                    .clip(CircleShape)
+                                    .background(ActivityRating.from(score).color),
+                            )
+                        }
+                    }
+                    Row(Modifier.fillMaxWidth().unspoken(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        scores.filterIndexed { index, _ -> index % 3 == 0 }.forEach { (hour, _) ->
+                            Text(formatHour(context, hour.timeMillis), color = palette.onBaseMuted, style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                    val window = hours.take(windowHours(activity))
+                    Text(
+                        listOf(
+                            WeatherFormat.temperature(window.map { it.tempC }.average(), units.temperature),
+                            context.getString(R.string.activity_rain_chance, window.maxOf { it.chanceOfRain }).localized(),
+                            WeatherFormat.wind(window.mapNotNull { it.windKph }.ifEmpty { listOf(snapshot.windKph) }.average(), units.wind),
+                        ).joinToString(" · "),
+                        color = palette.onBaseMuted,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+            }
+        }
+    }
+    if (host == null) body(Modifier) else MorphSource(host, key, shape, isOpen = { it?.key == key }, content = body)
+}
+
+private fun factorValue(factor: Factor, units: WeatherUnits): String? = factor.value?.let { value ->
+    when (factor.kind) {
+        ScoreFactor.TEMPERATURE -> WeatherFormat.temperature(value, units.temperature)
+        ScoreFactor.RAIN_AMOUNT -> WeatherFormat.precipitation(value, units.precipitation)
+        ScoreFactor.WIND -> WeatherFormat.wind(value, units.wind)
+        ScoreFactor.RAIN_CHANCE, ScoreFactor.HUMIDITY, ScoreFactor.CLOUD, ScoreFactor.MOON -> "${value.roundToInt()}%".localized()
+        ScoreFactor.UV, ScoreFactor.AIR -> "${value.roundToInt()}".localized()
+        ScoreFactor.DAYLIGHT -> null
+    }
+}
+
+private fun explanation(context: Context, item: Guidance, units: WeatherUnits): String {
+    fun degrees(celsius: Double) = WeatherFormat.temperature(celsius, units.temperature)
+    return when (item.questionRes) {
+        R.string.guidance_run -> context.getString(R.string.activity_about_run, degrees(6.0), degrees(20.0))
+        R.string.guidance_ride -> context.getString(R.string.activity_about_ride, degrees(10.0), degrees(25.0))
+        R.string.guidance_laundry -> context.getString(R.string.activity_about_laundry)
+        R.string.guidance_stars -> context.getString(R.string.activity_about_stars)
+        R.string.guidance_umbrella -> context.getString(R.string.activity_about_umbrella)
+        else -> context.getString(R.string.activity_about_sunscreen)
+    }
+}
+
+@Composable
+internal fun ActivitySheetContent(item: Guidance, snapshot: WeatherSnapshot?, units: WeatherUnits, palette: WeatherPalette) {
+    val context = LocalContext.current
+    val key = activityKey(item.questionRes)
+    val now by rememberMinuteClock()
+    val activity = item.activity
+    val hours = snapshot?.upcomingHours(now).orEmpty()
+    val factors = if (activity != null && snapshot != null) scoreFactors(activity, hours.take(windowHours(activity)), snapshot, now) else null
+    val score = if (activity != null && snapshot != null) windowScore(activity, hours.take(windowHours(activity)), snapshot, now) else null
+    val rating = score?.let { ActivityRating.from(it) } ?: item.rating
+
+    Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Icon(painterResource(item.iconRes), contentDescription = null, tint = lerp(rating.color, palette.onBase, 0.35f), modifier = Modifier.size(32.dp).sheetSharedBounds("${key}_icon"))
+            Text(
+                stringResource(item.questionRes),
+                color = palette.onBase,
+                style = MaterialTheme.typography.headlineSmall,
+                modifier = Modifier.weight(1f).sheetSharedText("${key}_title").semantics { heading() },
+            )
+        }
+        Text(item.answer, color = palette.onBase, style = MaterialTheme.typography.headlineMedium)
+        score?.let {
+            Text(
+                "${it.roundToInt()}/10".localized() + " · " + stringResource(rating.labelRes),
+                color = lerp(rating.color, palette.onBase, if (palette.isLight) 0.45f else 0f),
+                style = MaterialTheme.typography.titleLarge,
+            )
+        }
+        Text(explanation(context, item, units), color = palette.onBaseMuted, style = MaterialTheme.typography.bodyLarge)
+        factors?.let { list ->
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(stringResource(R.string.activity_factors), color = palette.onBase, style = MaterialTheme.typography.titleMedium)
+                list.forEach { factor ->
+                    Row(Modifier.fillMaxWidth().spokenTogether(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text(stringResource(factor.kind.labelRes), color = palette.onBase, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                        factorValue(factor, units)?.let { Text(it, color = palette.onBaseMuted, style = MaterialTheme.typography.bodyLarge) }
+                        val lost = factor.lost >= 0.05
+                        Text(
+                            if (lost) "-%.1f".format(factor.lost).localized() else "✓",
+                            color = lerp((if (lost) ActivityRating.POOR else ActivityRating.GREAT).color, palette.onBase, if (palette.isLight) 0.45f else 0f),
+                            style = MaterialTheme.typography.titleMedium,
+                            textAlign = TextAlign.End,
+                            modifier = Modifier.width(44.dp),
+                        )
                     }
                 }
-                val window = hours.take(windowHours(activity))
-                Text(
-                    listOf(
-                        WeatherFormat.temperature(window.map { it.tempC }.average(), units.temperature),
-                        context.getString(R.string.activity_rain_chance, window.maxOf { it.chanceOfRain }).localized(),
-                        WeatherFormat.wind(window.mapNotNull { it.windKph }.ifEmpty { listOf(snapshot.windKph) }.average(), units.wind),
-                    ).joinToString(" · "),
-                    color = palette.onBaseMuted,
-                    style = MaterialTheme.typography.bodyMedium,
-                )
+            }
+        }
+        if (snapshot != null) {
+            if (activity != null) {
+                val bars = hours.take(SHEET_HOURS).indices.mapNotNull { i ->
+                    val window = hours.subList(i, minOf(i + windowHours(activity), hours.size))
+                    windowScore(activity, window, snapshot, hours[i].timeMillis)?.let {
+                        Bar(formatHour(context, hours[i].timeMillis), it, "${it.roundToInt()}".localized(), ActivityRating.from(it).color)
+                    }
+                }
+                if (bars.size > 1) BarChart(Chart(R.string.detail_chart_hourly, bars, 10.0), palette)
+            } else {
+                val label = if (item.questionRes == R.string.guidance_umbrella) R.string.weather_detail_rain_chance else R.string.weather_detail_uv
+                charts(context, label, snapshot, units).forEach { BarChart(it, palette) }
             }
         }
     }
 }
 
+private const val SHEET_HOURS = 24
 private const val TIMELINE_HOURS = 12
 private val CARD_CORNER = 28.dp

@@ -77,6 +77,7 @@ import com.sameerasw.overcast.weather.WeatherUnits
 import com.sameerasw.overcast.weather.effects.DeviceWeatherHaptics
 import com.sameerasw.overcast.weather.effects.WeatherEffectSpec
 import com.sameerasw.overcast.weather.effects.WeatherEffects
+import com.sameerasw.overcast.weather.localized
 import com.sameerasw.overcast.weather.model.WeatherAlert
 import com.sameerasw.overcast.weather.model.WeatherError
 import com.sameerasw.overcast.weather.model.WeatherSnapshot
@@ -171,9 +172,9 @@ fun WeatherIslandExpanded(
                     WeatherIslandPayload.severeAlert(snapshot)?.let { AlertCard(it) }
                     HourlyStrip(snapshot, units, iconStyle)
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        DetailChip(R.drawable.rounded_water_drop_24, snapshot.humidity?.let { "$it%" } ?: "–", Modifier.weight(1f))
+                        DetailChip(R.drawable.rounded_water_drop_24, snapshot.humidity?.let { "$it%".localized() } ?: "–", Modifier.weight(1f))
                         DetailChip(R.drawable.rounded_air_24, WeatherFormat.wind(snapshot.windKph, units.wind), Modifier.weight(1f))
-                        DetailChip(R.drawable.rounded_rainy_24, snapshot.chanceOfRain?.let { "$it%" } ?: "–", Modifier.weight(1f))
+                        DetailChip(R.drawable.rounded_rainy_24, snapshot.chanceOfRain?.let { "$it%".localized() } ?: "–", Modifier.weight(1f))
                     }
                     UpdatedRow(snapshot, state.loading, state.error, onKeepAlive, onRefresh)
                 }

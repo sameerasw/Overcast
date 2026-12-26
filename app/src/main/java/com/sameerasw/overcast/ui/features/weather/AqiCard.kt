@@ -69,6 +69,7 @@ import com.sameerasw.overcast.weather.aqi.AqiProviders
 import com.sameerasw.overcast.weather.aqi.AqiRepository
 import com.sameerasw.overcast.weather.aqi.PollenLevel
 import com.sameerasw.overcast.weather.aqi.PollenType
+import com.sameerasw.overcast.weather.localized
 import com.sameerasw.overcast.weather.model.WeatherSnapshot
 import kotlinx.coroutines.CancellationException
 
@@ -358,7 +359,7 @@ private fun Pollutant(name: String, value: Double, palette: WeatherPalette, unit
             modifier = Modifier.weight(1f),
         )
         Text(
-            if (value < 10) "%.1f".format(value) else value.toInt().toString(),
+            (if (value < 10) "%.1f".format(value) else value.toInt().toString()).localized(),
             color = palette.onBase,
             style = MaterialTheme.typography.titleMedium,
         )

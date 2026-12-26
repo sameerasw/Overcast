@@ -2,6 +2,7 @@ package com.sameerasw.overcast.weather
 
 import android.content.Context
 import com.sameerasw.overcast.R
+import com.sameerasw.overcast.weather.localized
 import com.sameerasw.overcast.weather.model.MinutelyPrecipitation
 import kotlin.math.max
 
@@ -48,9 +49,9 @@ object Nowcast {
         val rainingNow = slots.first().mm >= RAIN_THRESHOLD_MM
         return if (rainingNow) {
             val stop = slots.firstOrNull { it.mm < RAIN_THRESHOLD_MM }
-            if (stop == null) context.getString(R.string.nowcast_rain_continuing) else context.getString(R.string.nowcast_rain_stopping, max(5, minutesUntil(stop)))
+            if (stop == null) context.getString(R.string.nowcast_rain_continuing) else context.getString(R.string.nowcast_rain_stopping, max(5, minutesUntil(stop))).localized()
         } else {
-            slots.firstOrNull { it.mm >= RAIN_THRESHOLD_MM }?.let { context.getString(R.string.nowcast_rain_starting, max(5, minutesUntil(it))) }
+            slots.firstOrNull { it.mm >= RAIN_THRESHOLD_MM }?.let { context.getString(R.string.nowcast_rain_starting, max(5, minutesUntil(it))).localized() }
         }
     }
 }

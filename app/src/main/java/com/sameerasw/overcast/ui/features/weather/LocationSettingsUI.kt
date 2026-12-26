@@ -64,6 +64,7 @@ import com.sameerasw.overcast.utils.HapticUtil
 import com.sameerasw.overcast.weather.DemoMode
 import com.sameerasw.overcast.weather.WeatherRepository
 import com.sameerasw.overcast.weather.aqi.AqiProviders
+import com.sameerasw.overcast.weather.localized
 import com.sameerasw.overcast.weather.location.DeviceLocationSource
 import com.sameerasw.overcast.weather.model.WeatherError
 import com.sameerasw.overcast.weather.model.WeatherLocation
@@ -498,9 +499,9 @@ private fun radarErrorText(context: Context, error: RadarException): String = co
 
 private fun intervalLabel(context: Context, minutes: Int): String =
     if (minutes < 60) {
-        context.getString(R.string.weather_interval_minutes, minutes)
+        context.getString(R.string.weather_interval_minutes, minutes).localized()
     } else {
-        context.getString(R.string.weather_interval_hours, minutes / 60)
+        context.getString(R.string.weather_interval_hours, minutes / 60).localized()
     }
 
 private fun errorText(context: Context, error: WeatherError): String {

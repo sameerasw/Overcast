@@ -100,6 +100,7 @@ import com.sameerasw.overcast.weather.WeatherTime
 import com.sameerasw.overcast.weather.WeatherUnits
 import com.sameerasw.overcast.weather.effects.WeatherEffectSpec
 import com.sameerasw.overcast.weather.effects.drawWeatherEffectsStill
+import com.sameerasw.overcast.weather.localized
 import com.sameerasw.overcast.weather.model.HourlyForecast
 import com.sameerasw.overcast.weather.model.WeatherSnapshot
 import com.sameerasw.overcast.weather.scene.LocationScene
@@ -480,7 +481,7 @@ private fun ShareCardContent(moment: ShareMoment, units: WeatherUnits, scene: Lo
             )
             Spacer(Modifier.weight(1f))
             Text(
-                "${temperature.roundToInt()}°",
+                "${temperature.roundToInt()}°".localized(),
                 color = palette.onBase,
                 style = TextStyle(fontFamily = temperatureFont(100, 250), fontSize = 150.sp, lineHeight = 150.sp),
             )
@@ -495,8 +496,8 @@ private fun ShareCardContent(moment: ShareMoment, units: WeatherUnits, scene: Lo
                 Row(Modifier.fillMaxWidth().padding(top = 20.dp)) {
                     CardStat(stringResource(R.string.weather_detail_feels_like), temp(snapshot.feelsLikeC), palette, Modifier.weight(1f))
                     CardStat(stringResource(R.string.weather_detail_wind), WeatherFormat.wind(snapshot.windKph, units.wind), palette, Modifier.weight(1f))
-                    snapshot.humidity?.let { CardStat(stringResource(R.string.weather_detail_humidity), "$it%", palette, Modifier.weight(1f)) }
-                    snapshot.chanceOfRain?.let { CardStat(stringResource(R.string.share_rain), "$it%", palette, Modifier.weight(1f)) }
+                    snapshot.humidity?.let { CardStat(stringResource(R.string.weather_detail_humidity), "$it%".localized(), palette, Modifier.weight(1f)) }
+                    snapshot.chanceOfRain?.let { CardStat(stringResource(R.string.share_rain), "$it%".localized(), palette, Modifier.weight(1f)) }
                 }
             }
             if (ShareExtra.HOURLY.name in extras && moment.hours.size > 1) {
@@ -505,7 +506,7 @@ private fun ShareCardContent(moment: ShareMoment, units: WeatherUnits, scene: Lo
                         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(formatHour(context, hour.timeMillis), color = palette.onBaseMuted, style = MaterialTheme.typography.labelMedium)
                             Text(temp(hour.tempC), color = palette.onBase, style = MaterialTheme.typography.titleMedium)
-                            Text("${hour.chanceOfRain}%", color = palette.onBaseMuted, style = MaterialTheme.typography.labelSmall)
+                            Text("${hour.chanceOfRain}%".localized(), color = palette.onBaseMuted, style = MaterialTheme.typography.labelSmall)
                         }
                     }
                 }

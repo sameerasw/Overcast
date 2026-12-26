@@ -75,6 +75,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalView
 import com.sameerasw.overcast.R
 import com.sameerasw.overcast.utils.HapticUtil
+import com.sameerasw.overcast.weather.localized
 import kotlinx.coroutines.delay
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
@@ -917,7 +918,7 @@ private fun frameLabel(context: Context, frame: MapFrame, layer: MapLayer, grid:
     val value = sampleAt(grid, layerValues(grid, layer, frame.forecastIndex) ?: return time, radar.centerX, radar.centerY)
     val reading = when (layer) {
         MapLayer.TEMPERATURE -> WeatherFormat.temperature(value.toDouble(), units.temperature)
-        MapLayer.CLOUDS -> "${value.roundToInt()}%"
+        MapLayer.CLOUDS -> "${value.roundToInt()}%".localized()
         MapLayer.RAIN -> WeatherFormat.precipitation(value.toDouble(), units.precipitation)
         MapLayer.WIND, MapLayer.SATELLITE -> return time
     }

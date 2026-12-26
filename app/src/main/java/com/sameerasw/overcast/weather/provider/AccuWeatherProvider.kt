@@ -154,6 +154,7 @@ class AccuWeatherProvider : WeatherProvider {
                     lowC = t.getJSONObject("Minimum").getDouble("Value"),
                     condition = conditionFor(day?.optInt("Icon") ?: 0),
                     chanceOfRain = day?.optInt("PrecipitationProbability") ?: 0,
+                    nightCondition = d.optJSONObject("Night")?.let { conditionFor(it.optInt("Icon")) },
                 )
             },
         )

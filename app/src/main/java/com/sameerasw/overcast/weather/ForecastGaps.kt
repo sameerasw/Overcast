@@ -121,6 +121,7 @@ object ForecastGaps {
         uvIndex = day.uvIndex ?: other.uvIndex,
         sunriseMillis = day.sunriseMillis ?: other.sunriseMillis,
         sunsetMillis = day.sunsetMillis ?: other.sunsetMillis,
+        nightCondition = day.nightCondition ?: other.nightCondition,
     )
 
     private fun fillExtras(extras: WeatherExtras, snapshot: WeatherSnapshot, windKph: Double, now: Long): WeatherExtras {

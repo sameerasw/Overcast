@@ -44,6 +44,7 @@ import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.scene.Scene
 import androidx.navigation3.scene.SceneStrategy
 import androidx.navigation3.scene.SceneStrategyScope
+import com.sameerasw.overcast.weather.rtlSign
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
@@ -211,7 +212,7 @@ private fun DetailPane(
                         val zoom = 1f - (1f - AppNavTransitions.UNDERLAY_SCALE) * underlay
                         scaleX = zoom
                         scaleY = zoom
-                        translationX = -AppNavTransitions.UNDERLAY_SHIFT * underlay * size.width
+                        translationX = -rtlSign * AppNavTransitions.UNDERLAY_SHIFT * underlay * size.width
                         translationY = vertical.value * AppNavTransitions.VERTICAL_MAX * AppNavTransitions.UNDERLAY_VERTICAL_RATIO * (1f - c) * size.height
                         if (underlay > 0f) {
                             shape = RoundedCornerShape((AppNavTransitions.UNDERLAY_CORNER * underlay).dp)
@@ -236,7 +237,7 @@ private fun DetailPane(
             modifier = Modifier
                 .fillMaxSize()
                 .graphicsLayer {
-                    translationX = offset * size.width
+                    translationX = rtlSign * offset * size.width
                     translationY = vertical.value * AppNavTransitions.VERTICAL_MAX * size.height
                     scaleX = scale
                     scaleY = scale
@@ -250,7 +251,7 @@ private fun DetailPane(
             AnimatedVisibility(
                 visibleState = visibleState,
                 enter = fadeIn(tween(220)) +
-                    slideInHorizontally(spring(dampingRatio = 0.9f, stiffness = 500f)) { it / 6 },
+                    slideInHorizontally(spring(dampingRatio = 0.9f, stiffness = 500f)) { rtlSign.toInt() * it / 6 },
             ) {
                 entry.Content()
             }

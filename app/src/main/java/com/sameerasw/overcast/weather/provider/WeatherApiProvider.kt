@@ -11,6 +11,7 @@ import com.sameerasw.overcast.weather.model.WeatherAlert
 import com.sameerasw.overcast.weather.model.WeatherCondition
 import com.sameerasw.overcast.weather.model.WeatherLocation
 import com.sameerasw.overcast.weather.model.WeatherSnapshot
+import com.sameerasw.overcast.weather.model.withNights
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -96,7 +97,11 @@ class WeatherApiProvider : WeatherProvider {
         val today = days.getJSONObject(0).getJSONObject("day")
         val now = System.currentTimeMillis()
 
-        val hourly = buildList {
+        val localMidnights = (0 until days.length()).mapNotNull { days.getJSONObject(it) }.associate {
+            it.getLong("date_epoch") * 1000L to it.getJSONArray("hour").getJSONObject(0).getLong("time_epoch") * 1000L
+        }
+
+        val allHours = buildList {
             for (d in 0 until days.length()) {
                 val hours = days.getJSONObject(d).getJSONArray("hour")
                 for (h in 0 until hours.length()) {
@@ -114,7 +119,8 @@ class WeatherApiProvider : WeatherProvider {
                     )
                 }
             }
-        }.take(MAX_FORECAST_HOURS)
+        }
+        val hourly = allHours.take(MAX_FORECAST_HOURS)
 
         val alertArray = json.optJSONObject("alerts")?.optJSONArray("alert") ?: JSONArray()
         val alerts = (0 until alertArray.length()).map { i ->
@@ -171,7 +177,7 @@ class WeatherApiProvider : WeatherProvider {
                     condition = conditionFor(day.getJSONObject("condition").optInt("code")),
                     chanceOfRain = day.optInt("daily_chance_of_rain"),
                 )
-            },
+            }.withNights(allHours) { localMidnights[it.dayMillis] ?: it.dayMillis },
         )
     }
 

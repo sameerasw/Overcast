@@ -20,7 +20,7 @@ object WeatherFormat {
             TemperatureUnit.CELSIUS -> it
             TemperatureUnit.FAHRENHEIT -> it * 9.0 / 5.0 + 32.0
         }
-        "${converted.roundToInt()}°"
+        "${converted.roundToInt()}°".localized()
     }
 
     fun wind(kph: Double, unit: WindSpeedUnit): String = format(kph) {
@@ -30,29 +30,36 @@ object WeatherFormat {
             WindSpeedUnit.MPS -> it / 3.6
             WindSpeedUnit.KNOTS -> it / 1.852
         }
-        "${converted.roundToInt()} ${unit.symbol}"
+        "${converted.roundToInt()} ${unit.symbol}".localized()
     }
 
     fun pressure(hpa: Double, unit: PressureUnit): String = format(hpa) {
         when (unit) {
-            PressureUnit.HPA -> "${it.roundToInt()} hPa"
-            PressureUnit.KPA -> "%.1f kPa".format(Locale.US, it / 10.0)
-            PressureUnit.INHG -> "%.2f inHg".format(Locale.US, it * 0.02953)
-            PressureUnit.MMHG -> "${(it * 0.750062).roundToInt()} mmHg"
+            PressureUnit.HPA -> "${it.roundToInt()} hPa".localized()
+            PressureUnit.KPA -> "%.1f kPa".format(Locale.US, it / 10.0).localized()
+            PressureUnit.INHG -> "%.2f inHg".format(Locale.US, it * 0.02953).localized()
+            PressureUnit.MMHG -> "${(it * 0.750062).roundToInt()} mmHg".localized()
         }
     }
 
     fun distance(km: Double, unit: DistanceUnit): String = format(km) {
         when (unit) {
-            DistanceUnit.KM -> "%.1f km".format(Locale.US, it)
-            DistanceUnit.MILES -> "%.1f mi".format(Locale.US, it / KM_PER_MILE)
+            DistanceUnit.KM -> "%.1f km".format(Locale.US, it).localized()
+            DistanceUnit.MILES -> "%.1f mi".format(Locale.US, it / KM_PER_MILE).localized()
         }
     }
 
     fun precipitation(mm: Double, unit: PrecipitationUnit): String = format(mm) {
         when (unit) {
-            PrecipitationUnit.MM -> "%.1f mm".format(Locale.US, it)
-            PrecipitationUnit.INCHES -> "%.2f in".format(Locale.US, it / 25.4)
+            PrecipitationUnit.MM -> "%.1f mm".format(Locale.US, it).localized()
+            PrecipitationUnit.INCHES -> "%.2f in".format(Locale.US, it / 25.4).localized()
+        }
+    }
+
+    fun snow(cm: Double, unit: PrecipitationUnit): String = format(cm) {
+        when (unit) {
+            PrecipitationUnit.MM -> "%.1f cm".format(Locale.US, it).localized()
+            PrecipitationUnit.INCHES -> "%.1f in".format(Locale.US, it / 2.54).localized()
         }
     }
 

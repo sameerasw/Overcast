@@ -64,6 +64,8 @@ import androidx.compose.ui.util.lerp
 import com.sameerasw.overcast.R
 import com.sameerasw.overcast.data.repository.SettingsRepository
 import com.sameerasw.overcast.ui.components.WeatherDetailIcon
+import com.sameerasw.overcast.ui.core.sheets.sheetSharedBounds
+import com.sameerasw.overcast.ui.core.sheets.sheetSharedText
 import com.sameerasw.overcast.utils.CompatibilityMode
 import com.sameerasw.overcast.weather.model.WeatherSnapshot
 import kotlin.math.PI
@@ -159,7 +161,11 @@ internal fun ShapedDetails(
         modifier = if (folded) Modifier.fillMaxWidth() else modifier.fillMaxWidth(),
         scrollState = scrollState,
     ) { key, lift ->
-        tiles[key]?.let { ShapedTile(it, dewPoint, snapshot, palette, lift) }
+        tiles[key]?.let { detail ->
+            MetricSource(detail, tileShape(detail.label)) { shared ->
+                ShapedTile(detail, dewPoint, snapshot, palette, lift, shared)
+            }
+        }
     }
 }
 
@@ -194,16 +200,19 @@ private fun Density.foldedSlots(width: Int, count: Int, leftFraction: Float, hin
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun ShapedTile(detail: Detail, dewPoint: Detail?, snapshot: WeatherSnapshot, palette: WeatherPalette, lift: () -> Float) {
+private fun tileShape(label: Int): Shape = when (label) {
+    R.string.weather_detail_uv -> MaterialShapes.Cookie9Sided.toShape()
+    R.string.weather_detail_humidity, R.string.weather_detail_precipitation -> RoundedCornerShape(TILE_CORNER)
+    else -> CircleShape
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun ShapedTile(detail: Detail, dewPoint: Detail?, snapshot: WeatherSnapshot, palette: WeatherPalette, lift: () -> Float, modifier: Modifier) {
     val label = detail.label
     val square = RoundedCornerShape(TILE_CORNER)
     val uv = if (label == R.string.weather_detail_uv) snapshot.upcomingHours().firstOrNull()?.uvIndex ?: snapshot.extras?.uvIndex else null
-    val shape: Shape = when (label) {
-        R.string.weather_detail_visibility, R.string.weather_detail_pressure, R.string.weather_detail_rain_chance -> CircleShape
-        R.string.weather_detail_uv -> MaterialShapes.Cookie9Sided.toShape()
-        R.string.weather_detail_humidity, R.string.weather_detail_precipitation -> square
-        else -> CircleShape
-    }
+    val shape = tileShape(label)
     val inner = when (label) {
         R.string.weather_detail_visibility -> MaterialShapes.Cookie12Sided
         R.string.weather_detail_cloud_cover -> MaterialShapes.Clover4Leaf
@@ -218,14 +227,16 @@ private fun ShapedTile(detail: Detail, dewPoint: Detail?, snapshot: WeatherSnaps
     val round = shape != square
 
     Box(
-        Modifier
+        modifier
+            .fillMaxSize()
             .rainSurface("detail_$label", corner = if (round) ROUND_CORNER else TILE_CORNER)
             .clip(shape)
             .drawBehind { drawRect(lerp(palette.card, palette.card.compositeOver(palette.base), lift())) },
         contentAlignment = Alignment.Center,
     ) {
         val fill = palette.accent.copy(alpha = INNER_ALPHA)
-        if (inner != null) InnerShape(label, inner, fill)
+        val entrance = popIn()
+        if (inner != null) InnerShape(label, inner, fill, entrance)
         when (label) {
             R.string.weather_detail_humidity -> WaveFill((snapshot.humidity ?: 0) / 100f, fill)
             R.string.weather_detail_precipitation -> RainStreaks(fill)
@@ -234,7 +245,7 @@ private fun ShapedTile(detail: Detail, dewPoint: Detail?, snapshot: WeatherSnaps
             }
             R.string.weather_detail_rain_chance -> Gauge((snapshot.chanceOfRain ?: 0) / 100f, palette.accent, fill)
         }
-        if (uv != null) UvDots(uv)
+        if (uv != null) Box(Modifier.fillMaxSize().graphicsLayer { entrance() }) { UvDots(uv) }
 
         val split = label == R.string.weather_detail_precipitation || label == R.string.weather_detail_pressure ||
             label == R.string.weather_detail_visibility || label == R.string.insight_vs_usual || label == R.string.weather_detail_uv
@@ -244,12 +255,12 @@ private fun ShapedTile(detail: Detail, dewPoint: Detail?, snapshot: WeatherSnaps
         val inline = label == R.string.weather_detail_precipitation || label == R.string.weather_detail_visibility
 
         Column(
-            Modifier.padding(horizontal = 22.dp),
+            Modifier.graphicsLayer { entrance() }.padding(horizontal = 22.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                WeatherDetailIcon(detail.slot, palette.onBase, Modifier.size(18.dp))
+                WeatherDetailIcon(detail.slot, palette.onBase, Modifier.size(18.dp).sheetSharedBounds("metric_icon_$label"))
                 Text(
                     stringResource(label),
                     color = palette.onBase,
@@ -257,6 +268,7 @@ private fun ShapedTile(detail: Detail, dewPoint: Detail?, snapshot: WeatherSnaps
                     textAlign = TextAlign.Center,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.sheetSharedText("metric_title_$label"),
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -312,7 +324,7 @@ private fun rise(target: Float): State<Float> {
 }
 
 @Composable
-private fun InnerShape(label: Int, shape: Shape, color: Color) {
+private fun InnerShape(label: Int, shape: Shape, color: Color, entrance: GraphicsLayerScope.() -> Unit) {
     val motion = when (label) {
         R.string.insight_vs_usual -> spin(24_000)
         R.string.weather_detail_visibility -> spin(40_000)
@@ -323,7 +335,7 @@ private fun InnerShape(label: Int, shape: Shape, color: Color) {
         R.string.weather_detail_storm_risk -> popIn()
         else -> breathe(0.93f, 1.04f, 3_500)
     }
-    Box(Modifier.fillMaxSize().padding(14.dp).graphicsLayer { motion() }.clip(shape).background(color))
+    Box(Modifier.fillMaxSize().graphicsLayer { entrance() }.padding(14.dp).graphicsLayer { motion() }.clip(shape).background(color))
 }
 
 @Composable

@@ -92,6 +92,7 @@ data class DailyForecast(
     val uvIndex: Double? = null,
     val sunriseMillis: Long? = null,
     val sunsetMillis: Long? = null,
+    val nightCondition: WeatherCondition? = null,
 )
 
 @Keep

@@ -1,5 +1,9 @@
 package com.sameerasw.overcast.ui.features.weather
 
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.material3.carousel.CarouselItemScope
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
@@ -9,9 +13,11 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.ui.unit.LayoutDirection
 import com.sameerasw.overcast.ui.core.sheets.LocalSheetMorphConfig
 import com.sameerasw.overcast.ui.core.sheets.SheetMorphConfig
 import com.sameerasw.overcast.ui.modifiers.containHorizontalScroll
+import com.sameerasw.overcast.ui.modifiers.scrollEdges
 import com.sameerasw.overcast.ui.theme.isFullLightMode
 import com.sameerasw.overcast.weather.effects.withoutStars
 import com.sameerasw.overcast.weather.effects.LIGHT_EFFECT_INK
@@ -43,6 +49,10 @@ import com.sameerasw.overcast.ui.core.sheets.sheetSharedBounds
 import com.sameerasw.overcast.ui.core.sheets.sheetSharedContainer
 import com.sameerasw.overcast.ui.core.sheets.sheetSharedText
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import com.sameerasw.overcast.weather.isRtlLocale
+import com.sameerasw.overcast.weather.localized
+import com.sameerasw.overcast.weather.rtlSign
+import com.sameerasw.overcast.weather.usesNativeDigits
 import java.util.Calendar
 import com.sameerasw.overcast.weather.sky.AuroraForecast
 import com.sameerasw.overcast.weather.sky.SkyEvent
@@ -50,6 +60,7 @@ import com.sameerasw.overcast.weather.sky.SkyEvents
 import kotlinx.coroutines.CancellationException
 import androidx.compose.runtime.mutableStateMapOf
 import android.content.Context
+import com.sameerasw.overcast.weather.extra.InsightData
 import android.content.res.Configuration
 import com.sameerasw.overcast.weather.effects.WeatherEffectHaptics
 import androidx.compose.runtime.mutableIntStateOf
@@ -530,6 +541,12 @@ fun WeatherScreen(
                         null
                     }
                 }
+                key.startsWith("metric_") -> snapshotDetails(context, s, units, null)
+                    .firstOrNull { metricKey(it.label) == key }
+                    ?.let { ForecastSheetTarget.Metric(it, key, RoundedCornerShape(28.dp)) }
+                key.startsWith("activity_") -> guidance(context, s, units, now)
+                    .firstOrNull { activityKey(it.questionRes) == key }
+                    ?.let { ForecastSheetTarget.ActivityInfo(it, key, RoundedCornerShape(28.dp)) }
                 key.startsWith(ALERT_SHEET_KEY) -> {
                     val id = key.removePrefix(ALERT_SHEET_KEY)
                     val alert = s.activeAlerts().firstOrNull { it.id == id } ?: WeatherNotifications.findAlert(s, id)
@@ -769,6 +786,7 @@ fun WeatherScreen(
                 .draggable(
                     orientation = Orientation.Horizontal,
                     enabled = drawerVisible && !pagerState.isScrollInProgress,
+                    reverseDirection = isRtlLocale(),
                     state = rememberDraggableState { delta ->
                         if (drawerPull.grabbable) {
                             drawerPull.drag(delta)
@@ -843,8 +861,8 @@ fun WeatherScreen(
                 Modifier
                     .fillMaxSize()
                     .graphicsLayer {
-                        transformOrigin = if (hasFold) TransformOrigin(0f, 0.5f) else TransformOrigin.Center
-                        translationX = drawerP * drawerSlidePx
+                        transformOrigin = if (hasFold) TransformOrigin(if (isRtlLocale()) 1f else 0f, 0.5f) else TransformOrigin.Center
+                        translationX = rtlSign * drawerP * drawerSlidePx
                         scaleX = drawerScale
                         scaleY = drawerScale
                         if (drawerP > 0f) {
@@ -858,7 +876,7 @@ fun WeatherScreen(
                     .weatherGlass(effectSpec, snapshot, presentation.clock, { collapse.floatValue }, effectRamp, !sheetOpen && !mapHost.active),
             ) {
                 val expandedFadePx = with(density) { 36.dp.toPx() }
-                val collapsedFadeExtraPx = with(density) { 40.dp.toPx() }
+                val collapsedFadeExtraPx = with(density) { 16.dp.toPx() }
                 val statusTopPx = WindowInsets.statusBars.getTop(density).toFloat()
                 val topFade = remember(expandedFadePx, collapsedFadeExtraPx, wide, statusTopPx) {
                     {
@@ -992,11 +1010,11 @@ fun WeatherScreen(
                     object : NestedScrollConnection {
                         override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
                             if (drawerPull.grabbable && source == NestedScrollSource.UserInput && available.x != 0f) {
-                                return Offset(drawerPull.drag(available.x), 0f)
+                                return Offset(rtlSign * drawerPull.drag(rtlSign * available.x), 0f)
                             }
                             if (drawerAnim.value > 0f && source == NestedScrollSource.UserInput && available.x != 0f) {
-                                val next = (drawerAnim.value + available.x / drawerSlidePx).coerceIn(0f, 1f)
-                                val usedX = (next - drawerAnim.value) * drawerSlidePx
+                                val next = (drawerAnim.value + rtlSign * available.x / drawerSlidePx).coerceIn(0f, 1f)
+                                val usedX = rtlSign * (next - drawerAnim.value) * drawerSlidePx
                                 scope.launch(start = CoroutineStart.UNDISPATCHED) { drawerAnim.snapTo(next) }
                                 return Offset(usedX, 0f)
                             }
@@ -1015,8 +1033,8 @@ fun WeatherScreen(
                         }
 
                         override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
-                            if (canOpenDrawer && drawerAnim.value == 0f && source == NestedScrollSource.UserInput && available.x > 0f) {
-                                return Offset(drawerPull.drag(available.x), 0f)
+                            if (canOpenDrawer && drawerAnim.value == 0f && source == NestedScrollSource.UserInput && rtlSign * available.x > 0f) {
+                                return Offset(rtlSign * drawerPull.drag(rtlSign * available.x), 0f)
                             }
                             if (onHome && available.y > 0f && collapse.floatValue <= 0f && source == NestedScrollSource.UserInput) {
                                 val next = (ambient.floatValue + available.y / ambientRangePx).coerceIn(0f, 1f)
@@ -1033,13 +1051,13 @@ fun WeatherScreen(
 
                         override suspend fun onPreFling(available: Velocity): Velocity {
                             if (drawerPull.pulling) {
-                                drawerPull.end(available.x)
+                                drawerPull.end(rtlSign * available.x)
                                 return Velocity(available.x, 0f)
                             }
                             if (drawerAnim.value > 0f && drawerAnim.value < 1f) {
                                 val target = when {
-                                    available.x > 400f -> 1f
-                                    available.x < -400f -> 0f
+                                    rtlSign * available.x > 400f -> 1f
+                                    rtlSign * available.x < -400f -> 0f
                                     drawerAnim.value > 0.35f -> 1f
                                     else -> 0f
                                 }
@@ -1190,7 +1208,7 @@ fun WeatherScreen(
                                         .graphicsLayer {
                                             val p = tabSwitchProgress.value
                                             alpha = p.coerceIn(0f, 1f)
-                                            translationX = (1f - p) * tabSwitchDirection * 48.dp.toPx()
+                                            translationX = (1f - p) * rtlSign * tabSwitchDirection * 48.dp.toPx()
                                             val scale = 0.96f + 0.04f * p
                                             scaleX = scale
                                             scaleY = scale
@@ -1291,7 +1309,7 @@ fun WeatherScreen(
                                         HourlySection(snapshot, units.temperature, palette, units = units)
                                         if (MainSection.TREND in visibleSections) TrendSection(snapshot, units, palette, Modifier.padding(horizontal = SIDE_PADDING))
                                         snapshot.upcomingDays().takeIf { it.isNotEmpty() }
-                                            ?.let { DailySection(it, units, palette, Modifier.padding(horizontal = SIDE_PADDING)) }
+                                            ?.let { DailySection(it, units, palette) }
                                         if (MainSection.HISTORY in visibleSections) DayTrendSection(state.snapshot ?: snapshot, units, palette, Modifier.padding(horizontal = SIDE_PADDING))
                                         if (!shapedDetails && MainSection.DETAILS in visibleSections) DetailsSection(snapshot, units, palette, Modifier.padding(horizontal = SIDE_PADDING))
                                         if (MainSection.RADAR in visibleSections) RadarSection(state.snapshot ?: snapshot, units, palette, Modifier.padding(horizontal = SIDE_PADDING))
@@ -1362,7 +1380,7 @@ fun WeatherScreen(
                                                     NowcastBanner(snapshot, palette, Modifier.padding(horizontal = SIDE_PADDING))
                                                     ChangesBanner(units, palette, Modifier.padding(horizontal = SIDE_PADDING))
                                                     snapshot.upcomingDays().takeIf { it.isNotEmpty() }
-                                                        ?.let { DailySection(it, units, palette, Modifier.padding(horizontal = SIDE_PADDING)) }
+                                                        ?.let { DailySection(it, units, palette) }
                                                 }
                                                 leftSections.forEach { section -> key(section) { balancedSection(section) } }
                                             }
@@ -1429,10 +1447,21 @@ fun WeatherScreen(
                                             if (ambient.floatValue == 0f && (!wide || awayFromHome == 0f)) topPx = placeable.height.toFloat()
                                             layout(placeable.width, placeable.height) { placeable.place(0, 0) }
                                         }
+                                        .layout { measurable, constraints ->
+                                            val placeable = measurable.measure(constraints)
+                                            val pull = (COLLAPSED_STATUS_OVERLAP.toPx() * collapse.floatValue).roundToInt()
+                                            layout(placeable.width, (placeable.height - pull).coerceAtLeast(0)) { placeable.place(0, -pull) }
+                                        }
                                         .statusBarsPadding(),
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                 ) {
-                                    Spacer(Modifier.height(14.dp))
+                                    Spacer(
+                                        Modifier.layout { measurable, constraints ->
+                                            val height = lerp(14.dp.toPx(), 0f, collapse.floatValue).roundToInt()
+                                            val placeable = measurable.measure(constraints.copy(minHeight = height, maxHeight = height))
+                                            layout(placeable.width, height) { placeable.place(0, 0) }
+                                        },
+                                    )
                                     if (locationAtTop) {
                                         Box(Modifier.foldAway { maxOf(((collapse.floatValue - 0.25f) / 0.5f).coerceIn(0f, 1f), ambient.floatValue) }) {
                                             LocationChip(snapshot, skyPalette, backdrop, { overlayOrigin }, Modifier.padding(horizontal = SIDE_PADDING), onClick = { showLocations = true })
@@ -1734,6 +1763,7 @@ private const val EFFECTS_DELAY_MS = 450L
 private const val EFFECTS_FADE_MS = 1800
 private const val REFRESH_DELAY_MS = 600L
 private val COLLAPSE_RANGE = 520.dp
+private val COLLAPSED_STATUS_OVERLAP = 10.dp
 private const val QUARTER_HOUR_MS = 15 * 60_000L
 private const val TIMELINE_STEPS_PER_SCREEN = 4f
 private val TIMELINE_RETURN_SIZE = 48.dp
@@ -1818,7 +1848,7 @@ internal fun temperatureFont(widthAxis: Int, weightAxis: Int): FontFamily {
 internal fun Header(snapshot: WeatherSnapshot, unit: TemperatureUnit, palette: WeatherPalette, progressOf: () -> Float, ambientOf: () -> Float, modifier: Modifier) {
     val progress = progressOf()
     val ambient = ambientOf()
-    val signedNumber = WeatherFormat.temperature(snapshot.tempC, unit).removeSuffix("°")
+    val signedNumber = WeatherFormat.temperature(snapshot.tempC, unit).removeSuffix("°").filterNot { it == '\u2066' || it == '\u2069' }
     val negative = (signedNumber.toIntOrNull() ?: 0) < 0
     val number = if (negative) signedNumber.removePrefix("-") else signedNumber
     var previousNumber by remember { mutableStateOf(signedNumber) }
@@ -1839,7 +1869,7 @@ internal fun Header(snapshot: WeatherSnapshot, unit: TemperatureUnit, palette: W
     if (progress >= COMBINE_AT) combined = true else if (progress < COMBINE_AT - 0.08f) combined = false
     val morph by animateFloatAsState(if (combined) 1f else 0f, tween(320), label = "weatherHeaderMorph")
     BoxWithConstraints(modifier.fillMaxWidth().spokenTogether()) {
-        val size = fitDigitSize(textMeasurer, number, negative, font, letterSpacing, lerp(lerp(expanded, 44f, progress), ambientMax, ambient), constraints.maxWidth * DIGITS_MAX_WIDTH_FRACTION).sp
+        val size = fitDigitSize(textMeasurer, number, negative, font, letterSpacing, lerp(lerp(expanded, COLLAPSED_DIGITS_SP, progress), ambientMax, ambient), constraints.maxWidth * DIGITS_MAX_WIDTH_FRACTION).sp
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             Spacer(Modifier.height(lerp(20f, 0f, progress).dp))
             TemperatureAndCondition(
@@ -1847,12 +1877,20 @@ internal fun Header(snapshot: WeatherSnapshot, unit: TemperatureUnit, palette: W
                 gap = lerp(4f, 16f, morph).dp,
                 digits = {
                     val digitStyle = TextStyle(fontFamily = font, fontSize = size, lineHeight = size * 0.86f, letterSpacing = letterSpacing.sp)
+                    val degreeFirst = usesNativeDigits() && isRtlLocale()
+                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                     CenteredDigits(
-                        leading = { if (negative) Text("-", color = palette.onBase, style = digitStyle, maxLines = 1, softWrap = false) },
+                        leading = {
+                            Row {
+                                if (degreeFirst) DegreeSign(size, font, palette.onBase)
+                                if (negative) Text("-", color = palette.onBase, style = digitStyle, maxLines = 1, softWrap = false)
+                            }
+                        },
                         digits = { RollingClock(number, palette.onBase, numberRising, digitStyle) },
-                        trailing = { DegreeSign(size, font, palette.onBase) },
+                        trailing = { if (!degreeFirst) DegreeSign(size, font, palette.onBase) },
                         modifier = Modifier.heatHaze(hazeStrength).spoken(WeatherFormat.temperature(snapshot.tempC, unit)),
                     )
+                    }
                 },
                 condition = {
                     AnimatedContent(
@@ -1861,8 +1899,8 @@ internal fun Header(snapshot: WeatherSnapshot, unit: TemperatureUnit, palette: W
                         label = "headerCondition",
                     ) { (condition, isDay, text) ->
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            WeatherIcon(condition, isDay, palette.accent, Modifier.size(32.dp))
-                            Text(text, color = palette.onBase, style = MaterialTheme.typography.headlineSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            WeatherIcon(condition, isDay, palette.accent, Modifier.size(if (combined) 24.dp else 32.dp))
+                            Text(text, color = palette.onBase, style = if (combined) MaterialTheme.typography.titleMedium else MaterialTheme.typography.headlineSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 },
@@ -1885,6 +1923,7 @@ internal fun Header(snapshot: WeatherSnapshot, unit: TemperatureUnit, palette: W
 }
 
 private const val DIGITS_MAX_WIDTH_FRACTION = 0.95f
+private const val COLLAPSED_DIGITS_SP = 34f
 
 private fun fitDigitSize(
     measurer: TextMeasurer,
@@ -1999,142 +2038,166 @@ internal fun HourlySection(
     if (hours.isEmpty()) return
     val carouselState = key(hours.size) { rememberCarouselState { hours.size } }
     val cardShape = MaterialTheme.shapes.extraLarge
-    val morphConfig = LocalSheetMorphConfig.current
-    val sharedScope = LocalSheetSharedTransitionScope.current
     Column {
         HorizontalMultiBrowseCarousel(
             state = carouselState,
             preferredItemWidth = 104.dp,
             itemSpacing = 4.dp,
             contentPadding = PaddingValues(horizontal = SIDE_PADDING),
-            modifier = Modifier.fillMaxWidth().height(176.dp).containHorizontalScroll(),
+            modifier = Modifier.fillMaxWidth().height(176.dp).scrollEdges(SIDE_PADDING, fade = false).containHorizontalScroll(),
         ) { index ->
             val hour = hours[index]
             val itemKey = "hour_${hour.timeMillis}"
             val hourLabel = hourCardLabel(context, hour.timeMillis, now)
             val tempLabel = WeatherFormat.temperature(hour.tempC, unit)
-            var itemWidth by remember { mutableIntStateOf(0) }
-            // The carousel slides items with a layer, which shared element measurements ignore.
-            var layerShift by remember { mutableFloatStateOf(0f) }
 
-            val card: @Composable (Modifier) -> Unit = { shared ->
-                Box(
-                    Modifier
-                        .graphicsLayer { translationX = -layerShift }
-                        .layout { measurable, constraints ->
-                            itemWidth = constraints.maxWidth
-                            val mask = carouselItemDrawInfo.maskRect
-                            val masked = mask.width > 0.5f
-                            val width = if (masked) mask.width.roundToInt() else constraints.maxWidth
-                            val placeable = measurable.measure(Constraints.fixed(width, constraints.maxHeight))
-                            layout(constraints.maxWidth, constraints.maxHeight) {
-                                placeable.place(((if (masked) mask.left else 0f) + layerShift).roundToInt(), 0)
-                            }
-                        }
-                        .then(shared)
-                        .clip(cardShape)
-                        .background(palette.card)
-                        .then(
-                            if (units != null && sheetHost != null) {
-                                Modifier.clickable {
-                                    HapticUtil.performVirtualKeyHaptic(view)
-                                    sheetHost.open(
-                                        ForecastSheetTarget.Hour(
-                                            hour = hour,
-                                            hourLabel = hourLabel,
-                                            tempLabel = tempLabel,
-                                            details = hourDetails(context, hour, units),
-                                            key = itemKey,
-                                            shape = cardShape,
-                                        ),
-                                    )
-                                }
-                            } else {
-                                Modifier
-                            },
-                        ),
-                ) {
-                    Column(
-                        Modifier
-                            .spoken(Spoken.hour(context, hour, hourLabel, unit))
-                            .layout { measurable, constraints ->
-                                val mask = carouselItemDrawInfo.maskRect
-                                val placeable = measurable.measure(Constraints.fixed(itemWidth, constraints.maxHeight))
-                                val centre = if (mask.width > 0.5f) mask.center.x else itemWidth / 2f
-                                layout(constraints.maxWidth, constraints.maxHeight) {
-                                    placeable.place((constraints.maxWidth / 2f - centre).roundToInt(), 0)
-                                }
-                            }
-                            .padding(vertical = 16.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.SpaceBetween,
-                    ) {
-                        Text(
-                            hourLabel,
-                            color = palette.onBaseMuted,
-                            style = MaterialTheme.typography.labelLarge,
-                            maxLines = 1,
-                            softWrap = false,
-                            modifier = Modifier.sheetSharedText("hour_title_${hour.timeMillis}"),
+            ForecastCarouselCard(
+                surfaceKey = "$surfacePrefix:$index",
+                itemKey = itemKey,
+                shape = cardShape,
+                palette = palette,
+                description = Spoken.hour(context, hour, hourLabel, unit),
+                sheetHost = sheetHost.takeIf { units != null },
+                onClick = if (units != null && sheetHost != null) {
+                    {
+                        HapticUtil.performVirtualKeyHaptic(view)
+                        sheetHost.open(
+                            ForecastSheetTarget.Hour(
+                                hour = hour,
+                                hourLabel = hourLabel,
+                                tempLabel = tempLabel,
+                                details = hourDetails(context, hour, units),
+                                key = itemKey,
+                                shape = cardShape,
+                            ),
                         )
-                        WeatherIcon(
-                            hour.condition,
-                            hour.isDay,
-                            palette.accent,
-                            Modifier.size(32.dp).sheetSharedBounds("hour_icon_${hour.timeMillis}"),
-                        )
-                        Text(
-                            tempLabel,
-                            color = palette.onBase,
-                            style = MaterialTheme.typography.titleLarge,
-                            maxLines = 1,
-                            softWrap = false,
-                            modifier = Modifier.sheetSharedText("hour_temp_${hour.timeMillis}"),
-                        )
-                        Text(
-                            "${hour.chanceOfRain}%",
-                            color = palette.accent,
-                            style = MaterialTheme.typography.labelMedium,
-                            maxLines = 1,
-                            softWrap = false,
-                        )
-                    }
-                }
-            }
-
-            Box(
-                Modifier
-                    .rainSurface("$surfacePrefix:$index", mask = { carouselItemDrawInfo.maskRect })
-                    .fillMaxSize()
-                    .onGloballyPositioned { coords ->
-                        val root = morphConfig.root
-                        if (sharedScope != null && root != null && root.isAttached) {
-                            layerShift = with(sharedScope) {
-                                root.localPositionOf(coords, Offset.Zero).x - root.localLookaheadPositionOf(coords).x
-                            }
-                        }
-                    },
-            ) {
-                if (sheetHost != null && units != null) {
-                    sheetHost.transition.AnimatedVisibility(
-                        visible = { it?.key != itemKey },
-                        enter = fadeIn(),
-                        exit = fadeOut(),
-                    ) {
-                        CompositionLocalProvider(LocalSheetAnimatedVisibilityScope provides this) {
-                            card(Modifier.sheetSharedContainer(itemKey, cardShape))
-                        }
                     }
                 } else {
-                    card(Modifier)
-                }
+                    null
+                },
+            ) {
+                Text(
+                    hourLabel,
+                    color = palette.onBaseMuted,
+                    style = MaterialTheme.typography.labelLarge,
+                    maxLines = 1,
+                    softWrap = false,
+                    modifier = Modifier.sheetSharedText("hour_title_${hour.timeMillis}"),
+                )
+                WeatherIcon(
+                    hour.condition,
+                    hour.isDay,
+                    palette.accent,
+                    Modifier.size(32.dp).sheetSharedBounds("hour_icon_${hour.timeMillis}"),
+                )
+                Text(
+                    tempLabel,
+                    color = palette.onBase,
+                    style = MaterialTheme.typography.titleLarge,
+                    maxLines = 1,
+                    softWrap = false,
+                    modifier = Modifier.sheetSharedText("hour_temp_${hour.timeMillis}"),
+                )
+                Text(
+                    "${hour.chanceOfRain}%".localized(),
+                    color = palette.accent,
+                    style = MaterialTheme.typography.labelMedium,
+                    maxLines = 1,
+                    softWrap = false,
+                )
             }
         }
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun DailySection(days: List<DailyForecast>, units: WeatherUnits, palette: WeatherPalette, modifier: Modifier) {
+private fun CarouselItemScope.ForecastCarouselCard(
+    surfaceKey: String,
+    itemKey: String,
+    shape: Shape,
+    palette: WeatherPalette,
+    description: String,
+    sheetHost: ForecastSheetHost?,
+    onClick: (() -> Unit)?,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val morphConfig = LocalSheetMorphConfig.current
+    val sharedScope = LocalSheetSharedTransitionScope.current
+    var itemWidth by remember { mutableIntStateOf(0) }
+    // The carousel slides items with a layer, which shared element measurements ignore.
+    var layerShift by remember { mutableFloatStateOf(0f) }
+
+    val card: @Composable (Modifier) -> Unit = { shared ->
+        Box(
+            Modifier
+                .graphicsLayer { translationX = -layerShift }
+                .layout { measurable, constraints ->
+                    itemWidth = constraints.maxWidth
+                    val mask = carouselItemDrawInfo.maskRect
+                    val masked = mask.width > 0.5f
+                    val width = if (masked) mask.width.roundToInt() else constraints.maxWidth
+                    val placeable = measurable.measure(Constraints.fixed(width, constraints.maxHeight))
+                    layout(constraints.maxWidth, constraints.maxHeight) {
+                        placeable.place(((if (masked) mask.left else 0f) + layerShift).roundToInt(), 0)
+                    }
+                }
+                .then(shared)
+                .clip(shape)
+                .background(palette.card)
+                .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
+        ) {
+            Column(
+                Modifier
+                    .spoken(description)
+                    .layout { measurable, constraints ->
+                        val mask = carouselItemDrawInfo.maskRect
+                        val placeable = measurable.measure(Constraints.fixed(itemWidth, constraints.maxHeight))
+                        val centre = if (mask.width > 0.5f) mask.center.x else itemWidth / 2f
+                        layout(constraints.maxWidth, constraints.maxHeight) {
+                            placeable.place((constraints.maxWidth / 2f - centre).roundToInt(), 0)
+                        }
+                    }
+                    .padding(vertical = 16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.SpaceBetween,
+                content = content,
+            )
+        }
+    }
+
+    Box(
+        Modifier
+            .rainSurface(surfaceKey, mask = { carouselItemDrawInfo.maskRect })
+            .fillMaxSize()
+            .onGloballyPositioned { coords ->
+                val root = morphConfig.root
+                if (sharedScope != null && root != null && root.isAttached) {
+                    layerShift = with(sharedScope) {
+                        root.localPositionOf(coords, Offset.Zero).x - root.localLookaheadPositionOf(coords).x
+                    }
+                }
+            },
+    ) {
+        if (sheetHost != null) {
+            sheetHost.transition.AnimatedVisibility(
+                visible = { it?.key != itemKey },
+                enter = fadeIn(),
+                exit = fadeOut(),
+            ) {
+                CompositionLocalProvider(LocalSheetAnimatedVisibilityScope provides this) {
+                    card(Modifier.sheetSharedContainer(itemKey, shape))
+                }
+            }
+        } else {
+            card(Modifier)
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DailySection(days: List<DailyForecast>, units: WeatherUnits, palette: WeatherPalette) {
     val context = LocalContext.current
     val view = LocalView.current
     val sheetHost = LocalForecastSheetHost.current
@@ -2143,130 +2206,140 @@ private fun DailySection(days: List<DailyForecast>, units: WeatherUnits, palette
     val low = days.minOf { it.lowC }
     val high = days.maxOf { it.highC }
     val span = (high - low).coerceAtLeast(1.0)
-    val outerCorner = 28.dp
-    val innerCorner = 4.dp
-    Column(modifier) {
-        RoundedCardContainer(modifier = Modifier.rainSurface("daily"), spacing = 2.dp, cornerRadius = outerCorner) {
-            days.forEachIndexed { index, day ->
-                val rowShape = when {
-                    days.size == 1 -> RoundedCornerShape(outerCorner)
-                    index == 0 -> RoundedCornerShape(topStart = outerCorner, topEnd = outerCorner, bottomStart = innerCorner, bottomEnd = innerCorner)
-                    index == days.lastIndex -> RoundedCornerShape(topStart = innerCorner, topEnd = innerCorner, bottomStart = outerCorner, bottomEnd = outerCorner)
-                    else -> RoundedCornerShape(innerCorner)
-                }
-                val itemKey = "day_${day.dayMillis}"
-                val dayLabel = if (index == 0) todayLabel else dayName(day.dayMillis)
-                val lowLabel = WeatherFormat.temperature(day.lowC, unit)
-                val highLabel = WeatherFormat.temperature(day.highC, unit)
-                val isInSheet = sheetHost?.transition?.targetState?.key == itemKey ||
-                sheetHost?.transition?.currentState?.key == itemKey
+    val hasNights = days.any { it.nightCondition != null }
+    val carouselState = key(days.size) { rememberCarouselState { days.size } }
+    val cardShape = MaterialTheme.shapes.extraLarge
+    HorizontalMultiBrowseCarousel(
+        state = carouselState,
+        preferredItemWidth = 88.dp,
+        itemSpacing = 4.dp,
+        contentPadding = PaddingValues(horizontal = SIDE_PADDING),
+        modifier = Modifier.fillMaxWidth().height(320.dp).scrollEdges(SIDE_PADDING, fade = false).containHorizontalScroll(),
+    ) { index ->
+        val day = days[index]
+        val itemKey = "day_${day.dayMillis}"
+        val dayLabel = if (index == 0) todayLabel else dayName(day.dayMillis)
+        val lowLabel = WeatherFormat.temperature(day.lowC, unit)
+        val highLabel = WeatherFormat.temperature(day.highC, unit)
 
-                @Composable
-                fun DayRow(rowModifier: Modifier) {
-                    Surface(
-                        onClick = {
-                            HapticUtil.performVirtualKeyHaptic(view)
-                            sheetHost?.open(
-                                ForecastSheetTarget.Day(
-                                    day = day,
-                                    dayLabel = dayLabel,
-                                    lowLabel = lowLabel,
-                                    highLabel = highLabel,
-                                    details = dayDetails(context, day, units),
-                                    key = itemKey,
-                                    shape = rowShape,
-                                ),
-                            )
-                        },
-                        color = palette.card,
-                        shape = rowShape,
-                        modifier = rowModifier.fillMaxWidth(),
-                    ) {
-                        Row(
-                            Modifier.spoken(Spoken.day(context, day, index == 0, unit)).padding(horizontal = 20.dp, vertical = 18.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            Text(
-                                dayLabel,
-                                color = palette.onBase,
-                                style = MaterialTheme.typography.titleMedium,
-                                modifier = Modifier
-                                    .width(64.dp)
-                                    .sheetSharedText("day_title_${day.dayMillis}"),
-                                maxLines = 1,
-                            )
-                            WeatherIcon(
-                                day.condition,
-                                true,
-                                palette.accent,
-                                Modifier
-                                    .size(26.dp)
-                                    .sheetSharedBounds("day_icon_${day.dayMillis}"),
-                            )
-                            Text(
-                                "${day.chanceOfRain}%",
-                                color = palette.accent,
-                                style = MaterialTheme.typography.labelMedium,
-                                modifier = Modifier.width(36.dp),
-                            )
-                            Text(
-                                lowLabel,
-                                color = palette.onBaseMuted,
-                                style = MaterialTheme.typography.bodyLarge,
-                                modifier = Modifier
-                                    .width(38.dp)
-                                    .sheetSharedText("day_low_${day.dayMillis}"),
-                                textAlign = TextAlign.End,
-                            )
-                            Box(Modifier.weight(1f).height(8.dp).clip(CircleShape).background(palette.onBase.copy(alpha = 0.12f))) {
-                                val start = ((day.lowC - low) / span).toFloat().coerceIn(0f, 1f)
-                                val end = ((day.highC - low) / span).toFloat().coerceIn(start, 1f)
-                                Row(Modifier.matchParentSize()) {
-                                    if (start > 0f) Spacer(Modifier.weight(start))
-                                    Box(Modifier.weight((end - start).coerceAtLeast(0.05f)).fillMaxHeight().clip(CircleShape).background(palette.accent))
-                                    if (end < 1f) Spacer(Modifier.weight(1f - end))
-                                }
-                            }
-                            Text(
-                                highLabel,
-                                color = palette.onBase,
-                                style = MaterialTheme.typography.bodyLarge,
-                                modifier = Modifier
-                                    .width(38.dp)
-                                    .sheetSharedText("day_high_${day.dayMillis}"),
-                            )
-                        }
-                    }
-                }
-
-                if (sheetHost == null) {
-                    DayRow(Modifier)
-                } else {
-                    Box(Modifier.fillMaxWidth()) {
-                        if (isInSheet) {
-                            CompositionLocalProvider(LocalSheetAnimatedVisibilityScope provides null) {
-                                DayRow(Modifier.alpha(0f))
-                            }
-                        }
-                        sheetHost.transition.AnimatedVisibility(
-                            visible = { it?.key != itemKey },
-                            enter = fadeIn(),
-                            exit = fadeOut(),
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            CompositionLocalProvider(LocalSheetAnimatedVisibilityScope provides this) {
-                                DayRow(Modifier.sheetSharedContainer(itemKey, rowShape))
-                            }
-                        }
-                    }
+        ForecastCarouselCard(
+            surfaceKey = "daily:$index",
+            itemKey = itemKey,
+            shape = cardShape,
+            palette = palette,
+            description = Spoken.day(context, day, index == 0, unit),
+            sheetHost = sheetHost,
+            onClick = {
+                HapticUtil.performVirtualKeyHaptic(view)
+                sheetHost?.open(
+                    ForecastSheetTarget.Day(
+                        day = day,
+                        dayLabel = dayLabel,
+                        lowLabel = lowLabel,
+                        highLabel = highLabel,
+                        details = dayDetails(context, day, units),
+                        key = itemKey,
+                        shape = cardShape,
+                    ),
+                )
+            },
+        ) {
+            Text(
+                dayLabel,
+                color = palette.onBaseMuted,
+                style = MaterialTheme.typography.labelLarge,
+                maxLines = 1,
+                softWrap = false,
+                modifier = Modifier.sheetSharedText("day_title_${day.dayMillis}"),
+            )
+            WeatherIcon(
+                day.condition,
+                true,
+                palette.accent,
+                Modifier.padding(top = 12.dp).size(32.dp).sheetSharedBounds("day_icon_${day.dayMillis}"),
+            )
+            Text(
+                highLabel,
+                color = palette.onBase,
+                style = MaterialTheme.typography.titleLarge,
+                maxLines = 1,
+                softWrap = false,
+                modifier = Modifier.padding(top = 12.dp).sheetSharedText("day_high_${day.dayMillis}"),
+            )
+            val top = ((high - day.highC) / span).toFloat().coerceIn(0f, 1f)
+            val bottom = ((day.lowC - low) / span).toFloat().coerceIn(0f, 1f - top)
+            Column(
+                Modifier
+                    .weight(1f)
+                    .padding(vertical = 8.dp)
+                    .width(8.dp)
+                    .clip(CircleShape)
+                    .background(palette.onBase.copy(alpha = 0.12f)),
+            ) {
+                if (top > 0f) Spacer(Modifier.weight(top))
+                Box(Modifier.weight((1f - top - bottom).coerceAtLeast(0.05f)).fillMaxWidth().clip(CircleShape).background(palette.accent))
+                if (bottom > 0f) Spacer(Modifier.weight(bottom))
+            }
+            Text(
+                lowLabel,
+                color = palette.onBaseMuted,
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 1,
+                softWrap = false,
+                modifier = Modifier.sheetSharedText("day_low_${day.dayMillis}"),
+            )
+            if (hasNights) {
+                Box(Modifier.padding(top = 8.dp).size(32.dp)) {
+                    day.nightCondition?.let { WeatherIcon(it, false, palette.accent, Modifier.fillMaxSize()) }
                 }
             }
+            Text(
+                "${day.chanceOfRain}%".localized(),
+                color = palette.accent,
+                style = MaterialTheme.typography.labelMedium,
+                maxLines = 1,
+                softWrap = false,
+                modifier = Modifier.padding(top = 8.dp),
+            )
         }
     }
 }
 
 internal class Detail(val slot: WeatherDetailSlot, val label: Int, val value: String)
+
+private fun snapshotDetails(context: Context, snapshot: WeatherSnapshot, units: WeatherUnits, insight: InsightData?): List<Detail> {
+    val extras = snapshot.extras
+    return buildList {
+        snapshot.humidity?.let { add(Detail(WeatherDetailSlot.HUMIDITY, R.string.weather_detail_humidity, "$it%".localized())) }
+        vsUsualDetail(context, snapshot, units, insight)?.let { add(it) }
+        snapshot.chanceOfRain?.let { add(Detail(WeatherDetailSlot.RAIN_CHANCE, R.string.weather_detail_rain_chance, "$it%".localized())) }
+        (snapshot.upcomingHours().firstOrNull()?.uvIndex ?: extras?.uvIndex)?.let {
+            add(Detail(WeatherDetailSlot.UV, R.string.weather_detail_uv, uvText(context, it)))
+        }
+        extras?.precipitationMm?.let {
+            add(Detail(WeatherDetailSlot.PRECIPITATION, R.string.weather_detail_precipitation, WeatherFormat.precipitation(it, units.precipitation)))
+        }
+        extras?.pressureHpa?.let {
+            add(Detail(WeatherDetailSlot.PRESSURE, R.string.weather_detail_pressure, WeatherFormat.pressure(it, units.pressure)))
+        }
+        extras?.visibilityKm?.let {
+            add(Detail(WeatherDetailSlot.VISIBILITY, R.string.weather_detail_visibility, WeatherFormat.distance(it, units.distance)))
+        }
+        extras?.dewPointC?.let { add(Detail(WeatherDetailSlot.DEW_POINT, R.string.weather_detail_dew_point, WeatherFormat.temperature(it, units.temperature))) }
+        extras?.cloudCover?.let { add(Detail(WeatherDetailSlot.CLOUD_COVER, R.string.weather_detail_cloud_cover, "$it%".localized())) }
+        val today = snapshot.daily?.firstOrNull()
+        today?.sunshineSeconds?.let { add(Detail(WeatherDetailSlot.UV, R.string.weather_detail_sunshine, formatDuration(context, it))) }
+        today?.daylightSeconds?.let { add(Detail(WeatherDetailSlot.UV, R.string.weather_detail_daylight, formatDuration(context, it))) }
+        uvProtectionWindow(snapshot, System.currentTimeMillis())?.let { (start, end) ->
+            add(Detail(WeatherDetailSlot.UV, R.string.uv_protection, "${formatHour(context, start)}–${formatHour(context, end)}"))
+        }
+        extras?.snowDepthCm?.takeIf { it >= 1 }?.let { add(Detail(WeatherDetailSlot.PRECIPITATION, R.string.weather_detail_snow_depth, WeatherFormat.snow(it, units.precipitation))) }
+        extras?.freezingLevelM?.takeIf { it < 3000 }?.let { add(Detail(WeatherDetailSlot.DEW_POINT, R.string.weather_detail_freezing_level, "${it.roundToInt()} m".localized())) }
+        snapshot.hourly.firstOrNull()?.let { stormRisk(it.cape, it.lightningPotential) }?.takeIf { it != StormRisk.LOW }?.let {
+            add(Detail(WeatherDetailSlot.RAIN_CHANCE, R.string.weather_detail_storm_risk, context.getString(stormRiskLabel(it))))
+        }
+    }
+}
 
 @Composable
 private fun DetailsSection(
@@ -2281,38 +2354,8 @@ private fun DetailsSection(
     scrollState: ScrollState? = null,
 ) {
     val context = LocalContext.current
-    val extras = snapshot.extras
     val insight = rememberInsights(snapshot)
-    val details = buildList {
-        snapshot.humidity?.let { add(Detail(WeatherDetailSlot.HUMIDITY, R.string.weather_detail_humidity, "$it%")) }
-        vsUsualDetail(context, snapshot, units, insight)?.let { add(it) }
-        snapshot.chanceOfRain?.let { add(Detail(WeatherDetailSlot.RAIN_CHANCE, R.string.weather_detail_rain_chance, "$it%")) }
-        (snapshot.upcomingHours().firstOrNull()?.uvIndex ?: extras?.uvIndex)?.let {
-            add(Detail(WeatherDetailSlot.UV, R.string.weather_detail_uv, uvText(context, it)))
-        }
-        extras?.precipitationMm?.let {
-            add(Detail(WeatherDetailSlot.PRECIPITATION, R.string.weather_detail_precipitation, WeatherFormat.precipitation(it, units.precipitation)))
-        }
-        extras?.pressureHpa?.let {
-            add(Detail(WeatherDetailSlot.PRESSURE, R.string.weather_detail_pressure, WeatherFormat.pressure(it, units.pressure)))
-        }
-        extras?.visibilityKm?.let {
-            add(Detail(WeatherDetailSlot.VISIBILITY, R.string.weather_detail_visibility, WeatherFormat.distance(it, units.distance)))
-        }
-        extras?.dewPointC?.let { add(Detail(WeatherDetailSlot.DEW_POINT, R.string.weather_detail_dew_point, WeatherFormat.temperature(it, units.temperature))) }
-        extras?.cloudCover?.let { add(Detail(WeatherDetailSlot.CLOUD_COVER, R.string.weather_detail_cloud_cover, "$it%")) }
-        val today = snapshot.daily?.firstOrNull()
-        today?.sunshineSeconds?.let { add(Detail(WeatherDetailSlot.UV, R.string.weather_detail_sunshine, formatDuration(context, it))) }
-        today?.daylightSeconds?.let { add(Detail(WeatherDetailSlot.UV, R.string.weather_detail_daylight, formatDuration(context, it))) }
-        uvProtectionWindow(snapshot, System.currentTimeMillis())?.let { (start, end) ->
-            add(Detail(WeatherDetailSlot.UV, R.string.uv_protection, "${formatHour(context, start)}–${formatHour(context, end)}"))
-        }
-        extras?.snowDepthCm?.takeIf { it >= 1 }?.let { add(Detail(WeatherDetailSlot.PRECIPITATION, R.string.weather_detail_snow_depth, "${it.roundToInt()} cm")) }
-        extras?.freezingLevelM?.takeIf { it < 3000 }?.let { add(Detail(WeatherDetailSlot.DEW_POINT, R.string.weather_detail_freezing_level, "${it.roundToInt()} m")) }
-        snapshot.hourly.firstOrNull()?.let { stormRisk(it.cape, it.lightningPotential) }?.takeIf { it != StormRisk.LOW }?.let {
-            add(Detail(WeatherDetailSlot.RAIN_CHANCE, R.string.weather_detail_storm_risk, context.getString(stormRiskLabel(it))))
-        }
-    }
+    val details = snapshotDetails(context, snapshot, units, insight)
     if (rememberShapedDetails()) {
         ShapedDetails(
             details = details,
@@ -2333,7 +2376,13 @@ private fun DetailsSection(
             Column(Modifier.padding(vertical = 12.dp, horizontal = 8.dp)) {
                 details.chunked(columns).forEach { row ->
                     Row(Modifier.fillMaxWidth()) {
-                        row.forEach { DetailTile(it, palette, Modifier.weight(1f)) }
+                        row.forEach { detail ->
+                            Box(Modifier.weight(1f)) {
+                                MetricSource(detail, RoundedCornerShape(20.dp)) { shared ->
+                                    DetailTile(detail, palette, shared.fillMaxWidth())
+                                }
+                            }
+                        }
                         repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
@@ -2499,10 +2548,10 @@ private fun MoonTile(phase: Double, palette: WeatherPalette, modifier: Modifier)
             Column {
                 Text(stringResource(R.string.weather_detail_moon), color = palette.onBaseMuted, style = MaterialTheme.typography.labelMedium)
                 Text(stringResource(MoonPhase.nameRes(phase)), color = palette.onBase, style = MaterialTheme.typography.headlineSmall)
-                Text("${MoonPhase.illuminationPercent(phase)}%", color = palette.onBaseMuted, style = MaterialTheme.typography.bodyMedium)
+                Text("${MoonPhase.illuminationPercent(phase)}%".localized(), color = palette.onBaseMuted, style = MaterialTheme.typography.bodyMedium)
                 val daysToFull = (((0.5 - phase) % 1.0 + 1.0) % 1.0 * MoonPhase.SYNODIC_DAYS).roundToInt()
                 Text(
-                    if (daysToFull == 0 || daysToFull >= 29) stringResource(R.string.moon_full_tonight) else pluralStringResource(R.plurals.moon_full_in_days, daysToFull, daysToFull),
+                    if (daysToFull == 0 || daysToFull >= 29) stringResource(R.string.moon_full_tonight) else pluralStringResource(R.plurals.moon_full_in_days, daysToFull, daysToFull).localized(),
                     color = palette.onBaseMuted,
                     style = MaterialTheme.typography.bodyMedium,
                 )
@@ -2732,7 +2781,7 @@ internal fun TimelineRain(ambient: () -> Float, chance: Int?, palette: WeatherPa
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Icon(painterResource(R.drawable.rounded_rainy_24), null, tint = palette.accent, modifier = Modifier.size(28.dp))
-        RollingClock("$shown%", palette.onBase, forward, MaterialTheme.typography.headlineMedium)
+        RollingClock("$shown%".localized(), palette.onBase, forward, MaterialTheme.typography.headlineMedium)
     }
 }
 

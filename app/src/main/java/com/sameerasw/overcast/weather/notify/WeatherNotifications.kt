@@ -41,6 +41,7 @@ import com.sameerasw.overcast.weather.aqi.AqiRepository
 import com.sameerasw.overcast.weather.aqi.PollenType
 import com.sameerasw.overcast.weather.extra.ExtraRepository
 import com.sameerasw.overcast.weather.effects.WeatherSimulation
+import com.sameerasw.overcast.weather.localized
 import com.sameerasw.overcast.weather.model.AlertKind
 import com.sameerasw.overcast.weather.model.WeatherAlert
 import com.sameerasw.overcast.weather.model.WeatherSnapshot
@@ -272,7 +273,7 @@ object WeatherNotifications {
         val parts = listOfNotNull(
             outlook.colderByC?.let {
                 val amount = if (units.temperature == TemperatureUnit.FAHRENHEIT) it * 9 / 5 else it
-                context.getString(R.string.notify_evening_colder, "${amount.roundToInt()}°")
+                context.getString(R.string.notify_evening_colder, "${amount.roundToInt()}°".localized())
             },
             if (outlook.muchWetter) context.getString(R.string.notify_evening_wetter) else null,
             "${WeatherFormat.temperature(outlook.highC, units.temperature)} / ${WeatherFormat.temperature(outlook.lowC, units.temperature)}",
@@ -350,7 +351,7 @@ object WeatherNotifications {
         plan.alertFor?.takeIf { !held }?.let { startsAt ->
             settings.setLastRainAlertMillis(startsAt)
             val minutes = ((startsAt - now) / 60_000L).toInt().coerceAtLeast(5)
-            post(context, CHANNEL_RAIN, ID_RAIN, context.getString(R.string.notify_rain_title), context.getString(R.string.nowcast_rain_starting, minutes))
+            post(context, CHANNEL_RAIN, ID_RAIN, context.getString(R.string.notify_rain_title), context.getString(R.string.nowcast_rain_starting, minutes).localized())
         }
         scheduleRainCheck(context, plan.checkAt)
         return held

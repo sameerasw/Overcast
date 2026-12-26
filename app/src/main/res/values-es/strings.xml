@@ -79,6 +79,9 @@
     <string name="spoken_high_low">Máxima de %1$s, mínima de %2$s</string>
     <string name="spoken_trend">Máxima de %1$s a las %2$s, mínima de %3$s a las %4$s</string>
     <string name="spoken_trend_rain">Mayor probabilidad de lluvia del %1$d%% a las %2$s</string>
+    <string name="spoken_move_earlier">Mover antes</string>
+    <string name="spoken_move_later">Mover después</string>
+    <string name="spoken_map_play">Reproducir</string>
     <string name="spoken_map_pause">Pausa</string>
     <string name="weather_high_low">Máx:%1$s Mín:%2$s</string>
     <string name="weather_interval_hours">%1$d h</string>
@@ -87,6 +90,16 @@
     <string name="weather_model_title">Modelo de pronóstico</string>
     <string name="weather_not_loaded">No ha cargado aún</string>
     <string name="weather_provider_title">Proveedor del tiempo</string>
+    <string name="weather_fill_gaps_title">Rellenar huecos de API con otros proveedores</string>
+    <string name="provider_about_openmeteo">Combinando modelos nacionales de tiempo y escoge el mejor para cada lugar. 7 días, con lluvia cada cuarto de hora.</string>
+    <string name="provider_about_metno">El servicio nacional de clima de Noruega, la fuente detrás de Yr.</string>
+    <string name="provider_about_nws">La previsión y advertencias oficiales de los Estados Unidos.</string>
+    <string name="provider_about_imgw">El servicio nacional de tiempo de Polonia en la estación en vivo lee y advierte oficialmente en polaco, con la previsión de Open-Meteo.</string>
+    <string name="provider_about_pirateweather">Construido como sustituto de Dark Sky, utilizando modelos climáticos públicos.</string>
+    <string name="provider_about_tomorrowio">Servicio de previsión comercial.</string>
+    <string name="provider_about_visualcrossing">Servicio comercial que mezcla estaciones y modelos de preproyección.</string>
+    <string name="provider_about_openweathermap">Servicio comercial. La misma clave también funciona para su radar de lluvia.</string>
+    <string name="provider_about_weatherapi">Servicio comercial con pronóstico de 3 días.</string>
     <string name="weather_refresh_interval_title">Refrescar cada</string>
     <string name="weather_search_city">Buscar una ciudad</string>
     <string name="weather_search_no_results">No se han encontrado ciudades</string>

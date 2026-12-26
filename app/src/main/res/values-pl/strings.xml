@@ -324,6 +324,21 @@
     <string name="onboarding_location_title">Ustawienia lokalizacji</string>
     <string name="onboarding_location_subtitle">Zezwól na dostęp do lokalizacji lub wyszukaj miasto. Możesz to zmienić w dowolnym momencie.</string>
     <string name="onboarding_perm_location_title">Przybliżona lokalizacja</string>
+    <string name="onboarding_perm_location_usage">Pokazuje pogodę w Twojej lokalizacji. Wykorzystywany jest tylko ogólny obszar.</string>
+    <string name="onboarding_perm_background_title">Lokalizacja w tle</string>
+    <string name="onboarding_perm_background_usage">Opcjonalne. Utrzymuje widżety i wygaszacz ekranu w aktualnym stanie, nawet gdy aplikacja jest zamknięta.</string>
+    <string name="onboarding_search_title">Wybierz miasto</string>
+    <string name="onboarding_perm_camera_title">Kamera</string>
+    <string name="onboarding_perm_camera_usage">Opcjonalnie, dla widoku na niebo.</string>
+    <string name="onboarding_search_usage">Albo wybierz miejsce.</string>
+    <string name="onboarding_search_action">Szukaj</string>
+    <string name="onboarding_allow">Zezwól</string>
+    <string name="onboarding_finish">Zakończ</string>
+    <string name="dev_demo_mode_title">Tryb demonstracyjny</string>
+    <string name="dev_reset_welcome_title">Resetuj ekran powitalny</string>
+    <string name="dev_reset_welcome_done">Ekran powitalny pojawi się ponownie przy następnym uruchomieniu</string>
+    <string name="dev_clear_supporter_title">Wyczyść status wspierającego</string>
+    <string name="dev_clear_supporter_done">Status wspierającego wyczyszczony</string>
     <!-- Required by the Yandex Weather terms (point 2.4); keep the wording. -->
     <string name="aqi_good">Dobra</string>
     <string name="aqi_moderate">Umiarkowana</string>

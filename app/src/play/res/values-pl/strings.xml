@@ -18,4 +18,5 @@
     <string name="app_icon_cloud">Chmura</string>
     <string name="app_icon_dusk">Zmierzch</string>
     <string name="app_icon_midnight">Północ</string>
+    <string name="app_icon_aurora">Zorza</string>
 </resources>

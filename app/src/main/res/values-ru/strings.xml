@@ -332,6 +332,8 @@
     <string name="demo_location_name">Местоположение скрыто %1$d</string>
     <string name="dev_reset_welcome_title">Сбросить приветствие</string>
     <string name="dev_reset_welcome_done">Приветствие появится при следующем запуске</string>
+    <string name="dev_clear_supporter_title">Стереть статус поддержки</string>
+    <string name="dev_clear_supporter_done">Статус поддержки очищен</string>
     <string name="dev_fetch_scenes_title">Получить фон</string>
     <string name="dev_fetch_scenes_failed">Не удалось получить фоны</string>
     <!-- Required by the Yandex Weather terms (point 2.4); keep the wording. -->
@@ -674,6 +676,7 @@
     <string name="activity_factor_air">Качество воздуха</string>
     <string name="activity_factor_moon">Лунный свет</string>
     <string name="activity_factors">Что влияет на оценку</string>
+    <string name="activity_about_umbrella" formatted="false">Оценивает ближайшие 12 часов. Вероятность дождя или заметных осадков от 50% — «да», от 30% — «возможно».</string>
     <string name="activity_about_sunscreen">Показывает, когда сила ультрафиолетовых лучей требует защиту кожи.</string>
     <string name="simulation_scene_snowy_mountains">Заснеженные горы</string>
     <string name="alert_kind_tornado">Торнадо</string>

@@ -19,12 +19,12 @@ import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
-import androidx.navigation3.ui.NavDisplay
 import com.sameerasw.overcast.data.repository.SettingsRepository
 import com.sameerasw.overcast.ui.features.globe.SceneGlobeScreen
 import com.sameerasw.overcast.ui.features.onboarding.OnboardingScreen
 import com.sameerasw.overcast.ui.features.weather.SettingsPageScreen
 import com.sameerasw.overcast.ui.features.weather.WeatherScreen
+import com.sameerasw.overcast.ui.navigation.AppNavDisplay
 import com.sameerasw.overcast.ui.navigation.AppNavTransitions
 import com.sameerasw.overcast.ui.navigation.LocalPaneNavigation
 import com.sameerasw.overcast.ui.navigation.OvercastNavigationViewModel
@@ -97,7 +97,7 @@ class MainActivity : ComponentActivity() {
                 LocalPaneNavigation provides paneNavigation,
             ) {
                 AppNavTransitions.TrackPredictiveBackRelease()
-                NavDisplay(
+                AppNavDisplay(
                     backStack = backStack,
                     modifier = Modifier.fillMaxSize(),
                     onBack = { navViewModel.pop() },

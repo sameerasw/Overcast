@@ -1,6 +1,7 @@
 package com.sameerasw.overcast.ui.navigation
 
 import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -34,6 +35,9 @@ import com.sameerasw.overcast.weather.rtlSign
 import kotlin.math.abs
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 
 object AppNavTransitions {
     private val slideSpec = spring<IntOffset>(dampingRatio = 0.9f, stiffness = 500f)
@@ -43,14 +47,20 @@ object AppNavTransitions {
     @Volatile
     private var underlayMode = UnderlayMode.None
 
+    // A back swipe waits for the open to finish, so nothing in it may outlast this
+    private const val PUSH_MILLIS = 250
+    private val pushEasing = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
+
+    internal fun effectMillis() = if (underlayMode == UnderlayMode.None) PUSH_MILLIS else 400
+
     fun push(): ContentTransform {
         underlayMode = UnderlayMode.None
         verticalPull = 0f
         return (
-            slideInHorizontally(slideSpec) { rtlSign.toInt() * it / 3 } +
-                fadeIn(tween(220, delayMillis = 40))
+            slideInHorizontally(tween(PUSH_MILLIS, easing = pushEasing)) { rtlSign.toInt() * it / 3 } +
+                fadeIn(tween(PUSH_MILLIS - 40, delayMillis = 40))
         ) togetherWith (
-            scaleOut(tween(300, easing = FastOutSlowInEasing), targetScale = 0.92f) +
+            scaleOut(tween(PUSH_MILLIS, easing = FastOutSlowInEasing), targetScale = 0.92f) +
                 fadeOut(tween(200))
         )
     }
@@ -213,6 +223,14 @@ object AppNavTransitions {
         }
     }
 
+    internal var movingEntries by mutableIntStateOf(0)
+        private set
+
+    internal fun resetPull() {
+        verticalPull = 0f
+        releasedAt = -1f
+    }
+
     fun predictivePop(
         @NavigationEvent.SwipeEdge swipeEdge: Int,
     ): ContentTransform {
@@ -234,12 +252,17 @@ object AppNavTransitions {
     fun <T : Any> predictiveBackDecorator(): NavEntryDecorator<T> =
         NavEntryDecorator { entry ->
             val scope = LocalNavAnimatedContentScope.current
+            val moving = scope.transition.currentState != scope.transition.targetState
+            DisposableEffect(moving) {
+                if (moving) movingEntries++
+                onDispose { if (moving) movingEntries-- }
+            }
             val pull by scope.transition.animateFloat(
                 transitionSpec = {
                     if (initialState == EnterExitState.PreEnter) {
-                        tween(400, easing = underlayVertical)
+                        tween(effectMillis(), easing = underlayVertical)
                     } else {
-                        tween(400, easing = predictiveVertical)
+                        tween(effectMillis(), easing = predictiveVertical)
                     }
                 },
                 label = "verticalPull",
@@ -250,7 +273,8 @@ object AppNavTransitions {
                 transitionSpec = {
                     when (underlayMode) {
                         UnderlayMode.Predictive -> tween(400, easing = underlayScale)
-                        else -> tween(300, easing = FastOutSlowInEasing)
+                        UnderlayMode.Pop -> tween(300, easing = FastOutSlowInEasing)
+                        UnderlayMode.None -> tween(PUSH_MILLIS, easing = FastOutSlowInEasing)
                     }
                 },
                 label = "underlayCorner",

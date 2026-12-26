@@ -1,5 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="supporter_section">Sostenitore</string>
     <string name="supporter_buy">Diventa un sostenitore</string>
+    <string name="supporter_active">Sei un sostenitore</string>
+    <string name="supporter_pending">In sospeso</string>
+    <string name="supporter_restore">Ripristina acquisto</string>
+    <string name="supporter_restored">Acquisto ripristinato</string>
+    <string name="supporter_none_found">Nessun acquisto trovato</string>
+    <string name="supporter_unavailable">Gli acquisti su Google Play non sono al momento disponibili</string>
     <string name="app_icon_title">Icona app</string>
+    <string name="app_icon_default">Predefinita</string>
+    <string name="app_icon_cloud">Nuvola</string>
+    <string name="app_icon_dusk">Crepuscolo</string>
+    <string name="app_icon_midnight">Mezzanotte</string>
+    <string name="app_icon_aurora">Aurora</string>
+    <string name="app_icon_mono">Monocromatica</string>
 </resources>

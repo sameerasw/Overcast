@@ -556,6 +556,16 @@
     <string name="weather_unit_flow">м³/с</string>
     <string name="weather_unit_concentration">мкг/м³</string>
     <string name="pollen_concentration_none">Нет</string>
+    <string name="sky_shower_quadrantids">Квадрантиды</string>
+    <string name="sky_shower_lyrids">Лириды</string>
+    <string name="sky_shower_eta_aquariids">Эта-Аквариды</string>
+    <string name="sky_shower_delta_aquariids">Дельта-Аквариды</string>
+    <string name="sky_shower_perseids">Персеиды</string>
+    <string name="sky_shower_draconids">Дракониды</string>
+    <string name="sky_shower_orionids">Ориониды</string>
+    <string name="sky_shower_leonids">Леониды</string>
+    <string name="sky_shower_geminids">Геминиды</string>
+    <string name="sky_shower_ursids">Урсиды</string>
     <string name="sky_eclipse_region_greenland">Гренландия, Исландия, Испания</string>
     <string name="sky_eclipse_region_america">Южная Америка, Западная Африка</string>
     <string name="sky_eclipse_region_africa">Испания, Северная Африка, Ближний Восток</string>
@@ -595,7 +605,18 @@
     <string name="simulation_weather_thunderstorm">Гроза</string>
     <string name="simulation_weather_dry_lightning">Сухая гроза</string>
     <string name="simulation_weather_everything">Всё</string>
+    <string name="simulation_scene_city">Город</string>
+    <string name="simulation_scene_coastal_city">Прибрежный город</string>
+    <string name="simulation_scene_coast">Побережье</string>
+    <string name="simulation_scene_mountains">Горы</string>
+    <string name="simulation_scene_hills">Холмы</string>
+    <string name="simulation_scene_forest">Лес</string>
+    <string name="simulation_scene_fields">Поля</string>
+    <string name="simulation_scene_desert">Пустыня</string>
     <!-- Additional built-in weather descriptions and localized diagnostics. -->
+    <string name="condition_clear_sky">Ясно</string>
+    <string name="condition_mainly_clear">Скорее ясно</string>
+    <string name="condition_violent_rain_showers">Сильный ливень</string>
     <string name="weather_error_nws_region">NWS охватывает только США</string>
     <string name="widget_preview_city">Нью-Йорк, шт. Нью-Йорк</string>
     <string name="widget_preview_rain">Дождь начнётся примерно через 15 мин</string>
@@ -632,6 +653,7 @@
     <string name="restore_message">Заменяет текущие настройки и сохранённые места. API-ключи на устройстве останутся как есть.</string>
     <string name="restore_done">Данные восстановлены</string>
     <string name="restore_failed">Файл не удалось восстановить</string>
+    <string name="detail_about_humidity">Количество водяного пара в воздухе в сравнении с максимальной вместимостью при данной температуре. Выше влажность — липче тепло.</string>
     <string name="detail_about_vs_usual">Сегодняшний день в сравнении с нормой для времени года.</string>
     <string name="detail_about_rain_chance">Вероятность дождя в целом. Сила и продолжительность не уточняются.</string>
     <string name="detail_about_uv">Сила ультрафиолетовых лучей Солнца. При 3 и выше защищайте кожу и глаза.</string>
@@ -644,10 +666,13 @@
     <string name="detail_about_daylight">Время от восхода до заката сегодня.</string>
     <string name="detail_about_uv_protection">Часы, когда сила ультрафиолета требует защиты от солнца.</string>
     <string name="detail_about_snow_depth">Глубина снежного покрова.</string>
+    <string name="detail_about_freezing_level">Высота, выше которой температура воздуха ниже нуля. Ниже высота — снегу легче дойти до земли.</string>
+    <string name="detail_about_storm_risk">Насколько воздух готов формировать грозу. На диаграмме показана CAPE — доступная энергия в Дж/кг.</string>
     <string name="activity_factor_temperature">Температура</string>
     <string name="activity_factor_air">Качество воздуха</string>
     <string name="activity_factor_moon">Лунный свет</string>
     <string name="activity_factors">Что влияет на оценку</string>
+    <string name="activity_about_sunscreen">Показывает, когда сила ультрафиолетовых лучей требует защиту кожи.</string>
     <string name="simulation_scene_snowy_mountains">Заснеженные горы</string>
     <string name="alert_kind_tornado">Торнадо</string>
     <string name="alert_kind_coastal">Побережная опасность</string>

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="supporter_section">Wspierający</string>
+    <string name="supporter_buy">Zostań wspierającym</string>
+    <string name="supporter_active">Jesteś wspierającym</string>
+    <string name="supporter_pending">Oczekiwanie</string>
+    <string name="supporter_restore">Przywróć zakup</string>
+    <string name="supporter_restored">Zakup przywrócony</string>
+    <string name="supporter_none_found">Nie znaleziono zakupu</string>
+    <string name="supporter_bought_app">Kupiłem aplikację zanim była darmowa</string>
+    <string name="supporter_check_order">Sprawdź zamówienie</string>
+    <string name="supporter_activate_now_description">Może być konieczne powtórzenie w przyszłości</string>
+    <string name="supporter_order_number">Numer zamówienia Google Play</string>
+    <string name="supporter_order_not_found">Brak płatnego zamówienia pasującego do tego numeru</string>
+    <string name="supporter_unavailable">Zakupy Google Play są obecnie niedostępne</string>
+    <string name="app_icon_title">Ikona aplikacji</string>
+    <string name="app_icon_default">Domyślny</string>
+    <string name="app_icon_cloud">Chmura</string>
+    <string name="app_icon_dusk">Zmierzch</string>
+    <string name="app_icon_midnight">Północ</string>
+</resources>

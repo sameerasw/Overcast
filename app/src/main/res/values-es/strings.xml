@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="condition_light_snow">Nieve ligera</string>
     <string name="action_refresh">Recargar</string>
     <string name="action_save">Guardar</string>
     <string name="action_search">Buscar</string>
@@ -43,7 +44,6 @@
     <string name="condition_freezing_rain">Granizada</string>
     <string name="condition_rain_showers">Aguaceros</string>
     <string name="condition_violent_showers">Fuertes chubascos</string>
-    <string name="condition_light_snow">Nieve ligera</string>
     <string name="condition_heavy_snow">Nieve intensa</string>
     <string name="condition_snow_showers">Nevadas</string>
     <string name="condition_snow_grains">Granizada</string>
@@ -468,6 +468,9 @@
     <string name="dev_notification_sent">Notificación enviada</string>
     <string name="dev_notification_blocked">Las notificaciones están bloqueadas para Overcast</string>
     <string name="dev_notification_no_weather">No hay tiempo cargado aún</string>
+    <!-- Localized display units, directions and sky-event names. -->
+    <!-- Settings, simulation labels and built-in credits. -->
+    <!-- Additional built-in weather descriptions and localized diagnostics. -->
     <string name="nowcast_title_starting">La lluvia empieza pronto</string>
     <string name="nowcast_title_raining">Lloviendo ahora</string>
     <string name="nowcast_title_stopping">La lluvia se detiene pronto</string>

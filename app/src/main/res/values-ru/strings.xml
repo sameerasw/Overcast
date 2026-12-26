@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="condition_light_snow">Слабый снег</string>
     <string name="action_refresh">Обновить</string>
     <string name="action_save">Сохранить</string>
     <string name="action_search">Поиск</string>
@@ -43,7 +44,6 @@
     <string name="condition_freezing_rain">Леденящий дождь</string>
     <string name="condition_rain_showers">Ливень</string>
     <string name="condition_violent_showers">Сильный ливень</string>
-    <string name="condition_light_snow">Слабый снег</string>
     <string name="condition_heavy_snow">Сильный снег</string>
     <string name="condition_snow_showers">Снегопад</string>
     <string name="condition_snow_grains">Снежные зёрна</string>
@@ -532,6 +532,9 @@
     <string name="dev_notification_sent">Уведомление отправлено</string>
     <string name="dev_notification_blocked">Уведомления Overcast заблокированы</string>
     <string name="dev_notification_no_weather">Данные о\u00a0погоде ещё не\u00a0загружены</string>
+    <!-- Localized display units, directions and sky-event names. -->
+    <!-- Settings, simulation labels and built-in credits. -->
+    <!-- Additional built-in weather descriptions and localized diagnostics. -->
     <string name="nowcast_title_starting">Дождь скоро начнётся</string>
     <string name="nowcast_title_raining">Сейчас дождь</string>
     <string name="nowcast_title_stopping">Дождь скоро прекратится</string>

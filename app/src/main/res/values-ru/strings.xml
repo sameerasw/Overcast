@@ -88,6 +88,7 @@
     <string name="weather_model_title">Модель прогноза</string>
     <string name="weather_not_loaded">Пока нет данных</string>
     <string name="weather_provider_title">Источник погоды</string>
+    <string name="weather_fill_gaps_title">Заполнять пропуски API другими источниками</string>
     <string name="provider_about_openmeteo">Сочетает национальные погодные модели и берёт лучшие под каждое место. 7 дней, осадки с шагом в 15 минут.</string>
     <string name="provider_about_metno">Национальный погодный сервис Норвегии, источник данных для Yr.</string>
     <string name="provider_about_nws">Официальный прогноз и оповещения США.</string>
@@ -117,7 +118,7 @@
     <string name="provider_alerts">Погодные оповещения</string>
     <string name="provider_unavailable_here">Недоступно для вашего местоположения</string>
     <string name="weather_refresh_interval_title">Интервал обновления</string>
-    <string name="weather_search_city">Поиск города</string>
+    <string name="weather_search_city">Найдите город</string>
     <string name="weather_search_no_results">Города не\u00a0найдены</string>
     <string name="weather_section_display">Оформление</string>
     <string name="island_provider_label">Погода</string>
@@ -140,7 +141,7 @@
     <string name="weather_sim_time_dusk">Сумерки</string>
     <string name="weather_sim_time_night">Ночь</string>
     <string name="weather_icon_style_title">Стиль значков</string>
-    <string name="icon_pack_import">Импортировать значки</string>
+    <string name="icon_pack_import">Импортировать</string>
     <string name="icon_pack_notice">Импортированные значки не созданы, не лицензированы и не проверены Overcast или его разработчиками. Импортируйте только те, которые вы создали сами или на использование которых у вас есть разрешение.</string>
     <string name="icon_pack_guide">Как создать набор</string>
     <string name="icon_pack_choose_file">Выбрать файл</string>
@@ -183,7 +184,7 @@
     <string name="widget_forecast_hourly">По\u00a0часам</string>
     <string name="widget_forecast_daily">По\u00a0дням</string>
     <string name="widget_bg_none">Без\u00a0фона</string>
-    <string name="widget_bg_ambient">Погодный пейзаж</string>
+    <string name="widget_bg_ambient">Пейзаж</string>
     <string name="widget_bg_material">Material</string>
     <string name="widget_bg_blur">Размытие</string>
     <string name="widget_weather_empty">Откройте Overcast</string>
@@ -203,10 +204,10 @@
     <string name="settings_page_display">Отображение и поведение</string>
     <string name="settings_page_notifications">Уведомления и оповещения</string>
     <string name="settings_page_ai">ИИ в Overcast</string>
-    <string name="developed_by_format">Разработчик — %1$s\nС ❤\uFE0F из\u00a0Шри-Ланки \uD83C\uDDF1\uD83C\uDDF0</string>
+    <string name="developed_by_format">Разработчик — %1$s\nС ❤\uFE0F из\u00a0\uD83C\uDDF1\uD83C\uDDF0</string>
     <string name="action_website">Сайт</string>
     <string name="action_contact">Связаться</string>
-    <string name="label_other_apps">Другие приложения</string>
+    <string name="label_other_apps">Приложения</string>
     <string name="action_licenses_and_credits">Лицензии</string>
     <string name="send_email_chooser_title">Отправить письмо</string>
     <string name="error_no_email_app">Нет приложения для\u00a0почты</string>
@@ -348,7 +349,7 @@
     <string name="radar_error_network">Не\u00a0удалось связаться с\u00a0сервисом радара</string>
     <string name="radar_error_unknown">Не\u00a0удалось загрузить радар</string>
     <string name="aqi_good">Хорошее</string>
-    <string name="aqi_moderate">Умеренный</string>
+    <string name="aqi_moderate">Умеренное</string>
     <string name="aqi_sensitive">Вредно для\u00a0чувствительных групп</string>
     <string name="aqi_unhealthy">Вредно</string>
     <string name="aqi_very_unhealthy">Очень вредно</string>
@@ -424,7 +425,7 @@
     <string name="section_details">Подробности погоды</string>
     <string name="section_radar">Радар осадков</string>
     <string name="section_sun">Солнце и\u00a0Луна</string>
-    <string name="trend_title">Ближайшие 24\u00a0часа</string>
+    <string name="trend_title">Ближайшие сутки</string>
     <string name="uv_level_low">Низкий</string>
     <string name="uv_level_moderate">Умеренный</string>
     <string name="uv_level_high">Высокий</string>
@@ -488,6 +489,7 @@
     <string name="notify_severe_alert">Оповещения о суровой погоде</string>
     <string name="notify_other_alert">Прочие погодные оповещения</string>
     <string name="notify_extreme_alert">Оповещения об экстремальной погоде</string>
+    <string name="alert_frost">Мороз</string>
     <string name="alert_wind">Сильный ветер</string>
     <string name="alert_uv">Высокий УФ</string>
     <string name="alert_air">Низкое качество воздуха</string>
@@ -560,6 +562,14 @@
     <string name="weather_unit_flow">м³/с</string>
     <string name="weather_unit_concentration">мкг/м³</string>
     <string name="pollen_concentration_none">Нет</string>
+    <string name="pollen_concentration_low">Низкая</string>
+    <string name="pollen_concentration_moderate">Умеренная</string>
+    <string name="pollen_concentration_high">Высокая</string>
+    <string name="pollen_concentration_very_high">Очень высокая</string>
+    <string name="confidence_low">Низкая</string>
+    <string name="confidence_medium">Средняя</string>
+    <string name="confidence_high">Высокая</string>
+    <string name="aqi_category_moderate">Умеренное</string>
     <string name="sky_shower_quadrantids">Квадрантиды</string>
     <string name="sky_shower_lyrids">Лириды</string>
     <string name="sky_shower_eta_aquariids">Эта-Аквариды</string>
@@ -658,7 +668,7 @@
     <string name="restore_message">Заменяет текущие настройки и сохранённые места. API-ключи на устройстве останутся как есть.</string>
     <string name="restore_done">Данные восстановлены</string>
     <string name="restore_failed">Файл не удалось восстановить</string>
-    <string name="detail_chart_hourly">Ближайшие 24 часа</string>
+    <string name="detail_chart_hourly">Ближайшие сутки</string>
     <string name="detail_chart_daily">Ближайшие дни</string>
     <string name="detail_about_humidity">Количество водяного пара в воздухе в сравнении с максимальной вместимостью при данной температуре. Выше влажность — липче тепло.</string>
     <string name="detail_about_vs_usual">Сегодняшний день в сравнении с нормой для времени года.</string>

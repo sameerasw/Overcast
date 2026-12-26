@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="condition_light_snow">輕雪</string>
     <string name="action_refresh">刷新</string>
     <string name="action_save">儲存</string>
     <string name="action_search">搜尋</string>
@@ -32,7 +33,6 @@
     <string name="condition_hail">冰雹</string>
     <string name="condition_thunderstorm">雷雨</string>
     <string name="condition_violent_showers">暴雨</string>
-    <string name="condition_light_snow">輕雪</string>
     <string name="condition_heavy_snow">大雪</string>
     <string name="condition_snow_showers">陣雪</string>
     <string name="condition_snow_grains">雪粒</string>
@@ -77,4 +77,7 @@
     <string name="icon_pack_error_type">%1$s 不是 PNG、WebP 或 SVG 文件</string>
     <string name="icon_pack_error_image">%1$s 無法被辨識為影像</string>
     <!-- Required by the Yandex Weather terms (point 2.4); keep the wording. -->
+    <!-- Localized display units, directions and sky-event names. -->
+    <!-- Settings, simulation labels and built-in credits. -->
+    <!-- Additional built-in weather descriptions and localized diagnostics. -->
 </resources>

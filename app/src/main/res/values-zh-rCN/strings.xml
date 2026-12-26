@@ -487,6 +487,7 @@
     <string name="notify_morning_summary">晨间简报</string>
     <string name="notify_summary_time">简报时间</string>
     <string name="notify_severe_alert">恶劣天气预警</string>
+    <string name="alert_severity_severe">服務</string>
     <string name="notify_condition_alerts">天气状况提醒</string>
     <string name="alert_frost">霜冻</string>
     <string name="alert_wind">大风</string>
@@ -540,6 +541,12 @@
     <string name="dev_notification_blocked">Overcast 的通知被阻止了</string>
     <string name="dev_notification_no_weather">暂无天气数据</string>
     <!-- Localized display units, directions and sky-event names. -->
+    <string name="weather_unit_kph">公里/小時</string>
+    <string name="weather_unit_km">公里</string>
+    <string name="pollen_concentration_low">低</string>
+    <string name="pollen_concentration_moderate">中等</string>
+    <string name="pollen_concentration_high">高</string>
+    <string name="pollen_concentration_very_high">非常高</string>
     <!-- Settings, simulation labels and built-in credits. -->
     <!-- Additional built-in weather descriptions and localized diagnostics. -->
     <string name="nowcast_title_starting">即将下雨</string>

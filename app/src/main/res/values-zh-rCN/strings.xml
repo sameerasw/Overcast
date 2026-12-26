@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="condition_light_snow">小雪</string>
     <string name="action_refresh">刷新</string>
     <string name="action_save">保存</string>
     <string name="action_search">搜索</string>
@@ -43,7 +44,6 @@
     <string name="condition_freezing_rain">冻雨</string>
     <string name="condition_rain_showers">阵雨</string>
     <string name="condition_violent_showers">强阵雨</string>
-    <string name="condition_light_snow">小雪</string>
     <string name="condition_heavy_snow">大雪</string>
     <string name="condition_snow_showers">阵雪</string>
     <string name="condition_snow_grains">米雪</string>
@@ -539,6 +539,9 @@
     <string name="dev_notification_sent">通知已发送</string>
     <string name="dev_notification_blocked">Overcast 的通知被阻止了</string>
     <string name="dev_notification_no_weather">暂无天气数据</string>
+    <!-- Localized display units, directions and sky-event names. -->
+    <!-- Settings, simulation labels and built-in credits. -->
+    <!-- Additional built-in weather descriptions and localized diagnostics. -->
     <string name="nowcast_title_starting">即将下雨</string>
     <string name="nowcast_title_raining">正在下雨</string>
     <string name="nowcast_title_stopping">雨即将停</string>

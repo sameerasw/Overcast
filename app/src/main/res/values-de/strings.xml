@@ -207,7 +207,7 @@
     <string name="settings_page_display">Bildschirmschoner und Verhalten</string>
     <string name="settings_page_notifications">Benachrichtigungen und Warnungen</string>
     <string name="settings_page_ai">Overcast AI</string>
-    <string name="developed_by_format">Entwickelt von %1$s%1$s\n mit  ❤\uFE0F von \uDDF0\uDDF1\uDDF0\uD83C</string>
+    <string name="developed_by_format">Entwickelt von %1$s\nmit ❤\uFE0F aus \uD83C\uDDF1\uD83C\uDDF0</string>
     <string name="action_website">Webseite</string>
     <string name="action_contact">Kontakt</string>
     <string name="label_other_apps">Andere Apps</string>

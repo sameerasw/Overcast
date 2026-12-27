@@ -47,3 +47,5 @@ sentry.properties
 .claude/
 
 .DS_Store
+
+/app/src/play/assets/early_orders.txt

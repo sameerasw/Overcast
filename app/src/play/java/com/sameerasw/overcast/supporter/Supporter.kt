@@ -35,6 +35,7 @@ object Supporter {
     private const val PREFS = "supporter"
     private const val KEY_EARLY = "early_supporter"
     private const val KEY_PURCHASED = "purchased"
+    private const val KEY_CLEARED = "cleared"
 
     private val _state = MutableStateFlow(SupporterState())
     val state: StateFlow<SupporterState> = _state.asStateFlow()
@@ -50,7 +51,7 @@ object Supporter {
     fun initialize(context: Context) {
         appContext = context.applicationContext
         prefs = appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        if (!isEarly() && boughtTheApp()) prefs.edit { putBoolean(KEY_EARLY, true) }
+        if (!isEarly() && !prefs.getBoolean(KEY_CLEARED, false) && boughtTheApp()) prefs.edit { putBoolean(KEY_EARLY, true) }
         _state.value = SupporterState(active = isEarly() || prefs.getBoolean(KEY_PURCHASED, false))
         client = BillingClient.newBuilder(appContext)
             .setListener { result, purchases ->
@@ -99,6 +100,24 @@ object Supporter {
         )
         if (result.responseCode == BillingResponseCode.ITEM_ALREADY_OWNED) queryPurchases()
         return result.responseCode == BillingResponseCode.OK || result.responseCode == BillingResponseCode.ITEM_ALREADY_OWNED
+    }
+
+    fun canRedeemOrders(): Boolean = EarlyOrders.available(appContext)
+
+    suspend fun isPaidOrder(orderNumber: String): Boolean = EarlyOrders.contains(appContext, orderNumber)
+
+    fun activateEarly() {
+        prefs.edit { putBoolean(KEY_EARLY, true) }
+        _state.update { it.copy(active = true, pending = false) }
+    }
+
+    fun clear() {
+        prefs.edit {
+            clear()
+            putBoolean(KEY_CLEARED, true)
+        }
+        _state.update { it.copy(active = false, pending = false) }
+        AppIcon.DEFAULT.apply(appContext)
     }
 
     private fun ProductDetails.offer() = oneTimePurchaseOfferDetails ?: oneTimePurchaseOfferDetailsList?.firstOrNull()

@@ -7,6 +7,12 @@ import org.junit.Test
 class ChatGptSessionTest {
     private val delta = """data: {"type":"response.output_text.delta","delta":"Sunny"}"""
     private val completed = """data: {"type":"response.completed"}"""
+    @Test fun chatGptIsAvailableInEveryDistribution() {
+        assertEquals(listOf("off", "ondevice", "chatgpt", "gemini", "openai", "openrouter"),
+            AiProviders.all.map { it.id })
+        assertEquals(AiProviders.chatgpt, AiProviders.byId(AiProviders.CHATGPT_ID))
+        assertEquals(false, AiProviders.chatgpt.requiresApiKey)
+    }
     @Test fun completedStream() {
         assertEquals("Sunny", ChatGptSession.parseStream("$delta\n\n$completed\n\n"))
     }

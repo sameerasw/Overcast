@@ -340,6 +340,7 @@
     <string name="dev_reset_welcome_title">Willkommen zurücksetzen</string>
     <string name="dev_reset_welcome_done">Willkommensbildschirm wird beim nächsten Start wieder angezeigt</string>
     <string name="dev_clear_supporter_title">bestätige Supporter Status</string>
+    <string name="dev_clear_supporter_done">Unterstützerstatus gelöscht</string>
     <string name="dev_fetch_scenes_title">Szenengrafiken herunterladen</string>
     <string name="dev_fetch_scenes_done">Szene: %1$d, Revision %2$d</string>
     <string name="dev_fetch_scenes_failed">Konnte Szenen nicht laden</string>
@@ -700,6 +701,7 @@
     <string name="detail_about_humidity">Wie viel Wasserdampf die Luft hält im Vergleich zu dem Maximalwert, den sie bei dieser Temperatur halten konnte. Hohe Luftfeuchtigkeit lässt Wärme schwüler erscheinen.</string>
     <string name="detail_about_vs_usual">Vergleich von heute mit dem Normalwert für diese Jahreszeit hier.</string>
     <string name="detail_about_rain_chance">Regenwahrscheinlichkeit. Sagt nichts darüber aus, wie stark oder lange es regnen wird.</string>
+    <string name="detail_about_uv">Die Stärke der ultravioletten Strahlen der Sonne. Ab Stufe 3 sollten Sie Ihre Haut und Augen schützen.</string>
     <string name="detail_about_precipitation">Wasser, das in letzter Zeit als Regen oder als geschmolzener Schnee gefallen ist. Der Betrachtungszeitraum ist abhängig von der Wetterquelle.</string>
     <string name="detail_about_pressure">Das Gewicht der Luft über dir. Sinkender Luftdruck bringt oft unbeständiges Wetter, steigender Luftdruck dagegen einen klareren Himmel.</string>
     <string name="detail_about_visibility">Entfernung, wie weit du klar sehen kannst. Nebel, Dunst, Regen und Rauch reduzieren die Entfernung.</string>
@@ -707,9 +709,11 @@
     <string name="detail_about_cloud_cover">Der Anteil des Himmels, der von Wolken bedeckt ist.</string>
     <string name="detail_about_sunshine">Wie lange wird die Sonne heute wahrschienlich scheinen.</string>
     <string name="detail_about_daylight">Die Zeit zwischen Sonnenaufgang und Sonnenuntergang heute.</string>
+    <string name="detail_about_uv_protection">Die Stunden, in denen die ultravioletten Strahlen stark genug sind, um Sonnenschutz zu benötigen.</string>
     <string name="detail_about_snow_depth">Schneehöhe.</string>
     <string name="detail_about_freezing_level">Die Höhe, oberhalb derer die Lufttemperatur unter dem Gefrierpunkt liegt. Wenn sie niedrig ist, kann Schnee leichter den Boden erreichen.
 Hinweis: Im Wetterbericht wird damit meistens die Nullgradgrenze beschrieben.</string>
+    <string name="detail_about_storm_risk">Wie bereit die Luft ist, Gewitter zu bilden. Das Diagramm zeigt CAPE, die ihnen zur Verfügung stehende Energie in J/kg.</string>
     <string name="activity_factor_temperature">Temperatur</string>
     <string name="activity_factor_air">Luftqualität</string>
     <string name="activity_factor_moon">Mondlicht</string>
@@ -717,7 +721,10 @@ Hinweis: Im Wetterbericht wird damit meistens die Nullgradgrenze beschrieben.</s
     <string name="activity_about_run">Die Bewertung gilt für die nächsten 3 Stunden. Laufen ist am besten zwischen %1$s und %2$s Uhr, wenn es trocken und nicht zu windig ist. Schwüle Luft, starke Sonneneinstrahlung und schlechte Luftqualität wirken sich ebenfalls negativ aus.</string>
     <string name="activity_about_ride">Der Wert gilt für die nächsten 3 Stunden. Radeln ist am besten zwischen %1$s und %2$s im Trockenen mit wenig Wind. Schlechte Luftqualität spricht ebenfalls dagegen.</string>
     <string name="activity_about_laundry">Der Wert gilt für die nächsten 6 Stunden. Wäsche trocknet am besten ohne Regen, bei trockener und bewegter Luft, Wärme, Sonnenschein und Tageslicht.</string>
+    <string name="activity_about_stars">Die Bewertung gilt für die nächsten 3 Stunden. Sterne sind am besten unter einem dunklen, klaren und trockenen Himmel mit wenig Mondlicht zu sehen.</string>
     <string name="activity_about_umbrella" formatted="false">Betrachtet die nächsten 12 Stunden. Eine Regenwahrscheinlichkeit von 50 % oder messbarer Niederschlag bedeutet Ja, und 30 % bedeutet Vielleicht.</string>
+    <string name="activity_about_sunscreen">Zeigt an, wann die ultravioletten Strahlen der Sonne stark genug sind, dass Ihre Haut Schutz benötigt.</string>
+    <string name="simulation_scene_snowy_mountains">Verschneite Berge</string>
     <string name="alert_kind_tornado">Tornado</string>
     <string name="alert_kind_coastal">Küstengefahren</string>
     <string name="alert_kind_hurricane">Hurrikan</string>
@@ -735,8 +742,10 @@ Hinweis: Im Wetterbericht wird damit meistens die Nullgradgrenze beschrieben.</s
     <string name="alert_kind_other">Anderer</string>
     <string name="simulation_kind_event">%1$s Warnung</string>
     <string name="simulation_kind_headline">%1$s Warnung aktuell in deiner Umgebung</string>
+    <string name="simulation_kind_description">Simulierte %1$s-Warnung zum Testen der Warndarstellung.</string>
     <string name="simulation_rain_heavy_later">Starker Regen später</string>
     <string name="license_description_alert_server">Sammelt offizielle Wetterwarnungen weltweit, gehostet von KDE.</string>
+    <string name="license_description_osm">©OpenStreetMap-Mitwirkende. Findet den polnischen Landkreis, für den IMGW-Warnungen gelten.</string>
     <string name="license_description_natural_earth">Auf dem Globus in der Szene eingezeichnete Küstenlinien.</string>
     <string name="sky_constellation_andromeda">Andromeda</string>
     <string name="sky_constellation_antlia">Luftpumpe</string>

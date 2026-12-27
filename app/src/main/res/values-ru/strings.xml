@@ -134,6 +134,7 @@
     <string name="weather_section_units">Единицы измерения</string>
     <string name="weather_section_source">Источники данных</string>
     <string name="weather_section_share">Отправить погоду</string>
+    <string name="permission_read_weather">читать погоду из Overcast</string>
     <string name="permission_read_weather_description">Позволяет приложению читать погоду, прогноз и оповещения из Overcast, включая названия вашего места.</string>
     <string name="weather_sim_time_auto">Авто</string>
     <string name="weather_sim_time_dawn">Рассвет</string>
@@ -265,6 +266,7 @@
     <string name="sky_dome_direction">Направление</string>
     <string name="sky_dome_height">Высота</string>
     <string name="sky_dome_time">Время</string>
+    <string name="sky_dome_below">За горизонтом</string>
     <string name="sky_dome_sun_warning">Не смотрите на солнце без очков для затмений</string>
     <string name="sky_dome_search">Искать в интернете</string>
     <string name="sky_view_no_sensor">У телефона нет датчика движения</string>
@@ -647,6 +649,7 @@
     <string name="shaped_details_title">Показывать условия в формах Material You</string>
     <string name="tab_weather">Погода</string>
     <string name="tab_sky">Небо</string>
+    <string name="activity_rain_chance">Дождь: %1$d%%</string>
     <string name="location_at_top_title">Показывать местоположение сверху</string>
     <string name="locations_expanded_title">Всегда разворачивать локации</string>
     <string name="action_menu">Меню</string>
@@ -664,6 +667,8 @@
     <string name="backup_title">Резервировать данные</string>
     <string name="backup_action">Скопировать</string>
     <string name="backup_message">API-ключи не резервируются. Вам придётся их заново ввести на новом устройстве.</string>
+    <string name="backup_done">Резервная копия создана</string>
+    <string name="backup_failed">Не удалось сохранить резервную копию</string>
     <string name="restore_title">Восстановите данные</string>
     <string name="restore_action">Восстановить</string>
     <string name="restore_message">Заменяет текущие настройки и сохранённые места. API-ключи на устройстве останутся как есть.</string>
@@ -708,6 +713,8 @@
     <string name="alert_kind_cold">Холод</string>
     <string name="alert_kind_wind">Ветер</string>
     <string name="alert_kind_other">Другое</string>
+    <string name="simulation_rain_heavy_later">Скоро сильный дождь</string>
+    <string name="license_description_alert_server">Собирает официальные погодные оповещения от ведомств по всему миру, размещённые на KDE.</string>
     <string name="license_description_osm">© Участники OpenStreetMap. Находит польский округ, к которому применяются предупреждения IMGW.</string>
     <string name="license_description_natural_earth">Нарисованные на планете фонов побережья.</string>
     <string name="sky_constellation_andromeda">Андромеда</string>
@@ -798,4 +805,21 @@
     <string name="sky_constellation_virgo">Дева</string>
     <string name="sky_constellation_volans">Летучая Рыба</string>
     <string name="sky_constellation_vulpecula">Лисичка</string>
+    <string name="ai_about_chatgpt">Используйте план ChatGPT для ИИ-погоды.</string>
+    <string name="provider_needs_subscription">Требуется подписка</string>
+    <string name="ai_chatgpt_account">Аккаунт</string>
+    <string name="ai_chatgpt_manage_account">Управлять аккаунтом</string>
+    <string name="ai_chatgpt_sign_in_required">Требуется вход</string>
+    <string name="ai_chatgpt_privacy_note">Информация о погоде и ваши вопросы отправляются в OpenAI.</string>
+    <string name="ai_chatgpt_sign_in_failed">ChatGPT недоступен. Войдите заново в настройках ИИ.</string>
+    <string name="ai_chatgpt_continue">Продолжить с ChatGPT</string>
+    <string name="ai_chatgpt_add_account">Добавить другой аккаунт</string>
+    <string name="ai_chatgpt_sign_out">Выйти</string>
+    <string name="ai_chatgpt_select_account">Выбрать аккаунт</string>
+    <string name="ai_chatgpt_using_plan">Использование плана ChatGPT</string>
+    <string name="ai_chatgpt_manage_usage">Управление использованием</string>
+    <string name="ai_chatgpt_load_models">Обновить доступные модели</string>
+    <string name="ai_chatgpt_models_failed">Доступные модели не получены. Повторите попытку.</string>
+    <string name="ai_chatgpt_revoke_failed">Выход выполнен локально. Не удалось подтвердить удалённую отмену доступа; настройте доступ в ChatGPT.</string>
+    <string name="ai_chatgpt_browser_wait">Завершите вход в ChatGPT через браузер.</string>
 </resources>

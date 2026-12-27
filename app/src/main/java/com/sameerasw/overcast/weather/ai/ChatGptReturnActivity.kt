@@ -12,7 +12,7 @@ class ChatGptReturnActivity : Activity() {
         if (intent.action == Intent.ACTION_VIEW &&
             uri != null && uri.scheme == "$packageName.oauth" && uri.host == "return" &&
             uri.path.isNullOrEmpty() && uri.query == null && uri.fragment == null &&
-            ChatGptLoginActivity.browserReturnPending) {
+            ChatGptLogin.browserReturnPending) {
             startActivity(Intent(this, ChatGptLoginActivity::class.java).addFlags(
                 Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
             ))

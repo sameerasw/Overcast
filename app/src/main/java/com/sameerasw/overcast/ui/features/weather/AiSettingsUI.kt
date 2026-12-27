@@ -1,8 +1,8 @@
 package com.sameerasw.overcast.ui.features.weather
 
-import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import com.sameerasw.overcast.weather.ai.ChatGptLogin
 import com.sameerasw.overcast.weather.ai.ChatGptLoginActivity
 import com.sameerasw.overcast.weather.ai.ChatGptSession
 import androidx.compose.animation.AnimatedVisibility
@@ -343,9 +343,7 @@ private fun ChatGptSettings(settings: SettingsRepository) {
         models=emptyList()
     }
     fun login(client: String? = null) {
-        launcher.launch(Intent(context,ChatGptLoginActivity::class.java).apply {
-            if(client!=null) putExtra(ChatGptLoginActivity.EXTRA_CLIENT,client)
-        })
+        launcher.launch(ChatGptLoginActivity.intent(context, client))
     }
     fun refreshModels() {
         busy=true; error=null
@@ -361,6 +359,8 @@ private fun ChatGptSettings(settings: SettingsRepository) {
             finally { busy=false }
         }
     }
+    val loginState by ChatGptLogin.state.collectAsState()
+    LaunchedEffect(loginState) { if (loginState == ChatGptLogin.State.SUCCEEDED) revision++ }
     LaunchedEffect(ready,active,revision) { if(ready && !busy) refreshModels() }
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         val selectedProfile = profiles.firstOrNull { it.client == active }
@@ -407,7 +407,7 @@ private fun ChatGptSettings(settings: SettingsRepository) {
                 title = stringResource(R.string.ai_chatgpt_continue),
                 showToggle = false,
                 enabled = !busy,
-                onClick = { login(active) },
+                onClick = { login(selectedProfile?.client) },
                 trailingContent = { Icon(painterResource(R.drawable.rounded_arrow_outward_24), contentDescription = null) },
             )
         }

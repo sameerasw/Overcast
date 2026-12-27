@@ -68,7 +68,8 @@ object AiAdvisor {
         val settings = SettingsRepository(context)
         val provider = AiProviders.byId(settings.getAiProvider())
         if (!settings.isAiAdviceAvailable()) throw AiException(AiException.Reason.NOT_CONFIGURED)
-        if (!force && System.currentTimeMillis() < cachePrefs(context).getLong(KEY_BLOCKED + provider.id, 0L)) {
+        val blockedKey = blockedKey(settings, provider)
+        if (!force && System.currentTimeMillis() < cachePrefs(context).getLong(blockedKey, 0L)) {
             throw AiException(AiException.Reason.RATE_LIMITED)
         }
         val prompt = buildPrompt(snapshot, units)
@@ -77,7 +78,7 @@ object AiAdvisor {
             AiClient.complete(settings, SYSTEM_PROMPT.takeIf { provider.id != AiProviders.gemini.id }, listOf(AiTurn(prompt, fromUser = true)))
         } catch (e: AiException) {
             if (e.reason == AiException.Reason.RATE_LIMITED) {
-                cachePrefs(context).edit().putLong(KEY_BLOCKED + provider.id, System.currentTimeMillis() + RATE_LIMIT_COOLDOWN_MS).apply()
+                cachePrefs(context).edit().putLong(blockedKey, System.currentTimeMillis() + RATE_LIMIT_COOLDOWN_MS).apply()
             }
             _lastError.value = e
             throw e
@@ -99,6 +100,12 @@ object AiAdvisor {
             }
         }
         editor.putString(KEY_TEXT + signature, text).putLong(KEY_TIME + signature, now).apply()
+    }
+
+    // Usage limits belong to one ChatGPT account, not to the provider.
+    private fun blockedKey(settings: SettingsRepository, provider: AiProvider): String {
+        val account = if (provider.isChatGpt) ":" + ChatGptSession.activeId(settings.appContext).orEmpty() else ""
+        return KEY_BLOCKED + provider.id + account
     }
 
     private fun signature(settings: SettingsRepository, snapshot: WeatherSnapshot, units: WeatherUnits): String? {

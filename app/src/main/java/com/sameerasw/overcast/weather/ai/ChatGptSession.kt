@@ -2,6 +2,7 @@ package com.sameerasw.overcast.weather.ai
 
 import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyPermanentlyInvalidatedException
 import android.security.keystore.KeyProperties
 import android.util.AtomicFile
 import kotlinx.coroutines.Dispatchers
@@ -10,11 +11,14 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
+import org.json.JSONException
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
 import java.security.KeyStore
+import java.security.UnrecoverableKeyException
+import javax.crypto.AEADBadTagException
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -38,7 +42,7 @@ internal object ChatGptSession {
     private fun key(create: Boolean): SecretKey {
         val ks = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
         (ks.getKey(ALIAS, null) as? SecretKey)?.let { return it }
-        check(create)
+        if (!create) throw UnrecoverableKeyException()
         return KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore").run {
             init(KeyGenParameterSpec.Builder(ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
                 .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
@@ -63,6 +67,13 @@ internal object ChatGptSession {
         val f = file(context); val out = f.startWrite()
         try { out.write(bytes); f.finishWrite(out) } catch (e: Exception) { f.failWrite(out); throw e }
     }
+    private fun reset(context: Context) {
+        file(context).delete()
+        KeyStore.getInstance("AndroidKeyStore").apply { load(null) }.deleteEntry(ALIAS)
+    }
+    private fun unreadable(error: Exception) =
+        error is AEADBadTagException || error is UnrecoverableKeyException || error is KeyPermanentlyInvalidatedException ||
+            error is JSONException || error is IndexOutOfBoundsException || error is IllegalArgumentException
     private fun list(context: Context) = records(context).let { a -> (0 until a.length()).map { a.getJSONObject(it) } }
     data class Profile(val client: String, val email: String, val connected: Boolean)
     fun profiles(context: Context): List<Profile> = runCatching { list(context).map {
@@ -77,12 +88,26 @@ internal object ChatGptSession {
         check(profiles(context).any { it.client == client })
         check(prefs(context).edit().putString("ai_chatgpt_account",client).putLong("ai_chatgpt_revision",System.nanoTime()).commit())
     }
-    @Synchronized fun save(context: Context, value: JSONObject, activate: Boolean = true) {
+    private fun changed(context: Context) = prefs(context).edit().putLong("ai_chatgpt_revision",System.nanoTime()).apply()
+    /** Stores a new sign-in. Accounts that can no longer be decrypted are dropped, or they would block every later sign-in. */
+    @Synchronized fun save(context: Context, value: JSONObject) {
         val id = value.getString("client_id")
-        val previous = list(context)
+        val previous = try { list(context) } catch (e: Exception) {
+            if (!unreadable(e)) throw e
+            reset(context)
+            emptyList()
+        }
         previous.find { it.optString("client_id") == id }?.let { check(it.getString("subject") == value.getString("subject")) }
         write(context, JSONArray(previous.filterNot { it.optString("client_id") == id }.plus(value)))
-        if (activate) select(context,id)
+        select(context,id)
+    }
+    /** Replaces the record [used] came from, whichever account is active now, unless a newer sign-in already did. */
+    @Synchronized private fun update(context: Context, used: JSONObject, value: JSONObject) {
+        val current = list(context)
+        val index = current.indexOfFirst {
+            it.optString("client_id") == used.optString("client_id") && it.optString("refresh_token") == used.optString("refresh_token")
+        }
+        if (index >= 0) write(context, JSONArray(current.toMutableList().apply { set(index, value) }))
     }
     suspend fun signOut(context: Context): Boolean = lock.withLock {
         withContext(Dispatchers.IO) {
@@ -91,7 +116,8 @@ internal object ChatGptSession {
             val clean = JSONObject(old.toString()).apply {
                 remove("refresh_token"); remove("access_token"); remove("id_token"); remove("scope"); remove("expires_at")
             }
-            save(context,clean)
+            update(context,old,clean)
+            changed(context)
             if (refresh.isBlank()) return@withContext true
             runCatching {
                 val endpoint = getJson(DISCOVERY).getString("revocation_endpoint")
@@ -118,18 +144,12 @@ internal object ChatGptSession {
             return code to stream?.bufferedReader()?.use { it.readText() }.orEmpty()
         } finally { connection.disconnect() }
     }
-    private fun success(response: Pair<Int,String>): String {
+    private fun success(response: Pair<Int,String>, reason: (Int,String) -> AiException.Reason = ChatGptErrors::api): String {
         if (response.first in 200..299) return response.second
-        throw AiException(when(response.first) {
-            400,401,403 -> AiException.Reason.AUTHENTICATION
-            404 -> AiException.Reason.MODEL_NOT_FOUND
-            429 -> AiException.Reason.RATE_LIMITED
-            in 500..599 -> AiException.Reason.UNAVAILABLE
-            else -> AiException.Reason.BAD_RESPONSE
-        })
+        throw AiException(reason(response.first,response.second))
     }
     fun getJson(url: String) = JSONObject(success(request(url)))
-    fun token(params: Map<String,String>) = JSONObject(success(request(TOKEN,form(params),"application/x-www-form-urlencoded")))
+    fun token(params: Map<String,String>) = JSONObject(success(request(TOKEN,form(params),"application/x-www-form-urlencoded"),ChatGptErrors::token))
     private suspend fun bearer(context: Context, rejected: String? = null): Pair<String,String> = lock.withLock {
         withContext(Dispatchers.IO) {
             val record = active(context)?.takeIf(::hasGrant) ?: throw AiException(AiException.Reason.AUTHENTICATION)
@@ -140,19 +160,20 @@ internal object ChatGptSession {
             val refreshed = try {
                 token(mapOf("grant_type" to "refresh_token","client_id" to client,"refresh_token" to record.getString("refresh_token"),"resource" to RESOURCE))
             } catch (e: AiException) {
-                if (e.reason==AiException.Reason.AUTHENTICATION && activeId(context)==client) {
+                if (e.reason==AiException.Reason.AUTHENTICATION) {
                     // Retain the issued registration and identity for an explicit reauthorization.
-                    save(context,JSONObject(record.toString()).apply {
+                    update(context,record,JSONObject(record.toString()).apply {
                         remove("refresh_token"); remove("access_token"); remove("scope"); remove("expires_at")
                     })
+                    changed(context)
                 }
                 throw e
             }
             val updated = JSONObject(record.toString())
             for (name in listOf("access_token","refresh_token","scope")) if (refreshed.has(name)) updated.put(name,refreshed.getString(name))
             updated.put("expires_at",System.currentTimeMillis()+refreshed.getLong("expires_in")*1000)
-            check(activeId(context)==client)
-            save(context,updated,false)
+            // Refresh tokens rotate, so keep the new one even if another account was selected meanwhile.
+            update(context,record,updated)
             if (!hasGrant(updated)) throw AiException(AiException.Reason.AUTHENTICATION)
             client to updated.getString("access_token")
         }

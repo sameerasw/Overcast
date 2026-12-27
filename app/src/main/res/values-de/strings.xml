@@ -339,6 +339,7 @@
     <string name="demo_location_name">Standort versteckt %1$d</string>
     <string name="dev_reset_welcome_title">Willkommen zurücksetzen</string>
     <string name="dev_reset_welcome_done">Willkommensbildschirm wird beim nächsten Start wieder angezeigt</string>
+    <string name="dev_clear_supporter_title">bestätige Supporter Status</string>
     <string name="dev_fetch_scenes_title">Szenengrafiken herunterladen</string>
     <string name="dev_fetch_scenes_done">Szene: %1$d, Revision %2$d</string>
     <string name="dev_fetch_scenes_failed">Konnte Szenen nicht laden</string>
@@ -404,7 +405,7 @@
     <string name="weather_detail_freezing_level">Gefrierpunkt</string>
     <string name="weather_detail_storm_risk">Sturmrisiko</string>
     <string name="weather_detail_rain_hours">Regenstunden</string>
-    <string name="weather_detail_sunshine">Sonnenschein</string>
+    <string name="weather_detail_sunshine">Sonnenstunden</string>
     <string name="weather_detail_daylight">Tageslicht</string>
     <string name="duration_hours_minutes">%1$dh %2$02dm</string>
     <string name="nowcast_rain_starting">Regen in ca. %1$d min</string>
@@ -414,8 +415,9 @@
     <string name="aqi_european">EU AQI</string>
     <string name="marine_title">Meeresbedingungen</string>
     <string name="marine_waves">Wellen</string>
+    <string name="marine_period">Wellenintervall</string>
     <string name="marine_swell">Seegang</string>
-    <string name="marine_sea_temperature">Meer Temperatur</string>
+    <string name="marine_sea_temperature">Wassertemperatur</string>
     <string name="river_title">Wasserstand</string>
     <string name="river_today">Heute</string>
     <string name="river_peak">7 Tage Maximum</string>
@@ -527,15 +529,15 @@
     <string name="widget_nowcast_description">Regen in den nächsten 2 Stunden</string>
     <string name="widget_aqi_label">Overcast Luftqualität</string>
     <string name="widget_aqi_description">Aktueller Luftqualitätsindex</string>
-    <string name="day_trend_title">Verlauf und Kommend</string>
-    <string name="day_trend_upcoming">Kommend</string>
+    <string name="day_trend_title">Verlauf und Vorschau</string>
+    <string name="day_trend_upcoming">Vorschau</string>
     <string name="day_trend_history">Verlauf</string>
     <plurals name="day_trend_days">
         <item quantity="one">%1$d Tag</item>
         <item quantity="other">%1$d Tage</item>
     </plurals>
-    <string name="history_actual">Tagesmaximum</string>
-    <string name="history_usual">Gewöhnlich</string>
+    <string name="history_actual">Tageshoch</string>
+    <string name="history_usual">üblich</string>
     <string name="history_low">Tagesminimum</string>
     <string name="history_anomaly">Abweichung</string>
     <string name="history_warmest">Wärmster Tag</string>
@@ -664,6 +666,7 @@
     <string name="nowcast_from_past">%1$s Regen von %2$s geht weiter nach %3$s</string>
     <string name="nowcast_until">%1$s Regen bis %2$s</string>
     <string name="nowcast_past">%1$s Regen nach %2$s fortgesetzt</string>
+    <string name="dev_simulate_rain_title">Regenvorhersage simulieren</string>
     <string name="shaped_details_title">Zeige Bedingungen in Material-You-Formen</string>
     <string name="tab_weather">Wetter</string>
     <string name="tab_sky">Himmel</string>
@@ -675,6 +678,7 @@
     <string name="theme_system">System</string>
     <string name="theme_light">Hell</string>
     <string name="theme_dark">Dunkel</string>
+    <string name="full_light_title">Leichte Wettereffekte</string>
     <string name="system_font_title">Systemschrift verwenden</string>
     <string name="reorder_tabs_title">Tabs neu sortieren</string>
     <string name="content_desc_drag_reorder">Zum Neuanordnen ziehen</string>
@@ -692,16 +696,28 @@
     <string name="restore_done">Daten wiederhergestellt</string>
     <string name="restore_failed">Datei konnte nicht wiederhergestellt werden</string>
     <string name="detail_chart_hourly">Nächste 24 Stunden</string>
-    <string name="detail_chart_daily">Kommende Tage</string>
+    <string name="detail_chart_daily">Nächste Tage</string>
+    <string name="detail_about_humidity">Wie viel Wasserdampf die Luft hält im Vergleich zu dem Maximalwert, den sie bei dieser Temperatur halten konnte. Hohe Luftfeuchtigkeit lässt Wärme schwüler erscheinen.</string>
     <string name="detail_about_vs_usual">Vergleich von heute mit dem Normalwert für diese Jahreszeit hier.</string>
     <string name="detail_about_rain_chance">Regenwahrscheinlichkeit. Sagt nichts darüber aus, wie stark oder lange es regnen wird.</string>
+    <string name="detail_about_precipitation">Wasser, das in letzter Zeit als Regen oder als geschmolzener Schnee gefallen ist. Der Betrachtungszeitraum ist abhängig von der Wetterquelle.</string>
+    <string name="detail_about_pressure">Das Gewicht der Luft über dir. Sinkender Luftdruck bringt oft unbeständiges Wetter, steigender Luftdruck dagegen einen klareren Himmel.</string>
+    <string name="detail_about_visibility">Entfernung, wie weit du klar sehen kannst. Nebel, Dunst, Regen und Rauch reduzieren die Entfernung.</string>
+    <string name="detail_about_dew_point">Die Temperatur, auf die Luft abkühlen muss, bevor sich Tau bildet. Je höher die Temperatur ist, desto schwüler fühlt es sich an.</string>
     <string name="detail_about_cloud_cover">Der Anteil des Himmels, der von Wolken bedeckt ist.</string>
     <string name="detail_about_sunshine">Wie lange wird die Sonne heute wahrschienlich scheinen.</string>
     <string name="detail_about_daylight">Die Zeit zwischen Sonnenaufgang und Sonnenuntergang heute.</string>
+    <string name="detail_about_snow_depth">Schneehöhe.</string>
+    <string name="detail_about_freezing_level">Die Höhe, oberhalb derer die Lufttemperatur unter dem Gefrierpunkt liegt. Wenn sie niedrig ist, kann Schnee leichter den Boden erreichen.
+Hinweis: Im Wetterbericht wird damit meistens die Nullgradgrenze beschrieben.</string>
     <string name="activity_factor_temperature">Temperatur</string>
     <string name="activity_factor_air">Luftqualität</string>
     <string name="activity_factor_moon">Mondlicht</string>
     <string name="activity_factors">Was die Punktzahl beeinflusst</string>
+    <string name="activity_about_run">Die Bewertung gilt für die nächsten 3 Stunden. Laufen ist am besten zwischen %1$s und %2$s Uhr, wenn es trocken und nicht zu windig ist. Schwüle Luft, starke Sonneneinstrahlung und schlechte Luftqualität wirken sich ebenfalls negativ aus.</string>
+    <string name="activity_about_ride">Der Wert gilt für die nächsten 3 Stunden. Radeln ist am besten zwischen %1$s und %2$s im Trockenen mit wenig Wind. Schlechte Luftqualität spricht ebenfalls dagegen.</string>
+    <string name="activity_about_laundry">Der Wert gilt für die nächsten 6 Stunden. Wäsche trocknet am besten ohne Regen, bei trockener und bewegter Luft, Wärme, Sonnenschein und Tageslicht.</string>
+    <string name="activity_about_umbrella" formatted="false">Betrachtet die nächsten 12 Stunden. Eine Regenwahrscheinlichkeit von 50 % oder messbarer Niederschlag bedeutet Ja, und 30 % bedeutet Vielleicht.</string>
     <string name="alert_kind_tornado">Tornado</string>
     <string name="alert_kind_coastal">Küstengefahren</string>
     <string name="alert_kind_hurricane">Hurrikan</string>
@@ -720,6 +736,7 @@
     <string name="simulation_kind_event">%1$s Warnung</string>
     <string name="simulation_kind_headline">%1$s Warnung aktuell in deiner Umgebung</string>
     <string name="simulation_rain_heavy_later">Starker Regen später</string>
+    <string name="license_description_alert_server">Sammelt offizielle Wetterwarnungen weltweit, gehostet von KDE.</string>
     <string name="license_description_natural_earth">Auf dem Globus in der Szene eingezeichnete Küstenlinien.</string>
     <string name="sky_constellation_andromeda">Andromeda</string>
     <string name="sky_constellation_antlia">Luftpumpe</string>

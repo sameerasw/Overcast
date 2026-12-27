@@ -334,11 +334,16 @@
     <string name="onboarding_search_action">Szukaj</string>
     <string name="onboarding_allow">Zezwól</string>
     <string name="onboarding_finish">Zakończ</string>
+    <string name="dev_freeze_api_title">Zamróż dane API</string>
     <string name="dev_demo_mode_title">Tryb demonstracyjny</string>
+    <string name="demo_location_name">Lokalizacja ukryta %1$d</string>
     <string name="dev_reset_welcome_title">Resetuj ekran powitalny</string>
     <string name="dev_reset_welcome_done">Ekran powitalny pojawi się ponownie przy następnym uruchomieniu</string>
     <string name="dev_clear_supporter_title">Wyczyść status wspierającego</string>
     <string name="dev_clear_supporter_done">Status wspierającego wyczyszczony</string>
+    <string name="dev_fetch_scenes_title">Pobierz grafikę sceny</string>
+    <string name="dev_fetch_scenes_done">Sceny: %1$d, powtórzenie %2$d</string>
+    <string name="dev_fetch_scenes_failed">Nie udało się pobrać scen</string>
     <!-- Required by the Yandex Weather terms (point 2.4); keep the wording. -->
     <string name="weather_attribution_yandex">Dane są dostarczane przez serwis Yandex Weather.</string>
     <string name="aqi_title">Jakość powietrza</string>
@@ -379,6 +384,24 @@
     <string name="ask_example_wear">Co powinienem założyć jutro?</string>
     <string name="ask_example_outside">Kiedy jest najlepszy czas, aby wyjść na zewnątrz?</string>
     <string name="aqi_error">Nie można załadować jakości powietrza</string>
+    <string name="compat_still_effects">Stałe efekty pogody</string>
+    <string name="compat_no_blur">Wyłącz blur</string>
+    <string name="compat_no_glass">Wyłącz deszcz na szkle</string>
+    <string name="compat_no_heat_haze">Wyłącz światło ciepła</string>
+    <string name="compat_reduced_motion">Usuń animacje</string>
+    <string name="pollen_title">Pyłek kwiatowy</string>
+    <string name="pollen_alder">Olcha</string>
+    <string name="pollen_birch">Brzoza</string>
+    <string name="pollen_grass">Trawa</string>
+    <string name="pollen_mugwort">Bylica</string>
+    <string name="pollen_olive">Oliwka</string>
+    <string name="pollen_ragweed">Ambrozja</string>
+    <string name="pollen_level_none">Żadne</string>
+    <string name="pollen_level_low">Niskie</string>
+    <string name="pollen_level_high">Wysokie</string>
+    <string name="pollen_level_very_high">Bardzo wysokie</string>
+    <string name="weather_detail_feels_like">Odczuwalna</string>
+    <string name="weather_detail_snowfall">Śnieżyca</string>
     <!-- Localized display units, directions and sky-event names. -->
     <!-- Settings, simulation labels and built-in credits. -->
     <!-- Additional built-in weather descriptions and localized diagnostics. -->

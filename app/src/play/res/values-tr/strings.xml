@@ -8,10 +8,13 @@
     <string name="supporter_restored">Önceki satın alma yüklendi</string>
     <string name="supporter_none_found">Satın alma bulunamadı</string>
     <string name="supporter_bought_app">Daha önce satın almıştım ücretsiz olmalı</string>
-    <string name="supporter_find_order">Lütfen Google Play den gelen epostanızda ki, uygulama için olan sipariş numaranızı buraya girin.</string>
+    <string name="supporter_find_order">Lütfen e-postalarınızda \"GPA\" araması yaparak uygulama için Google Play\'den gelen makbuzu bulun ve ardından bu makbuzda yer alan sipariş numarasını buraya girin.</string>
     <string name="supporter_check_order">Sipariş kontrol ediliyor</string>
     <string name="supporter_activate_now">Şimdi aktif et</string>
-    <string name="supporter_order_number">Google Play sipariş numarası</string>
+    <string name="supporter_activate_now_description">Gelecekte tekrarlanması gerekebilir</string>
+    <string name="supporter_contact_promo">Promosyon kodu için iletişime geçin</string>
+    <string name="supporter_contact_promo_description">Bir kez kolayca etkinleştirmek için</string>
+    <string name="supporter_order_number">Google Play makbuz numarası</string>
     <string name="supporter_order_not_found">Ödeme emri bu numara ile eşleşmedi</string>
     <string name="supporter_unavailable">GooglePlay satın almaları şu anda kullanılamıyor</string>
     <string name="app_icon_title">Uygulama ikonu</string>

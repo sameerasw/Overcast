@@ -49,6 +49,9 @@
     <string name="condition_flurries">小雪</string>
     <string name="moon_new">新月</string>
     <string name="moon_full">満月</string>
+    <string name="weather_detail_today">今日</string>
+    <string name="weather_detail_uv">UV 指数</string>
+    <string name="weather_detail_visibility">視程</string>
     <string name="weather_detail_wind">風</string>
     <string name="weather_error_invalid_key">API キーが拒否されました</string>
     <string name="weather_get_api_key">キーを取得する</string>
@@ -266,6 +269,32 @@
     <string name="aqi_title">空気質</string>
     <string name="aqi_provider_title">空気質プロバイダ</string>
     <string name="aqi_good">良い</string>
+    <string name="ai_provider_title">AIプロバイダー</string>
+    <string name="ai_model_title">モデル</string>
+    <string name="ai_advanced_title">詳細</string>
+    <string name="ai_error_invalid_key">API キーが拒否されました</string>
+    <string name="ask_title">Overcast に聞く</string>
+    <string name="ask_placeholder">予報について聞く</string>
+    <string name="ask_send">送信</string>
+    <string name="ask_example_umbrella">今日は傘いる？</string>
+    <string name="ask_example_wear">明日は何を着ていったらいいかな？</string>
+    <string name="ask_example_outside">外には何時に出るのがいい？</string>
+    <string name="trend_title">次の24時間</string>
+    <string name="uv_level_low">低い</string>
+    <string name="uv_level_moderate">少しある</string>
+    <string name="uv_level_high">高い</string>
+    <string name="uv_level_very_high">とても高い</string>
+    <string name="uv_level_extreme">かなり高い</string>
+    <string name="uv_protection">日よけ</string>
+    <string name="day_dial_day">日中</string>
+    <string name="day_dial_night">夜</string>
+    <string name="day_dial_fullscreen">全画面表示</string>
+    <string name="day_dial_exit_fullscreen">全画面表示を終了</string>
+    <string name="golden_hour">ゴールデンアワー</string>
+    <string name="blue_hour">ブルーアワー</string>
+    <plurals name="moon_full_in_days">
+        <item quantity="other">満月まであと %1$d 日</item>
+    </plurals>
     <!-- Localized display units, directions and sky-event names. -->
     <!-- Settings, simulation labels and built-in credits. -->
     <!-- Additional built-in weather descriptions and localized diagnostics. -->

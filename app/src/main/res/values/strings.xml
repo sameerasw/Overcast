@@ -355,6 +355,8 @@
     <string name="demo_location_name">Location hidden %1$d</string>
     <string name="dev_reset_welcome_title">Reset welcome</string>
     <string name="dev_reset_welcome_done">Welcome will show again on next launch</string>
+    <string name="dev_clear_supporter_title">Clear supporter status</string>
+    <string name="dev_clear_supporter_done">Supporter status cleared</string>
     <string name="dev_fetch_scenes_title">Fetch scene graphics</string>
     <string name="dev_fetch_scenes_done">Scenes: %1$d, revision %2$d</string>
     <string name="dev_fetch_scenes_failed">Couldn\'t fetch scenes</string>
@@ -849,4 +851,21 @@
     <string name="sky_constellation_virgo">Virgo</string>
     <string name="sky_constellation_volans">Volans</string>
     <string name="sky_constellation_vulpecula">Vulpecula</string>
+    <string name="ai_about_chatgpt">Use your ChatGPT plan for weather AI.</string>
+    <string name="provider_needs_subscription">Needs subscription</string>
+    <string name="ai_chatgpt_account">Account</string>
+    <string name="ai_chatgpt_manage_account">Manage account</string>
+    <string name="ai_chatgpt_sign_in_required">Sign in required</string>
+    <string name="ai_chatgpt_privacy_note">Weather context and your questions are sent to OpenAI.</string>
+    <string name="ai_chatgpt_sign_in_failed">ChatGPT access is unavailable. Sign in again in AI settings.</string>
+    <string name="ai_chatgpt_continue">Continue with ChatGPT</string>
+    <string name="ai_chatgpt_add_account">Add another account</string>
+    <string name="ai_chatgpt_sign_out">Sign out</string>
+    <string name="ai_chatgpt_select_account">Select an account</string>
+    <string name="ai_chatgpt_using_plan">Using ChatGPT plan</string>
+    <string name="ai_chatgpt_manage_usage">Manage usage</string>
+    <string name="ai_chatgpt_load_models">Refresh available models</string>
+    <string name="ai_chatgpt_models_failed">Unable to retrieve available models. Try again.</string>
+    <string name="ai_chatgpt_revoke_failed">Signed out locally. Remote revocation could not be confirmed; manage access in ChatGPT.</string>
+    <string name="ai_chatgpt_browser_wait">Complete ChatGPT sign-in in your browser.</string>
 </resources>

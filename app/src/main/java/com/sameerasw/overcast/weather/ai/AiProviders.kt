@@ -14,10 +14,12 @@ data class AiProvider(
     @param:StringRes val descriptionRes: Int? = null,
 ) {
     val isOff: Boolean get() = id == AiProviders.OFF_ID
+    val isChatGpt: Boolean get() = id == AiProviders.CHATGPT_ID
     val isOnDevice: Boolean get() = id == AiProviders.ON_DEVICE_ID
 }
 
 object AiProviders {
+    const val CHATGPT_ID = "chatgpt"
     const val OFF_ID = "off"
     const val ON_DEVICE_ID = "ondevice"
 
@@ -64,7 +66,17 @@ object AiProviders {
         needsBaseUrl = true,
     )
 
-    val all: List<AiProvider> = listOf(off, onDevice, gemini, openai, openrouter)
+    val chatgpt = AiProvider(
+        id = CHATGPT_ID,
+        displayName = "ChatGPT",
+        defaultModel = ChatGptSession.DEFAULT_MODEL,
+        defaultBaseUrl = null,
+        signupUrl = null,
+        requiresApiKey = false,
+        descriptionRes = R.string.ai_about_chatgpt,
+    )
+
+    val all: List<AiProvider> = listOf(off, onDevice, chatgpt, gemini, openai, openrouter)
 
     fun byId(id: String?): AiProvider = all.firstOrNull { it.id == id } ?: off
 }

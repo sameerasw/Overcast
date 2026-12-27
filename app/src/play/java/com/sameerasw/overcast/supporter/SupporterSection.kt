@@ -26,6 +26,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,6 +54,8 @@ fun SupporterSection(modifier: Modifier = Modifier) {
     val activity = LocalActivity.current
     val scope = rememberCoroutineScope()
     val state by Supporter.state.collectAsState()
+    var nothingFound by rememberSaveable { mutableStateOf(false) }
+    var enteringOrder by rememberSaveable { mutableStateOf(false) }
     var icon by remember(state.active) { mutableStateOf(AppIcon.current(context)) }
 
     fun toast(message: Int) = Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
@@ -63,6 +66,17 @@ fun SupporterSection(modifier: Modifier = Modifier) {
 
     LaunchedEffect(Unit) {
         if (!Supporter.isSupporter) Supporter.refresh()
+    }
+
+    if (enteringOrder) {
+        EarlyBuyerSheet(
+            onActivate = {
+                enteringOrder = false
+                Supporter.activateEarly()
+                toast(R.string.supporter_restored)
+            },
+            onDismiss = { enteringOrder = false },
+        )
     }
 
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -88,6 +102,7 @@ fun SupporterSection(modifier: Modifier = Modifier) {
                     onClick = {
                         Supporter.refresh { restored ->
                             scope.launch(Dispatchers.Main) {
+                                nothingFound = restored == false
                                 toast(
                                     when (restored) {
                                         true -> R.string.supporter_restored
@@ -98,6 +113,14 @@ fun SupporterSection(modifier: Modifier = Modifier) {
                             }
                         }
                     },
+                )
+            }
+            if (!state.active && nothingFound) {
+                IconToggleItem(
+                    iconRes = R.drawable.rounded_heart_smile_24,
+                    title = stringResource(R.string.supporter_bought_app),
+                    showToggle = false,
+                    onClick = { enteringOrder = true },
                 )
             }
             AppIconPicker(

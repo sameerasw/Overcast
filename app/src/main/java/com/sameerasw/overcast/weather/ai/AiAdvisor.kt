@@ -53,6 +53,7 @@ object AiAdvisor {
     fun cached(context: Context, snapshot: WeatherSnapshot, units: WeatherUnits): String? {
         val prefs = cachePrefs(context)
         val settings = SettingsRepository(context)
+        if (AiProviders.byId(settings.getAiProvider()).isChatGpt && !settings.isAiAdviceAvailable()) return null
         val signature = signature(settings, snapshot, units) ?: return null
         if (!settings.isApiFrozen() && System.currentTimeMillis() - prefs.getLong(KEY_TIME + signature, 0L) >= MAX_AGE_MS) return null
         return prefs.getString(KEY_TEXT + signature, null)
@@ -67,7 +68,8 @@ object AiAdvisor {
         val settings = SettingsRepository(context)
         val provider = AiProviders.byId(settings.getAiProvider())
         if (!settings.isAiAdviceAvailable()) throw AiException(AiException.Reason.NOT_CONFIGURED)
-        if (!force && System.currentTimeMillis() < cachePrefs(context).getLong(KEY_BLOCKED + provider.id, 0L)) {
+        val blockedKey = blockedKey(settings, provider)
+        if (!force && System.currentTimeMillis() < cachePrefs(context).getLong(blockedKey, 0L)) {
             throw AiException(AiException.Reason.RATE_LIMITED)
         }
         val prompt = buildPrompt(snapshot, units)
@@ -76,7 +78,7 @@ object AiAdvisor {
             AiClient.complete(settings, SYSTEM_PROMPT.takeIf { provider.id != AiProviders.gemini.id }, listOf(AiTurn(prompt, fromUser = true)))
         } catch (e: AiException) {
             if (e.reason == AiException.Reason.RATE_LIMITED) {
-                cachePrefs(context).edit().putLong(KEY_BLOCKED + provider.id, System.currentTimeMillis() + RATE_LIMIT_COOLDOWN_MS).apply()
+                cachePrefs(context).edit().putLong(blockedKey, System.currentTimeMillis() + RATE_LIMIT_COOLDOWN_MS).apply()
             }
             _lastError.value = e
             throw e
@@ -100,6 +102,12 @@ object AiAdvisor {
         editor.putString(KEY_TEXT + signature, text).putLong(KEY_TIME + signature, now).apply()
     }
 
+    // Usage limits belong to one ChatGPT account, not to the provider.
+    private fun blockedKey(settings: SettingsRepository, provider: AiProvider): String {
+        val account = if (provider.isChatGpt) ":" + ChatGptSession.activeId(settings.appContext).orEmpty() else ""
+        return KEY_BLOCKED + provider.id + account
+    }
+
     private fun signature(settings: SettingsRepository, snapshot: WeatherSnapshot, units: WeatherUnits): String? {
         val provider = AiProviders.byId(settings.getAiProvider()).takeIf { !it.isOff } ?: return null
         val model = settings.getAiModel(provider.id) ?: provider.defaultModel
@@ -112,7 +120,7 @@ object AiAdvisor {
             Locale.getDefault().toLanguageTag(),
             units.temperature.id,
             units.wind.id,
-        ).joinToString("|")
+        ).let { if (provider.isChatGpt) it + ChatGptSession.activeId(settings.appContext).orEmpty() else it }.joinToString("|")
     }
 
     private fun cachePrefs(context: Context) =

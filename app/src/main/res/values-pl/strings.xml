@@ -207,7 +207,7 @@
     <string name="settings_page_display">Wyświetlanie i zachowanie</string>
     <string name="settings_page_notifications">Powiadomienia i ostrzeżenia</string>
     <string name="settings_page_ai">Prognoza SI</string>
-    <string name="developed_by_format">Stworzone przez %1$s\n z ❤\uFE0F z \uD83C\uD83C\uD83C\uD83C</string>
+    <string name="developed_by_format">Stworzone przez %1$s\n z ❤\uFE0F z \uD83C\uDDF1\uD83C\uDDF0</string>
     <string name="action_website">Strona</string>
     <string name="action_contact">Kontakt</string>
     <string name="label_other_apps">Pozostałe aplikacje</string>

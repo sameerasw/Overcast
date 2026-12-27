@@ -161,6 +161,7 @@ internal fun adviceLines(text: String): List<AnnotatedString> =
 internal fun aiErrorText(error: AiException): String {
     val base = stringResource(
         when (error.reason) {
+            AiException.Reason.AUTHENTICATION -> R.string.ai_chatgpt_sign_in_failed
             AiException.Reason.INVALID_KEY -> R.string.ai_error_invalid_key
             AiException.Reason.MODEL_NOT_FOUND -> R.string.ai_error_model
             AiException.Reason.UNSUPPORTED -> R.string.ai_error_unsupported

@@ -6,6 +6,17 @@
     <string name="supporter_restore">Restore purchase</string>
     <string name="supporter_restored">Purchase restored</string>
     <string name="supporter_none_found">No purchase found</string>
+    <string name="supporter_bought_app">I bought the app before it was free</string>
+    <string name="supporter_find_order">Please search your email for \"GPA\" to find the Google Play receipt for Overcast, then enter the order number from it here.</string>
+    <string name="supporter_check_order">Check order</string>
+    <string name="supporter_activate_now">Activate for now</string>
+    <string name="supporter_activate_now_description">May need to repeat in future</string>
+    <string name="supporter_contact_promo">Contact for promo code</string>
+    <string name="supporter_contact_promo_description">To easily activate it once</string>
+    <string name="supporter_email_subject" translatable="false">Overcast supporter promo code</string>
+    <string name="supporter_email_body" translatable="false">Hi,\n\nI bought Overcast before it became free and would like a promo code for supporter mode.\n\nOrder number: %1$s\n\nThanks!</string>
+    <string name="supporter_order_number">Google Play order number</string>
+    <string name="supporter_order_not_found">No paid order matches this number</string>
     <string name="supporter_unavailable">Google Play purchases are unavailable right now</string>
     <string name="app_icon_title">App icon</string>
     <string name="app_icon_default">Default</string>

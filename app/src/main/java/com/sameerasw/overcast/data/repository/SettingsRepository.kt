@@ -19,7 +19,7 @@ import com.sameerasw.overcast.weather.effects.WeatherSimulationPreset
 class SettingsRepository(
     context: Context,
 ) {
-    private val appContext = context.applicationContext
+    internal val appContext = context.applicationContext
     private val prefs: SharedPreferences =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
     private val keyPrefs: SharedPreferences =
@@ -367,6 +367,7 @@ class SettingsRepository(
 
     fun isAiAdviceAvailable(): Boolean {
         val provider = AiProviders.byId(getAiProvider())
+        if (provider.isChatGpt) return com.sameerasw.overcast.weather.ai.ChatGptSession.ready(appContext)
         return !provider.isOff && (!provider.requiresApiKey || getAiApiKey(provider.id) != null)
     }
 
@@ -376,10 +377,17 @@ class SettingsRepository(
     fun setAiApiKey(providerId: String, key: String?) =
         keyPrefs.edit().putString(aiApiKeyName(providerId), key?.trim().orEmpty()).apply()
 
-    fun getAiModel(providerId: String): String? =
-        getString("${KEY_AI_MODEL}_$providerId", null)?.takeIf { it.isNotBlank() }
+    private fun aiModelKey(providerId: String): String =
+        if (providerId == AiProviders.CHATGPT_ID) "${KEY_AI_MODEL}_${providerId}_${com.sameerasw.overcast.weather.ai.ChatGptSession.activeId(appContext).orEmpty()}"
+        else "${KEY_AI_MODEL}_$providerId"
 
-    fun setAiModel(providerId: String, model: String?) = putString("${KEY_AI_MODEL}_$providerId", model?.trim().orEmpty())
+    fun getAiModel(providerId: String): String? =
+        (if (providerId == AiProviders.CHATGPT_ID) keyPrefs.getString(aiModelKey(providerId), null) else getString(aiModelKey(providerId), null))?.takeIf { it.isNotBlank() }
+
+    fun setAiModel(providerId: String, model: String?) {
+        if (providerId == AiProviders.CHATGPT_ID) keyPrefs.edit().putString(aiModelKey(providerId), model?.trim().orEmpty()).apply()
+        else putString(aiModelKey(providerId), model?.trim().orEmpty())
+    }
 
     fun getAiBaseUrl(providerId: String): String? =
         getString("${KEY_AI_BASE_URL}_$providerId", null)?.takeIf { it.isNotBlank() }

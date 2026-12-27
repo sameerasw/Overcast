@@ -61,8 +61,8 @@ object AskOvercast {
         val day = DateTimeFormatter.ofPattern("EEE d MMM", Locale.ENGLISH).withZone(zone)
         val clock = DateTimeFormatter.ofPattern(time, Locale.ENGLISH).withZone(zone)
         fun DateTimeFormatter.at(millis: Long) = format(Instant.ofEpochMilli(millis))
-        fun temp(celsius: Double) = WeatherFormat.temperature(celsius, units.temperature) + units.temperature.symbol.removePrefix("°")
-        fun wind(kph: Double) = WeatherFormat.wind(kph, units.wind)
+        fun temp(celsius: Double) = WeatherFormat.temperature(celsius, units.temperature, localizeDigits = false) + units.temperature.symbol.removePrefix("°")
+        fun wind(kph: Double) = WeatherFormat.wind(kph, units.wind, localizeDigits = false)
         fun name(condition: WeatherCondition) = condition.name.lowercase(Locale.ENGLISH).replace('_', ' ')
 
         val hours = snapshot.upcomingHours(now).take(if (compact) COMPACT_HOURS else HOURS)
@@ -85,7 +85,7 @@ object AskOvercast {
                     append("${minute.at(hour.timeMillis)}: ${name(hour.condition)}, ${temp(hour.tempC)}")
                     hour.feelsLikeC?.let { append(", feels like ${temp(it)}") }
                     append(", rain chance ${hour.chanceOfRain}%")
-                    hour.precipitationMm?.takeIf { it > 0 }?.let { append(", ${WeatherFormat.precipitation(it, units.precipitation)}") }
+                    hour.precipitationMm?.takeIf { it > 0 }?.let { append(", ${WeatherFormat.precipitation(it, units.precipitation, localizeDigits = false)}") }
                     hour.windKph?.let { append(", wind ${wind(it)}") }
                     if (!compact) {
                         hour.windGustKph?.let { append(", gusts ${wind(it)}") }
@@ -101,7 +101,7 @@ object AskOvercast {
                 appendLine("Daily forecast:")
                 days.forEach { item ->
                     append("${day.at(item.dayMillis)}: ${name(item.condition)}, high ${temp(item.highC)}, low ${temp(item.lowC)}, rain chance ${item.chanceOfRain}%")
-                    item.precipitationMm?.takeIf { it > 0 }?.let { append(", ${WeatherFormat.precipitation(it, units.precipitation)}") }
+                    item.precipitationMm?.takeIf { it > 0 }?.let { append(", ${WeatherFormat.precipitation(it, units.precipitation, localizeDigits = false)}") }
                     item.windMaxKph?.let { append(", wind up to ${wind(it)}") }
                     item.uvIndex?.takeIf { it >= 1 }?.let { append(", UV ${Math.round(it)}") }
                     val rise = item.sunriseMillis

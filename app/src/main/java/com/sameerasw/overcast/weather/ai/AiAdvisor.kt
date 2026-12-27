@@ -53,6 +53,7 @@ object AiAdvisor {
     fun cached(context: Context, snapshot: WeatherSnapshot, units: WeatherUnits): String? {
         val prefs = cachePrefs(context)
         val settings = SettingsRepository(context)
+        if (AiProviders.byId(settings.getAiProvider()).isChatGpt && !settings.isAiAdviceAvailable()) return null
         val signature = signature(settings, snapshot, units) ?: return null
         if (!settings.isApiFrozen() && System.currentTimeMillis() - prefs.getLong(KEY_TIME + signature, 0L) >= MAX_AGE_MS) return null
         return prefs.getString(KEY_TEXT + signature, null)
@@ -112,7 +113,7 @@ object AiAdvisor {
             Locale.getDefault().toLanguageTag(),
             units.temperature.id,
             units.wind.id,
-        ).joinToString("|")
+        ).let { if (provider.isChatGpt) it + ChatGptSession.activeId(settings.appContext).orEmpty() else it }.joinToString("|")
     }
 
     private fun cachePrefs(context: Context) =

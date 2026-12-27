@@ -1,5 +1,10 @@
 package com.sameerasw.overcast.ui.features.weather
 
+import android.content.Intent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import com.sameerasw.overcast.weather.ai.ChatGptLoginActivity
+import com.sameerasw.overcast.weather.ai.ChatGptSession
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -89,7 +94,7 @@ fun AiSettingsUI() {
                     facts = if (option.isOff) {
                         emptyList()
                     } else {
-                        listOf(apiKeyFact(option.requiresApiKey))
+                        if (option.isChatGpt) listOf(apiKeyFact(false), ProviderFact(R.drawable.round_star_24, stringResource(R.string.provider_needs_subscription))) else listOf(apiKeyFact(option.requiresApiKey))
                     },
                 )
             },
@@ -112,6 +117,10 @@ fun AiSettingsUI() {
 
 @Composable
 private fun AiProviderConfig(provider: AiProvider, settings: SettingsRepository) {
+    if (provider.isChatGpt) {
+        ChatGptSettings(settings)
+        return
+    }
     val context = LocalContext.current
     val view = LocalView.current
     var savedKey by remember(provider.id) { mutableStateOf(settings.getAiApiKey(provider.id).orEmpty()) }
@@ -311,6 +320,179 @@ private fun AiProviderConfig(provider: AiProvider, settings: SettingsRepository)
                         color = MaterialTheme.colorScheme.onErrorContainer,
                     )
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ChatGptSettings(settings: SettingsRepository) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var revision by remember { mutableStateOf(0) }
+    val profiles = remember(revision) { ChatGptSession.profiles(context) }
+    val active = remember(revision) { ChatGptSession.activeId(context) }
+    val ready = remember(revision) { ChatGptSession.ready(context) }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<Int?>(null) }
+    var models by remember(active) { mutableStateOf<List<Pair<String,String>>>(emptyList()) }
+    var managing by remember { mutableStateOf(false) }
+    var model by remember(active) { mutableStateOf(settings.getAiModel(AiProviders.CHATGPT_ID) ?: ChatGptSession.DEFAULT_MODEL) }
+    val launcher=rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        revision++
+        models=emptyList()
+    }
+    fun login(client: String? = null) {
+        launcher.launch(Intent(context,ChatGptLoginActivity::class.java).apply {
+            if(client!=null) putExtra(ChatGptLoginActivity.EXTRA_CLIENT,client)
+        })
+    }
+    fun refreshModels() {
+        busy=true; error=null
+        scope.launch {
+            try {
+                models=ChatGptSession.models(context)
+                if(models.none { it.first==model } && models.isNotEmpty()) {
+                    model=models.firstOrNull { it.first == ChatGptSession.DEFAULT_MODEL }?.first ?: models.first().first
+                    settings.setAiModel(AiProviders.CHATGPT_ID,model)
+                }
+            } catch(e: CancellationException) { throw e }
+            catch (_: Exception) { error=R.string.ai_chatgpt_models_failed }
+            finally { busy=false }
+        }
+    }
+    LaunchedEffect(ready,active,revision) { if(ready && !busy) refreshModels() }
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        val selectedProfile = profiles.firstOrNull { it.client == active }
+        fun profileLabel(profile: ChatGptSession.Profile): String {
+            val email = profile.email.ifBlank { "ChatGPT" }
+            return if (profiles.count { it.email == profile.email } > 1) {
+                "$email · ${profiles.indexOf(profile) + 1}"
+            } else email
+        }
+        if (profiles.size > 1) {
+            ProviderPickerItem(
+                title = stringResource(R.string.ai_chatgpt_account),
+                iconRes = R.drawable.rounded_key_24,
+                options = profiles.map { profile ->
+                    ProviderOption(
+                        id = profile.client,
+                        name = profileLabel(profile),
+                        description = if (!profile.connected) stringResource(R.string.ai_chatgpt_sign_in_required) else null,
+                    )
+                },
+                selectedId = active.orEmpty(),
+                enabled = !busy,
+                onSelected = { client ->
+                    ChatGptSession.select(context, client)
+                    revision++
+                    models = emptyList()
+                },
+            )
+        } else if (selectedProfile != null) {
+            IconToggleItem(
+                iconRes = R.drawable.rounded_key_24,
+                title = stringResource(R.string.ai_chatgpt_account),
+                description = profileLabel(selectedProfile),
+                showToggle = false,
+                onClick = { managing = !managing },
+                trailingContent = {
+                    if (ready) Icon(painterResource(R.drawable.rounded_check_24), contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                },
+            )
+        }
+        if (!ready) {
+            IconToggleItem(
+                iconRes = R.drawable.rounded_key_24,
+                title = stringResource(R.string.ai_chatgpt_continue),
+                showToggle = false,
+                enabled = !busy,
+                onClick = { login(active) },
+                trailingContent = { Icon(painterResource(R.drawable.rounded_arrow_outward_24), contentDescription = null) },
+            )
+        }
+        if (ready) {
+            ProviderPickerItem(
+                title = stringResource(R.string.ai_model_title),
+                iconRes = R.drawable.rounded_model_training_24,
+                options = (if (models.isEmpty()) listOf(model to model) else models).map { (id, label) ->
+                    ProviderOption(id = id, name = label)
+                },
+                selectedId = model,
+                enabled = models.isNotEmpty() && !busy,
+                onSelected = { id ->
+                    model = id
+                    settings.setAiModel(AiProviders.CHATGPT_ID, id)
+                },
+            )
+        }
+        if (profiles.isNotEmpty()) {
+            IconToggleItem(
+                iconRes = R.drawable.rounded_settings_24,
+                title = stringResource(R.string.ai_chatgpt_manage_account),
+                showToggle = false,
+                onClick = { managing = !managing },
+                trailingContent = {
+                    Icon(
+                        painterResource(if (managing) R.drawable.rounded_keyboard_arrow_up_24 else R.drawable.rounded_keyboard_arrow_down_24),
+                        contentDescription = null,
+                    )
+                },
+            )
+            AnimatedVisibility(visible = managing, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    IconToggleItem(
+                        title = stringResource(R.string.ai_chatgpt_add_account),
+                        showToggle = false, enabled = !busy, onClick = { login() },
+                    )
+                    if (ready) {
+                        IconToggleItem(
+                            title = stringResource(R.string.ai_chatgpt_load_models),
+                            showToggle = false, enabled = !busy, onClick = { refreshModels() },
+                            trailingContent = { Icon(painterResource(R.drawable.rounded_refresh_24), contentDescription = null) },
+                        )
+                        IconToggleItem(
+                            title = stringResource(R.string.ai_chatgpt_manage_usage),
+                            showToggle = false, onClick = { openUrl(context, "https://chatgpt.com/#settings/usage") },
+                            trailingContent = { Icon(painterResource(R.drawable.rounded_arrow_outward_24), contentDescription = null) },
+                        )
+                        IconToggleItem(
+                            title = stringResource(R.string.ai_chatgpt_sign_out),
+                            showToggle = false, enabled = !busy,
+                            onClick = {
+                                busy = true
+                                error = null
+                                scope.launch {
+                                    try { if (!ChatGptSession.signOut(context)) error = R.string.ai_chatgpt_revoke_failed }
+                                    catch (e: CancellationException) { throw e }
+                                    catch (_: Exception) { error = R.string.ai_chatgpt_sign_in_failed }
+                                    finally { revision++; busy = false }
+                                }
+                            },
+                        )
+                    }
+                }
+            }
+        }
+        Surface(color = MaterialTheme.colorScheme.surfaceBright, shape = MaterialTheme.shapes.extraSmall, modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier.padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                if (busy) LoadingIndicator(Modifier.size(24.dp))
+                else Icon(painterResource(R.drawable.rounded_info_24), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    text = stringResource(R.string.ai_chatgpt_privacy_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+        error?.let {
+            Surface(color = MaterialTheme.colorScheme.errorContainer, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(it), color = MaterialTheme.colorScheme.onErrorContainer, modifier = Modifier.padding(16.dp))
             }
         }
     }

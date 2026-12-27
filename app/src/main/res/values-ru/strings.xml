@@ -709,6 +709,7 @@
     <string name="alert_kind_wind">Ветер</string>
     <string name="alert_kind_other">Другое</string>
     <string name="license_description_osm">© Участники OpenStreetMap. Находит польский округ, к которому применяются предупреждения IMGW.</string>
+    <string name="license_description_natural_earth">Нарисованные на планете фонов побережья.</string>
     <string name="sky_constellation_andromeda">Андромеда</string>
     <string name="sky_constellation_antlia">Насос</string>
     <string name="sky_constellation_apus">Райская птица</string>

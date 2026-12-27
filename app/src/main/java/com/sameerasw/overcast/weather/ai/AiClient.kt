@@ -8,7 +8,7 @@ import org.json.JSONException
 import org.json.JSONObject
 
 class AiException(val reason: Reason, message: String? = null) : Exception(message) {
-    enum class Reason { NOT_CONFIGURED, UNSUPPORTED, DOWNLOAD_FAILED, INVALID_KEY, MODEL_NOT_FOUND, RATE_LIMITED, UNAVAILABLE, NETWORK, BAD_RESPONSE }
+    enum class Reason { NOT_CONFIGURED, AUTHENTICATION, UNSUPPORTED, DOWNLOAD_FAILED, INVALID_KEY, MODEL_NOT_FOUND, RATE_LIMITED, UNAVAILABLE, NETWORK, BAD_RESPONSE }
 }
 
 data class AiTurn(val text: String, val fromUser: Boolean)
@@ -23,6 +23,7 @@ internal object AiClient {
         val apiKey = settings.getAiApiKey(provider.id).orEmpty()
         val model = settings.getAiModel(provider.id) ?: provider.defaultModel
         return when {
+            provider.isChatGpt -> ChatGptSession.complete(settings.appContext, model, system, turns)
             provider.isOnDevice -> OnDeviceAi.generate(singlePrompt(system, turns), temperature.toFloat())
             provider.id == AiProviders.gemini.id -> gemini(apiKey, model, system, turns, temperature)
             else -> openAiCompatible(settings.getAiBaseUrl(provider.id) ?: provider.defaultBaseUrl.orEmpty(), apiKey, model, system, turns, temperature)

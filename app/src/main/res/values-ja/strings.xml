@@ -265,6 +265,7 @@
     <!-- Required by the Yandex Weather terms (point 2.4); keep the wording. -->
     <string name="aqi_title">空気質</string>
     <string name="aqi_provider_title">空気質プロバイダ</string>
+    <string name="aqi_good">良い</string>
     <!-- Localized display units, directions and sky-event names. -->
     <!-- Settings, simulation labels and built-in credits. -->
     <!-- Additional built-in weather descriptions and localized diagnostics. -->

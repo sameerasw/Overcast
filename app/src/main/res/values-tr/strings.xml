@@ -467,6 +467,7 @@
     <string name="activity_poor">Zayıf</string>
     <string name="guidance_umbrella">Şemsiyeye ihtiyacınız var mı?</string>
     <string name="guidance_umbrella_now">Evet, şu an yağmur yağıyor</string>
+    <string name="guidance_umbrella_from">Evet, %1$\'dan itibaren yağmur yağacak</string>
     <string name="guidance_umbrella_maybe">Belki, %2$s civarında %1$d%% ihtimal</string>
     <string name="guidance_umbrella_no">Hayır, %1$s değerine kadar yağacak</string>
     <string name="guidance_run">Koşu için en iyi zaman</string>
@@ -479,6 +480,7 @@
     <string name="guidance_laundry_until">Evet, %1$s tarihine kadar</string>
     <string name="guidance_wait_until">%1$s\'ye kadar bekleyin</string>
     <string name="guidance_stars">Bu gece yıldızları mı izleyeceksin?</string>
+    <string name="guidance_stars_at">En net sonuç yaklaşık %1$ civarında</string>
     <string name="guidance_stars_cloudy">Bu gece çok bulutlu</string>
     <string name="guidance_sunscreen">Güneş kremi lazım mı?</string>
     <string name="guidance_sunscreen_yes">Evet, %1$s ile %2$s arasında</string>
@@ -666,8 +668,16 @@
     <string name="nowcast_heavy">Yoğun</string>
     <string name="nowcast_intensity_range">%1$s ile %2$s arasında</string>
     <string name="nowcast_from_until">%2$s ile %3$s arasında %1$s yağış</string>
+    <string name="nowcast_from_past">%2$s kaynaklı %1$s yağışı, %3$s sonrasında da devam ediyor</string>
+    <string name="nowcast_until">%1$s\'e kadar yağmur yağar, ta ki \'ye%2$s kadar</string>
+    <string name="nowcast_past">%1$s yağış %2$s sonrasında da devam ediyor</string>
+    <string name="dev_simulate_rain_title">Yağış tahminini simüle et</string>
+    <string name="shaped_details_title">Material You şekillerinde koşulları göster</string>
     <string name="tab_weather">Hava durumu</string>
     <string name="tab_sky">Gökyüzü</string>
+    <string name="activity_rain_chance">%1$d%% yağmur ihtimali</string>
+    <string name="location_at_top_title">Konumu üst kısımda göster</string>
+    <string name="locations_expanded_title">Konumlar listesini genişletilmiş durumda tut</string>
     <string name="action_menu">Menü</string>
     <string name="theme_title">Tema</string>
     <string name="theme_system">Sistem</string>
@@ -706,6 +716,7 @@
     <string name="detail_about_uv_protection">Ultraviyole ışınlarının, güneşten korunmayı gerektirecek kadar güçlü olduğu saatler.</string>
     <string name="detail_about_snow_depth">Yerdeki kar ne kadar da derin.</string>
     <string name="detail_about_freezing_level">Havanın donma noktasının altında olduğu yükseklik seviyesi. Bu seviye alçak olduğunda, kar yere daha kolay ulaşabilir.</string>
+    <string name="detail_about_storm_risk">Atmosfer, gök gürültülü fırtınalar oluşturmaya ne kadar hazır? Grafik, bu fırtınalar için mevcut olan enerjiyi (J/kg cinsinden) ifade eden CAPE değerini gösteriyor.</string>
     <string name="activity_factor_temperature">Sıcaklık</string>
     <string name="activity_factor_air">Hava kalitesi</string>
     <string name="activity_factor_moon">Ay ışığı</string>
@@ -737,6 +748,7 @@
     <string name="simulation_kind_description">Uyarıların nasıl görüntülendiğini test etmek için simüle edilmiş %1$s uyarısı.</string>
     <string name="simulation_rain_heavy_later">İlerleyen saatlerde şiddetli yağmur</string>
     <string name="license_description_alert_server">Dünya genelindeki yetkili birimler tarafından yayımlanan resmi hava durumu uyarılarını toplar; KDE tarafından barındırılmaktadır.</string>
+    <string name="license_description_osm">© OpenStreetMap katkıda bulunanlar. IMGW uyarılarının geçerli olduğu Polonya ilçesini (county) tespit eder.</string>
     <string name="license_description_natural_earth">Sahne küresi üzerinde çizilmiş kıyı şeritleri.</string>
     <string name="sky_constellation_andromeda">Andromeda</string>
     <string name="sky_constellation_antlia">Antlia</string>

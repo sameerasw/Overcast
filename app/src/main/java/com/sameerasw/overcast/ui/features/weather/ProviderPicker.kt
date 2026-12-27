@@ -68,12 +68,14 @@ internal fun ProviderPickerItem(
     selectedId: String,
     onSelected: (String) -> Unit,
     onOpen: () -> Unit = {},
+    enabled: Boolean = true,
 ) {
     var open by remember { mutableStateOf(false) }
     IconToggleItem(
         iconRes = iconRes,
         title = title,
         showToggle = false,
+        enabled = enabled,
         onClick = {
             onOpen()
             open = true

@@ -15,22 +15,24 @@ object WeatherFormat {
     private inline fun format(value: Double, block: (Double) -> String): String =
         if (value.isFinite()) block(value) else MISSING
 
-    fun temperature(celsius: Double, unit: TemperatureUnit): String = format(celsius) {
+    private fun String.localizedIf(enabled: Boolean): String = if (enabled) localized() else this
+
+    fun temperature(celsius: Double, unit: TemperatureUnit, localizeDigits: Boolean = true): String = format(celsius) {
         val converted = when (unit) {
             TemperatureUnit.CELSIUS -> it
             TemperatureUnit.FAHRENHEIT -> it * 9.0 / 5.0 + 32.0
         }
-        "${converted.roundToInt()}°".localized()
+        "${converted.roundToInt()}°".localizedIf(localizeDigits)
     }
 
-    fun wind(kph: Double, unit: WindSpeedUnit, context: Context? = null): String = format(kph) {
+    fun wind(kph: Double, unit: WindSpeedUnit, context: Context? = null, localizeDigits: Boolean = true): String = format(kph) {
         val converted = when (unit) {
             WindSpeedUnit.KPH -> it
             WindSpeedUnit.MPH -> it / KM_PER_MILE
             WindSpeedUnit.MPS -> it / 3.6
             WindSpeedUnit.KNOTS -> it / 1.852
         }
-        "${converted.roundToInt()} ${unit(context, unit.symbol)}".localized()
+        "${converted.roundToInt()} ${unit(context, unit.symbol)}".localizedIf(localizeDigits)
     }
 
     fun pressure(hpa: Double, unit: PressureUnit, context: Context? = null): String = format(hpa) {
@@ -49,10 +51,10 @@ object WeatherFormat {
         }
     }
 
-    fun precipitation(mm: Double, unit: PrecipitationUnit, context: Context? = null): String = format(mm) {
+    fun precipitation(mm: Double, unit: PrecipitationUnit, context: Context? = null, localizeDigits: Boolean = true): String = format(mm) {
         when (unit) {
-            PrecipitationUnit.MM -> "%.1f ${unit(context, "mm")}".format(numberLocale(context), it).localized()
-            PrecipitationUnit.INCHES -> "%.2f ${unit(context, "in")}".format(numberLocale(context), it / 25.4).localized()
+            PrecipitationUnit.MM -> "%.1f ${unit(context, "mm")}".format(numberLocale(context), it).localizedIf(localizeDigits)
+            PrecipitationUnit.INCHES -> "%.2f ${unit(context, "in")}".format(numberLocale(context), it / 25.4).localizedIf(localizeDigits)
         }
     }
 

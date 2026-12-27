@@ -314,7 +314,7 @@
     <string name="precise_location_title">Konum doğruluğunu iyileştirin</string>
     <string name="precise_location_on">Kesin</string>
     <string name="precise_location_off">Yaklaşık</string>
-    <string name="precise_location_info">Overcast, yaklaşık konumunuzu kullanır. Kesin konumunuza izin verirseniz, bu veri yalnızca bulunduğunuz noktaya özel hava durumu, radar ve rüzgâr bilgilerini (örneğin şehrinizin birden fazla tahmin bölgesini kapsadığı durumlarda) tam olarak belirlemek için kullanılır.
+    <string name="precise_location_info">Overcast, yaklaşık konumunuzu kullanır. Kesin konumunuza izin verirseniz, bu veri yalnızca bulunduğunuz noktaya özel hava durumu, radar ve rüzgar bilgilerini (örneğin şehrinizin birden fazla tahmin bölgesini kapsadığı durumlarda) tam olarak belirlemek için kullanılır.
 
 \n\nKonumunuz yalnızca hava durumu verileri güncellendiğinde kontrol edilir. Seçtiğiniz hava durumu ve radar sağlayıcılarına koordinat olarak gönderilir; ayrıca, gökyüzünün arka planındaki manzarayı belirlemek amacıyla her bir konum için bir kez olmak üzere Open-Meteo ile paylaşılır. Overcast, konum verilerinizi kendi sunucularında saklamaz, başka kimseyle paylaşmaz ve reklam amaçlı kullanmaz.
 
@@ -399,7 +399,7 @@
     <string name="pollen_grass">Çimen</string>
     <string name="pollen_mugwort">Pelin</string>
     <string name="pollen_olive">Zeytin</string>
-    <string name="pollen_ragweed">Ragweed</string>
+    <string name="pollen_ragweed">Ambrosia (yakıotu)</string>
     <string name="pollen_level_none">Yok</string>
     <string name="pollen_level_low">Düşük</string>
     <string name="pollen_level_high">Yüksek</string>
@@ -421,7 +421,7 @@
     <string name="marine_title">Deniz koşulları</string>
     <string name="marine_waves">Dalgalar</string>
     <string name="marine_period">Dalga periyodu</string>
-    <string name="marine_swell">Harika</string>
+    <string name="marine_swell">Solugan</string>
     <string name="marine_sea_temperature">Deniz sıcaklığı</string>
     <string name="river_title">Nehir akışı</string>
     <string name="river_today">Bugün</string>
@@ -522,7 +522,7 @@
     <string name="notify_sky_alert">Gökyüzü olayları</string>
     <string name="notify_channel_sky">Gökyüzü olayları</string>
     <string name="notify_sky_peaks">Bu gece %1$s civarında zirve yapacak</string>
-    <string name="notify_sky_clear">Gökyüzü açık</string>
+    <string name="notify_sky_clear">Gökyüzü açık görünüyor</string>
     <string name="notify_sky_cloudy">Hava bulut lanabilir</string>
     <string name="notify_sky_aurora">%1$s bekleniyor. Hava karardıktan sonra kuzey ufkuna doğru bakın</string>
     <string name="notify_sky_snow">%1$s civarında kar bekleniyor</string>
@@ -539,15 +539,15 @@
     <string name="day_trend_history">Hava durumu geçmişi</string>
     <plurals name="day_trend_days">
         <item quantity="one">%1$d gün</item>
-        <item quantity="other">%1$d günler</item>
+        <item quantity="other">%1$d gün</item>
     </plurals>
-    <string name="history_actual">Günün en yükseği</string>
-    <string name="history_usual">Genellikle</string>
-    <string name="history_low">Günün en düşüğü</string>
-    <string name="history_anomaly">Geçmiş ortalama</string>
+    <string name="history_actual">En yüksek</string>
+    <string name="history_usual">Ortalama</string>
+    <string name="history_low">En düşük</string>
+    <string name="history_anomaly">Sapma</string>
     <string name="history_warmest">En sıcak gün</string>
-    <string name="history_coolest">En serin gün</string>
-    <string name="history_avg_anomaly">Ortalama dışı</string>
+    <string name="history_coolest">En soğuk gün</string>
+    <string name="history_avg_anomaly">Sapma dışı</string>
     <string name="history_total_rain">Toplam yağmur</string>
     <string name="nowcast_now">Şimdi</string>
     <string name="dev_send_notification">Anlık bildirim yolla</string>
@@ -614,7 +614,7 @@
     <string name="simulation_weather_sunny">Güneşli</string>
     <string name="simulation_weather_clear_night">Açık gökyüzü gecesi</string>
     <string name="simulation_weather_partly_cloudy">Parçalı bulutlu</string>
-    <string name="simulation_weather_partly_cloudy_night">Parçalı bulutlu gece gökyüzü</string>
+    <string name="simulation_weather_partly_cloudy_night">Parçalı bulutlu gökyüzü gecesi</string>
     <string name="simulation_weather_cloudy">Bulutlu</string>
     <string name="simulation_weather_overcast">Bulutlu</string>
     <string name="simulation_weather_light_fog">Hafif sis</string>
@@ -655,9 +655,9 @@
     <string name="weather_error_nws_region">NWS yalnızca Amerika Birleşik Devletleri\'ni kapsar</string>
     <string name="widget_preview_city">New York, NY</string>
     <string name="widget_preview_rain">Yaklaşık 15 dakika içinde yağmur başlayacak</string>
-    <string name="widget_preview_thu">Prş</string>
+    <string name="widget_preview_thu">Per</string>
     <string name="widget_preview_fri">Cum</string>
-    <string name="widget_preview_sat">Cts</string>
+    <string name="widget_preview_sat">Cmt</string>
     <string name="widget_preview_sun">Pzr</string>
     <string name="widget_preview_high_low">Y:32° D:26°</string>
     <string name="nowcast_title_starting">Yağmur yakında başlıyor</string>
@@ -675,14 +675,14 @@
     <string name="shaped_details_title">Material You şekillerinde koşulları göster</string>
     <string name="tab_weather">Hava durumu</string>
     <string name="tab_sky">Gökyüzü</string>
-    <string name="activity_rain_chance">%1$d%% yağmur ihtimali</string>
+    <string name="activity_rain_chance">%%1$d yağmur ihtimali</string>
     <string name="location_at_top_title">Konumu üst kısımda göster</string>
     <string name="locations_expanded_title">Konumlar listesini genişletilmiş durumda tut</string>
     <string name="action_menu">Menü</string>
     <string name="theme_title">Tema</string>
     <string name="theme_system">Sistem</string>
-    <string name="theme_light">Açık tema</string>
-    <string name="theme_dark">Koyu tema</string>
+    <string name="theme_light">Açık</string>
+    <string name="theme_dark">Koyu</string>
     <string name="full_light_title">Açık hava efektleri</string>
     <string name="system_font_title">Sistem fontunu kullan</string>
     <string name="reorder_tabs_title">Sekmeleri yeniden sırala</string>
@@ -700,15 +700,15 @@
     <string name="restore_message">Mevcut ayarlar ve kayıtlı konumlarınız bu işlemle değiştirilir. Cihazınızda ki API anahtarları bundan etkilenmez.</string>
     <string name="restore_done">Veri düzeltildi</string>
     <string name="restore_failed">Bu dosya düzeltilemez</string>
-    <string name="detail_chart_hourly">Önümüzdeki 24 saat</string>
-    <string name="detail_chart_daily">Önümüzdeki günler</string>
+    <string name="detail_chart_hourly">Gelecek 24 saat</string>
+    <string name="detail_chart_daily">Sonraki günler</string>
     <string name="detail_about_humidity">Havanın, bu sıcaklıkta taşıyabileceği maksimum miktara kıyasla ne kadar su buharı içerdiği. Yüksek nem, sıcaklığın daha yapışkan bir his vermesine yol açar.</string>
     <string name="detail_about_vs_usual">Bugünün, yılın bu zamanı için burada normal kabul edilen durumla karşılaştırması.</string>
     <string name="detail_about_rain_chance">Yağmur yağma olasılığının ne kadar olduğuyla ilgilidir. Yağmurun ne kadar şiddetli yağacağı ya da ne kadar süreceği konusunda ise hiçbir şey söylemez.</string>
     <string name="detail_about_uv">Güneşin ultraviyole ışınlarının şiddeti. 3 ve üzeri değerlerde cildinizi ve gözlerinizi koruyun.</string>
     <string name="detail_about_precipitation">Yakın zamanda yağmur olarak düşmüş veya karın erimesiyle oluşmuş su. Bunun kapsadığı zaman dilimi, hava durumu kaynağınıza bağlıdır.</string>
     <string name="detail_about_pressure">Üzerinizdeki havanın ağırlığı. Basıncın düşmesi genellikle değişken bir havayı, yükselmesi ise daha sakin bir gökyüzünü beraberinde getirir.</string>
-    <string name="detail_about_visibility">Ne kadar uzağı net bir şekilde görebildiğinizdir. Sis, pus, yağmur ve duman bunu azaltır.</string>
+    <string name="detail_about_visibility">Ne kadar uzağı net bir şekilde görebildiğinizdir. Sis, pus, yağmur ve duman bunu etkiler.</string>
     <string name="detail_about_dew_point">Çiy oluşmadan önce havanın soğuması gereken sıcaklık. Bu değer ne kadar yüksekse, hava o kadar bunaltıcı hissedilir.</string>
     <string name="detail_about_cloud_cover">Gökyüzünün bulutlarla kaplı olan kısmı.</string>
     <string name="detail_about_sunshine">Bugün güneşin ne kadar süreyle doğrudan parlaması bekleniyor.</string>
@@ -716,7 +716,7 @@
     <string name="detail_about_uv_protection">Ultraviyole ışınlarının, güneşten korunmayı gerektirecek kadar güçlü olduğu saatler.</string>
     <string name="detail_about_snow_depth">Yerdeki kar ne kadar da derin.</string>
     <string name="detail_about_freezing_level">Havanın donma noktasının altında olduğu yükseklik seviyesi. Bu seviye alçak olduğunda, kar yere daha kolay ulaşabilir.</string>
-    <string name="detail_about_storm_risk">Atmosfer, gök gürültülü fırtınalar oluşturmaya ne kadar hazır? Grafik, bu fırtınalar için mevcut olan enerjiyi (J/kg cinsinden) ifade eden CAPE değerini gösteriyor.</string>
+    <string name="detail_about_storm_risk">Atmosfer, gök gürültülü fırtınalar oluşturmaya ne kadar hazır? Grafik, bu fırtınalar için mevcut olan enerjiyi J/kg cinsinden ifade eden CAPE değerini gösteriyor.</string>
     <string name="activity_factor_temperature">Sıcaklık</string>
     <string name="activity_factor_air">Hava kalitesi</string>
     <string name="activity_factor_moon">Ay ışığı</string>
@@ -739,7 +739,7 @@
     <string name="alert_kind_dust">Toz</string>
     <string name="alert_kind_fog">Sis</string>
     <string name="alert_kind_rain">Yağmur</string>
-    <string name="alert_kind_heat">Sıcaklık</string>
+    <string name="alert_kind_heat">Sıcak</string>
     <string name="alert_kind_cold">Soğuk</string>
     <string name="alert_kind_wind">Rüzgar</string>
     <string name="alert_kind_other">Diğer</string>
@@ -838,4 +838,21 @@
     <string name="sky_constellation_virgo">Virgo</string>
     <string name="sky_constellation_volans">Volans</string>
     <string name="sky_constellation_vulpecula">Vulpecula</string>
+    <string name="ai_about_chatgpt">Hava durumu yapay zekası için ChatGPT planınızı kullanın.</string>
+    <string name="provider_needs_subscription">Abonelik gerektirir</string>
+    <string name="ai_chatgpt_account">Hesap</string>
+    <string name="ai_chatgpt_manage_account">Hesabı yönet</string>
+    <string name="ai_chatgpt_sign_in_required">Giriş gerekiyor</string>
+    <string name="ai_chatgpt_privacy_note">Hava durumu bağlamı ve sorularınız OpenAI\'a gönderilir.</string>
+    <string name="ai_chatgpt_sign_in_failed">ChatGPT\'ye erişim sağlanamıyor. Yapay zeka ayarlarından tekrar giriş yapın.</string>
+    <string name="ai_chatgpt_continue">ChatGPT ile devam et</string>
+    <string name="ai_chatgpt_add_account">Başka bir hesap ekle</string>
+    <string name="ai_chatgpt_sign_out">Çıkış yap</string>
+    <string name="ai_chatgpt_select_account">Bir hesap seçin</string>
+    <string name="ai_chatgpt_using_plan">ChatGPT planını kullan</string>
+    <string name="ai_chatgpt_manage_usage">Kullanımı yönetin</string>
+    <string name="ai_chatgpt_load_models">Mevcut modelleri yenile</string>
+    <string name="ai_chatgpt_models_failed">Mevcut modeller alınamadı. Tekrar deneyin.</string>
+    <string name="ai_chatgpt_revoke_failed">Yerel olarak oturum kapatıldı. Uzak oturum sonlandırma işlemi doğrulanamadı; erişimi ChatGPT üzerinden yönetin.</string>
+    <string name="ai_chatgpt_browser_wait">Tarayıcınızda ChatGPT oturum açma işlemini tamamlayın.</string>
 </resources>

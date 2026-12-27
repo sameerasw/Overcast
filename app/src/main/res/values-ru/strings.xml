@@ -489,6 +489,7 @@
     <string name="notify_severe_alert">Оповещения о суровой погоде</string>
     <string name="notify_other_alert">Прочие погодные оповещения</string>
     <string name="notify_extreme_alert">Оповещения об экстремальной погоде</string>
+    <string name="notify_condition_alerts">Оповещения о погоде</string>
     <string name="alert_frost">Мороз</string>
     <string name="alert_wind">Сильный ветер</string>
     <string name="alert_uv">Высокий УФ</string>

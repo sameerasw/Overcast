@@ -503,7 +503,7 @@
     <string name="license_description_tabler">Paweł Kunaによるアウトライン天気アイコンで、アイコンスタイルとして利用できます。いくつかのアイコンは複数のグリフから構成されています。</string>
     <string name="simulation_weather_off">オフ</string>
     <string name="simulation_weather_sunny">晴れ</string>
-    <string name="simulation_weather_clear_night">晴れ（夜）</string>
+    <string name="simulation_weather_clear_night">快晴（夜）</string>
     <string name="simulation_weather_partly_cloudy">晴れ時々曇り</string>
     <string name="simulation_weather_partly_cloudy_night">ところにより曇りの夜</string>
     <string name="simulation_weather_cloudy">曇り</string>

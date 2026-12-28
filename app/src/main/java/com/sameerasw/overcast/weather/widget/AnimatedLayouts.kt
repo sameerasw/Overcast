@@ -23,17 +23,12 @@ import com.sameerasw.overcast.weather.aqi.AqiCategory
 import kotlin.math.ceil
 import kotlin.math.min
 
-internal enum class AnimatedKind(
-    private val receiver: Class<*>,
-    val defaultBackground: WidgetBackground = WidgetBackground.NONE,
-    val defaultAnimate: Boolean = false,
-) {
+internal enum class AnimatedKind(private val receiver: Class<*>, val defaultBackground: WidgetBackground = WidgetBackground.NONE) {
     WEATHER(WeatherWidgetReceiver::class.java),
     HOURLY(HourlyWidgetReceiver::class.java),
     DAILY(DailyWidgetReceiver::class.java),
     CARD(CardWidgetReceiver::class.java, CARD_DEFAULT_BACKGROUND),
     DETAILS(DetailsWidgetReceiver::class.java, CARD_DEFAULT_BACKGROUND),
-    STACK(StackWidgetReceiver::class.java, WidgetBackground.AMBIENT, defaultAnimate = true),
     PILL(PillWidgetReceiver::class.java),
     NOWCAST(NowcastWidgetReceiver::class.java),
     AQI(AqiWidgetReceiver::class.java),
@@ -48,7 +43,7 @@ internal class TapTarget(val right: Float, val top: Float, val size: Float)
 
 internal class AnimatedScene(
     val mode: WidgetBackground,
-    val pages: List<List<Sprite>>,
+    val sprites: List<Sprite>,
     val effects: Boolean = true,
     val refresh: TapTarget? = null,
 )
@@ -67,17 +62,8 @@ internal suspend fun animatedScene(
         AnimatedKind.WEATHER -> canvas.weather(weatherWidgetData(context, weather, WidgetConfigStore(context).forecast(appWidgetId)))
         AnimatedKind.HOURLY -> canvas.forecastOnly(hourlyItems(context, weather))
         AnimatedKind.DAILY -> canvas.forecastOnly(dailyItems(context, weather))
-        AnimatedKind.CARD -> {
-            val refresh = canvas.card(cardData(context, weather))
-            return AnimatedScene(mode, listOf(canvas.sprites), refresh = refresh)
-        }
+        AnimatedKind.CARD -> return AnimatedScene(mode, canvas.sprites, refresh = canvas.card(cardData(context, weather)))
         AnimatedKind.DETAILS -> canvas.details(cardData(context, weather), detailMetrics(context, weather))
-        AnimatedKind.STACK -> {
-            val pages = stackPages(weather).map { page ->
-                SpriteBuilder(context, size, mode, spacing).apply { stackPage(page, weather) }.sprites
-            }
-            return AnimatedScene(mode, pages)
-        }
         AnimatedKind.NOWCAST -> canvas.nowcast(nowcastData(context, weather))
         AnimatedKind.AQI -> {
             val aqi = loadAqi(context, WidgetConfigStore(context).location(appWidgetId))
@@ -87,10 +73,10 @@ internal suspend fun animatedScene(
         }
         AnimatedKind.PILL -> {
             canvas.pill(weatherWidgetData(context, weather, WidgetForecast.OFF), WidgetConfigStore(context).theme(appWidgetId))
-            return AnimatedScene(mode, listOf(canvas.sprites), effects = false)
+            return AnimatedScene(mode, canvas.sprites, effects = false)
         }
     }
-    return AnimatedScene(mode, listOf(canvas.sprites))
+    return AnimatedScene(mode, canvas.sprites)
 }
 
 private class SpriteBuilder(
@@ -259,8 +245,6 @@ private class SpriteBuilder(
         side: Dp = sidePadding(padding),
         showCondition: Boolean = true,
         hourCount: Int? = null,
-        showRefresh: Boolean = showCondition,
-        artMinWidth: Dp = SIDE_ART_MIN_WIDTH,
     ): TapTarget? {
         val textScale = size.textScale(CARD_REFERENCE_SIZE)
         val innerHeight = area.height - padding * 2
@@ -273,7 +257,7 @@ private class SpriteBuilder(
         val left = px(side)
         val innerWidth = area.width - side * 2
         val innerPx = px(innerWidth)
-        val showSideArt = showCondition && innerWidth >= artMinWidth
+        val showSideArt = showCondition && innerWidth.value >= 210f
         val headerHeight = (innerHeight * 0.15f).coerceIn(18.dp, 28.dp)
         val hourlyHeight = if (showHourly) (innerHeight * 0.38f).coerceIn(44.dp, 100.dp) else 0.dp
         val gap = (innerHeight * 0.03f).coerceIn(2.dp, 8.dp)
@@ -282,9 +266,9 @@ private class SpriteBuilder(
         val headerPx = px(headerHeight)
 
         val locationSize = (headerHeight.value * 0.66f * textScale).coerceIn(11f, 16f) * fontScale
-        val location = text(data.location, locationSize, if (showRefresh) innerPx - headerPx - 8f * density else innerPx, secondary)
+        val location = text(data.location, locationSize, if (showCondition) innerPx - headerPx - 8f * density else innerPx, secondary)
         add(location, left, top + (headerPx - location.height) / 2, 0f)
-        if (showRefresh) {
+        if (showCondition) {
             val inset = 2f * density
             val refresh = ContextCompat.getDrawable(context, R.drawable.rounded_refresh_24)!!
                 .toBitmap((headerPx - inset * 2).toInt().coerceAtLeast(1), (headerPx - inset * 2).toInt().coerceAtLeast(1))
@@ -336,32 +320,12 @@ private class SpriteBuilder(
                 column(stack, centre, stripTop, px(hourlyHeight), 4f * density, 0.35f + index * 0.07f)
             }
         }
-        return if (showRefresh) TapTarget(left, top, headerPx) else null
+        return if (showCondition) TapTarget(left, top, headerPx) else null
     }
 
     fun details(data: CardData, metrics: List<DetailMetric>) {
         val layout = detailsLayout(size, padding, metrics.isNotEmpty())
         card(data, layout.column, layout.side, showCondition = false, hourCount = layout.hourCount)
-        panel(layout, metrics)
-    }
-
-    fun stackPage(page: StackPage, weather: WidgetWeather) = when (page) {
-        StackPage.SUMMARY -> summary(weather)
-        StackPage.HOURLY -> forecastOnly(hourlyItems(context, weather))
-    }
-
-    private fun summary(weather: WidgetWeather) {
-        if (isCompactSummary(size)) {
-            weather(weatherWidgetData(context, weather, WidgetForecast.OFF))
-            return
-        }
-        val metrics = detailMetrics(context, weather)
-        val layout = detailsLayout(size, padding, metrics.isNotEmpty())
-        card(summaryData(context, weather), layout.column, layout.side, showRefresh = false, artMinWidth = SUMMARY_ART_MIN_WIDTH)
-        panel(layout, metrics)
-    }
-
-    private fun panel(layout: DetailsLayout, metrics: List<DetailMetric>) {
         val panel = layout.panel ?: return
         val panelLeft = px(if (layout.stacked) layout.inset else layout.column.width)
         val panelTop = px(if (layout.stacked) layout.column.height else layout.inset)

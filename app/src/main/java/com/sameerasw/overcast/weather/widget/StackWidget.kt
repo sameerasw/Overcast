@@ -1,7 +1,9 @@
 package com.sameerasw.overcast.weather.widget
 
 import android.content.Context
+import android.os.Build
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -20,6 +22,7 @@ import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.lazy.LazyColumn
+import androidx.glance.appwidget.lazy.VerticalScrollMode
 import androidx.glance.appwidget.lazy.items
 import androidx.glance.appwidget.provideContent
 import androidx.glance.layout.Box
@@ -35,20 +38,13 @@ import com.sameerasw.overcast.weather.model.WeatherCondition
 
 private val COMPACT_SUMMARY_WIDTH = 180.dp
 private val COMPACT_SUMMARY_HEIGHT = 110.dp
-internal val SUMMARY_ART_MIN_WIDTH = 120.dp
+private val SUMMARY_ART_MIN_WIDTH = 120.dp
 
-internal enum class StackPage { SUMMARY, HOURLY }
-
-internal fun stackPages(weather: WidgetWeather): List<StackPage> = StackPage.entries.filter { page ->
-    when (page) {
-        StackPage.SUMMARY -> true
-        StackPage.HOURLY -> weather.snapshot?.upcomingHours(weather.now).orEmpty().isNotEmpty()
-    }
-}
+internal val STACK_DEFAULT_BACKGROUND = WidgetBackground.AMBIENT
 
 internal fun isCompactSummary(size: DpSize): Boolean = size.width < COMPACT_SUMMARY_WIDTH || size.height < COMPACT_SUMMARY_HEIGHT
 
-internal fun summaryData(context: Context, weather: WidgetWeather): CardData = cardData(context, weather).withoutHours()
+private fun summaryData(context: Context, weather: WidgetWeather): CardData = cardData(context, weather).withoutHours()
 
 private fun CardData.withoutHours() = CardData(location, temperature, highLow, condition, icon, hours = emptyList())
 
@@ -59,7 +55,6 @@ class StackWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         if (!id.isHostedBy(context, StackWidgetReceiver::class.java)) return
         WidgetHub.ensureLoaded(context, id)
-        if (AnimatedWeatherWidget.publish(context, id)) return
         provideContent {
             GlanceTheme {
                 WeatherWidgetUpdater.ConfirmResize()
@@ -103,29 +98,43 @@ class StackWidgetReceiver : WeatherWidgetProvider() {
 private fun StackRoot() {
     val context = LocalContext.current
     val glanceId = LocalGlanceId.current
-    val size = LocalSize.current
     val weather = rememberWidgetWeather()
     val revision by WidgetHub.revision.collectAsState()
     val appWidgetId = remember(glanceId) { GlanceAppWidgetManager(context).getAppWidgetId(glanceId) }
-    val mode = remember(revision) { WidgetConfigStore(context).background(appWidgetId, AnimatedKind.STACK.defaultBackground) }
+    val mode = remember(revision) { WidgetConfigStore(context).background(appWidgetId, STACK_DEFAULT_BACKGROUND) }
     val spacing = remember(revision, mode) { resolveSpacing(context, appWidgetId, mode) }
     val current = weather ?: return
-    val pages = remember(current) { stackPages(current) }
-    WidgetSurface(mode, current) {
-        LazyColumn(modifier = GlanceModifier.fillMaxSize()) {
-            items(pages, itemId = { it.ordinal.toLong() }) { page ->
-                Box(
-                    modifier = GlanceModifier
-                        .fillMaxWidth()
-                        .height(size.height)
-                        .clickable(actionStartActivity(openAppIntent(context, current.location))),
-                ) {
-                    when (page) {
-                        StackPage.SUMMARY -> SummaryPage(current, mode, spacing)
-                        StackPage.HOURLY -> HourlyPage(current, mode, spacing)
-                    }
+    val pages = remember(current, revision) { stackPages(current, WidgetConfigStore(context).pages(appWidgetId).visible) }
+    val snaps = Build.VERSION.SDK_INT >= 37 && pages.size > 1 && mode != WidgetBackground.BLUR
+    CompositionLocalProvider(LocalSnapScroll provides snaps) {
+        WidgetSurface(mode, current, opensApp = false) {
+            if (pages.size == 1) {
+                StackPageContent(pages.single(), current, mode, spacing)
+            } else {
+                val scrollMode = if (Build.VERSION.SDK_INT >= 37 && snaps) {
+                    VerticalScrollMode.SnapScrollMatchHeight(LocalSize.current.height)
+                } else {
+                    VerticalScrollMode.Normal
+                }
+                LazyColumn(modifier = GlanceModifier.fillMaxSize(), verticalScrollMode = scrollMode) {
+                    items(pages, itemId = { it.ordinal.toLong() }) { page -> StackPageContent(page, current, mode, spacing) }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun StackPageContent(page: StackPage, weather: WidgetWeather, mode: WidgetBackground, spacing: Dp) {
+    Box(
+        modifier = GlanceModifier
+            .fillMaxWidth()
+            .height(LocalSize.current.height)
+            .clickable(actionStartActivity(openAppIntent(LocalContext.current, weather.location))),
+    ) {
+        when (page) {
+            StackPage.SUMMARY -> SummaryPage(weather, mode, spacing)
+            StackPage.HOURLY -> HourlyPage(weather, mode, spacing)
         }
     }
 }

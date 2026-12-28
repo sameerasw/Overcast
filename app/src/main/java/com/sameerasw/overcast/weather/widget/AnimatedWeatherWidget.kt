@@ -14,15 +14,12 @@ import android.os.Build
 import android.util.Log
 import android.util.SizeF
 import android.widget.RemoteViews
-import androidx.compose.remote.core.operations.Utils
 import androidx.compose.remote.core.operations.layout.managers.BoxLayout
-import androidx.compose.remote.core.operations.layout.modifiers.DimensionModifierOperation
 import androidx.compose.remote.creation.CreationDisplayInfo
 import androidx.compose.remote.creation.Rc
 import androidx.compose.remote.creation.RemoteComposeWriter
 import androidx.compose.remote.creation.actions.HostAction
 import androidx.compose.remote.creation.modifiers.RecordingModifier
-import androidx.compose.remote.creation.modifiers.WidthModifier
 import androidx.compose.remote.creation.profile.RcPlatformProfiles
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Canvas as ComposeCanvas
@@ -57,9 +54,6 @@ private const val DROP_STRENGTH = 1.7f * 1.6f
 private const val DROP_SPEED_DP = 260f
 private const val DROP_SLOW_FACTOR = 0.055f
 private const val DROP_SLOWDOWN_S = 0.5f
-private const val TAP_SLOP_DP = 10f
-private const val DRAG_LIMIT_PX = 1e6f
-private const val MAX_STAGGER = 0.6f
 
 internal enum class Entrance { RISE, POP, GROW }
 
@@ -76,8 +70,6 @@ internal class Sprite(val bitmap: Bitmap, val left: Float, val top: Float, val d
 
 private const val REFRESH_ID = 2
 
-private class Pager(val scroll: Float, val tapWidth: Float)
-
 object AnimatedWeatherWidget {
     val isSupported: Boolean
         get() = Build.VERSION.SDK_INT >= 36 && RemoteViews.DrawInstructions.getSupportedVersion() >= MIN_DOCUMENT_VERSION
@@ -91,7 +83,7 @@ object AnimatedWeatherWidget {
         if (!isSupported) return false
         val kind = kind(context, appWidgetId) ?: return false
         val store = WidgetConfigStore(context)
-        return store.animate(appWidgetId, kind.defaultAnimate) &&
+        return store.animate(appWidgetId) &&
             (kind == AnimatedKind.PILL || store.background(appWidgetId, kind.defaultBackground) != WidgetBackground.BLUR)
     }
 
@@ -113,19 +105,17 @@ object AnimatedWeatherWidget {
                 openAppIntent(context, weather.location),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
-            var bytes = 0
             val views = sizes.associateWith { size ->
                 val dpSize = DpSize(size.width.dp, size.height.dp)
                 val scene = animatedScene(context, appWidgetId, kind, weather, dpSize)
                 val document = document(context, appWidgetId, weather, dpSize, scene)
-                bytes += document.size
                 RemoteViews(RemoteViews.DrawInstructions.Builder(listOf(document)).build()).apply {
                     setOnClickPendingIntent(CLICK_ID, click)
                     if (scene.refresh != null) setOnClickPendingIntent(REFRESH_ID, WidgetRedraw.refreshIntent(context, appWidgetId))
                 }
             }
             manager.updateAppWidget(appWidgetId, views.values.singleOrNull() ?: RemoteViews(views))
-            Log.d(TAG, "Sent animated widget $appWidgetId, ${bytes / 1024} KB, player version ${RemoteViews.DrawInstructions.getSupportedVersion()}")
+            Log.d(TAG, "Sent animated widget $appWidgetId, player version ${RemoteViews.DrawInstructions.getSupportedVersion()}")
             true
         } catch (e: CancellationException) {
             throw e
@@ -161,10 +151,7 @@ object AnimatedWeatherWidget {
         val writer = RcPlatformProfiles.WIDGETS_V6.create(CreationDisplayInfo(width, height, metrics.densityDpi), null)
         writer.root {
             writer.startBox(RecordingModifier().fillMaxSize())
-            val paged = scene.pages.size > 1
-            val fill = RecordingModifier().fillMaxSize()
-            writer.startCanvas(if (paged) fill else fill.onClick(HostAction(CLICK_ID)))
-            val pager = if (paged) writer.pager(scene.pages.size, size.width.value, height.toFloat(), density) else null
+            writer.startCanvas(RecordingModifier().fillMaxSize().onClick(HostAction(CLICK_ID)))
             if (mode == WidgetBackground.MATERIAL) {
                 val corner = WIDGET_CORNER.value * density
                 writer.rcPaint.setColor(DynamicThemeColorProviders.widgetBackground.getColor(context).toArgb()).commit()
@@ -173,84 +160,12 @@ object AnimatedWeatherWidget {
             writer.rcPaint.setColor(android.graphics.Color.WHITE).commit()
             scenery?.let { writer.drawScenery(it, width.toFloat(), height.toFloat()) }
             rain?.let { writer.drawRain(it, width.toFloat(), height.toFloat(), density, dropColor, appWidgetId) }
-            scene.pages.forEachIndexed { index, sprites -> writer.drawPage(sprites, index, pager, height.toFloat(), density) }
+            scene.sprites.forEach { writer.draw(it, density) }
             writer.endCanvas()
-            pager?.let { writer.pageTapTarget(it) }
             scene.refresh?.let { writer.tapTarget(it, REFRESH_ID) }
             writer.endBox()
         }
         return writer.encodeToByteArray()
-    }
-
-    private fun RemoteComposeWriter.pager(count: Int, widthDp: Float, height: Float, density: Float): Pager {
-        val first = reserveFloatVariable()
-        val last = reserveFloatVariable()
-        val scroll = addTouch(
-            0f, first, last, Rc.Touch.STOP_NOTCHES_ABSOLUTE, 0f, 0,
-            FloatArray(count) { it * height }, easing(3f, height * 30f, height * 3f),
-            Rc.Touch.POSITION_Y, -1f, Rc.FloatExpression.MUL,
-        )
-        val dragY = dragDistance(Rc.Touch.POSITION_Y)
-        val dragX = dragDistance(Rc.Touch.POSITION_X)
-        val start = floatExpression(
-            scroll, dragY, Rc.FloatExpression.ADD, height, Rc.FloatExpression.DIV,
-            0.5f, Rc.FloatExpression.ADD, Rc.FloatExpression.FLOOR,
-        )
-        buffer.addAnimatedFloat(
-            Utils.idFromNan(first),
-            start, 1f, Rc.FloatExpression.SUB, height, Rc.FloatExpression.MUL, 0f, Rc.FloatExpression.MAX,
-        )
-        buffer.addAnimatedFloat(
-            Utils.idFromNan(last),
-            start, 1f, Rc.FloatExpression.ADD, height, Rc.FloatExpression.MUL, (count - 1) * height, Rc.FloatExpression.MIN,
-        )
-        val tapWidth = floatExpression(
-            widthDp,
-            dragX, Rc.FloatExpression.ABS, dragY, Rc.FloatExpression.ABS, Rc.FloatExpression.ADD,
-            TAP_SLOP_DP * density, Rc.FloatExpression.DIV, Rc.FloatExpression.FLOOR, 1f, Rc.FloatExpression.MIN,
-            widthDp, Rc.FloatExpression.MUL, Rc.FloatExpression.SUB,
-        )
-        return Pager(scroll, tapWidth)
-    }
-
-    private fun RemoteComposeWriter.dragDistance(axis: Float): Float = addTouch(
-        0f, -DRAG_LIMIT_PX, DRAG_LIMIT_PX, Rc.Touch.STOP_NOTCHES_ABSOLUTE, 0f, 0,
-        floatArrayOf(0f), easing(0.1f, DRAG_LIMIT_PX, DRAG_LIMIT_PX), axis,
-    )
-
-    // Android 16 sends a click even when a swipe ends. Only a dp width is laid out again when it changes.
-    private fun RemoteComposeWriter.pageTapTarget(pager: Pager) {
-        startBox(
-            RecordingModifier()
-                .then(WidthModifier(DimensionModifierOperation.Type.EXACT_DP, pager.tapWidth))
-                .fillMaxHeight()
-                .animationSpec(0)
-                .onClick(HostAction(CLICK_ID)),
-        )
-        endBox()
-    }
-
-    private fun RemoteComposeWriter.drawPage(sprites: List<Sprite>, index: Int, pager: Pager?, height: Float, density: Float) {
-        if (pager == null) {
-            sprites.forEach { draw(it, density, progress(it.delay)) }
-            return
-        }
-        val offset = floatExpression(index * height, pager.scroll, Rc.FloatExpression.SUB)
-        val shown = floatExpression(
-            1f, offset, Rc.FloatExpression.ABS, height, Rc.FloatExpression.DIV, Rc.FloatExpression.SUB,
-            0f, Rc.FloatExpression.MAX,
-        )
-        val steps = sprites.map { it.delay }.distinct().associateWith { delay ->
-            val lag = delay.coerceAtMost(MAX_STAGGER)
-            val revealed = floatExpression(
-                shown, lag, Rc.FloatExpression.SUB, 1f - lag, Rc.FloatExpression.DIV, 0f, Rc.FloatExpression.MAX,
-            )
-            floatExpression(progress(delay), revealed, Rc.FloatExpression.MIN)
-        }
-        save()
-        translate(0f, offset)
-        sprites.forEach { draw(it, density, steps.getValue(it.delay)) }
-        restore()
     }
 
     private fun RemoteComposeWriter.tapTarget(target: TapTarget, id: Int) {
@@ -388,7 +303,8 @@ object AnimatedWeatherWidget {
         return tinted
     }
 
-    private fun RemoteComposeWriter.draw(sprite: Sprite, density: Float, progress: Float) {
+    private fun RemoteComposeWriter.draw(sprite: Sprite, density: Float) {
+        val progress = progress(sprite.delay)
         val right = sprite.left + sprite.bitmap.width
         val bottom = sprite.top + sprite.bitmap.height
         save()

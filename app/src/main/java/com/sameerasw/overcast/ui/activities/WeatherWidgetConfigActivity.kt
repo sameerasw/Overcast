@@ -38,6 +38,7 @@ import com.sameerasw.overcast.ui.core.cards.IconToggleItem
 import com.sameerasw.overcast.ui.core.containers.RoundedCardContainer
 import com.sameerasw.overcast.ui.core.pickers.SegmentedPicker
 import com.sameerasw.overcast.ui.features.weather.LocationsBottomSheet
+import com.sameerasw.overcast.ui.features.weather.StackPagesSheet
 import com.sameerasw.overcast.ui.features.weather.rememberLocationPermissionRequest
 import com.sameerasw.overcast.utils.HapticUtil
 import com.sameerasw.overcast.weather.DemoMode
@@ -53,6 +54,8 @@ import com.sameerasw.overcast.weather.widget.WidgetForecast
 import com.sameerasw.overcast.weather.widget.WidgetLocation
 import com.sameerasw.overcast.weather.widget.WidgetTheme
 import com.sameerasw.overcast.weather.widget.PillWidgetReceiver
+import com.sameerasw.overcast.weather.widget.STACK_DEFAULT_BACKGROUND
+import com.sameerasw.overcast.weather.widget.StackWidgetReceiver
 import com.sameerasw.overcast.weather.widget.WeatherWidgetReceiver
 import kotlin.math.roundToInt
 
@@ -73,9 +76,8 @@ class WeatherWidgetConfigActivity : ComponentActivity() {
         val supportsForecast = providerClass == WeatherWidgetReceiver::class.java.name
         val isPill = providerClass == PillWidgetReceiver::class.java.name
         val supportsAnimation = AnimatedWeatherWidget.isSupported && AnimatedWeatherWidget.supports(providerClass)
-        val kind = AnimatedKind.of(providerClass)
-        val defaultBackground = kind?.defaultBackground ?: WidgetBackground.NONE
-        val defaultAnimate = kind?.defaultAnimate ?: false
+        val isStack = providerClass == StackWidgetReceiver::class.java.name
+        val defaultBackground = if (isStack) STACK_DEFAULT_BACKGROUND else AnimatedKind.of(providerClass)?.defaultBackground ?: WidgetBackground.NONE
         setContent {
             val context = LocalContext.current
             val view = LocalView.current
@@ -85,7 +87,9 @@ class WeatherWidgetConfigActivity : ComponentActivity() {
             var forecast by remember { mutableStateOf(store.forecast(appWidgetId)) }
             var spacing by remember { mutableStateOf(store.spacing(appWidgetId)) }
             var location by remember { mutableStateOf(store.location(appWidgetId)) }
-            var animate by remember { mutableStateOf(store.animate(appWidgetId, defaultAnimate)) }
+            var animate by remember { mutableStateOf(store.animate(appWidgetId)) }
+            var pages by remember { mutableStateOf(store.pages(appWidgetId)) }
+            var editingPages by remember { mutableStateOf(false) }
             var pickingPlace by remember { mutableStateOf(false) }
             val requestLocation = rememberLocationPermissionRequest()
             SettingsScaffold(
@@ -100,6 +104,7 @@ class WeatherWidgetConfigActivity : ComponentActivity() {
                             spacing?.let { store.setSpacing(appWidgetId, it) }
                             store.setLocation(appWidgetId, location)
                             if (supportsAnimation) store.setAnimate(appWidgetId, animate)
+                            if (isStack) store.setPages(appWidgetId, pages)
                             WeatherWidgetUpdater.applyConfiguration(context, appWidgetId)
                             setResult(Activity.RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId))
                             finish()
@@ -126,6 +131,7 @@ class WeatherWidgetConfigActivity : ComponentActivity() {
                         },
                     )
                 }
+                if (editingPages) StackPagesSheet(pages, onChange = { pages = it }, onDismissRequest = { editingPages = false })
                 Column(modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp)) {
                     RoundedCardContainer(spacing = 2.dp, cornerRadius = 24.dp) {
                         ConfigPickerItem(
@@ -151,6 +157,14 @@ class WeatherWidgetConfigActivity : ComponentActivity() {
                                     HapticUtil.performVirtualKeyHaptic(view)
                                     pickingPlace = true
                                 },
+                            )
+                        }
+                        if (isStack) {
+                            IconToggleItem(
+                                iconRes = R.drawable.rounded_dashboard_24,
+                                title = stringResource(R.string.widget_config_pages),
+                                showToggle = false,
+                                onClick = { editingPages = true },
                             )
                         }
                     }

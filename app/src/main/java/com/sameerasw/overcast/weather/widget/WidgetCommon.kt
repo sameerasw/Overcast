@@ -8,10 +8,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import androidx.core.graphics.drawable.toBitmap
 import androidx.glance.GlanceModifier
 import androidx.glance.ColorFilter
 import androidx.glance.GlanceTheme
@@ -37,8 +40,12 @@ import com.sameerasw.overcast.ui.activities.MainActivity
 import com.sameerasw.overcast.weather.effects.WeatherEffectSpec
 import com.sameerasw.overcast.weather.icons.WeatherIconArt
 import com.sameerasw.overcast.weather.icons.WeatherIconPacks
+import kotlin.math.roundToInt
 
 internal val WIDGET_CORNER: Dp = 28.dp
+
+// Glance draws snap scrolling with Remote Compose, which skips day/night backgrounds and keeps vector icons at their own size.
+internal val LocalSnapScroll = staticCompositionLocalOf { false }
 
 // Glance's Single preview uses the minimum resize bounds, even for a 4x2 picker tile.
 // Render common picker sizes with the same layout as the exact-size live widget.
@@ -105,6 +112,7 @@ internal fun rememberWidgetWeather(): WidgetWeather? {
 internal fun WidgetSurface(
     mode: WidgetBackground,
     weather: WidgetWeather?,
+    opensApp: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
@@ -127,10 +135,14 @@ internal fun WidgetSurface(
         null
     }
     val plate = when (mode) {
-        WidgetBackground.MATERIAL -> GlanceModifier.background(GlanceTheme.colors.widgetBackground).cornerRadius(WIDGET_CORNER)
+        WidgetBackground.MATERIAL -> {
+            val color = GlanceTheme.colors.widgetBackground
+            GlanceModifier.cornerRadius(WIDGET_CORNER).background(if (LocalSnapScroll.current) ColorProvider(color.getColor(context)) else color)
+        }
         else -> GlanceModifier
     }
-    Box(modifier = plate.fillMaxSize().clickable(actionStartActivity(openAppIntent(context, weather?.location)))) {
+    val surface = plate.fillMaxSize()
+    Box(modifier = if (opensApp) surface.clickable(actionStartActivity(openAppIntent(context, weather?.location))) else surface) {
         if (mode == WidgetBackground.BLUR) {
             // One UI Home reads the drawable tint on android.R.id.background.
             // Keep it separate from the clickable content and remove it with the blur style.
@@ -159,7 +171,12 @@ internal fun GlanceId.isHostedBy(context: Context, receiver: Class<*>): Boolean 
 // Sizes are rounded up so that near-identical slots share one bitmap in the RemoteViews.
 @Composable
 internal fun WeatherIconArt.imageProvider(size: Dp): ImageProvider = when (this) {
-    is WeatherIconArt.Resource -> ImageProvider(res)
+    is WeatherIconArt.Resource -> {
+        val context = LocalContext.current
+        val px = (size.value * context.resources.displayMetrics.density).roundToInt().coerceAtLeast(1)
+        val bitmap = if (LocalSnapScroll.current) remember(res, px) { ContextCompat.getDrawable(context, res)?.toBitmap(px, px) } else null
+        if (bitmap != null) ImageProvider(bitmap) else ImageProvider(res)
+    }
     is WeatherIconArt.Picture -> {
         val px = size.value * LocalContext.current.resources.displayMetrics.density
         val bucket = ICON_BUCKETS_PX.firstOrNull { it >= px } ?: ICON_BUCKETS_PX.last()

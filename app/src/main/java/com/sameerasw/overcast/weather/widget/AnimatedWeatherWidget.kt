@@ -20,6 +20,7 @@ import androidx.compose.remote.creation.Rc
 import androidx.compose.remote.creation.RemoteComposeWriter
 import androidx.compose.remote.creation.actions.HostAction
 import androidx.compose.remote.creation.modifiers.RecordingModifier
+import androidx.compose.remote.creation.modifiers.RoundedRectShape
 import androidx.compose.remote.creation.profile.RcPlatformProfiles
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Canvas as ComposeCanvas
@@ -157,11 +158,14 @@ object AnimatedWeatherWidget {
         }
         val scenery = if (mode == WidgetBackground.AMBIENT) scenery(context, weather, width, height) else null
         val writer = RcPlatformProfiles.WIDGETS_V6.create(CreationDisplayInfo(width, height, metrics.densityDpi), null)
+        val corner = WIDGET_CORNER.value * density
+        val bounds = RecordingModifier().fillMaxSize()
+        // Rain and the rising scene are drawn past the edges, so the background's own rounded corners aren't enough.
+        if (mode == WidgetBackground.AMBIENT || mode == WidgetBackground.MATERIAL) bounds.clip(RoundedRectShape(corner, corner, corner, corner))
         writer.root {
-            writer.startBox(RecordingModifier().fillMaxSize())
+            writer.startBox(bounds)
             writer.startCanvas(RecordingModifier().fillMaxSize().onClick(HostAction(CLICK_ID)))
             if (mode == WidgetBackground.MATERIAL) {
-                val corner = WIDGET_CORNER.value * density
                 writer.rcPaint.setColor(DynamicThemeColorProviders.widgetBackground.getColor(context).toArgb()).commit()
                 writer.drawRoundRect(0f, 0f, width.toFloat(), height.toFloat(), corner, corner)
             }

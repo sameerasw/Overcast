@@ -89,7 +89,7 @@ private val TILE_CORNER = 40.dp
 private val TILE_GAP = 12.dp
 private val ROUND_CORNER = 500.dp
 private const val RISE_MILLIS = 1100
-private const val GAUGE_TITLE_SHARE = 0.72f
+private const val STACKED_TITLE_SHARE = 0.85f
 
 // A fixed line height doesn't shrink with the text, so two lines would never fit the space they get.
 private fun TextStyle.wrapped() = copy(lineHeight = 1.15.em, hyphens = Hyphens.Auto)
@@ -280,7 +280,6 @@ private fun ShapedTile(detail: Detail, dewPoint: Detail?, snapshot: WeatherSnaps
 
         val comparison = label == R.string.insight_vs_usual
         val (number, rest) = detail.numberAndUnit()
-        val gauge = label == R.string.weather_detail_rain_chance || label == R.string.weather_detail_pressure
         val inline = label == R.string.weather_detail_precipitation || label == R.string.weather_detail_visibility
 
         Column(
@@ -288,23 +287,7 @@ private fun ShapedTile(detail: Detail, dewPoint: Detail?, snapshot: WeatherSnaps
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            Row(
-                Modifier.fillMaxWidth(if (gauge) GAUGE_TITLE_SHARE else 1f).height(36.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
-            ) {
-                WeatherDetailIcon(detail.slot, palette.onBase, Modifier.size(18.dp).sheetSharedBounds("metric_icon_$label"))
-                Text(
-                    stringResource(label),
-                    color = palette.onBase,
-                    style = MaterialTheme.typography.titleSmall.wrapped(),
-                    textAlign = TextAlign.Center,
-                    maxLines = 2,
-                    autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 14.sp),
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false).sheetSharedText("metric_title_$label"),
-                )
-            }
+            if (label == R.string.weather_detail_rain_chance) StackedTitle(detail, palette) else InlineTitle(detail, palette)
             Row(
                 Modifier.fillMaxWidth().height(48.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
@@ -341,6 +324,48 @@ private fun ShapedTile(detail: Detail, dewPoint: Detail?, snapshot: WeatherSnaps
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun InlineTitle(detail: Detail, palette: WeatherPalette) {
+    Row(
+        Modifier.fillMaxWidth().height(36.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+    ) {
+        WeatherDetailIcon(detail.slot, palette.onBase, Modifier.size(18.dp).sheetSharedBounds("metric_icon_${detail.label}"))
+        Text(
+            stringResource(detail.label),
+            color = palette.onBase,
+            style = MaterialTheme.typography.titleSmall.wrapped(),
+            maxLines = 2,
+            autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 14.sp),
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false).sheetSharedText("metric_title_${detail.label}"),
+        )
+    }
+}
+
+// The gauge narrows towards the top, so a longer title only fits inside it with the icon above.
+@Composable
+private fun StackedTitle(detail: Detail, palette: WeatherPalette) {
+    Column(
+        Modifier.fillMaxWidth(STACKED_TITLE_SHARE).height(36.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(1.dp, Alignment.CenterVertically),
+    ) {
+        WeatherDetailIcon(detail.slot, palette.onBase, Modifier.size(16.dp).sheetSharedBounds("metric_icon_${detail.label}"))
+        Text(
+            stringResource(detail.label),
+            color = palette.onBase,
+            style = MaterialTheme.typography.titleSmall.wrapped(),
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = 14.sp),
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false).sheetSharedText("metric_title_${detail.label}"),
+        )
     }
 }
 

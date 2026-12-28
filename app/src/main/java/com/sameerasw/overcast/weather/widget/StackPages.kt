@@ -20,6 +20,7 @@ internal enum class StackPage(
     AIR_QUALITY(R.string.aqi_title, R.drawable.rounded_air_24, shownByDefault = false),
     ACTIVITIES(R.string.activity_title, R.drawable.rounded_directions_run_24, shownByDefault = false),
     ASTRO(R.string.section_sun, R.drawable.rounded_wb_sunny_24, shownByDefault = false),
+    RADAR(R.string.section_radar, R.drawable.rounded_radar_24, shownByDefault = false),
 }
 
 internal data class StackPages(val visible: List<StackPage>, val hidden: List<StackPage>) {
@@ -59,7 +60,12 @@ internal data class StackPages(val visible: List<StackPage>, val hidden: List<St
     }
 }
 
-internal fun stackPages(weather: WidgetWeather, chosen: List<StackPage>, aqi: AqiData?): List<StackPage> = chosen.filter { page ->
+internal fun stackPages(
+    weather: WidgetWeather,
+    chosen: List<StackPage>,
+    aqi: AqiData?,
+    radar: RadarPicture?,
+): List<StackPage> = chosen.filter { page ->
     when (page) {
         StackPage.SUMMARY -> true
         StackPage.HOURLY -> weather.snapshot?.upcomingHours(weather.now).orEmpty().isNotEmpty()
@@ -68,6 +74,7 @@ internal fun stackPages(weather: WidgetWeather, chosen: List<StackPage>, aqi: Aq
         StackPage.TREND -> weather.snapshot?.upcomingHours(weather.now).orEmpty().size >= TREND_MIN_HOURS
         StackPage.TILES, StackPage.ASTRO -> weather.snapshot != null
         StackPage.AIR_QUALITY -> aqi?.aqi != null
+        StackPage.RADAR -> radar != null
         StackPage.ACTIVITIES -> weather.snapshot?.upcomingHours(weather.now).orEmpty().isNotEmpty()
     }
 }.ifEmpty { listOf(StackPage.SUMMARY) }

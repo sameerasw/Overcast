@@ -68,6 +68,13 @@ class WidgetSizingTest {
         assertEquals(2 to 1, grid(315, 264, 2))
     }
 
+    @Test fun pagesAreDrawnSmallerWhenAListWouldUseTooMuchMemory() {
+        val screen = 1080f * 2340f
+        assertEquals(1f, pageBitmapScale(screen, 1045f * 550f, pages = 2), 0f)
+        assertTrue(pageBitmapScale(screen, 1045f * 550f, pages = 10) in 0.4f..0.6f)
+        assertEquals(0.4f, pageBitmapScale(screen, screen, pages = 10), 0f)
+    }
+
     @Test fun detailLabelsMakeWayInShortPanels() {
         assertTrue(!detailsCell(DpSize(105.dp, 88.dp), rows = 2).showLabel)
         assertTrue(detailsCell(DpSize(151.dp, 148.dp), rows = 2).showLabel)

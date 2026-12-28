@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.annotation.DrawableRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -27,16 +28,32 @@ import androidx.glance.layout.size
 import androidx.glance.layout.width
 import com.sameerasw.overcast.R
 import com.sameerasw.overcast.ui.theme.SystemFontState
+import kotlin.math.sqrt
 
 internal const val TREND_HOURS = 24
 internal const val TREND_MIN_HOURS = 4
 private const val MAX_DAY_ROWS = 10
+private const val BITMAP_BYTES_PER_PIXEL = 6f
+private const val ORIENTATIONS = 2
+private const val BITMAP_BUDGET_SHARE = 0.8f
+private const val MIN_PAGE_SCALE = 0.4f
 private val DAILY_LIST_MIN_HEIGHT = 150.dp
 private val DAILY_LIST_MIN_WIDTH = 170.dp
 private val DAY_ROW_HEIGHT = 32.dp
 private val HEADER_HEIGHT = 20.dp
 private val HEADER_GAP = 8.dp
 private val HEADED_MIN_HEIGHT = 100.dp
+
+// Launchers limit the bitmap memory of a plain list, so its pages are drawn smaller when there are many or they are large.
+internal val LocalPageScale = staticCompositionLocalOf { 1f }
+
+internal fun pageBitmapScale(screenPixels: Float, pagePixels: Float, pages: Int): Float {
+    val budget = screenPixels * BITMAP_BYTES_PER_PIXEL / ORIENTATIONS * BITMAP_BUDGET_SHARE
+    return sqrt(budget / (pagePixels * 4f * pages).coerceAtLeast(1f)).coerceIn(MIN_PAGE_SCALE, 1f)
+}
+
+@Composable
+internal fun pageDensity(): Float = LocalContext.current.resources.displayMetrics.density * LocalPageScale.current
 
 internal class PageArea(size: DpSize, spacing: Dp) {
     val padding = size.fitSpacing(spacing)
@@ -67,7 +84,7 @@ internal fun DailyPage(weather: WidgetWeather, mode: WidgetBackground, spacing: 
         ForecastBody(days.map { it.second }, context.getString(R.string.widget_weather_empty), mode, spacing)
         return
     }
-    val density = context.resources.displayMetrics.density
+    val density = pageDensity()
     val shown = days.take(rows)
     val rowHeight = (area.height / rows).coerceAtMost(DAY_ROW_HEIGHT * 1.5f)
     val iconSize = (rowHeight * 0.7f).coerceIn(18.dp, 28.dp)
@@ -102,7 +119,7 @@ internal fun DailyPage(weather: WidgetWeather, mode: WidgetBackground, spacing: 
 @Composable
 internal fun TrendPage(weather: WidgetWeather, mode: WidgetBackground, spacing: Dp) {
     val context = LocalContext.current
-    val density = context.resources.displayMetrics.density
+    val density = pageDensity()
     val shadow = mode == WidgetBackground.NONE
     val textPx = 13f * LocalSize.current.textScale(DpSize(300.dp, 150.dp)) * density * context.widgetFontScale
     val title = context.getString(R.string.trend_title)
@@ -121,12 +138,12 @@ internal fun TrendPage(weather: WidgetWeather, mode: WidgetBackground, spacing: 
 @Composable
 internal fun BriefPage(weather: WidgetWeather, mode: WidgetBackground, spacing: Dp) {
     val context = LocalContext.current
-    val density = context.resources.displayMetrics.density
+    val density = pageDensity()
     val fontScale = context.widgetFontScale
     val shadow = mode == WidgetBackground.NONE
     val brief = weather.brief.orEmpty()
     HeadedPage(R.drawable.rounded_auto_awesome_24, context.getString(R.string.ai_brief_title), mode, spacing) { width, height ->
-        val text = remember(brief, width, height, shadow, SystemFontState.enabled) {
+        val text = remember(brief, width, height, density, shadow, SystemFontState.enabled) {
             WidgetTemperatureRenderer.renderParagraph(
                 context, brief, (width.value * density).toInt(), (height.value * density).toInt(),
                 minSizePx = 11f * density * fontScale, maxSizePx = 22f * density * fontScale, color = WIDGET_TEXT_ARGB, shadow = shadow,
@@ -145,7 +162,7 @@ private fun HeadedPage(
     content: @Composable (width: Dp, height: Dp) -> Unit,
 ) {
     val context = LocalContext.current
-    val density = context.resources.displayMetrics.density
+    val density = pageDensity()
     val shadow = mode == WidgetBackground.NONE
     val area = PageArea(LocalSize.current, spacing)
     val headed = area.height >= HEADED_MIN_HEIGHT
@@ -153,7 +170,7 @@ private fun HeadedPage(
     Column(modifier = GlanceModifier.fillMaxSize().padding(horizontal = area.side, vertical = area.padding)) {
         if (headed) {
             val titleWidth = area.width - HEADER_HEIGHT
-            val label = remember(title, titleWidth, shadow, SystemFontState.enabled) {
+            val label = remember(title, titleWidth, density, shadow, SystemFontState.enabled) {
                 WidgetTemperatureRenderer.renderText(
                     context, title, 13f * density * context.widgetFontScale, (titleWidth.value * density).toInt(),
                     ColorUtils.setAlphaComponent(WIDGET_TEXT_ARGB, 190), shadow = shadow,

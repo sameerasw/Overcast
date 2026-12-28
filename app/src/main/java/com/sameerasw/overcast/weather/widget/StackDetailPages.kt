@@ -22,6 +22,7 @@ import androidx.glance.LocalSize
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
 import androidx.glance.layout.Column
+import androidx.glance.layout.ContentScale
 import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
 import androidx.glance.layout.fillMaxHeight
@@ -69,7 +70,7 @@ private val SUN_ARC_MIN = 40.dp
 @Composable
 private fun PageText(text: String, sizeSp: Float, maxWidth: Dp, mode: WidgetBackground, muted: Boolean = false) {
     val context = LocalContext.current
-    val density = context.resources.displayMetrics.density
+    val density = pageDensity()
     val shadow = mode == WidgetBackground.NONE
     val sizePx = sizeSp * density * context.widgetFontScale
     val widthPx = (maxWidth.value * density).toInt().coerceAtLeast(1)
@@ -153,7 +154,7 @@ private fun Tile(tile: StackTile, index: Int, size: Dp, mode: WidgetBackground) 
         1 -> colors.tertiaryContainer to colors.onTertiaryContainer
         else -> colors.secondaryContainer to colors.onSecondaryContainer
     }
-    val px = (size.value * context.resources.displayMetrics.density).toInt()
+    val px = (size.value * pageDensity()).toInt()
     val shadow = mode == WidgetBackground.NONE
     val labelled = size >= TILE_MIN
     val plate = remember(tile, px, mode.plated) { tilePlate(tile, px, if (mode.plated) 255 else PLATE_ALPHA) }
@@ -183,13 +184,13 @@ private fun Tile(tile: StackTile, index: Int, size: Dp, mode: WidgetBackground) 
 @Composable
 internal fun AirQualityPage(aqi: AqiData, mode: WidgetBackground, spacing: Dp) {
     val context = LocalContext.current
-    val density = context.resources.displayMetrics.density
+    val density = pageDensity()
     val area = PageArea(LocalSize.current, spacing)
     val value = aqi.aqi?.toString()?.localized() ?: "—"
     val category = context.getString(aqiLabelRes(aqi.category))
     val beside = area.width >= 190.dp
     val badgeSize = if (beside) minOf(area.height, 140.dp, area.width * 0.42f) else minOf(area.width, (area.height - 28.dp).coerceAtLeast(24.dp), 160.dp)
-    val badge: Bitmap = remember(value, aqi.category, badgeSize, SystemFontState.enabled) {
+    val badge: Bitmap = remember(value, aqi.category, badgeSize, density, SystemFontState.enabled) {
         aqiBadge(context, MaterialShapes.Cookie9Sided, value, aqiArgb(aqi.category), (badgeSize.value * density).toInt())
     }
     val modifier = GlanceModifier.fillMaxSize().padding(horizontal = area.side, vertical = area.padding)
@@ -252,10 +253,11 @@ internal fun ActivitiesPage(weather: WidgetWeather, mode: WidgetBackground, spac
 @Composable
 private fun ActivityRow(item: Guidance, width: Dp, height: Dp, mode: WidgetBackground) {
     val context = LocalContext.current
+    val density = pageDensity()
     val badgeSize = (height * 0.76f).coerceIn(20.dp, 36.dp)
     IconLines(
-        badge = remember(item.iconRes, item.rating, badgeSize) {
-            iconBadge(context, item.iconRes, item.rating.color.toArgb(), (badgeSize.value * context.resources.displayMetrics.density).toInt())
+        badge = remember(item.iconRes, item.rating, badgeSize, density) {
+            iconBadge(context, item.iconRes, item.rating.color.toArgb(), (badgeSize.value * density).toInt())
         },
         badgeSize = badgeSize,
         title = context.getString(item.questionRes),
@@ -289,7 +291,7 @@ private fun clockTime(context: Context, millis: Long, weather: WidgetWeather): S
 @Composable
 internal fun AstroPage(weather: WidgetWeather, mode: WidgetBackground, spacing: Dp) {
     val context = LocalContext.current
-    val density = context.resources.displayMetrics.density
+    val density = pageDensity()
     val snapshot = weather.snapshot ?: return
     val area = PageArea(LocalSize.current, spacing)
     val phase = remember(weather) { snapshot.moonPhaseAt(weather.now) }
@@ -321,7 +323,7 @@ internal fun AstroPage(weather: WidgetWeather, mode: WidgetBackground, spacing: 
         if (arcHeight > 0.dp) {
             val arcWidth = minOf(area.width, arcHeight * 3f)
             val sun = skyState(snapshot, weather.now)
-            val arc = remember(sun, arcWidth, arcHeight) {
+            val arc = remember(sun, arcWidth, arcHeight, density) {
                 sunArc(sun?.takeIf { it.second }?.first, (arcWidth.value * density).toInt(), (arcHeight.value * density).toInt(), density)
             }
             BitmapImage(arc, null, widgetTextTint(mode), density)
@@ -336,7 +338,7 @@ internal fun AstroPage(weather: WidgetWeather, mode: WidgetBackground, spacing: 
             val badgeSize = 28.dp
             Box(modifier = GlanceModifier.fillMaxWidth().height(EVENT_ROW), contentAlignment = Alignment.CenterStart) {
                 IconLines(
-                    badge = remember(event.kind) { iconBadge(context, event.kind.iconRes, EVENT_BADGE, (badgeSize.value * density).toInt()) },
+                    badge = remember(event.kind, density) { iconBadge(context, event.kind.iconRes, EVENT_BADGE, (badgeSize.value * density).toInt()) },
                     badgeSize = badgeSize,
                     title = date,
                     detail = title,
@@ -351,7 +353,7 @@ internal fun AstroPage(weather: WidgetWeather, mode: WidgetBackground, spacing: 
 
 @Composable
 private fun SkyCellView(cell: SkyCell, phase: Double, width: Dp, height: Dp, mode: WidgetBackground) {
-    val context = LocalContext.current
+    val density = pageDensity()
     val iconSize = (height * 0.36f).coerceIn(16.dp, 26.dp)
     val textWidth = width - 6.dp
     Column(
@@ -362,10 +364,39 @@ private fun SkyCellView(cell: SkyCell, phase: Double, width: Dp, height: Dp, mod
         if (cell.icon != null) {
             Image(ImageProvider(cell.icon), contentDescription = null, colorFilter = ColorFilter.tint(widgetTextColor(mode)), modifier = GlanceModifier.size(iconSize))
         } else {
-            val moon = remember(phase, iconSize) { moonDisc(phase, (iconSize.value * context.resources.displayMetrics.density).toInt()) }
+            val moon = remember(phase, iconSize, density) { moonDisc(phase, (iconSize.value * density).toInt()) }
             Image(ImageProvider(moon), contentDescription = null, modifier = GlanceModifier.size(iconSize))
         }
         PageText(cell.value, 14f, textWidth, mode)
         if (height >= 60.dp) PageText(cell.label, 11f, textWidth, mode, muted = true)
+    }
+}
+
+@Composable
+internal fun RadarPage(radar: RadarPicture, weather: WidgetWeather, spacing: Dp) {
+    val context = LocalContext.current
+    val density = pageDensity()
+    val size = LocalSize.current
+    val area = PageArea(size, spacing)
+    val title = context.getString(R.string.section_radar)
+    val time = remember(radar, weather) { radar.timeMillis?.let { clockTime(context, it, weather) } }
+    val map = remember(radar, size, density) {
+        radarView(radar.map, size.width.value * density, size.height.value * density, WIDGET_CORNER.value * density, 7f * density)
+    }
+    Box(modifier = GlanceModifier.fillMaxSize()) {
+        Image(ImageProvider(map), contentDescription = title, contentScale = ContentScale.FillBounds, modifier = GlanceModifier.fillMaxSize())
+        MapLabel(listOfNotNull(title, time).joinToString(" · "), 12f, area, Alignment.TopStart)
+        MapLabel(radar.credit, 8f, area, Alignment.BottomEnd)
+    }
+}
+
+@Composable
+private fun MapLabel(text: String, sizeSp: Float, area: PageArea, alignment: Alignment) {
+    val context = LocalContext.current
+    val density = pageDensity()
+    val textPx = sizeSp * density * context.widgetFontScale
+    val pill = remember(text, textPx, area.width, SystemFontState.enabled) { mapPill(context, text, textPx, area.width.value * density) }
+    Box(modifier = GlanceModifier.fillMaxSize().padding(12.dp), contentAlignment = alignment) {
+        BitmapImage(pill, text, null, density)
     }
 }

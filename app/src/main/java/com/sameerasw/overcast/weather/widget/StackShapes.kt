@@ -188,3 +188,12 @@ internal fun sunArc(progress: Float?, widthPx: Int, heightPx: Int, density: Floa
     canvas.drawCircle(centreX - rtlSign * radiusX * cos(angle).toFloat(), bottom - radiusY * sin(angle).toFloat(), dot, white(255))
     return bitmap
 }
+
+internal fun pageDots(count: Int, density: Float): Bitmap {
+    val radius = 2f * density
+    val step = 8f * density
+    val bitmap = createBitmap((radius * 2).toInt().coerceAtLeast(1), (radius * 2 + step * (count - 1)).toInt().coerceAtLeast(1))
+    val canvas = Canvas(bitmap)
+    repeat(count) { canvas.drawCircle(radius, radius + step * it, radius, white(if (it == 0) 255 else 90)) }
+    return bitmap
+}

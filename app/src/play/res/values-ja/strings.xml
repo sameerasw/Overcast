@@ -1,5 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="supporter_section">サポート</string>
+    <string name="supporter_buy">サポートをする</string>
+    <string name="supporter_active">あなたはサポーターです</string>
+    <string name="supporter_pending">処理待ち</string>
+    <string name="supporter_restore">購入を復元</string>
+    <string name="supporter_restored">購入が復元されました</string>
+    <string name="supporter_none_found">購入履歴が見つかりません</string>
+    <string name="supporter_bought_app">無料になる前にアプリを購入した</string>
+    <string name="supporter_find_order">メールで「GPA」と検索し、OvercastのGoogle Playの領収書を見つけて、記載されている注文番号をここに入力してください。</string>
+    <string name="supporter_check_order">確認</string>
+    <string name="supporter_activate_now">ひとまず有効にする</string>
+    <string name="supporter_activate_now_description">今後、もう一度操作が必要になる場合があります</string>
     <string name="supporter_contact_promo">プロモーションコードのお問い合わせ</string>
     <string name="supporter_contact_promo_description">一度だけ有効にする</string>
     <string name="supporter_order_number">Google Playの注文番号</string>

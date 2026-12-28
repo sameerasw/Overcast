@@ -20,7 +20,7 @@
     <string name="weather_detail_sunset">Zachód</string>
     <string name="weather_detail_moon">Księżyc</string>
     <string name="timeline_mode">Tryb osi czasu</string>
-    <string name="screensaver_auto_animate">Wygaszacz ekranu automatycznego szorowania</string>
+    <string name="screensaver_auto_animate">Automatycznie szoruj wygaszacz ekranu</string>
     <string name="timeline_now">Teraz</string>
     <string name="timeline_tomorrow">Jutro</string>
     <string name="timeline_back_to_now">Przesuń oś czasu do początku</string>

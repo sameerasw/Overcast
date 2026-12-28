@@ -146,6 +146,19 @@ private fun WeatherWidgetContent(
     spacing: Dp = widgetPadding(mode),
     description: String = subtitle,
 ) {
+    WidgetSurface(mode, weather) { WeatherBody(temperature, subtitle, icon, mode, spacing, forecastItems, description) }
+}
+
+@Composable
+internal fun WeatherBody(
+    temperature: String,
+    subtitle: String,
+    icon: WeatherIconArt,
+    mode: WidgetBackground,
+    spacing: Dp,
+    forecastItems: List<ForecastItem> = emptyList(),
+    description: String = subtitle,
+) {
     val context = LocalContext.current
     val size = LocalSize.current
     val resources = context.resources
@@ -165,71 +178,69 @@ private fun WeatherWidgetContent(
     val innerWidth = size.width - padding * 2
     val inline = useInlineWeather(innerWidth, topHeight)
     val textScale = size.textScale(DpSize(220.dp, 180.dp))
-    WidgetSurface(mode, weather) {
-        Column(
-            modifier = GlanceModifier.fillMaxSize().padding(padding),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (inline) {
-                InlineWeather(temperature, subtitle, description, icon, mode, innerWidth, topHeight, textScale)
-            } else {
-                val showSubtitle = topHeight >= 72.dp
-                val subtitleHeight = if (showSubtitle) (topHeight * 0.2f).coerceIn(24.dp, 34.dp) * textScale else 0.dp
-                val subtitleGap = if (showSubtitle) sectionGap else 0.dp
-                val iconSize = subtitleHeight * 0.7f
-                val tempWidth = ((size.width - padding * 2).value * density).toInt().coerceAtLeast(1)
-                val tempHeight = ((topHeight - subtitleHeight - subtitleGap).value * density).toInt().coerceAtLeast(1)
-                val bitmap = remember(temperature, tempWidth, tempHeight, textArgb, shadow, SystemFontState.enabled) {
-                    WidgetTemperatureRenderer.render(context, temperature, tempWidth, tempHeight, textArgb, shadow = shadow)
-                }
-                val subtitleSp = (subtitleHeight.value * 0.5f).coerceIn(10f, 15f)
-                val subtitleMaxWidth = ((size.width - padding * 2 - iconSize - 6.dp).value * density).toInt()
-                val subtitleBitmap = remember(subtitle, subtitleSp, subtitleMaxWidth, textArgb, shadow, SystemFontState.enabled) {
-                    WidgetTemperatureRenderer.renderText(
-                        context, subtitle, subtitleSp * density * context.widgetFontScale, subtitleMaxWidth, textArgb, shadow = shadow,
+    Column(
+        modifier = GlanceModifier.fillMaxSize().padding(padding),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (inline) {
+            InlineWeather(temperature, subtitle, description, icon, mode, innerWidth, topHeight, textScale)
+        } else {
+            val showSubtitle = topHeight >= 72.dp
+            val subtitleHeight = if (showSubtitle) (topHeight * 0.2f).coerceIn(24.dp, 34.dp) * textScale else 0.dp
+            val subtitleGap = if (showSubtitle) sectionGap else 0.dp
+            val iconSize = subtitleHeight * 0.7f
+            val tempWidth = ((size.width - padding * 2).value * density).toInt().coerceAtLeast(1)
+            val tempHeight = ((topHeight - subtitleHeight - subtitleGap).value * density).toInt().coerceAtLeast(1)
+            val bitmap = remember(temperature, tempWidth, tempHeight, textArgb, shadow, SystemFontState.enabled) {
+                WidgetTemperatureRenderer.render(context, temperature, tempWidth, tempHeight, textArgb, shadow = shadow)
+            }
+            val subtitleSp = (subtitleHeight.value * 0.5f).coerceIn(10f, 15f)
+            val subtitleMaxWidth = ((size.width - padding * 2 - iconSize - 6.dp).value * density).toInt()
+            val subtitleBitmap = remember(subtitle, subtitleSp, subtitleMaxWidth, textArgb, shadow, SystemFontState.enabled) {
+                WidgetTemperatureRenderer.renderText(
+                    context, subtitle, subtitleSp * density * context.widgetFontScale, subtitleMaxWidth, textArgb, shadow = shadow,
+                )
+            }
+            Image(
+                provider = ImageProvider(bitmap),
+                contentDescription = temperature,
+                contentScale = ContentScale.Fit,
+                colorFilter = widgetTextTint(mode),
+                modifier = GlanceModifier.fillMaxWidth().defaultWeight().padding(horizontal = innerWidth * 0.05f, vertical = topHeight * 0.04f),
+            )
+            if (showSubtitle) {
+                Spacer(GlanceModifier.height(subtitleGap))
+                Row(
+                    modifier = GlanceModifier.fillMaxWidth().height(subtitleHeight),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Image(
+                        provider = icon.imageProvider(iconSize),
+                        contentDescription = null,
+                        colorFilter = if (icon.tintable) ColorFilter.tint(textColor) else null,
+                        modifier = GlanceModifier.size(iconSize),
+                    )
+                    Spacer(GlanceModifier.width(6.dp))
+                    Image(
+                        provider = ImageProvider(subtitleBitmap),
+                        contentDescription = description,
+                        colorFilter = widgetTextTint(mode),
                     )
                 }
-                Image(
-                    provider = ImageProvider(bitmap),
-                    contentDescription = temperature,
-                    contentScale = ContentScale.Fit,
-                    colorFilter = widgetTextTint(mode),
-                    modifier = GlanceModifier.fillMaxWidth().defaultWeight().padding(horizontal = innerWidth * 0.05f, vertical = topHeight * 0.04f),
-                )
-                if (showSubtitle) {
-                    Spacer(GlanceModifier.height(subtitleGap))
-                    Row(
-                        modifier = GlanceModifier.fillMaxWidth().height(subtitleHeight),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Image(
-                            provider = icon.imageProvider(iconSize),
-                            contentDescription = null,
-                            colorFilter = if (icon.tintable) ColorFilter.tint(textColor) else null,
-                            modifier = GlanceModifier.size(iconSize),
-                        )
-                        Spacer(GlanceModifier.width(6.dp))
-                        Image(
-                            provider = ImageProvider(subtitleBitmap),
-                            contentDescription = description,
-                            colorFilter = widgetTextTint(mode),
-                        )
-                    }
-                }
             }
-            if (showForecast) {
-                Spacer(GlanceModifier.height(forecastGap))
-                ForecastRow(
-                    items = forecastItems,
-                    mode = mode,
-                    width = size.width - padding * 2,
-                    height = forecastHeight,
-                    gap = padding * 0.35f,
-                    modifier = GlanceModifier.fillMaxWidth().height(forecastHeight),
-                )
-            }
+        }
+        if (showForecast) {
+            Spacer(GlanceModifier.height(forecastGap))
+            ForecastRow(
+                items = forecastItems,
+                mode = mode,
+                width = size.width - padding * 2,
+                height = forecastHeight,
+                gap = padding * 0.35f,
+                modifier = GlanceModifier.fillMaxWidth().height(forecastHeight),
+            )
         }
     }
 }
@@ -379,6 +390,7 @@ object WeatherWidgetUpdater {
         DailyWidgetReceiver::class.java to DailyWidget(),
         CardWidgetReceiver::class.java to CardWidget(),
         DetailsWidgetReceiver::class.java to DetailsWidget(),
+        StackWidgetReceiver::class.java to StackWidget(),
         PillWidgetReceiver::class.java to PillWidget(),
         NowcastWidgetReceiver::class.java to NowcastWidget(),
         AqiWidgetReceiver::class.java to AqiWidget(),
@@ -513,6 +525,7 @@ object WeatherWidgetUpdater {
             runCatching { manager.setWidgetPreviews(DailyWidgetReceiver::class) }
             runCatching { manager.setWidgetPreviews(CardWidgetReceiver::class) }
             runCatching { manager.setWidgetPreviews(DetailsWidgetReceiver::class) }
+            runCatching { manager.setWidgetPreviews(StackWidgetReceiver::class) }
             runCatching { manager.setWidgetPreviews(PillWidgetReceiver::class) }
             runCatching { manager.setWidgetPreviews(NowcastWidgetReceiver::class) }
             runCatching { manager.setWidgetPreviews(AqiWidgetReceiver::class) }

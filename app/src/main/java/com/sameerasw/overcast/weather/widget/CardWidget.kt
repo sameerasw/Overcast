@@ -49,7 +49,7 @@ import com.sameerasw.overcast.weather.WeatherRepository
 import androidx.core.graphics.ColorUtils
 
 internal const val HOURLY_MIN_HEIGHT_DP = 120f
-private const val SIDE_ART_MIN_WIDTH_DP = 210f
+internal val SIDE_ART_MIN_WIDTH = 210.dp
 private const val HOUR_MIN_WIDTH_DP = 50f
 private const val MAX_HOURS = 8
 internal val CARD_REFERENCE_SIZE = DpSize(360.dp, 210.dp)
@@ -206,6 +206,8 @@ internal fun CardColumn(
     modifier: GlanceModifier,
     showCondition: Boolean = true,
     hourCount: Int? = null,
+    showRefresh: Boolean = showCondition,
+    artMinWidth: Dp = SIDE_ART_MIN_WIDTH,
 ) {
     val context = LocalContext.current
     val resources = context.resources
@@ -221,7 +223,7 @@ internal fun CardColumn(
     val innerWidth = area.width - side * 2
     val innerHeight = area.height - padding * 2
     val showHourly = innerHeight.value >= HOURLY_MIN_HEIGHT_DP && data.hours.isNotEmpty()
-    val showSideArt = showCondition && innerWidth.value >= SIDE_ART_MIN_WIDTH_DP
+    val showSideArt = showCondition && innerWidth >= artMinWidth
     val headerHeight = (innerHeight * 0.15f).coerceIn(18.dp, 28.dp)
     val hourlyHeight = if (showHourly) (innerHeight * 0.38f).coerceIn(44.dp, 100.dp) else 0.dp
     val gap = (innerHeight * 0.03f).coerceIn(2.dp, 8.dp)
@@ -229,7 +231,7 @@ internal fun CardColumn(
     val midHeight = (innerHeight - headerHeight - hourlyHeight - gap - hourlyGap).coerceAtLeast(24.dp)
 
     val locationSp = ((headerHeight.value * 0.66f) * textScale).coerceIn(11f, 16f)
-    val locationWidth = if (showCondition) innerWidth - headerHeight - 8.dp else innerWidth
+    val locationWidth = if (showRefresh) innerWidth - headerHeight - 8.dp else innerWidth
     val locationBitmap = remember(data.location, locationSp, locationWidth, textArgb, mutedArgb, shadow, SystemFontState.enabled) {
         WidgetTemperatureRenderer.renderText(
             context, data.location, locationSp * density * fontScale,
@@ -267,7 +269,7 @@ internal fun CardColumn(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             BitmapImage(locationBitmap, data.location, muted, density)
-            if (showCondition) {
+            if (showRefresh) {
                 Spacer(GlanceModifier.defaultWeight())
                 Image(
                     provider = ImageProvider(R.drawable.rounded_refresh_24),

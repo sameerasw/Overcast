@@ -73,7 +73,9 @@ class WeatherWidgetConfigActivity : ComponentActivity() {
         val supportsForecast = providerClass == WeatherWidgetReceiver::class.java.name
         val isPill = providerClass == PillWidgetReceiver::class.java.name
         val supportsAnimation = AnimatedWeatherWidget.isSupported && AnimatedWeatherWidget.supports(providerClass)
-        val defaultBackground = AnimatedKind.of(providerClass)?.defaultBackground ?: WidgetBackground.NONE
+        val kind = AnimatedKind.of(providerClass)
+        val defaultBackground = kind?.defaultBackground ?: WidgetBackground.NONE
+        val defaultAnimate = kind?.defaultAnimate ?: false
         setContent {
             val context = LocalContext.current
             val view = LocalView.current
@@ -83,7 +85,7 @@ class WeatherWidgetConfigActivity : ComponentActivity() {
             var forecast by remember { mutableStateOf(store.forecast(appWidgetId)) }
             var spacing by remember { mutableStateOf(store.spacing(appWidgetId)) }
             var location by remember { mutableStateOf(store.location(appWidgetId)) }
-            var animate by remember { mutableStateOf(store.animate(appWidgetId)) }
+            var animate by remember { mutableStateOf(store.animate(appWidgetId, defaultAnimate)) }
             var pickingPlace by remember { mutableStateOf(false) }
             val requestLocation = rememberLocationPermissionRequest()
             SettingsScaffold(

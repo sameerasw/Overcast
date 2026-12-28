@@ -96,38 +96,41 @@ internal fun ForecastWidgetContent(
     weather: WidgetWeather?,
     spacing: Dp = widgetPadding(mode),
 ) {
+    WidgetSurface(mode, weather) { ForecastBody(items, emptyText, mode, spacing) }
+}
+
+@Composable
+internal fun ForecastBody(items: List<ForecastItem>, emptyText: String, mode: WidgetBackground, spacing: Dp) {
     val context = LocalContext.current
     val size = LocalSize.current
     val density = context.resources.displayMetrics.density
     val padding = size.fitSpacing(spacing)
     val shadow = mode == WidgetBackground.NONE
 
-    WidgetSurface(mode, weather) {
-        if (items.isEmpty()) {
-            val textArgb = WIDGET_TEXT_ARGB
-            val textSize = 14f * size.textScale(DpSize(250.dp, 110.dp)) * context.widgetFontScale
-            val message = remember(emptyText, textSize, textArgb, shadow, SystemFontState.enabled) {
-                WidgetTemperatureRenderer.renderText(
-                    context, emptyText.ifEmpty { " " }, textSize * density,
-                    (size.width.value * density).toInt(), textArgb, shadow = shadow,
-                )
-            }
-            Column(
-                modifier = GlanceModifier.fillMaxSize().padding(padding),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Image(provider = ImageProvider(message), contentDescription = emptyText, colorFilter = widgetTextTint(mode))
-            }
-        } else {
-            ForecastRow(
-                items = items,
-                mode = mode,
-                width = size.width - padding * 2,
-                height = size.height - padding * 2,
-                gap = padding * 0.35f,
-                modifier = GlanceModifier.fillMaxSize().padding(padding),
+    if (items.isEmpty()) {
+        val textArgb = WIDGET_TEXT_ARGB
+        val textSize = 14f * size.textScale(DpSize(250.dp, 110.dp)) * context.widgetFontScale
+        val message = remember(emptyText, textSize, textArgb, shadow, SystemFontState.enabled) {
+            WidgetTemperatureRenderer.renderText(
+                context, emptyText.ifEmpty { " " }, textSize * density,
+                (size.width.value * density).toInt(), textArgb, shadow = shadow,
             )
         }
+        Column(
+            modifier = GlanceModifier.fillMaxSize().padding(padding),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Image(provider = ImageProvider(message), contentDescription = emptyText, colorFilter = widgetTextTint(mode))
+        }
+    } else {
+        ForecastRow(
+            items = items,
+            mode = mode,
+            width = size.width - padding * 2,
+            height = size.height - padding * 2,
+            gap = padding * 0.35f,
+            modifier = GlanceModifier.fillMaxSize().padding(padding),
+        )
     }
 }

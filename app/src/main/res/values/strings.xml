@@ -178,6 +178,8 @@
     <string name="widget_card_description">Current weather with an hourly forecast</string>
     <string name="widget_details_label">Overcast details</string>
     <string name="widget_details_description">Hourly forecast with wind, rain, UV and visibility</string>
+    <string name="widget_stack_label">Overcast stack</string>
+    <string name="widget_stack_description">Swipe through the weather, one page at a time</string>
     <string name="widget_pill_label">Overcast pill</string>
     <string name="widget_pill_description">Temperature and conditions in a compact shape</string>
     <string name="widget_config_location">Location</string>

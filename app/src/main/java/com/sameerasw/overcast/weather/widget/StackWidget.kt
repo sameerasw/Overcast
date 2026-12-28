@@ -1,0 +1,157 @@
+package com.sameerasw.overcast.weather.widget
+
+import android.content.Context
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
+import androidx.glance.GlanceId
+import androidx.glance.GlanceModifier
+import androidx.glance.GlanceTheme
+import androidx.glance.LocalContext
+import androidx.glance.LocalGlanceId
+import androidx.glance.LocalSize
+import androidx.glance.action.clickable
+import androidx.glance.appwidget.GlanceAppWidget
+import androidx.glance.appwidget.GlanceAppWidgetManager
+import androidx.glance.appwidget.SizeMode
+import androidx.glance.appwidget.action.actionStartActivity
+import androidx.glance.appwidget.lazy.LazyColumn
+import androidx.glance.appwidget.lazy.items
+import androidx.glance.appwidget.provideContent
+import androidx.glance.layout.Box
+import androidx.glance.layout.fillMaxSize
+import androidx.glance.layout.fillMaxWidth
+import androidx.glance.layout.height
+import com.sameerasw.overcast.R
+import com.sameerasw.overcast.weather.DemoMode
+import com.sameerasw.overcast.weather.WeatherDetailSlot
+import com.sameerasw.overcast.weather.WeatherFormat
+import com.sameerasw.overcast.weather.localized
+import com.sameerasw.overcast.weather.model.WeatherCondition
+
+private val COMPACT_SUMMARY_WIDTH = 180.dp
+private val COMPACT_SUMMARY_HEIGHT = 110.dp
+internal val SUMMARY_ART_MIN_WIDTH = 120.dp
+
+internal enum class StackPage { SUMMARY, HOURLY }
+
+internal fun stackPages(weather: WidgetWeather): List<StackPage> = StackPage.entries.filter { page ->
+    when (page) {
+        StackPage.SUMMARY -> true
+        StackPage.HOURLY -> weather.snapshot?.upcomingHours(weather.now).orEmpty().isNotEmpty()
+    }
+}
+
+internal fun isCompactSummary(size: DpSize): Boolean = size.width < COMPACT_SUMMARY_WIDTH || size.height < COMPACT_SUMMARY_HEIGHT
+
+internal fun summaryData(context: Context, weather: WidgetWeather): CardData = cardData(context, weather).withoutHours()
+
+private fun CardData.withoutHours() = CardData(location, temperature, highLow, condition, icon, hours = emptyList())
+
+class StackWidget : GlanceAppWidget() {
+    override val sizeMode = SizeMode.Exact
+    override val previewSizeMode = widePreview
+
+    override suspend fun provideGlance(context: Context, id: GlanceId) {
+        if (!id.isHostedBy(context, StackWidgetReceiver::class.java)) return
+        WidgetHub.ensureLoaded(context, id)
+        if (AnimatedWeatherWidget.publish(context, id)) return
+        provideContent {
+            GlanceTheme {
+                WeatherWidgetUpdater.ConfirmResize()
+                StackRoot()
+            }
+        }
+    }
+
+    override suspend fun providePreview(context: Context, widgetCategory: Int) {
+        val sample = WidgetSample(context, WeatherCondition.PARTLY_CLOUDY, hour = 9.5f, tempC = 26.0)
+        val units = sample.weather.units
+        val data = CardData(
+            location = context.getString(R.string.widget_preview_city),
+            temperature = sample.temperature,
+            highLow = context.getString(R.string.weather_high_low, sample.temperature(28.0), sample.temperature(19.0)),
+            condition = context.getString(R.string.condition_partly_cloudy),
+            icon = sample.icon,
+            hours = emptyList(),
+        )
+        val metrics = listOf(
+            DetailMetric(sample.style.art(WeatherDetailSlot.WIND), WeatherFormat.wind(14.0, units.wind, context), context.getString(R.string.weather_detail_wind)),
+            DetailMetric(sample.style.art(WeatherDetailSlot.RAIN_CHANCE), "10%".localized(), context.getString(R.string.share_rain)),
+            DetailMetric(sample.style.art(WeatherDetailSlot.UV), "2".localized(), context.getString(R.string.weather_detail_uv)),
+            DetailMetric(sample.style.art(WeatherDetailSlot.VISIBILITY), WeatherFormat.distance(10.0, units.distance, context), context.getString(R.string.weather_detail_visibility)),
+        )
+        provideContent {
+            GlanceTheme {
+                WidgetSurface(WidgetBackground.AMBIENT, sample.weather) {
+                    SummaryDetails(data, metrics, WidgetBackground.AMBIENT, widgetPadding(WidgetBackground.AMBIENT))
+                }
+            }
+        }
+    }
+}
+
+class StackWidgetReceiver : WeatherWidgetProvider() {
+    override val glanceAppWidget: GlanceAppWidget = StackWidget()
+}
+
+@Composable
+private fun StackRoot() {
+    val context = LocalContext.current
+    val glanceId = LocalGlanceId.current
+    val size = LocalSize.current
+    val weather = rememberWidgetWeather()
+    val revision by WidgetHub.revision.collectAsState()
+    val appWidgetId = remember(glanceId) { GlanceAppWidgetManager(context).getAppWidgetId(glanceId) }
+    val mode = remember(revision) { WidgetConfigStore(context).background(appWidgetId, AnimatedKind.STACK.defaultBackground) }
+    val spacing = remember(revision, mode) { resolveSpacing(context, appWidgetId, mode) }
+    val current = weather ?: return
+    val pages = remember(current) { stackPages(current) }
+    WidgetSurface(mode, current) {
+        LazyColumn(modifier = GlanceModifier.fillMaxSize()) {
+            items(pages, itemId = { it.ordinal.toLong() }) { page ->
+                Box(
+                    modifier = GlanceModifier
+                        .fillMaxWidth()
+                        .height(size.height)
+                        .clickable(actionStartActivity(openAppIntent(context, current.location))),
+                ) {
+                    when (page) {
+                        StackPage.SUMMARY -> SummaryPage(current, mode, spacing)
+                        StackPage.HOURLY -> HourlyPage(current, mode, spacing)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SummaryPage(weather: WidgetWeather, mode: WidgetBackground, spacing: Dp) {
+    val context = LocalContext.current
+    if (isCompactSummary(LocalSize.current)) {
+        val data = remember(weather) { weatherWidgetData(context, weather, WidgetForecast.OFF) }
+        WeatherBody(data.temperature, data.subtitle, data.icon, mode, spacing, description = data.description)
+        return
+    }
+    val demo = DemoMode.enabled
+    val data = remember(weather, demo) { summaryData(context, weather) }
+    val metrics = remember(weather) { detailMetrics(context, weather) }
+    SummaryDetails(data, metrics, mode, spacing)
+}
+
+@Composable
+private fun SummaryDetails(data: CardData, metrics: List<DetailMetric>, mode: WidgetBackground, spacing: Dp) {
+    DetailsBody(data, metrics, mode, spacing, showCondition = true, artMinWidth = SUMMARY_ART_MIN_WIDTH)
+}
+
+@Composable
+private fun HourlyPage(weather: WidgetWeather, mode: WidgetBackground, spacing: Dp) {
+    val context = LocalContext.current
+    val items = remember(weather) { hourlyItems(context, weather) }
+    ForecastBody(items, context.getString(R.string.widget_weather_empty), mode, spacing)
+}

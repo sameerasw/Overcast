@@ -67,7 +67,7 @@ class WidgetConfigStore(context: Context) {
         prefs.edit().putString("forecast_$appWidgetId", forecast.id).apply()
     }
 
-    fun animate(appWidgetId: Int): Boolean = prefs.getBoolean("animate_$appWidgetId", false)
+    fun animate(appWidgetId: Int, default: Boolean = false): Boolean = prefs.getBoolean("animate_$appWidgetId", default)
 
     fun setAnimate(appWidgetId: Int, animate: Boolean) {
         prefs.edit().putBoolean("animate_$appWidgetId", animate).apply()

@@ -228,6 +228,18 @@ private fun DetailsContent(
     weather: WidgetWeather?,
     spacing: Dp,
 ) {
+    WidgetSurface(mode, weather) { DetailsBody(data, metrics, mode, spacing) }
+}
+
+@Composable
+internal fun DetailsBody(
+    data: CardData,
+    metrics: List<DetailMetric>,
+    mode: WidgetBackground,
+    spacing: Dp,
+    showCondition: Boolean = false,
+    artMinWidth: Dp = SIDE_ART_MIN_WIDTH,
+) {
     val size = LocalSize.current
     val padding = size.fitSpacing(spacing)
     val layout = detailsLayout(size, padding, metrics.isNotEmpty())
@@ -240,25 +252,25 @@ private fun DetailsContent(
             side = layout.side,
             textScale = size.textScale(CARD_REFERENCE_SIZE),
             modifier = GlanceModifier.size(layout.column.width, layout.column.height),
-            showCondition = false,
+            showCondition = showCondition,
             hourCount = layout.hourCount,
+            showRefresh = false,
+            artMinWidth = artMinWidth,
         )
         if (layout.panel != null) DetailsPanel(metrics, mode, layout.panel, layout.corner)
     }
-    WidgetSurface(mode, weather) {
-        if (layout.stacked) {
-            Column(
-                modifier = GlanceModifier.fillMaxSize(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalAlignment = Alignment.Top,
-            ) { content() }
-        } else {
-            Row(
-                modifier = GlanceModifier.fillMaxSize(),
-                horizontalAlignment = Alignment.Start,
-                verticalAlignment = Alignment.CenterVertically,
-            ) { content() }
-        }
+    if (layout.stacked) {
+        Column(
+            modifier = GlanceModifier.fillMaxSize(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalAlignment = Alignment.Top,
+        ) { content() }
+    } else {
+        Row(
+            modifier = GlanceModifier.fillMaxSize(),
+            horizontalAlignment = Alignment.Start,
+            verticalAlignment = Alignment.CenterVertically,
+        ) { content() }
     }
 }
 

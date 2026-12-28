@@ -44,6 +44,12 @@ class WidgetSizingTest {
         assertEquals(3, detailsLayout(DpSize(250.dp, 170.dp), 18.dp, hasMetrics = true).hourCount)
     }
 
+    @Test fun stackSummaryDropsToTheTemperatureWhenSmall() {
+        assertTrue(isCompactSummary(DpSize(360.dp, 80.dp)))
+        assertTrue(isCompactSummary(DpSize(160.dp, 200.dp)))
+        assertTrue(!isCompactSummary(DpSize(250.dp, 110.dp)))
+    }
+
     @Test fun detailLabelsMakeWayInShortPanels() {
         assertTrue(!detailsCell(DpSize(105.dp, 88.dp), rows = 2).showLabel)
         assertTrue(detailsCell(DpSize(151.dp, 148.dp), rows = 2).showLabel)

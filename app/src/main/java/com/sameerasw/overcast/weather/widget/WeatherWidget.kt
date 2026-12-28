@@ -378,6 +378,7 @@ object WeatherWidgetUpdater {
         HourlyWidgetReceiver::class.java to HourlyWidget(),
         DailyWidgetReceiver::class.java to DailyWidget(),
         CardWidgetReceiver::class.java to CardWidget(),
+        DetailsWidgetReceiver::class.java to DetailsWidget(),
         PillWidgetReceiver::class.java to PillWidget(),
         NowcastWidgetReceiver::class.java to NowcastWidget(),
         AqiWidgetReceiver::class.java to AqiWidget(),
@@ -511,6 +512,7 @@ object WeatherWidgetUpdater {
             runCatching { manager.setWidgetPreviews(HourlyWidgetReceiver::class) }
             runCatching { manager.setWidgetPreviews(DailyWidgetReceiver::class) }
             runCatching { manager.setWidgetPreviews(CardWidgetReceiver::class) }
+            runCatching { manager.setWidgetPreviews(DetailsWidgetReceiver::class) }
             runCatching { manager.setWidgetPreviews(PillWidgetReceiver::class) }
             runCatching { manager.setWidgetPreviews(NowcastWidgetReceiver::class) }
             runCatching { manager.setWidgetPreviews(AqiWidgetReceiver::class) }

@@ -42,6 +42,7 @@ import com.sameerasw.overcast.ui.features.weather.rememberLocationPermissionRequ
 import com.sameerasw.overcast.utils.HapticUtil
 import com.sameerasw.overcast.weather.DemoMode
 import com.sameerasw.overcast.weather.location.DeviceLocationSource
+import com.sameerasw.overcast.weather.widget.AnimatedKind
 import com.sameerasw.overcast.weather.widget.AnimatedWeatherWidget
 import com.sameerasw.overcast.weather.widget.WeatherWidgetUpdater
 import com.sameerasw.overcast.weather.widget.defaultWidgetSpacing
@@ -51,8 +52,6 @@ import com.sameerasw.overcast.weather.widget.WidgetConfigStore
 import com.sameerasw.overcast.weather.widget.WidgetForecast
 import com.sameerasw.overcast.weather.widget.WidgetLocation
 import com.sameerasw.overcast.weather.widget.WidgetTheme
-import com.sameerasw.overcast.weather.widget.CARD_DEFAULT_BACKGROUND
-import com.sameerasw.overcast.weather.widget.CardWidgetReceiver
 import com.sameerasw.overcast.weather.widget.PillWidgetReceiver
 import com.sameerasw.overcast.weather.widget.WeatherWidgetReceiver
 import kotlin.math.roundToInt
@@ -74,7 +73,7 @@ class WeatherWidgetConfigActivity : ComponentActivity() {
         val supportsForecast = providerClass == WeatherWidgetReceiver::class.java.name
         val isPill = providerClass == PillWidgetReceiver::class.java.name
         val supportsAnimation = AnimatedWeatherWidget.isSupported && AnimatedWeatherWidget.supports(providerClass)
-        val defaultBackground = if (providerClass == CardWidgetReceiver::class.java.name) CARD_DEFAULT_BACKGROUND else WidgetBackground.NONE
+        val defaultBackground = AnimatedKind.of(providerClass)?.defaultBackground ?: WidgetBackground.NONE
         setContent {
             val context = LocalContext.current
             val view = LocalView.current

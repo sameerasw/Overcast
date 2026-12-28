@@ -28,4 +28,24 @@ class WidgetSizingTest {
         assertTrue(widePreview.sizes.any { it.width >= 320.dp && it.height >= 150.dp })
         assertTrue(squarePreview.sizes.all { it.height >= 110.dp && it.width >= 110.dp })
     }
+
+    @Test fun detailsPanelFollowsTheWidgetShape() {
+        val wide = detailsLayout(DpSize(360.dp, 170.dp), 18.dp, hasMetrics = true)
+        assertTrue(wide.panel != null && !wide.stacked)
+        assertEquals(3, wide.hourCount)
+        assertTrue(wide.column.width + wide.panel!!.width < 360.dp)
+
+        val tall = detailsLayout(DpSize(200.dp, 260.dp), 18.dp, hasMetrics = true)
+        assertTrue(tall.stacked && tall.panel != null)
+        assertTrue(tall.column.height + tall.panel!!.height < 260.dp)
+
+        assertEquals(null, detailsLayout(DpSize(180.dp, 110.dp), 18.dp, hasMetrics = true).panel)
+        assertEquals(null, detailsLayout(DpSize(360.dp, 170.dp), 18.dp, hasMetrics = false).panel)
+        assertEquals(3, detailsLayout(DpSize(250.dp, 170.dp), 18.dp, hasMetrics = true).hourCount)
+    }
+
+    @Test fun detailLabelsMakeWayInShortPanels() {
+        assertTrue(!detailsCell(DpSize(105.dp, 88.dp), rows = 2).showLabel)
+        assertTrue(detailsCell(DpSize(151.dp, 148.dp), rows = 2).showLabel)
+    }
 }

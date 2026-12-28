@@ -28,6 +28,7 @@ internal enum class AnimatedKind(private val receiver: Class<*>, val defaultBack
     HOURLY(HourlyWidgetReceiver::class.java),
     DAILY(DailyWidgetReceiver::class.java),
     CARD(CardWidgetReceiver::class.java, CARD_DEFAULT_BACKGROUND),
+    DETAILS(DetailsWidgetReceiver::class.java, CARD_DEFAULT_BACKGROUND),
     PILL(PillWidgetReceiver::class.java),
     NOWCAST(NowcastWidgetReceiver::class.java),
     AQI(AqiWidgetReceiver::class.java),
@@ -62,6 +63,7 @@ internal suspend fun animatedScene(
         AnimatedKind.HOURLY -> canvas.forecastOnly(hourlyItems(context, weather))
         AnimatedKind.DAILY -> canvas.forecastOnly(dailyItems(context, weather))
         AnimatedKind.CARD -> return AnimatedScene(mode, canvas.sprites, refresh = canvas.card(cardData(context, weather)))
+        AnimatedKind.DETAILS -> canvas.details(cardData(context, weather), detailMetrics(context, weather))
         AnimatedKind.NOWCAST -> canvas.nowcast(nowcastData(context, weather))
         AnimatedKind.AQI -> {
             val aqi = loadAqi(context, WidgetConfigStore(context).location(appWidgetId))
@@ -237,19 +239,25 @@ private class SpriteBuilder(
         if (showForecast) forecast(data.forecast, top + topPx + px(sectionGap), forecastHeight, 0.35f)
     }
 
-    fun card(data: CardData): TapTarget {
-        val textScale = size.textScale(DpSize(360.dp, 210.dp))
+    fun card(
+        data: CardData,
+        area: DpSize = size,
+        side: Dp = sidePadding(padding),
+        showCondition: Boolean = true,
+        hourCount: Int? = null,
+    ): TapTarget? {
+        val textScale = size.textScale(CARD_REFERENCE_SIZE)
+        val innerHeight = area.height - padding * 2
         val secondary = if (mode.plated) {
             DynamicThemeColorProviders.onSurfaceVariant.getColor(context).toArgb()
         } else {
             ColorUtils.setAlphaComponent(color, 190)
         }
-        val showHourly = innerHeight.value >= 120f && data.hours.isNotEmpty()
-        val side = sidePadding(padding)
+        val showHourly = innerHeight.value >= HOURLY_MIN_HEIGHT_DP && data.hours.isNotEmpty()
         val left = px(side)
-        val innerWidth = size.width - side * 2
+        val innerWidth = area.width - side * 2
         val innerPx = px(innerWidth)
-        val showSideArt = innerWidth.value >= 210f
+        val showSideArt = showCondition && innerWidth.value >= 210f
         val headerHeight = (innerHeight * 0.15f).coerceIn(18.dp, 28.dp)
         val hourlyHeight = if (showHourly) (innerHeight * 0.38f).coerceIn(44.dp, 100.dp) else 0.dp
         val gap = (innerHeight * 0.03f).coerceIn(2.dp, 8.dp)
@@ -258,12 +266,14 @@ private class SpriteBuilder(
         val headerPx = px(headerHeight)
 
         val locationSize = (headerHeight.value * 0.66f * textScale).coerceIn(11f, 16f) * fontScale
-        val location = text(data.location, locationSize, innerPx - headerPx - 8f * density, secondary)
+        val location = text(data.location, locationSize, if (showCondition) innerPx - headerPx - 8f * density else innerPx, secondary)
         add(location, left, top + (headerPx - location.height) / 2, 0f)
-        val inset = 2f * density
-        val refresh = ContextCompat.getDrawable(context, R.drawable.rounded_refresh_24)!!
-            .toBitmap((headerPx - inset * 2).toInt().coerceAtLeast(1), (headerPx - inset * 2).toInt().coerceAtLeast(1))
-        add(tinted(refresh, if (mode.plated) secondary else color), left + innerPx - headerPx + inset, top + inset, 0.1f, Entrance.POP)
+        if (showCondition) {
+            val inset = 2f * density
+            val refresh = ContextCompat.getDrawable(context, R.drawable.rounded_refresh_24)!!
+                .toBitmap((headerPx - inset * 2).toInt().coerceAtLeast(1), (headerPx - inset * 2).toInt().coerceAtLeast(1))
+            add(tinted(refresh, if (mode.plated) secondary else color), left + innerPx - headerPx + inset, top + inset, 0.1f, Entrance.POP)
+        }
 
         val midTop = top + headerPx + px(gap)
         val midPx = px(midHeight)
@@ -290,7 +300,7 @@ private class SpriteBuilder(
         }
 
         if (showHourly) {
-            val count = (innerWidth.value / 50f).toInt().coerceIn(1, data.hours.size)
+            val count = (hourCount ?: (innerWidth.value / 50f).toInt()).coerceIn(1, data.hours.size)
             val columnPx = innerPx / count
             val tempPx = px((hourlyHeight * 0.22f * textScale).coerceIn(9.dp, 16.dp))
             val iconPx = px((hourlyHeight * 0.34f * textScale).coerceIn(14.dp, 30.dp)).toInt()
@@ -310,7 +320,36 @@ private class SpriteBuilder(
                 column(stack, centre, stripTop, px(hourlyHeight), 4f * density, 0.35f + index * 0.07f)
             }
         }
-        return TapTarget(left, top, headerPx)
+        return if (showCondition) TapTarget(left, top, headerPx) else null
+    }
+
+    fun details(data: CardData, metrics: List<DetailMetric>) {
+        val layout = detailsLayout(size, padding, metrics.isNotEmpty())
+        card(data, layout.column, layout.side, showCondition = false, hourCount = layout.hourCount)
+        val panel = layout.panel ?: return
+        val panelLeft = px(if (layout.stacked) layout.inset else layout.column.width)
+        val panelTop = px(if (layout.stacked) layout.column.height else layout.inset)
+        val plate = detailsPlate(px(panel.width).toInt(), px(panel.height).toInt(), px(layout.corner), metrics.size, density)
+        add(tinted(plate, color), panelLeft, panelTop, 0.1f)
+        val secondary = if (mode.plated) {
+            DynamicThemeColorProviders.onSurfaceVariant.getColor(context).toArgb()
+        } else {
+            ColorUtils.setAlphaComponent(color, 190)
+        }
+        val rows = metrics.chunked(DETAIL_COLUMNS)
+        val cell = detailsCell(panel, rows.size)
+        val rowPx = px(panel.height) / rows.size
+        rows.forEachIndexed { row, items ->
+            val columnPx = px(panel.width) / items.size
+            items.forEachIndexed { index, metric ->
+                val stack = listOfNotNull(
+                    icon(metric.icon, px(cell.icon).toInt()),
+                    text(metric.value, cell.valueSp * fontScale, px(cell.textWidth)),
+                    if (cell.showLabel) text(metric.label, cell.labelSp * fontScale, px(cell.textWidth), secondary) else null,
+                )
+                column(stack, panelLeft + columnPx * (index + 0.5f), panelTop + rowPx * row, rowPx, density, 0.25f + (row * DETAIL_COLUMNS + index) * 0.07f)
+            }
+        }
     }
 
     fun nowcast(data: NowcastData) {

@@ -305,13 +305,17 @@
     <string name="contribute_translate_description">アプリをあなたの言語で表示する</string>
     <string name="contribute_scene">あなたの街をシーンに追加する</string>
     <string name="contribute_scene_description">背景に表示されるグラフィックに追加されます</string>
+    <string name="scene_contribute_message">お使いのアカウントで、GitHubの公開Issueの作成画面を開きます。写真はそこで追加できます。自動で入力されるのは、選択した地点だけです。</string>
     <string name="scene_contribute_open">GitHubを開く</string>
+    <string name="scene_contribute_search_failed">場所を検索できませんでした</string>
     <string name="dev_simulate_location_title">位置情報タイプをシミュレート</string>
     <string name="precise_location_title">位置情報の精度を向上させる</string>
     <string name="precise_location_on">正確</string>
     <string name="precise_location_off">概算</string>
+    <string name="precise_location_info">Overcastは、おおよその位置情報で動作します。正確な位置情報を許可した場合は、今いる場所の天気、レーダー、風をピンポイントで表示するためだけに使用します。たとえば、お住まいの市区町村が複数の予報区域にまたがっている場合に役立ちます。\n\n位置情報を確認するのは、天気の更新時だけです。位置情報は座標として、選択した天気とレーダーの提供元に送信されます。また、空の背景に表示する風景を選ぶため、地点ごとに1回だけOpen-Meteoにも送信されます。Overcastが位置情報を独自のサーバーに保存したり、ほかの第三者と共有したり、広告に使用したりすることはありません。\n\nおおよその位置情報には、システムのアプリ設定からいつでも戻せます。</string>
     <string name="support_banner_title">Google PlayでOvercastが無料になりました！</string>
     <string name="support_banner_text">カスタム App アイコンのロックを解除するアプリ内購入でも開発をサポートできます。</string>
+    <string name="onboarding_thanks">ご支援ありがとうございます &lt;3</string>
     <string name="welcome_title">Overcast へようこそ</string>
     <string name="welcome_developer_attribution">製作 sameerasw</string>
     <string name="action_lets_begin">はじめる</string>
@@ -339,8 +343,12 @@
     <string name="dev_fetch_scenes_done">シーン: %1$d、リビジョン %2$d</string>
     <string name="dev_fetch_scenes_failed">シーンを取得できませんでした</string>
     <!-- Required by the Yandex Weather terms (point 2.4); keep the wording. -->
+    <string name="weather_attribution_yandex">データはYandex Weatherによって提供されています。</string>
     <string name="aqi_title">空気質</string>
     <string name="aqi_provider_title">空気質プロバイダ</string>
+    <string name="radar_provider_title">雨雲レーダー提供元</string>
+    <string name="radar_error_no_location">雨雲レーダーに表示する地点を取得できませんでした</string>
+    <string name="radar_error_missing_key">OpenWeatherMapの雨雲レーダーを使用するには、気象データ提供元の設定でAPIキーを追加してください</string>
     <string name="aqi_good">良い</string>
     <string name="ai_provider_title">AIプロバイダー</string>
     <string name="ai_model_title">モデル</string>

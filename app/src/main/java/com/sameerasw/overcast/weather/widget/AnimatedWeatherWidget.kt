@@ -197,6 +197,7 @@ object AnimatedWeatherWidget {
             drawSky = sky,
             drawBody = false,
             scene = scene,
+            horizon = weather.scene != null,
         )
         val body = WidgetAmbientRenderer.body(weather.snapshot, weather.now, scaledWidth, scaledHeight, density * AMBIENT_SCALE)
         return Scenery(

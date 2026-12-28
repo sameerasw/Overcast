@@ -77,7 +77,13 @@ class WidgetSizingTest {
 
     @Test fun sceneStandsOnTheBottomEdgeAndKeepsItsSkyline() {
         assertEquals(260f, sceneTop(width = 360f, height = 400f), 0.01f)
-        assertEquals(12f, sceneTop(width = 360f, height = 100f), 0.01f)
+        assertEquals(42f, sceneTop(width = 360f, height = 100f), 0.01f)
+    }
+
+    @Test fun contentMakesRoomForTheSceneAsTheWidgetGrows() {
+        assertEquals(100f, liftedHeight(100.dp).value, 0.01f)
+        assertEquals(145f, liftedHeight(170.dp).value, 0.01f)
+        assertEquals(280f, liftedHeight(400.dp).value, 0.01f)
     }
 
     @Test fun detailLabelsMakeWayInShortPanels() {

@@ -11,7 +11,7 @@ internal enum class StackPage(
     @param:DrawableRes val iconRes: Int,
     val shownByDefault: Boolean = true,
 ) {
-    SUMMARY(R.string.widget_page_summary, R.drawable.rounded_thermostat_24),
+    SUMMARY(R.string.widget_page_summary, R.drawable.rounded_info_24),
     HOURLY(R.string.widget_forecast_hourly, R.drawable.rounded_schedule_24),
     DAILY(R.string.widget_forecast_daily, R.drawable.rounded_calendar_today_24),
     BRIEF(R.string.ai_brief_title, R.drawable.rounded_auto_awesome_24),
@@ -21,6 +21,11 @@ internal enum class StackPage(
     ACTIVITIES(R.string.activity_title, R.drawable.rounded_directions_run_24, shownByDefault = false),
     ASTRO(R.string.section_sun, R.drawable.rounded_wb_sunny_24, shownByDefault = false),
     RADAR(R.string.section_radar, R.drawable.rounded_radar_24, shownByDefault = false),
+    SIMPLE(R.string.widget_page_simple, R.drawable.rounded_partly_cloudy_day_24, shownByDefault = false),
+    TEMPERATURE(R.string.weather_units_temperature, R.drawable.rounded_thermostat_24, shownByDefault = false),
+    NOW(R.string.guidance_now_good, R.drawable.rounded_format_size_24, shownByDefault = false),
+    RAIN(R.string.widget_nowcast_description, R.drawable.rounded_rainy_24, shownByDefault = false),
+    SUN(R.string.share_include_sun, R.drawable.rounded_sunset_24, shownByDefault = false),
 }
 
 internal data class StackPages(val visible: List<StackPage>, val hidden: List<StackPage>) {
@@ -67,12 +72,14 @@ internal fun stackPages(
     radar: RadarPicture?,
 ): List<StackPage> = chosen.filter { page ->
     when (page) {
-        StackPage.SUMMARY -> true
+        StackPage.SUMMARY, StackPage.SIMPLE, StackPage.TEMPERATURE -> true
         StackPage.HOURLY -> weather.snapshot?.upcomingHours(weather.now).orEmpty().isNotEmpty()
         StackPage.DAILY -> weather.snapshot?.upcomingDays(weather.now).orEmpty().isNotEmpty()
         StackPage.BRIEF -> !weather.brief.isNullOrBlank()
         StackPage.TREND -> weather.snapshot?.upcomingHours(weather.now).orEmpty().size >= TREND_MIN_HOURS
-        StackPage.TILES, StackPage.ASTRO -> weather.snapshot != null
+        StackPage.TILES, StackPage.ASTRO, StackPage.NOW -> weather.snapshot != null
+        StackPage.RAIN -> weather.snapshot?.extras?.minutely.orEmpty().any { it.timeMillis > weather.now }
+        StackPage.SUN -> weather.snapshot?.let { nextSunEvents(it, weather.now) }.orEmpty().isNotEmpty()
         StackPage.AIR_QUALITY -> aqi?.aqi != null
         StackPage.RADAR -> radar != null
         StackPage.ACTIVITIES -> weather.snapshot?.upcomingHours(weather.now).orEmpty().isNotEmpty()

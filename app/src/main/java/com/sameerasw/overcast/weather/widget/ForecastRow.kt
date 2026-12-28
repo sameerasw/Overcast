@@ -130,7 +130,7 @@ internal fun ForecastRow(
             Column(
                 modifier = GlanceModifier.defaultWeight().fillMaxHeight(),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalAlignment = Alignment.CenterVertically,
+                verticalAlignment = contentAlignment(),
             ) {
                 Image(
                     provider = ImageProvider(labelBitmap),

@@ -60,8 +60,10 @@ internal suspend fun animatedScene(
     size: DpSize,
 ): AnimatedScene {
     val mode = if (kind == AnimatedKind.PILL) WidgetBackground.NONE else WidgetConfigStore(context).background(appWidgetId, kind.defaultBackground)
-    val spacing = if (kind == AnimatedKind.PILL) 0.dp else size.fitSpacing(resolveSpacing(context, appWidgetId, mode))
-    val canvas = SpriteBuilder(context, size, mode, spacing)
+    val lifted = (kind == AnimatedKind.HOURLY || kind == AnimatedKind.AQI) && weather.hasScene(mode)
+    val area = if (lifted) DpSize(size.width, liftedHeight(size.height)) else size
+    val spacing = if (kind == AnimatedKind.PILL) 0.dp else area.fitSpacing(resolveSpacing(context, appWidgetId, mode))
+    val canvas = SpriteBuilder(context, area, mode, spacing, lifted)
     when (kind) {
         AnimatedKind.WEATHER -> canvas.weather(weatherWidgetData(context, weather, WidgetConfigStore(context).forecast(appWidgetId)))
         AnimatedKind.HOURLY -> canvas.forecastOnly(hourlyItems(context, weather))
@@ -88,6 +90,7 @@ private class SpriteBuilder(
     private val size: DpSize,
     private val mode: WidgetBackground,
     private val padding: Dp,
+    private val lifted: Boolean = false,
 ) {
     val sprites = mutableListOf<Sprite>()
 
@@ -145,11 +148,11 @@ private class SpriteBuilder(
         return result
     }
 
-    private fun column(stack: List<Bitmap>, centreX: Float, areaTop: Float, areaHeight: Float, spacing: Float, delay: Float) {
+    private fun column(stack: List<Bitmap>, centreX: Float, areaTop: Float, areaHeight: Float, spacing: Float, delay: Float, fromTop: Boolean = false) {
         val needed = stack.sumOf { it.height }.toFloat().coerceAtLeast(1f)
         val gaps = spacing * (stack.size - 1)
         val shrink = ((areaHeight - gaps) / needed).coerceIn(0.01f, 1f)
-        var y = areaTop + (areaHeight - needed * shrink - gaps) / 2
+        var y = if (fromTop) areaTop else areaTop + (areaHeight - needed * shrink - gaps) / 2
         stack.forEach { original ->
             val bitmap = if (shrink < 1f) {
                 Bitmap.createScaledBitmap(
@@ -184,7 +187,7 @@ private class SpriteBuilder(
                 digits(item.primary, columnPx * 0.8f, tempPx, widthAxis = 60, weightAxis = 300),
                 item.secondary?.let { digits(it, columnPx * 0.8f, tempPx * 0.8f, muted, widthAxis = 60, weightAxis = 300) },
             )
-            column(stack, left + columnPx * (index + 0.5f), areaTop, px(height), 3f * density, startDelay + index * 0.07f)
+            column(stack, left + columnPx * (index + 0.5f), areaTop, px(height), 3f * density, startDelay + index * 0.07f, fromTop = lifted)
         }
     }
 

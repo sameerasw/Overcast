@@ -5,8 +5,6 @@ import android.graphics.Canvas
 import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
-import android.graphics.PorterDuff
-import android.graphics.PorterDuffXfermode
 import android.graphics.RadialGradient
 import android.graphics.RectF
 import android.graphics.Shader
@@ -16,6 +14,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Canvas as ComposeCanvas
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
@@ -40,6 +39,7 @@ object WidgetAmbientRenderer {
     private const val EFFECT_STRENGTH = 1.7f
     private const val GLOW_SHARE = 0.55f
     private const val SCENE_ALPHA = 0.85f
+    private const val HORIZON_SHADE = 0.45f
     private const val SUN = 0xFFFFE2A8.toInt()
     private const val MOON = 0xFFE6ECFF.toInt()
 
@@ -55,6 +55,7 @@ object WidgetAmbientRenderer {
         drawSky: Boolean = true,
         drawBody: Boolean = true,
         scene: Drawable? = null,
+        horizon: Boolean = scene != null,
     ): Bitmap {
         val scale = min(1f, MAX_SIDE_PX.toFloat() / maxOf(widthPx, heightPx, 1))
         val w = (widthPx * scale).toInt().coerceAtLeast(1)
@@ -65,11 +66,18 @@ object WidgetAmbientRenderer {
         canvas.clipPath(Path().apply { addRoundRect(RectF(0f, 0f, w.toFloat(), h.toFloat()), radius, radius, Path.Direction.CW) })
 
         val palette = WeatherPalette.from(snapshot, now, timeOverride)
+        // The sky usually ends in black, which would hide a scene standing at the bottom.
+        val colors = if (horizon) {
+            intArrayOf(palette.glow.toArgb(), palette.glowSecondary.toArgb(), lerp(palette.glowSecondary, palette.base, HORIZON_SHADE).toArgb())
+        } else {
+            intArrayOf(palette.glow.toArgb(), palette.glowSecondary.toArgb(), palette.base.toArgb(), palette.base.toArgb())
+        }
+        val stops = if (horizon) floatArrayOf(0f, 0.55f, 1f) else floatArrayOf(0f, 0.4f, 0.8f, 1f)
         val sky = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             shader = LinearGradient(
                 0f, 0f, 0f, h.toFloat(),
-                intArrayOf(palette.glow.toArgb(), palette.glowSecondary.toArgb(), palette.base.toArgb(), palette.base.toArgb()),
-                floatArrayOf(0f, 0.4f, 0.8f, 1f),
+                colors,
+                stops,
                 Shader.TileMode.CLAMP,
             )
         }
@@ -102,16 +110,6 @@ object WidgetAmbientRenderer {
         scene.setBounds(0, top.toInt(), width.toInt(), (top + sceneHeight).toInt())
         val layer = canvas.saveLayer(0f, top, width, height, Paint().apply { alpha = (SCENE_ALPHA * 255).toInt() })
         scene.draw(canvas)
-        val fade = Paint().apply {
-            xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN)
-            shader = LinearGradient(
-                0f, top, 0f, height,
-                intArrayOf(android.graphics.Color.BLACK, android.graphics.Color.BLACK, android.graphics.Color.TRANSPARENT),
-                floatArrayOf(0f, 0.45f, 1f),
-                Shader.TileMode.CLAMP,
-            )
-        }
-        canvas.drawRect(0f, top, width, height, fade)
         canvas.restoreToCount(layer)
     }
 

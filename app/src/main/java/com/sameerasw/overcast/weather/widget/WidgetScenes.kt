@@ -3,6 +3,9 @@ package com.sameerasw.overcast.weather.widget
 import android.content.Context
 import android.graphics.drawable.Drawable
 import android.os.SystemClock
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.coerceIn
+import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.sameerasw.overcast.data.repository.SettingsRepository
 import com.sameerasw.overcast.ui.features.weather.drawableRes
@@ -20,7 +23,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
-private const val SCENE_MIN_TOP = 0.12f
+private const val SCENE_MIN_TOP = 0.42f
+private const val MAX_LIFT = 0.3f
+private val LIFT_MIN_HEIGHT = 120.dp
 
 internal object WidgetScenes {
     private const val RETRY_MS = 60 * 60_000L
@@ -55,6 +60,11 @@ internal fun LocationScene.drawable(context: Context): Drawable? = when (this) {
     is LocationScene.Place -> SceneDrawable(place.scene)
 }
 
-// Fills the width and stands on the bottom edge. A widget shorter than that keeps the skyline and loses the ground instead.
+// Stays in the lower part of the widget. Where it doesn't fit, the ground is cut off rather than the skyline.
 internal fun sceneTop(width: Float, height: Float): Float =
     maxOf(height - width * PlaceScene.SCENE_HEIGHT / PlaceScene.SCENE_WIDTH, height * SCENE_MIN_TOP)
+
+// The height left for content, so taller widgets keep it clear of the scene.
+internal fun liftedHeight(height: Dp): Dp = height - ((height - LIFT_MIN_HEIGHT) * 0.5f).coerceIn(0.dp, height * MAX_LIFT)
+
+internal fun WidgetWeather?.hasScene(mode: WidgetBackground): Boolean = mode == WidgetBackground.AMBIENT && this?.scene != null

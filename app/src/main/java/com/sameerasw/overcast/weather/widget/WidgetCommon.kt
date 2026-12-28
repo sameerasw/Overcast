@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.widget.RemoteViews
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -31,9 +32,12 @@ import androidx.glance.appwidget.AndroidRemoteViews
 import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.background
+import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
 import androidx.glance.layout.ContentScale
 import androidx.glance.layout.fillMaxSize
+import androidx.glance.layout.fillMaxWidth
+import androidx.glance.layout.height
 import androidx.glance.unit.ColorProvider
 import com.sameerasw.overcast.R
 import com.sameerasw.overcast.ui.activities.MainActivity
@@ -46,6 +50,8 @@ internal val WIDGET_CORNER: Dp = 28.dp
 
 // Glance draws snap scrolling with Remote Compose, which skips day/night backgrounds and keeps vector icons at their own size.
 internal val LocalSnapScroll = staticCompositionLocalOf { false }
+
+internal val LocalLifted = staticCompositionLocalOf { false }
 
 // Glance's Single preview uses the minimum resize bounds, even for a 4x2 picker tile.
 // Render common picker sizes with the same layout as the exact-size live widget.
@@ -115,6 +121,7 @@ internal fun WidgetSurface(
     mode: WidgetBackground,
     weather: WidgetWeather?,
     opensApp: Boolean = true,
+    liftsContent: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
@@ -162,9 +169,25 @@ internal fun WidgetSurface(
                 modifier = GlanceModifier.fillMaxSize(),
             )
         }
-        content()
+        LiftedContent(liftsContent && weather.hasScene(mode), content)
     }
 }
+
+@Composable
+internal fun LiftedContent(lifted: Boolean, content: @Composable () -> Unit) {
+    if (!lifted) {
+        content()
+        return
+    }
+    val size = LocalSize.current
+    val height = liftedHeight(size.height)
+    CompositionLocalProvider(LocalSize provides DpSize(size.width, height), LocalLifted provides true) {
+        Box(modifier = GlanceModifier.fillMaxWidth().height(height)) { content() }
+    }
+}
+
+@Composable
+internal fun contentAlignment(): Alignment.Vertical = if (LocalLifted.current) Alignment.Top else Alignment.CenterVertically
 
 internal fun GlanceId.isHostedBy(context: Context, receiver: Class<*>): Boolean = runCatching {
     val appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(this)

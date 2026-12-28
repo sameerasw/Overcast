@@ -45,14 +45,15 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 private val COMPACT_SUMMARY_WIDTH = 180.dp
 private val COMPACT_SUMMARY_HEIGHT = 110.dp
-private val SUMMARY_ART_MIN_WIDTH = 120.dp
+internal val SUMMARY_ART_MIN_WIDTH = 120.dp
 private const val AQI_TIMEOUT_MS = 5_000L
+private val LIFTED_PAGES = setOf(StackPage.HOURLY, StackPage.BRIEF, StackPage.AIR_QUALITY)
 
 internal val STACK_DEFAULT_BACKGROUND = WidgetBackground.AMBIENT
 
 internal fun isCompactSummary(size: DpSize): Boolean = size.width < COMPACT_SUMMARY_WIDTH || size.height < COMPACT_SUMMARY_HEIGHT
 
-private fun summaryData(context: Context, weather: WidgetWeather): CardData = cardData(context, weather).withoutHours()
+internal fun summaryData(context: Context, weather: WidgetWeather): CardData = cardData(context, weather).withoutHours()
 
 private fun CardData.withoutHours() = CardData(location, temperature, highLow, condition, icon, hours = emptyList())
 
@@ -178,17 +179,24 @@ private fun StackPageContent(
             .height(LocalSize.current.height)
             .clickable(actionStartActivity(openAppIntent(LocalContext.current, weather.location))),
     ) {
-        when (page) {
-            StackPage.SUMMARY -> SummaryPage(weather, mode, spacing)
-            StackPage.HOURLY -> HourlyPage(weather, mode, spacing)
-            StackPage.DAILY -> DailyPage(weather, mode, spacing)
-            StackPage.BRIEF -> BriefPage(weather, mode, spacing)
-            StackPage.TREND -> TrendPage(weather, mode, spacing)
-            StackPage.TILES -> TilesPage(weather, mode, spacing)
-            StackPage.AIR_QUALITY -> aqi?.let { AirQualityPage(it, mode, spacing) }
-            StackPage.ACTIVITIES -> ActivitiesPage(weather, mode, spacing)
-            StackPage.ASTRO -> AstroPage(weather, mode, spacing)
-            StackPage.RADAR -> radar?.let { RadarPage(it, weather, spacing) }
+        LiftedContent(page in LIFTED_PAGES && weather.hasScene(mode)) {
+            when (page) {
+                StackPage.SUMMARY -> SummaryPage(weather, mode, spacing)
+                StackPage.HOURLY -> HourlyPage(weather, mode, spacing)
+                StackPage.DAILY -> DailyPage(weather, mode, spacing)
+                StackPage.BRIEF -> BriefPage(weather, mode, spacing)
+                StackPage.TREND -> TrendPage(weather, mode, spacing)
+                StackPage.TILES -> TilesPage(weather, mode, spacing)
+                StackPage.AIR_QUALITY -> aqi?.let { AirQualityPage(it, mode, spacing) }
+                StackPage.ACTIVITIES -> ActivitiesPage(weather, mode, spacing)
+                StackPage.ASTRO -> AstroPage(weather, mode, spacing)
+                StackPage.SIMPLE -> SimplePage(weather, mode, spacing)
+                StackPage.TEMPERATURE -> TemperaturePage(weather, mode, spacing)
+                StackPage.NOW -> NowPage(weather, mode, spacing)
+                StackPage.RAIN -> RainPage(weather, mode, spacing)
+                StackPage.SUN -> SunPage(weather, mode, spacing)
+                StackPage.RADAR -> radar?.let { RadarPage(it, weather, spacing) }
+            }
         }
     }
 }
@@ -207,8 +215,7 @@ private fun PreviewDots(count: Int) {
 private fun SummaryPage(weather: WidgetWeather, mode: WidgetBackground, spacing: Dp) {
     val context = LocalContext.current
     if (isCompactSummary(LocalSize.current)) {
-        val data = remember(weather) { weatherWidgetData(context, weather, WidgetForecast.OFF) }
-        WeatherBody(data.temperature, data.subtitle, data.icon, mode, spacing, description = data.description)
+        TemperaturePage(weather, mode, spacing)
         return
     }
     val demo = DemoMode.enabled

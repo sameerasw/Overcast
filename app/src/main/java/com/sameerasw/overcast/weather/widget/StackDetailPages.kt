@@ -68,7 +68,7 @@ private val EVENT_ROW = 38.dp
 private val SUN_ARC_MIN = 40.dp
 
 @Composable
-private fun PageText(text: String, sizeSp: Float, maxWidth: Dp, mode: WidgetBackground, muted: Boolean = false) {
+internal fun PageText(text: String, sizeSp: Float, maxWidth: Dp, mode: WidgetBackground, muted: Boolean = false) {
     val context = LocalContext.current
     val density = pageDensity()
     val shadow = mode == WidgetBackground.NONE
@@ -195,7 +195,7 @@ internal fun AirQualityPage(aqi: AqiData, mode: WidgetBackground, spacing: Dp) {
     }
     val modifier = GlanceModifier.fillMaxSize().padding(horizontal = area.side, vertical = area.padding)
     if (!beside) {
-        Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalAlignment = Alignment.CenterVertically) {
+        Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalAlignment = contentAlignment()) {
             Image(ImageProvider(badge), contentDescription = value, modifier = GlanceModifier.size(badgeSize))
             Spacer(GlanceModifier.height(6.dp))
             PageText(category, 13f, area.width, mode)
@@ -209,15 +209,17 @@ internal fun AirQualityPage(aqi: AqiData, mode: WidgetBackground, spacing: Dp) {
         aqi.no2?.let { "NO₂" to it },
     ).map { (name, amount) -> "$name ${amount.roundToInt().toString().localized()}" }
     val textWidth = area.width - badgeSize - 16.dp
-    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
-        Image(ImageProvider(badge), contentDescription = value, modifier = GlanceModifier.size(badgeSize))
-        Spacer(GlanceModifier.width(16.dp))
-        Column(modifier = GlanceModifier.width(textWidth), verticalAlignment = Alignment.CenterVertically) {
-            if (area.height >= 60.dp) PageText(context.getString(R.string.aqi_title), 12f, textWidth, mode, muted = true)
-            PageText(category, 18f, textWidth, mode)
-            if (pollutants.isNotEmpty() && area.height >= 90.dp) {
-                Spacer(GlanceModifier.height(6.dp))
-                pollutants.chunked(2).forEach { PageText(it.joinToString("  ·  "), 12f, textWidth, mode, muted = true) }
+    Column(modifier = modifier, verticalAlignment = contentAlignment()) {
+        Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Image(ImageProvider(badge), contentDescription = value, modifier = GlanceModifier.size(badgeSize))
+            Spacer(GlanceModifier.width(16.dp))
+            Column(modifier = GlanceModifier.width(textWidth), verticalAlignment = Alignment.CenterVertically) {
+                if (area.height >= 60.dp) PageText(context.getString(R.string.aqi_title), 12f, textWidth, mode, muted = true)
+                PageText(category, 18f, textWidth, mode)
+                if (pollutants.isNotEmpty() && area.height >= 90.dp) {
+                    Spacer(GlanceModifier.height(6.dp))
+                    pollutants.chunked(2).forEach { PageText(it.joinToString("  ·  "), 12f, textWidth, mode, muted = true) }
+                }
             }
         }
     }
@@ -283,7 +285,7 @@ private fun IconLines(badge: Bitmap, badgeSize: Dp, title: String, detail: Strin
 
 private class SkyCell(@param:DrawableRes val icon: Int?, val value: String, val label: String)
 
-private fun clockTime(context: Context, millis: Long, weather: WidgetWeather): String {
+internal fun clockTime(context: Context, millis: Long, weather: WidgetWeather): String {
     val pattern = if (DateFormat.is24HourFormat(context)) "HH:mm" else "h:mm a"
     return WeatherTime.formatter(pattern, WeatherTime.zoneOf(weather.snapshot)).format(Date(millis))
 }

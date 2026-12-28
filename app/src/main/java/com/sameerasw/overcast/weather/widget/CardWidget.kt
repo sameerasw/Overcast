@@ -187,9 +187,9 @@ private fun CardContent(
     weather: WidgetWeather?,
     spacing: Dp,
 ) {
-    val size = LocalSize.current
-    val padding = size.fitSpacing(spacing)
     WidgetSurface(mode, weather) {
+        val size = LocalSize.current
+        val padding = size.fitSpacing(spacing)
         CardColumn(data, mode, size, padding, sidePadding(padding), size.textScale(CARD_REFERENCE_SIZE), GlanceModifier.fillMaxSize())
     }
 }

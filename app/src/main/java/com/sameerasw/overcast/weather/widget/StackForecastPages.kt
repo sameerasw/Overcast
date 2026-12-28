@@ -188,7 +188,7 @@ private fun HeadedPage(
             }
             Spacer(GlanceModifier.height(HEADER_GAP))
         }
-        Box(modifier = GlanceModifier.fillMaxWidth().height(bodyHeight), contentAlignment = Alignment.CenterStart) {
+        Box(modifier = GlanceModifier.fillMaxWidth().height(bodyHeight), contentAlignment = Alignment(Alignment.Start, contentAlignment())) {
             content(area.width, bodyHeight)
         }
     }

@@ -135,6 +135,11 @@ private fun NowcastContent(
     weather: WidgetWeather?,
     spacing: Dp,
 ) {
+    WidgetSurface(mode, weather) { NowcastBody(slots, message, mode, spacing) }
+}
+
+@Composable
+internal fun NowcastBody(slots: List<Double>, message: String, mode: WidgetBackground, spacing: Dp) {
     val context = LocalContext.current
     val size = LocalSize.current
     val density = context.resources.displayMetrics.density
@@ -148,23 +153,21 @@ private fun NowcastContent(
     }
     val barsHeightPx = (((size.height - padding * 2).value * 0.5f) * density).toInt()
     val bars = remember(slots, widthPx, barsHeightPx) { rainBars(slots, widthPx, barsHeightPx) }
-    WidgetSurface(mode, weather) {
-        Column(
-            modifier = GlanceModifier.fillMaxSize().padding(horizontal = side, vertical = padding),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalAlignment = Alignment.Start,
-        ) {
-            Image(ImageProvider(textBitmap), contentDescription = message, colorFilter = widgetTextTint(mode))
-            if (slots.isNotEmpty()) {
-                Spacer(GlanceModifier.height(10.dp))
-                Image(
-                    ImageProvider(bars),
-                    contentDescription = null,
-                    contentScale = ContentScale.FillBounds,
-                    colorFilter = if (mode.plated) ColorFilter.tint(GlanceTheme.colors.primary) else null,
-                    modifier = GlanceModifier.fillMaxWidth().defaultWeight(),
-                )
-            }
+    Column(
+        modifier = GlanceModifier.fillMaxSize().padding(horizontal = side, vertical = padding),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalAlignment = Alignment.Start,
+    ) {
+        Image(ImageProvider(textBitmap), contentDescription = message, colorFilter = widgetTextTint(mode))
+        if (slots.isNotEmpty()) {
+            Spacer(GlanceModifier.height(10.dp))
+            Image(
+                ImageProvider(bars),
+                contentDescription = null,
+                contentScale = ContentScale.FillBounds,
+                colorFilter = if (mode.plated) ColorFilter.tint(GlanceTheme.colors.primary) else null,
+                modifier = GlanceModifier.fillMaxWidth().defaultWeight(),
+            )
         }
     }
 }
@@ -265,6 +268,11 @@ private fun AqiContent(
     weather: WidgetWeather?,
     spacing: Dp,
 ) {
+    WidgetSurface(mode, weather, liftsContent = true) { AqiBody(number, label, category, mode, spacing) }
+}
+
+@Composable
+internal fun AqiBody(number: String, label: String, category: AqiCategory, mode: WidgetBackground, spacing: Dp) {
     val context = LocalContext.current
     val size = LocalSize.current
     val density = context.resources.displayMetrics.density
@@ -279,20 +287,18 @@ private fun AqiContent(
     val labelBitmap = remember(label, labelSize, widthPx, shadow, SystemFontState.enabled) {
         WidgetTemperatureRenderer.renderText(context, label, labelSize * density, widthPx, WIDGET_TEXT_ARGB, shadow = shadow)
     }
-    WidgetSurface(mode, weather) {
-        Column(
-            modifier = GlanceModifier.fillMaxSize().padding(padding),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Image(
-                ImageProvider(numberBitmap),
-                contentDescription = number,
-                contentScale = ContentScale.Fit,
-                modifier = GlanceModifier.fillMaxWidth().defaultWeight().padding(horizontal = (size.width - padding * 2) * 0.08f),
-            )
-            Spacer(GlanceModifier.height(6.dp))
-            Image(ImageProvider(labelBitmap), contentDescription = label, colorFilter = widgetTextTint(mode))
-        }
+    Column(
+        modifier = GlanceModifier.fillMaxSize().padding(padding),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Image(
+            ImageProvider(numberBitmap),
+            contentDescription = number,
+            contentScale = ContentScale.Fit,
+            modifier = GlanceModifier.fillMaxWidth().defaultWeight().padding(horizontal = (size.width - padding * 2) * 0.08f),
+        )
+        Spacer(GlanceModifier.height(6.dp))
+        Image(ImageProvider(labelBitmap), contentDescription = label, colorFilter = widgetTextTint(mode))
     }
 }

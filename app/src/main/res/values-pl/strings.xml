@@ -357,7 +357,7 @@
     <string name="radar_error_unknown">Nie udało się załadować radaru</string>
     <string name="aqi_good">Dobra</string>
     <string name="aqi_moderate">Umiarkowana</string>
-    <string name="aqi_sensitive"></string>
+    <string name="aqi_sensitive">Niezdrowa dla wrażliwych grup</string>
     <string name="aqi_unhealthy">Niekorzystna</string>
     <string name="aqi_very_unhealthy">Bardzo niekorzystna</string>
     <string name="aqi_hazardous">Niebezpieczna</string>

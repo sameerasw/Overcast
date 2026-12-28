@@ -482,7 +482,7 @@
     <string name="guidance_umbrella_from">Да, дождь с\u00a0%1$s</string>
     <string name="guidance_umbrella_maybe">Возможно: вероятность %1$d%% около %2$s</string>
     <string name="guidance_umbrella_no">Нет, до\u00a0%1$s без\u00a0дождя</string>
-    <string name="guidance_run">Когда лучше бегать</string>
+    <string name="guidance_run">Когда лучше бегать?</string>
     <string name="guidance_ride">Когда лучше кататься</string>
     <string name="guidance_now_good">Прямо сейчас</string>
     <string name="guidance_best_at">%1$s, %2$s</string>
@@ -714,6 +714,10 @@
     <string name="activity_factor_air">Качество воздуха</string>
     <string name="activity_factor_moon">Лунный свет</string>
     <string name="activity_factors">Что влияет на оценку</string>
+    <string name="activity_about_run">Оценка на следующие 3 часа. Бегать лучше всего с %1$s до %2$s, когда будет сухо и не слишком ветрено. Влажность, сильное солнце и низкое качество воздуха снижают оценку.</string>
+    <string name="activity_about_ride">Оценка на следующие 3 часа. Кататься лучше всего с %1$s до %2$s, когда будет сухо и безветренно. Низкое качество воздуха снижает оценку.</string>
+    <string name="activity_about_laundry">Оценка на следующие 6 часов. Бельё лучше всего сохнет без дождя, при сухой циркуляции воздуха, в тепле, на солнце и при свете дня.</string>
+    <string name="activity_about_stars">Оценка на следующие 3 часа. Звёзды лучше всего видны на тёмном, чистом и сухом небе при слабом лунном свете.</string>
     <string name="activity_about_umbrella" formatted="false">Оценивает ближайшие 12 часов. Вероятность дождя или заметных осадков от 50% — «да», от 30% — «возможно».</string>
     <string name="activity_about_sunscreen">Показывает, когда сила ультрафиолетовых лучей требует защиту кожи.</string>
     <string name="simulation_scene_snowy_mountains">Заснеженные горы</string>

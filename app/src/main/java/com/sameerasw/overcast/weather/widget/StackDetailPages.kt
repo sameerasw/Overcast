@@ -51,14 +51,15 @@ import java.util.Date
 import java.util.Locale
 import kotlin.math.roundToInt
 
-private const val PLATE_ALPHA = 36
 private const val EVENT_BADGE = 0xFFC9D4FF.toInt()
 private const val UV_SCALE_MAX = 11f
 private const val PRESSURE_MIN_HPA = 960.0
 private const val PRESSURE_SPAN_HPA = 80.0
 private const val MAX_TILE_ROWS = 5
+private const val TILES_EDGE = 0.65f
 private const val MAX_TILE_COLUMNS = 8
-private val TILE_TARGET = 100.dp
+private const val MIN_TILES = 3
+private val TILE_COMFORT = 88.dp
 private val TILE_MIN = 64.dp
 private val TILE_GAP = 8.dp
 private val ACTIVITY_ROW = 42.dp
@@ -88,16 +89,21 @@ internal fun PageText(
     BitmapImage(bitmap, text, if (muted) mutedTint(mode) else widgetTextTint(mode), density)
 }
 
-internal class TileGrid(val columns: Int, val rows: Int, val size: Dp)
+internal class TileGrid(val columns: Int, val rows: Int, val size: Dp) {
+    val width: Float get() = (size * columns + TILE_GAP * (columns - 1)).value
+    val height: Float get() = (size * rows + TILE_GAP * (rows - 1)).value
+}
 
+// Picks the full rows that cover the most of the page, and the biggest tiles when that's a tie.
 internal fun tileGrid(width: Dp, height: Dp, count: Int): TileGrid {
-    val wanted = ((width + TILE_GAP) / (TILE_TARGET + TILE_GAP)).roundToInt().coerceIn(1, MAX_TILE_COLUMNS)
-    val fitted = (width - TILE_GAP * (wanted - 1)) / wanted
-    val size = minOf(fitted, height)
-    val roomier = ((width + TILE_GAP) / (maxOf(size, TILE_MIN) + TILE_GAP)).toInt().coerceIn(wanted, MAX_TILE_COLUMNS)
-    val columns = minOf(if (size < fitted) roomier else wanted, count.coerceAtLeast(1))
-    val rows = ((height + TILE_GAP) / (size + TILE_GAP)).toInt().coerceAtMost(count / columns).coerceIn(1, MAX_TILE_ROWS)
-    return TileGrid(columns, rows, size)
+    val grids = (1..MAX_TILE_COLUMNS).flatMap { columns ->
+        (1..MAX_TILE_ROWS).map { rows ->
+            TileGrid(columns, rows, minOf((width - TILE_GAP * (columns - 1)) / columns, (height - TILE_GAP * (rows - 1)) / rows))
+        }
+    }.filter { it.columns * it.rows <= count && (it.columns == 1 || (width + TILE_GAP) / it.columns >= TILE_MIN + TILE_GAP) && it.size > 0.dp }
+    val roomy = grids.filter { it.size >= TILE_COMFORT }
+    return roomy.filter { it.columns * it.rows >= minOf(MIN_TILES, count) }.ifEmpty { roomy }.ifEmpty { grids }
+        .maxWithOrNull(compareBy<TileGrid>({ it.width * it.height }, { it.size })) ?: TileGrid(1, 1, minOf(width, height))
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -127,24 +133,24 @@ private fun stackTiles(context: Context, weather: WidgetWeather): List<StackTile
 }
 
 @Composable
-internal fun TilesPage(weather: WidgetWeather, mode: WidgetBackground, spacing: Dp) {
+internal fun TilesPage(weather: WidgetWeather, spacing: Dp) {
     val context = LocalContext.current
-    val area = PageArea(LocalSize.current, spacing)
     val tiles = remember(weather, SystemFontState.enabled) { stackTiles(context, weather) }
     if (tiles.isEmpty()) return
-    val grid = tileGrid(area.width, area.height, tiles.size)
+    val size = LocalSize.current
+    val edge = size.fitSpacing(spacing) * TILES_EDGE
+    val grid = tileGrid(size.width - edge * 2, size.height - edge * 2, tiles.size)
     Column(
-        modifier = GlanceModifier.fillMaxSize().padding(horizontal = area.side, vertical = area.padding),
+        modifier = GlanceModifier.fillMaxSize(),
+        horizontalAlignment = Alignment.CenterHorizontally,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         repeat(grid.rows) { row ->
             if (row > 0) Spacer(GlanceModifier.height(TILE_GAP))
-            Row(modifier = GlanceModifier.fillMaxWidth().height(grid.size)) {
+            Row {
                 repeat(grid.columns) { column ->
                     val index = row * grid.columns + column
-                    Box(modifier = GlanceModifier.defaultWeight().fillMaxHeight(), contentAlignment = Alignment.Center) {
-                        tiles.getOrNull(index)?.let { Tile(it, index, grid.size, mode) }
-                    }
+                    Box(modifier = GlanceModifier.padding(start = if (column > 0) TILE_GAP else 0.dp)) { Tile(tiles[index], index, grid.size) }
                 }
             }
         }
@@ -152,7 +158,7 @@ internal fun TilesPage(weather: WidgetWeather, mode: WidgetBackground, spacing: 
 }
 
 @Composable
-private fun Tile(tile: StackTile, index: Int, size: Dp, mode: WidgetBackground) {
+private fun Tile(tile: StackTile, index: Int, size: Dp) {
     val context = LocalContext.current
     val colors = GlanceTheme.colors
     val (container, content) = when (index % 3) {
@@ -161,17 +167,16 @@ private fun Tile(tile: StackTile, index: Int, size: Dp, mode: WidgetBackground) 
         else -> colors.secondaryContainer to colors.onSecondaryContainer
     }
     val px = (size.value * pageDensity()).toInt()
-    val shadow = mode == WidgetBackground.NONE
     val labelled = size >= TILE_MIN
-    val plate = remember(tile, px, mode.plated) { tilePlate(tile, px, if (mode.plated) 255 else PLATE_ALPHA) }
-    val face = remember(tile, px, labelled, shadow, SystemFontState.enabled) { tileFace(context, tile, px, labelled, shadow) }
+    val plate = remember(tile, px) { tilePlate(tile, px) }
+    val face = remember(tile, px, labelled, SystemFontState.enabled) { tileFace(context, tile, px, labelled) }
     val iconSize = size * if (labelled) 0.18f else 0.26f
     Box(modifier = GlanceModifier.size(size), contentAlignment = Alignment.TopCenter) {
-        Image(ImageProvider(plate), contentDescription = null, colorFilter = if (mode.plated) ColorFilter.tint(container) else null, modifier = GlanceModifier.size(size))
+        Image(ImageProvider(plate), contentDescription = null, colorFilter = ColorFilter.tint(container), modifier = GlanceModifier.size(size))
         Image(
             ImageProvider(face),
             contentDescription = "${tile.label}, ${tile.number} ${tile.unit}".trim(),
-            colorFilter = if (mode.plated) ColorFilter.tint(content) else null,
+            colorFilter = ColorFilter.tint(content),
             modifier = GlanceModifier.size(size),
         )
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -179,7 +184,7 @@ private fun Tile(tile: StackTile, index: Int, size: Dp, mode: WidgetBackground) 
             Image(
                 provider = tile.icon.imageProvider(iconSize),
                 contentDescription = null,
-                colorFilter = if (tile.icon.tintable) ColorFilter.tint(if (mode.plated) content else widgetTextColor(mode)) else null,
+                colorFilter = if (tile.icon.tintable) ColorFilter.tint(content) else null,
                 modifier = GlanceModifier.size(iconSize),
             )
         }

@@ -63,10 +63,12 @@ class WidgetSizingTest {
 
     @Test fun tilesFillThePageInFullRows() {
         fun grid(width: Int, height: Int, count: Int) = tileGrid(width.dp, height.dp, count).let { it.columns to it.rows }
-        assertEquals(3 to 1, grid(315, 134, 8))
-        assertEquals(3 to 2, grid(315, 264, 8))
+        assertEquals(3 to 1, grid(336, 146, 8))
+        assertEquals(2 to 2, grid(349, 292, 8))
+        assertEquals(3 to 2, grid(600, 400, 8))
         assertEquals(4 to 1, grid(315, 42, 8))
-        assertEquals(1 to 1, grid(100, 200, 8))
+        assertEquals(1 to 2, grid(100, 208, 8))
+        assertEquals(1 to 1, grid(146, 146, 8))
         assertEquals(2 to 1, grid(315, 264, 2))
     }
 

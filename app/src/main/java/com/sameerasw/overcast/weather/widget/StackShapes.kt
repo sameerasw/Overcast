@@ -65,13 +65,13 @@ private fun StackTile.shape(size: Float): Path = when {
 
 private fun white(alpha: Int) = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ColorUtils.setAlphaComponent(WIDGET_TEXT_ARGB, alpha) }
 
-internal fun tilePlate(tile: StackTile, sizePx: Int, alpha: Int): Bitmap {
+internal fun tilePlate(tile: StackTile, sizePx: Int): Bitmap {
     val bitmap = createBitmap(sizePx.coerceAtLeast(1), sizePx.coerceAtLeast(1))
-    Canvas(bitmap).drawPath(tile.shape(bitmap.width.toFloat()), white(alpha))
+    Canvas(bitmap).drawPath(tile.shape(bitmap.width.toFloat()), white(255))
     return bitmap
 }
 
-internal fun tileFace(context: Context, tile: StackTile, sizePx: Int, labelled: Boolean, shadow: Boolean): Bitmap {
+internal fun tileFace(context: Context, tile: StackTile, sizePx: Int, labelled: Boolean): Bitmap {
     val bitmap = createBitmap(sizePx.coerceAtLeast(1), sizePx.coerceAtLeast(1))
     val canvas = Canvas(bitmap)
     val size = bitmap.width.toFloat()
@@ -98,8 +98,8 @@ internal fun tileFace(context: Context, tile: StackTile, sizePx: Int, labelled: 
         arc(GAUGE_SWEEP * share.coerceIn(0f, 1f), 255)
     }
 
-    val number = textPaint(context, size * 0.24f, 255, shadow)
-    val unit = textPaint(context, size * 0.12f, 255, shadow)
+    val number = textPaint(context, size * 0.24f, 255, shadow = false)
+    val unit = textPaint(context, size * 0.12f, 255, shadow = false)
     val gap = if (tile.unit.isEmpty()) 0f else size * 0.03f
     val fit = (size * 0.7f / (number.measureText(tile.number) + gap + unit.measureText(tile.unit)).coerceAtLeast(1f)).coerceAtMost(1f)
     number.textSize *= fit
@@ -111,7 +111,7 @@ internal fun tileFace(context: Context, tile: StackTile, sizePx: Int, labelled: 
     canvas.drawText(tile.number, start, baseline, number)
     canvas.drawText(tile.unit, start + numberWidth + gap * fit, baseline, unit)
     if (labelled) {
-        val label = textPaint(context, size * 0.105f, 215, shadow)
+        val label = textPaint(context, size * 0.105f, 215, shadow = false)
         label.textSize *= (size * 0.62f / label.measureText(tile.label).coerceAtLeast(1f)).coerceAtMost(1f)
         canvas.drawText(tile.label, (size - label.measureText(tile.label)) / 2, label.baseline(size * 0.72f), label)
     }

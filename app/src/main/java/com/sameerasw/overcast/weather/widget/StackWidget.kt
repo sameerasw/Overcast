@@ -138,7 +138,7 @@ private fun StackRoot(loadedFor: WidgetLocation, loaded: AqiData?, loadedRadar: 
     val metrics = context.resources.displayMetrics
     val pagePixels = size.width.value * size.height.value * metrics.density * metrics.density
     val scale = if (snaps) {
-        snapBitmapScale(pagePixels, pages.count { it in PICTURE_PAGES } + 1)
+        snapBitmapScale(pagePixels, pages.count { it in PICTURE_PAGES } + if (StackPage.TILES in pages) 2 else 1)
     } else {
         pageBitmapScale(metrics.widthPixels.toFloat() * metrics.heightPixels, pagePixels, pages.size)
     }
@@ -187,7 +187,7 @@ private fun StackPageContent(
                 StackPage.DAILY -> DailyPage(weather, mode, spacing)
                 StackPage.BRIEF -> BriefPage(weather, mode, spacing)
                 StackPage.TREND -> TrendPage(weather, mode, spacing)
-                StackPage.TILES -> TilesPage(weather, mode, spacing)
+                StackPage.TILES -> TilesPage(weather, spacing)
                 StackPage.AIR_QUALITY -> aqi?.let { AirQualityPage(it, mode, spacing) }
                 StackPage.ACTIVITIES -> ActivitiesPage(weather, mode, spacing)
                 StackPage.ASTRO -> AstroPage(weather, mode, spacing)

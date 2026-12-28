@@ -41,6 +41,8 @@ import com.sameerasw.overcast.weather.aqi.AqiData
 import com.sameerasw.overcast.weather.aqi.AqiProviders
 import com.sameerasw.overcast.weather.localized
 import com.sameerasw.overcast.weather.model.WeatherCondition
+import com.sameerasw.overcast.weather.scene.LocationScene
+import com.sameerasw.overcast.weather.scene.SceneType
 import kotlinx.coroutines.withTimeoutOrNull
 
 private val COMPACT_SUMMARY_WIDTH = 180.dp
@@ -64,13 +66,16 @@ class StackWidget : GlanceAppWidget() {
         if (!id.isHostedBy(context, StackWidgetReceiver::class.java)) return
         WidgetHub.ensureLoaded(context, id)
         val location = widgetLocation(context, id)
-        val chosen = WidgetConfigStore(context).pages(GlanceAppWidgetManager(context).getAppWidgetId(id)).visible
+        val appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(id)
+        val chosen = WidgetConfigStore(context).pages(appWidgetId).visible
+        val background = WidgetConfigStore(context).background(appWidgetId, STACK_DEFAULT_BACKGROUND)
         val radar = if (StackPage.RADAR in chosen) StackRadar.picture(context, location) else null
+        val scene = if (background == WidgetBackground.AMBIENT) WidgetScenes.scene(context, location) else null
         val aqi = if (StackPage.AIR_QUALITY in chosen) stackAqi(context, location) else null
         provideContent {
             GlanceTheme {
                 WeatherWidgetUpdater.ConfirmResize()
-                StackRoot(location, aqi, radar)
+                StackRoot(location, aqi, radar, scene)
             }
         }
     }
@@ -94,7 +99,7 @@ class StackWidget : GlanceAppWidget() {
         )
         provideContent {
             GlanceTheme {
-                WidgetSurface(WidgetBackground.AMBIENT, sample.weather) {
+                WidgetSurface(WidgetBackground.AMBIENT, sample.weather, scene = LocationScene.Generic(SceneType.CITY)) {
                     SummaryDetails(data, metrics, WidgetBackground.AMBIENT, widgetPadding(WidgetBackground.AMBIENT))
                     PreviewDots(StackPages.DEFAULT.visible.size)
                 }
@@ -113,7 +118,7 @@ private suspend fun stackAqi(context: Context, location: WidgetLocation): AqiDat
 }
 
 @Composable
-private fun StackRoot(loadedFor: WidgetLocation, loaded: AqiData?, loadedRadar: RadarPicture?) {
+private fun StackRoot(loadedFor: WidgetLocation, loaded: AqiData?, loadedRadar: RadarPicture?, loadedScene: LocationScene?) {
     val context = LocalContext.current
     val glanceId = LocalGlanceId.current
     val weather = rememberWidgetWeather()
@@ -135,6 +140,9 @@ private fun StackRoot(loadedFor: WidgetLocation, loaded: AqiData?, loadedRadar: 
     val radar by produceState(loadedRadar, location, showsRadar, revision) {
         value = if (showsRadar) StackRadar.picture(context, location) else null
     }
+    val scene by produceState(loadedScene, location, mode, revision) {
+        value = if (mode == WidgetBackground.AMBIENT) WidgetScenes.scene(context, location) else null
+    }
     val current = weather ?: return
     val pages = remember(current, chosen, aqi, radar) { stackPages(current, chosen, aqi, radar) }
     val size = LocalSize.current
@@ -146,7 +154,7 @@ private fun StackRoot(loadedFor: WidgetLocation, loaded: AqiData?, loadedRadar: 
         pageBitmapScale(metrics.widthPixels.toFloat() * metrics.heightPixels, size.width.value * size.height.value * metrics.density * metrics.density, pages.size)
     }
     CompositionLocalProvider(LocalSnapScroll provides snaps, LocalPageScale provides scale) {
-        WidgetSurface(mode, current, opensApp = false) {
+        WidgetSurface(mode, current, opensApp = false, scene = scene) {
             if (pages.size == 1) {
                 StackPageContent(pages.single(), current, aqi, radar, mode, spacing)
             } else {

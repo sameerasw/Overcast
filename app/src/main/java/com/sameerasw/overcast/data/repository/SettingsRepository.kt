@@ -212,7 +212,10 @@ class SettingsRepository(
     fun getDetailOrder(): List<String> = getString(KEY_DETAIL_ORDER)?.split(",").orEmpty()
     fun setDetailOrder(order: List<String>) = putString(KEY_DETAIL_ORDER, order.joinToString(","))
     fun isLocationSceneEnabled(): Boolean = getBoolean(KEY_LOCATION_SCENE, true)
-    fun setLocationSceneEnabled(enabled: Boolean) = putBoolean(KEY_LOCATION_SCENE, enabled)
+    fun setLocationSceneEnabled(enabled: Boolean) {
+        putBoolean(KEY_LOCATION_SCENE, enabled)
+        WeatherWidgetUpdater.updateAll(appContext)
+    }
 
     fun isWeatherHapticsEnabled(): Boolean = getBoolean(KEY_WEATHER_HAPTICS, true)
     fun setWeatherHapticsEnabled(enabled: Boolean) = putBoolean(KEY_WEATHER_HAPTICS, enabled)

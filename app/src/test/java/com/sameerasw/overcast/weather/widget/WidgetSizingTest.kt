@@ -75,6 +75,11 @@ class WidgetSizingTest {
         assertEquals(0.4f, pageBitmapScale(screen, screen, pages = 10), 0f)
     }
 
+    @Test fun sceneStandsOnTheBottomEdgeAndKeepsItsSkyline() {
+        assertEquals(260f, sceneTop(width = 360f, height = 400f), 0.01f)
+        assertEquals(12f, sceneTop(width = 360f, height = 100f), 0.01f)
+    }
+
     @Test fun detailLabelsMakeWayInShortPanels() {
         assertTrue(!detailsCell(DpSize(105.dp, 88.dp), rows = 2).showLabel)
         assertTrue(detailsCell(DpSize(151.dp, 148.dp), rows = 2).showLabel)

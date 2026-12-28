@@ -40,6 +40,7 @@ import com.sameerasw.overcast.ui.activities.MainActivity
 import com.sameerasw.overcast.weather.effects.WeatherEffectSpec
 import com.sameerasw.overcast.weather.icons.WeatherIconArt
 import com.sameerasw.overcast.weather.icons.WeatherIconPacks
+import com.sameerasw.overcast.weather.scene.LocationScene
 import kotlin.math.roundToInt
 
 internal val WIDGET_CORNER: Dp = 28.dp
@@ -113,13 +114,14 @@ internal fun WidgetSurface(
     mode: WidgetBackground,
     weather: WidgetWeather?,
     opensApp: Boolean = true,
+    scene: LocationScene? = null,
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
     val size = LocalSize.current
     val density = context.resources.displayMetrics.density
     val ambient = if (mode == WidgetBackground.AMBIENT) {
-        remember(weather?.snapshot, weather?.now, weather?.timeOverride, weather?.effectSpec, size) {
+        remember(weather?.snapshot, weather?.now, weather?.timeOverride, weather?.effectSpec, scene, size) {
             WidgetAmbientRenderer.render(
                 weather?.snapshot,
                 weather?.now ?: System.currentTimeMillis(),
@@ -129,6 +131,7 @@ internal fun WidgetSurface(
                 (size.height.value * density).toInt(),
                 WIDGET_CORNER.value * density,
                 density,
+                scene = scene?.drawable(context),
             )
         }
     } else {

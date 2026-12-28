@@ -838,4 +838,11 @@
     <string name="sky_constellation_virgo">Panna</string>
     <string name="sky_constellation_volans">Latający</string>
     <string name="sky_constellation_vulpecula">Mały Lisek</string>
+    <string name="provider_needs_subscription">Konto</string>
+    <string name="ai_chatgpt_account">Konto</string>
+    <string name="ai_chatgpt_manage_account">Zarządzaj kontem</string>
+    <string name="ai_chatgpt_sign_in_required">Zaloguj się \"wymagane\"</string>
+    <string name="ai_chatgpt_add_account">Dodaj kolejne konto</string>
+    <string name="ai_chatgpt_sign_out">Wyloguj się</string>
+    <string name="ai_chatgpt_select_account">Wybierz konto</string>
 </resources>

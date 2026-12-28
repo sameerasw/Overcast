@@ -608,7 +608,7 @@
     <string name="sky_eclipse_region_ecuador">Эквадор, Перу, Бразилия, Испания, Португалия</string>
     <string name="sky_eclipse_region_australia">Австралия, Новая Зеландия</string>
     <!-- Settings, simulation labels and built-in credits. -->
-    <string name="weather_model_auto"></string>
+    <string name="weather_model_auto">Авто (самое подходящее)</string>
     <string name="developer_avatar_description">Аватар разработчика</string>
     <string name="app_version_unknown">Неизвестно</string>
     <string name="contact_email_subject">Привет от Overcast</string>
@@ -735,7 +735,7 @@
     <string name="simulation_rain_heavy_later">Скоро сильный дождь</string>
     <string name="license_description_alert_server">Собирает официальные погодные оповещения от ведомств по всему миру, размещённые на KDE.</string>
     <string name="license_description_osm">© Участники OpenStreetMap. Находит польский округ, к которому применяются предупреждения IMGW.</string>
-    <string name="license_description_natural_earth"></string>
+    <string name="license_description_natural_earth">Нарисованные на планете фонов побережья.</string>
     <string name="sky_constellation_andromeda">Андромеда</string>
     <string name="sky_constellation_antlia">Насос</string>
     <string name="sky_constellation_apus">Райская птица</string>
@@ -834,7 +834,7 @@
     <string name="ai_chatgpt_continue">Продолжить с ChatGPT</string>
     <string name="ai_chatgpt_add_account">Добавить другой аккаунт</string>
     <string name="ai_chatgpt_sign_out">Выйти</string>
-    <string name="ai_chatgpt_select_account"></string>
+    <string name="ai_chatgpt_select_account">Выбрать аккаунт</string>
     <string name="ai_chatgpt_using_plan">Использование плана ChatGPT</string>
     <string name="ai_chatgpt_manage_usage">Управление использованием</string>
     <string name="ai_chatgpt_load_models">Обновить доступные модели</string>

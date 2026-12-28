@@ -384,7 +384,7 @@ private fun aqiLabel(category: AqiCategory): String = stringResource(
     },
 )
 
-private fun aqiColor(category: AqiCategory, light: Boolean): Color = when (category) {
+internal fun aqiColor(category: AqiCategory, light: Boolean): Color = when (category) {
     AqiCategory.GOOD -> if (light) Color(0xFF137333) else Color(0xFF7ED491)
     AqiCategory.MODERATE -> if (light) Color(0xFF8A5A00) else Color(0xFFFFD166)
     AqiCategory.SENSITIVE -> if (light) Color(0xFFB34700) else Color(0xFFFF9E5E)

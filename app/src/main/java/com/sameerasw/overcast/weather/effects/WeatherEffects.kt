@@ -398,8 +398,8 @@ private fun StillWeatherEffects(
     }
 }
 
-internal fun DrawScope.drawWeatherEffectsStill(spec: WeatherEffectSpec, strength: Float, areaScale: Float, anchor: SunAnchor? = null) {
-    precipitationInk = Color.White
+internal fun DrawScope.drawWeatherEffectsStill(spec: WeatherEffectSpec, strength: Float, areaScale: Float, anchor: SunAnchor? = null, ink: Color = Color.White) {
+    precipitationInk = ink
     val snowState = SnowState()
     spec.layers.forEachIndexed { index, layer ->
         val count = when (layer) {

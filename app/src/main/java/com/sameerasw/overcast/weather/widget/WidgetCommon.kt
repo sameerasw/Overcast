@@ -54,6 +54,9 @@ internal val LocalSnapScroll = staticCompositionLocalOf { false }
 
 internal val LocalLifted = staticCompositionLocalOf { false }
 
+// Set where text sits on the light sky of the app's full light mode, and needs to be dark.
+internal val LocalLightSky = staticCompositionLocalOf { false }
+
 internal val LocalAmbient = staticCompositionLocalOf<Bitmap?> { null }
 
 // Glance's Single preview uses the minimum resize bounds, even for a 4x2 picker tile.
@@ -90,7 +93,7 @@ internal fun resolveSpacing(context: android.content.Context, appWidgetId: Int, 
 
 @Composable
 internal fun widgetTextColor(mode: WidgetBackground): ColorProvider =
-    if (mode.plated) GlanceTheme.colors.onSurface else ColorProvider(Color.White)
+    if (mode.plated) GlanceTheme.colors.onSurface else ColorProvider(if (LocalLightSky.current) Color(BADGE_INK) else Color.White)
 
 // Text is baked into bitmaps in white; Material mode tints them at render time so the launcher picks the
 // light or dark onSurface itself instead of whatever theme the app process happened to resolve.
@@ -98,7 +101,7 @@ internal const val WIDGET_TEXT_ARGB = android.graphics.Color.WHITE
 
 @Composable
 internal fun widgetTextTint(mode: WidgetBackground): ColorFilter? =
-    if (mode.plated) ColorFilter.tint(GlanceTheme.colors.onSurface) else null
+    if (mode.plated || LocalLightSky.current) ColorFilter.tint(widgetTextColor(mode)) else null
 
 internal const val EXTRA_WIDGET_LOCATION = "com.sameerasw.overcast.extra.WIDGET_LOCATION"
 
@@ -131,7 +134,7 @@ internal fun WidgetSurface(
     val size = LocalSize.current
     val density = context.resources.displayMetrics.density
     val ambient = if (mode == WidgetBackground.AMBIENT) {
-        remember(weather?.snapshot, weather?.now, weather?.timeOverride, weather?.effectSpec, weather?.scene, size) {
+        remember(weather?.snapshot, weather?.now, weather?.timeOverride, weather?.effectSpec, weather?.scene, weather?.light, size) {
             WidgetAmbientRenderer.render(
                 weather?.snapshot,
                 weather?.now ?: System.currentTimeMillis(),
@@ -142,6 +145,7 @@ internal fun WidgetSurface(
                 WIDGET_CORNER.value * density,
                 density,
                 scene = weather?.scene?.solid(context),
+                light = weather?.light == true,
             )
         }
     } else {
@@ -173,7 +177,9 @@ internal fun WidgetSurface(
                 modifier = GlanceModifier.fillMaxSize(),
             )
         }
-        CompositionLocalProvider(LocalAmbient provides ambient) { LiftedContent(liftsContent && weather.hasScene(mode), content) }
+        CompositionLocalProvider(LocalAmbient provides ambient, LocalLightSky provides (weather?.hasLightSky(mode) == true)) {
+            LiftedContent(liftsContent && weather.hasScene(mode), content)
+        }
     }
 }
 

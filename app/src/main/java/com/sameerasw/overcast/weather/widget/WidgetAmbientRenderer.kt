@@ -23,9 +23,11 @@ import com.sameerasw.overcast.ui.features.weather.WeatherPalette
 import com.sameerasw.overcast.ui.features.weather.drawMoonPhase
 import com.sameerasw.overcast.ui.features.weather.sceneTint
 import com.sameerasw.overcast.ui.features.weather.skyState
+import com.sameerasw.overcast.weather.effects.LIGHT_EFFECT_INK
 import com.sameerasw.overcast.weather.effects.SunAnchor
 import com.sameerasw.overcast.weather.effects.WeatherEffectSpec
 import com.sameerasw.overcast.weather.effects.drawWeatherEffectsStill
+import com.sameerasw.overcast.weather.effects.withoutStars
 import com.sameerasw.overcast.weather.model.WeatherSnapshot
 import com.sameerasw.overcast.weather.moonPhaseAt
 import kotlin.math.PI
@@ -55,6 +57,7 @@ internal object WidgetAmbientRenderer {
         drawBody: Boolean = true,
         scene: SolidScene? = null,
         horizon: Boolean = scene != null,
+        light: Boolean = false,
     ): Bitmap {
         val scale = min(1f, MAX_SIDE_PX.toFloat() / maxOf(widthPx, heightPx, 1))
         val w = (widthPx * scale).toInt().coerceAtLeast(1)
@@ -64,7 +67,7 @@ internal object WidgetAmbientRenderer {
         val radius = cornerPx * scale
         canvas.clipPath(Path().apply { addRoundRect(RectF(0f, 0f, w.toFloat(), h.toFloat()), radius, radius, Path.Direction.CW) })
 
-        val palette = WeatherPalette.from(snapshot, now, timeOverride)
+        val palette = WeatherPalette.from(snapshot, now, timeOverride, light)
         // The sky usually ends in black, which would hide a scene standing at the bottom.
         val colors = if (horizon) {
             intArrayOf(palette.glow.toArgb(), palette.glowSecondary.toArgb(), lerp(palette.glowSecondary, palette.base, HORIZON_SHADE).toArgb())
@@ -88,7 +91,8 @@ internal object WidgetAmbientRenderer {
             canvas.drawBitmap(it.draw(w, palette.glowSecondary.toArgb(), sceneTint(palette).toArgb()), 0f, sceneTop(w.toFloat(), h.toFloat()), null)
         }
 
-        if (!spec.isEmpty) {
+        val effects = if (light) spec.withoutStars() else spec
+        if (!effects.isEmpty) {
             val sun = body?.takeIf { it.isSun }?.let { SunAnchor(Offset(it.x, it.y), it.fade) }
             val areaDp = (widthPx / density) * (heightPx / density)
             val areaScale = (areaDp / REFERENCE_AREA_DP).coerceIn(0.2f, 1f)
@@ -98,7 +102,7 @@ internal object WidgetAmbientRenderer {
                 ComposeCanvas(canvas),
                 Size(w.toFloat(), h.toFloat()),
             ) {
-                drawWeatherEffectsStill(spec, EFFECT_STRENGTH, areaScale, sun)
+                drawWeatherEffectsStill(effects, EFFECT_STRENGTH, areaScale, sun, ink = if (light) LIGHT_EFFECT_INK else Color.White)
             }
         }
         return bitmap

@@ -1,6 +1,7 @@
 package com.sameerasw.overcast.weather.widget
 
 import android.content.Context
+import android.content.res.Configuration
 import android.os.SystemClock
 import androidx.glance.GlanceId
 import com.sameerasw.overcast.data.repository.SettingsRepository
@@ -36,10 +37,22 @@ internal class WidgetWeather(
     val brief: String? = null,
     val latitude: Double? = null,
     val scene: LocationScene? = null,
+    val light: Boolean = false,
 ) {
     fun withScene(scene: LocationScene?) =
-        WidgetWeather(snapshot, now, timeOverride, units, style, effectSpec, ownPlace, location, brief, latitude, scene)
+        WidgetWeather(snapshot, now, timeOverride, units, style, effectSpec, ownPlace, location, brief, latitude, scene, light)
+
+    fun hasLightSky(mode: WidgetBackground): Boolean = light && mode == WidgetBackground.AMBIENT
 }
+
+internal fun usesLightSky(fullLight: Boolean, themeMode: String, systemDark: Boolean): Boolean = fullLight && when (themeMode) {
+    SettingsRepository.THEME_LIGHT -> true
+    SettingsRepository.THEME_DARK -> false
+    else -> !systemDark
+}
+
+private fun Context.isSystemDark(): Boolean =
+    resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
 
 internal suspend fun loadWidgetWeather(context: Context, location: WidgetLocation = WidgetLocation.App, showsScene: Boolean = false): WidgetWeather {
     WeatherRepository.ensureLoaded(context)
@@ -70,6 +83,7 @@ internal suspend fun loadWidgetWeather(context: Context, location: WidgetLocatio
         brief = real?.let { AiAdvisor.cached(context, it, units) }?.let { adviceLines(it).joinToString(" ") },
         latitude = if (WidgetPlaces.followsApp(context, location)) WeatherRepository.lastFetchLocation()?.latitude else WidgetPlaces.spot(context, location)?.latitude,
         scene = if (showsScene) WidgetScenes.scene(context, location, shown?.locationName) else null,
+        light = usesLightSky(settings.isFullLightModeEnabled(), settings.getThemeMode(), context.isSystemDark()),
     )
 }
 

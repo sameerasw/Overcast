@@ -10,7 +10,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.glance.ColorFilter
 import androidx.glance.GlanceModifier
-import androidx.glance.GlanceTheme
 import androidx.glance.Image
 import androidx.glance.ImageProvider
 import androidx.glance.LocalContext
@@ -83,7 +82,7 @@ internal fun ClockWeatherPage(
                 modifier = GlanceModifier.fillMaxSize().padding(start = start, end = area.side, bottom = placeInset(area.padding)),
                 verticalAlignment = Alignment.Bottom,
             ) {
-                PageText(data.location, 13f, area.width, mode, shadow = hasScene || mode == WidgetBackground.NONE)
+                PageText(data.location, 13f, area.width, mode, shadow = (hasScene && !LocalLightSky.current) || mode == WidgetBackground.NONE)
             }
         }
     }
@@ -174,7 +173,7 @@ private fun Clock(font: ClockFont, digits: Dp, width: Dp, mode: WidgetBackground
     val context = LocalContext.current
     val snaps = LocalSnapScroll.current
     val shadow = mode == WidgetBackground.NONE
-    val color = if (mode.plated) GlanceTheme.colors.onSurface.getColor(context).toArgb() else WIDGET_TEXT_ARGB
+    val color = widgetTextColor(mode).getColor(context).toArgb()
     if (stillTime == null && !snaps) {
         val clock = RemoteViews(context.packageName, if (font == ClockFont.WIDE) R.layout.widget_clock_wide else R.layout.widget_clock)
         clock.setTextColor(R.id.widget_clock, color)

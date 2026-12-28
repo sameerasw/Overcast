@@ -167,7 +167,7 @@ private fun CardRoot() {
 
 @Composable
 internal fun mutedTint(mode: WidgetBackground): ColorFilter? =
-    if (mode.plated) ColorFilter.tint(GlanceTheme.colors.onSurfaceVariant) else null
+    if (mode.plated) ColorFilter.tint(GlanceTheme.colors.onSurfaceVariant) else widgetTextTint(mode)
 
 @Composable
 internal fun BitmapImage(bitmap: Bitmap, description: String?, tint: ColorFilter?, density: Float, modifier: GlanceModifier = GlanceModifier) {

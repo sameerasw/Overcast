@@ -17,6 +17,7 @@ import androidx.core.graphics.createBitmap
 import androidx.core.graphics.drawable.toBitmap
 import androidx.glance.color.DynamicThemeColorProviders
 import com.sameerasw.overcast.R
+import com.sameerasw.overcast.ui.features.weather.aqiColor
 import com.sameerasw.overcast.weather.icons.WeatherIconArt
 import com.sameerasw.overcast.weather.icons.WeatherIconPacks
 import com.sameerasw.overcast.weather.aqi.AqiCategory
@@ -63,7 +64,7 @@ internal suspend fun animatedScene(
     val lifted = (kind == AnimatedKind.HOURLY || kind == AnimatedKind.AQI) && weather.hasScene(mode)
     val area = if (lifted) DpSize(size.width, liftedHeight(size.height)) else size
     val spacing = if (kind == AnimatedKind.PILL) 0.dp else area.fitSpacing(resolveSpacing(context, appWidgetId, mode))
-    val canvas = SpriteBuilder(context, area, mode, spacing, lifted)
+    val canvas = SpriteBuilder(context, area, mode, spacing, lifted, weather.hasLightSky(mode))
     when (kind) {
         AnimatedKind.WEATHER -> canvas.weather(weatherWidgetData(context, weather, WidgetConfigStore(context).forecast(appWidgetId)))
         AnimatedKind.HOURLY -> canvas.forecastOnly(hourlyItems(context, weather))
@@ -75,7 +76,7 @@ internal suspend fun animatedScene(
             val aqi = loadAqi(context, WidgetConfigStore(context).location(appWidgetId))
             val category = aqi?.category ?: AqiCategory.UNKNOWN
             val label = context.getString(if (aqi == null) R.string.aqi_error else aqiLabelRes(category))
-            canvas.aqi(aqi?.aqi?.toString() ?: "—", label, aqiArgb(category))
+            canvas.aqi(aqi?.aqi?.toString() ?: "—", label, aqiColor(category, weather.hasLightSky(mode)).toArgb())
         }
         AnimatedKind.PILL -> {
             canvas.pill(weatherWidgetData(context, weather, WidgetForecast.OFF), WidgetConfigStore(context).theme(appWidgetId))
@@ -91,13 +92,18 @@ private class SpriteBuilder(
     private val mode: WidgetBackground,
     private val padding: Dp,
     private val lifted: Boolean = false,
+    private val lightSky: Boolean = false,
 ) {
     val sprites = mutableListOf<Sprite>()
 
     private val density = context.resources.displayMetrics.density
     private val fontScale = context.widgetFontScale
     private val shadow = mode == WidgetBackground.NONE
-    private val color = if (mode.plated) DynamicThemeColorProviders.onSurface.getColor(context).toArgb() else WIDGET_TEXT_ARGB
+    private val color = when {
+        mode.plated -> DynamicThemeColorProviders.onSurface.getColor(context).toArgb()
+        lightSky -> BADGE_INK
+        else -> WIDGET_TEXT_ARGB
+    }
     private val muted = ColorUtils.setAlphaComponent(color, 170)
     private val innerWidth = size.width - padding * 2
     private val innerHeight = size.height - padding * 2

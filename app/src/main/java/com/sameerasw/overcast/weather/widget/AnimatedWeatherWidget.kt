@@ -34,6 +34,7 @@ import androidx.core.graphics.createBitmap
 import androidx.glance.GlanceId
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.color.DynamicThemeColorProviders
+import com.sameerasw.overcast.weather.effects.LIGHT_EFFECT_INK
 import com.sameerasw.overcast.weather.effects.WeatherEffectLayer
 import com.sameerasw.overcast.weather.effects.WeatherEffectSpec
 import com.sameerasw.overcast.weather.effects.drawDrop
@@ -149,7 +150,11 @@ object AnimatedWeatherWidget {
         val width = (size.width.value * density).roundToInt().coerceAtLeast(1)
         val height = (size.height.value * density).roundToInt().coerceAtLeast(1)
         val rain = weather.effectSpec.layers.filterIsInstance<WeatherEffectLayer.Rain>().firstOrNull().takeIf { scene.effects }
-        val dropColor = if (mode.plated) DynamicThemeColorProviders.onSurface.getColor(context).toArgb() else WIDGET_TEXT_ARGB
+        val dropColor = when {
+            mode.plated -> DynamicThemeColorProviders.onSurface.getColor(context).toArgb()
+            weather.hasLightSky(mode) -> LIGHT_EFFECT_INK.toArgb()
+            else -> WIDGET_TEXT_ARGB
+        }
         val scenery = if (mode == WidgetBackground.AMBIENT) scenery(context, weather, width, height) else null
         val writer = RcPlatformProfiles.WIDGETS_V6.create(CreationDisplayInfo(width, height, metrics.densityDpi), null)
         writer.root {
@@ -197,6 +202,7 @@ object AnimatedWeatherWidget {
             drawBody = false,
             scene = scene,
             horizon = weather.scene != null,
+            light = weather.light,
         )
         val body = WidgetAmbientRenderer.body(weather.snapshot, weather.now, scaledWidth, scaledHeight, density * AMBIENT_SCALE)
         return Scenery(

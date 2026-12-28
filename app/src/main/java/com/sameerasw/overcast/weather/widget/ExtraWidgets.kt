@@ -15,6 +15,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color as ComposeColor
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -41,6 +42,7 @@ import androidx.glance.layout.padding
 import androidx.glance.ColorFilter
 import androidx.glance.layout.ContentScale
 import com.sameerasw.overcast.R
+import com.sameerasw.overcast.ui.features.weather.aqiColor
 import com.sameerasw.overcast.weather.Nowcast
 import com.sameerasw.overcast.weather.aqi.AqiCategory
 import com.sameerasw.overcast.weather.aqi.AqiData
@@ -165,7 +167,7 @@ internal fun NowcastBody(slots: List<Double>, message: String, mode: WidgetBackg
                 ImageProvider(bars),
                 contentDescription = null,
                 contentScale = ContentScale.FillBounds,
-                colorFilter = if (mode.plated) ColorFilter.tint(GlanceTheme.colors.primary) else null,
+                colorFilter = if (mode.plated) ColorFilter.tint(GlanceTheme.colors.primary) else widgetTextTint(mode),
                 modifier = GlanceModifier.fillMaxWidth().defaultWeight(),
             )
         }
@@ -210,16 +212,6 @@ class AqiWidget : GlanceAppWidget() {
 class AqiWidgetReceiver : WeatherWidgetProvider() {
     override val glanceAppWidget: GlanceAppWidget = AqiWidget()
 }
-
-internal fun aqiArgb(category: AqiCategory): Int = when (category) {
-    AqiCategory.GOOD -> 0xFF7ED491
-    AqiCategory.MODERATE -> 0xFFFFD166
-    AqiCategory.SENSITIVE -> 0xFFFF9E5E
-    AqiCategory.UNHEALTHY -> 0xFFFF6B6B
-    AqiCategory.VERY_UNHEALTHY -> 0xFFC77DFF
-    AqiCategory.HAZARDOUS -> 0xFFD9466A
-    AqiCategory.UNKNOWN -> 0xFFFFFFFF
-}.toInt()
 
 internal fun aqiLabelRes(category: AqiCategory): Int = when (category) {
     AqiCategory.GOOD -> R.string.aqi_good
@@ -280,8 +272,9 @@ internal fun AqiBody(number: String, label: String, category: AqiCategory, mode:
     val padding = size.fitSpacing(spacing)
     val widthPx = ((size.width - padding * 2).value * density).toInt()
     val heightPx = ((size.height - padding * 2).value * density).toInt()
-    val numberBitmap = remember(number, widthPx, heightPx, shadow, SystemFontState.enabled) {
-        WidgetTemperatureRenderer.render(context, number, widthPx, (heightPx * 0.6f).toInt(), aqiArgb(category), shadow = shadow)
+    val color = aqiColor(category, LocalLightSky.current).toArgb()
+    val numberBitmap = remember(number, color, widthPx, heightPx, shadow, SystemFontState.enabled) {
+        WidgetTemperatureRenderer.render(context, number, widthPx, (heightPx * 0.6f).toInt(), color, shadow = shadow)
     }
     val labelSize = 13f * size.textScale(DpSize(170.dp, 170.dp)) * context.widgetFontScale
     val labelBitmap = remember(label, labelSize, widthPx, shadow, SystemFontState.enabled) {

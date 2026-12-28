@@ -34,6 +34,7 @@ import androidx.glance.layout.size
 import androidx.glance.layout.width
 import com.sameerasw.overcast.R
 import com.sameerasw.overcast.ui.features.weather.Guidance
+import com.sameerasw.overcast.ui.features.weather.aqiColor
 import com.sameerasw.overcast.ui.features.weather.guidance
 import com.sameerasw.overcast.ui.features.weather.innerPolygon
 import com.sameerasw.overcast.ui.features.weather.numberAndUnit
@@ -202,7 +203,7 @@ internal fun AirQualityPage(aqi: AqiData, mode: WidgetBackground, spacing: Dp) {
     val beside = area.width >= 190.dp
     val badgeSize = if (beside) minOf(area.height, 140.dp, area.width * 0.42f) else minOf(area.width, (area.height - 28.dp).coerceAtLeast(24.dp), 160.dp)
     val badge: Bitmap = remember(value, aqi.category, badgeSize, density, SystemFontState.enabled) {
-        aqiBadge(context, MaterialShapes.Cookie9Sided, value, aqiArgb(aqi.category), (badgeSize.value * density).toInt())
+        aqiBadge(context, MaterialShapes.Cookie9Sided, value, aqiColor(aqi.category, light = false).toArgb(), (badgeSize.value * density).toInt())
     }
     val modifier = GlanceModifier.fillMaxSize().padding(horizontal = area.side, vertical = area.padding)
     if (!beside) {

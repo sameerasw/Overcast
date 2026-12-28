@@ -10,7 +10,7 @@
     <string name="weather_api_key_title">API キー</string>
     <string name="weather_detail_cloud_cover">雲量</string>
     <string name="weather_detail_dew_point">露点</string>
-    <string name="weather_detail_gusts">突風</string>
+    <string name="weather_detail_gusts">瞬間風速</string>
     <string name="weather_detail_direction">向き</string>
     <string name="weather_detail_humidity">湿度</string>
     <string name="weather_detail_precipitation">降水量</string>
@@ -226,7 +226,7 @@
     <string name="settings_page_display">表示と動作</string>
     <string name="settings_page_notifications">通知とアラート</string>
     <string name="settings_page_ai">Overcast AI</string>
-    <string name="developed_by_format">%1$s が製作しました\nwith ❤\uFE0F from \uD83C\uDDF1\uD83C\uDDF0</string>
+    <string name="developed_by_format">開発：%1$s\n\uD83C\uDDF1\uD83C\uDDF0から❤\uFE0Fを込めて</string>
     <string name="action_website">ウェブサイト</string>
     <string name="action_contact">連絡先</string>
     <string name="label_other_apps">その他のアプリ</string>
@@ -365,8 +365,8 @@
     <string name="dev_fetch_scenes_failed">シーンを取得できませんでした</string>
     <!-- Required by the Yandex Weather terms (point 2.4); keep the wording. -->
     <string name="weather_attribution_yandex">データはYandex Weatherによって提供されています。</string>
-    <string name="aqi_title">空気質</string>
-    <string name="aqi_provider_title">空気質プロバイダ</string>
+    <string name="aqi_title">大気質</string>
+    <string name="aqi_provider_title">大気質プロバイダ</string>
     <string name="radar_provider_title">雨雲レーダプロバイダ</string>
     <string name="radar_error_no_location">雨雲レーダーに表示する地点を取得できませんでした</string>
     <string name="radar_error_missing_key">OpenWeatherMapの雨雲レーダーを使用するには、気象データ提供元の設定でAPIキーを追加してください</string>
@@ -427,7 +427,7 @@
     <string name="weather_detail_rain_hours">降雨時間</string>
     <string name="weather_detail_sunshine">日照時間</string>
     <string name="weather_detail_daylight">昼の長さ</string>
-    <string name="duration_hours_minutes">%1$d時間 %2$02d分</string>
+    <string name="duration_hours_minutes">%1$d時間%2$02d分</string>
     <string name="nowcast_rain_starting">約%1$d分後に雨が降り始めます</string>
     <string name="nowcast_rain_stopping">約%1$d分後に雨がやみます</string>
     <string name="nowcast_rain_continuing">今後2時間は雨が続きます</string>
@@ -487,7 +487,7 @@
     <string name="guidance_run">ランニングするならいつ？</string>
     <string name="guidance_ride">サイクリングするならいつ？</string>
     <string name="guidance_now_good">今がおすすめ</string>
-    <string name="guidance_best_at">%1$s, %2$s</string>
+    <string name="guidance_best_at">%1$s頃（気温%2$s）</string>
     <string name="guidance_not_today">今日は不向き</string>
     <string name="guidance_laundry">洗濯物は干せる？</string>
     <string name="guidance_laundry_yes">干せます。よく乾く天気です</string>

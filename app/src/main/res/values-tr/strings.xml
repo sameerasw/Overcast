@@ -169,6 +169,8 @@
     <string name="widget_daily_description">Genişlettikçe daha fazla gün gösteren günlük tahmin</string>
     <string name="widget_card_label">Uygulama kartı</string>
     <string name="widget_card_description">Saatlik tahminle birlikte güncel hava durumu</string>
+    <string name="widget_details_label">Overcast detayları</string>
+    <string name="widget_details_description">Rüzgar, yağmur, UV ve görüş mesafesi ile saatlik hava durumu</string>
     <string name="widget_pill_label">Uygulama kapsülü</string>
     <string name="widget_pill_description">Kompakt bir biçimde sıcaklık ve koşullar</string>
     <string name="widget_config_location">Konum</string>

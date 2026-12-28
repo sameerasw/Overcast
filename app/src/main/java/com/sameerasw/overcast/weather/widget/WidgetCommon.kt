@@ -152,6 +152,7 @@ internal fun WidgetSurface(
             val color = GlanceTheme.colors.widgetBackground
             GlanceModifier.cornerRadius(WIDGET_CORNER).background(if (LocalSnapScroll.current) ColorProvider(color.getColor(context)) else color)
         }
+        WidgetBackground.AMBIENT -> GlanceModifier.cornerRadius(WIDGET_CORNER)
         else -> GlanceModifier
     }
     val surface = plate.fillMaxSize()

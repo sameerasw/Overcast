@@ -70,13 +70,12 @@ internal fun ClockWeatherPage(
         return
     }
     Box(modifier = GlanceModifier.fillMaxSize()) {
+        if (ambient != null && foreground != null) Backdrop(ambient)
         Column(modifier = GlanceModifier.fillMaxSize()) {
             Spacer(GlanceModifier.height((layout.top - clockOverhang(layout.digits, stillTime)).coerceAtLeast(0.dp)))
             Clock(font, layout.digits, size.width, mode, stillTime)
         }
-        if (foreground != null) {
-            Image(ImageProvider(foreground), contentDescription = null, contentScale = ContentScale.FillBounds, modifier = GlanceModifier.fillMaxSize())
-        }
+        if (foreground != null) Backdrop(foreground)
         if (layout.content >= STACKED_MIN_HEIGHT) StackedWeather(data, area, layout.content, mode) else InlineWeather(data, area, layout, mode)
         if (layout.showsPlace && data.location.isNotEmpty()) {
             val start = maxOf(area.side, 16.dp)
@@ -88,6 +87,11 @@ internal fun ClockWeatherPage(
             }
         }
     }
+}
+
+@Composable
+private fun Backdrop(bitmap: Bitmap) {
+    Image(ImageProvider(bitmap), contentDescription = null, contentScale = ContentScale.FillBounds, modifier = GlanceModifier.fillMaxSize())
 }
 
 @Composable

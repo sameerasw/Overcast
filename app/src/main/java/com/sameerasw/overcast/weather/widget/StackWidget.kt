@@ -35,11 +35,8 @@ import androidx.glance.layout.padding
 import com.sameerasw.overcast.R
 import com.sameerasw.overcast.data.repository.SettingsRepository
 import com.sameerasw.overcast.weather.DemoMode
-import com.sameerasw.overcast.weather.WeatherDetailSlot
-import com.sameerasw.overcast.weather.WeatherFormat
 import com.sameerasw.overcast.weather.aqi.AqiData
 import com.sameerasw.overcast.weather.aqi.AqiProviders
-import com.sameerasw.overcast.weather.localized
 import com.sameerasw.overcast.weather.model.WeatherCondition
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -47,6 +44,9 @@ private val COMPACT_SUMMARY_WIDTH = 180.dp
 private val COMPACT_SUMMARY_HEIGHT = 110.dp
 internal val SUMMARY_ART_MIN_WIDTH = 120.dp
 private const val AQI_TIMEOUT_MS = 5_000L
+private const val PREVIEW_TIME = "9:30"
+// Pages drawn as pictures about as large as the widget.
+private val PICTURE_PAGES = setOf(StackPage.TREND, StackPage.TILES, StackPage.RADAR)
 private val LIFTED_PAGES = setOf(StackPage.HOURLY, StackPage.BRIEF, StackPage.AIR_QUALITY)
 
 internal val STACK_DEFAULT_BACKGROUND = WidgetBackground.AMBIENT
@@ -78,7 +78,6 @@ class StackWidget : GlanceAppWidget() {
 
     override suspend fun providePreview(context: Context, widgetCategory: Int) {
         val sample = WidgetSample(context, WeatherCondition.PARTLY_CLOUDY, hour = 9.5f, tempC = 26.0)
-        val units = sample.weather.units
         val data = CardData(
             location = context.getString(R.string.widget_preview_city),
             temperature = sample.temperature,
@@ -87,16 +86,12 @@ class StackWidget : GlanceAppWidget() {
             icon = sample.icon,
             hours = emptyList(),
         )
-        val metrics = listOf(
-            DetailMetric(sample.style.art(WeatherDetailSlot.WIND), WeatherFormat.wind(14.0, units.wind, context), context.getString(R.string.weather_detail_wind)),
-            DetailMetric(sample.style.art(WeatherDetailSlot.RAIN_CHANCE), "10%".localized(), context.getString(R.string.share_rain)),
-            DetailMetric(sample.style.art(WeatherDetailSlot.UV), "2".localized(), context.getString(R.string.weather_detail_uv)),
-            DetailMetric(sample.style.art(WeatherDetailSlot.VISIBILITY), WeatherFormat.distance(10.0, units.distance, context), context.getString(R.string.weather_detail_visibility)),
-        )
         provideContent {
             GlanceTheme {
                 WidgetSurface(WidgetBackground.AMBIENT, sample.weather) {
-                    SummaryDetails(data, metrics, WidgetBackground.AMBIENT, widgetPadding(WidgetBackground.AMBIENT))
+                    ClockWeatherPage(
+                        data, sample.weather, ClockFont.DEFAULT, WidgetBackground.AMBIENT, widgetPadding(WidgetBackground.AMBIENT), stillTime = PREVIEW_TIME,
+                    )
                     PreviewDots(StackPages.DEFAULT.visible.size)
                 }
             }
@@ -140,16 +135,21 @@ private fun StackRoot(loadedFor: WidgetLocation, loaded: AqiData?, loadedRadar: 
     val pages = remember(current, chosen, aqi, radar) { stackPages(current, chosen, aqi, radar) }
     val size = LocalSize.current
     val snaps = Build.VERSION.SDK_INT >= 37 && pages.size > 1 && mode != WidgetBackground.BLUR
+    val metrics = context.resources.displayMetrics
+    val pagePixels = size.width.value * size.height.value * metrics.density * metrics.density
     val scale = if (snaps) {
-        1f
+        snapBitmapScale(pagePixels, pages.count { it in PICTURE_PAGES } + 1)
     } else {
-        val metrics = context.resources.displayMetrics
-        pageBitmapScale(metrics.widthPixels.toFloat() * metrics.heightPixels, size.width.value * size.height.value * metrics.density * metrics.density, pages.size)
+        pageBitmapScale(metrics.widthPixels.toFloat() * metrics.heightPixels, pagePixels, pages.size)
+    }
+    val clock = remember(revision, snaps) {
+        val store = WidgetConfigStore(context)
+        store.clockFont(appWidgetId).takeIf { store.showsClock(appWidgetId) && (!snaps || LiveClock.isReady) }
     }
     CompositionLocalProvider(LocalSnapScroll provides snaps, LocalPageScale provides scale) {
         WidgetSurface(mode, current, opensApp = false) {
             if (pages.size == 1) {
-                StackPageContent(pages.single(), current, aqi, radar, mode, spacing)
+                StackPageContent(pages.single(), current, aqi, radar, clock, mode, spacing)
             } else {
                 val scrollMode = if (Build.VERSION.SDK_INT >= 37 && snaps) {
                     VerticalScrollMode.SnapScrollMatchHeight(size.height)
@@ -157,7 +157,7 @@ private fun StackRoot(loadedFor: WidgetLocation, loaded: AqiData?, loadedRadar: 
                     VerticalScrollMode.Normal
                 }
                 LazyColumn(modifier = GlanceModifier.fillMaxSize(), verticalScrollMode = scrollMode) {
-                    items(pages, itemId = { it.ordinal.toLong() }) { page -> StackPageContent(page, current, aqi, radar, mode, spacing) }
+                    items(pages, itemId = { it.ordinal.toLong() }) { page -> StackPageContent(page, current, aqi, radar, clock, mode, spacing) }
                 }
             }
         }
@@ -170,6 +170,7 @@ private fun StackPageContent(
     weather: WidgetWeather,
     aqi: AqiData?,
     radar: RadarPicture?,
+    clock: ClockFont?,
     mode: WidgetBackground,
     spacing: Dp,
 ) {
@@ -190,7 +191,7 @@ private fun StackPageContent(
                 StackPage.AIR_QUALITY -> aqi?.let { AirQualityPage(it, mode, spacing) }
                 StackPage.ACTIVITIES -> ActivitiesPage(weather, mode, spacing)
                 StackPage.ASTRO -> AstroPage(weather, mode, spacing)
-                StackPage.SIMPLE -> SimplePage(weather, mode, spacing)
+                StackPage.SIMPLE -> SimplePage(weather, clock, mode, spacing)
                 StackPage.TEMPERATURE -> TemperaturePage(weather, mode, spacing)
                 StackPage.NOW -> NowPage(weather, mode, spacing)
                 StackPage.RAIN -> RainPage(weather, mode, spacing)
@@ -221,11 +222,6 @@ private fun SummaryPage(weather: WidgetWeather, mode: WidgetBackground, spacing:
     val demo = DemoMode.enabled
     val data = remember(weather, demo) { summaryData(context, weather) }
     val metrics = remember(weather) { detailMetrics(context, weather) }
-    SummaryDetails(data, metrics, mode, spacing)
-}
-
-@Composable
-private fun SummaryDetails(data: CardData, metrics: List<DetailMetric>, mode: WidgetBackground, spacing: Dp) {
     DetailsBody(data, metrics, mode, spacing, showCondition = true, artMinWidth = SUMMARY_ART_MIN_WIDTH)
 }
 

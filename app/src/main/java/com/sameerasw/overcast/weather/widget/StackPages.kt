@@ -11,6 +11,7 @@ internal enum class StackPage(
     @param:DrawableRes val iconRes: Int,
     val shownByDefault: Boolean = true,
 ) {
+    SIMPLE(R.string.widget_page_simple, R.drawable.rounded_partly_cloudy_day_24),
     SUMMARY(R.string.widget_page_summary, R.drawable.rounded_info_24),
     HOURLY(R.string.widget_forecast_hourly, R.drawable.rounded_schedule_24),
     DAILY(R.string.widget_forecast_daily, R.drawable.rounded_calendar_today_24),
@@ -21,7 +22,6 @@ internal enum class StackPage(
     ACTIVITIES(R.string.activity_title, R.drawable.rounded_directions_run_24, shownByDefault = false),
     ASTRO(R.string.section_sun, R.drawable.rounded_wb_sunny_24, shownByDefault = false),
     RADAR(R.string.section_radar, R.drawable.rounded_radar_24, shownByDefault = false),
-    SIMPLE(R.string.widget_page_simple, R.drawable.rounded_partly_cloudy_day_24, shownByDefault = false),
     TEMPERATURE(R.string.weather_units_temperature, R.drawable.rounded_thermostat_24, shownByDefault = false),
     NOW(R.string.guidance_now_good, R.drawable.rounded_format_size_24, shownByDefault = false),
     RAIN(R.string.widget_nowcast_description, R.drawable.rounded_rainy_24, shownByDefault = false),

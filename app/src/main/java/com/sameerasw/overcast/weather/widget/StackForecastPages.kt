@@ -37,6 +37,7 @@ private const val BITMAP_BYTES_PER_PIXEL = 6f
 private const val ORIENTATIONS = 2
 private const val BITMAP_BUDGET_SHARE = 0.8f
 private const val MIN_PAGE_SCALE = 0.4f
+private const val SNAP_BITMAP_BUDGET = 12f * 1024 * 1024
 private val DAILY_LIST_MIN_HEIGHT = 150.dp
 private val DAILY_LIST_MIN_WIDTH = 170.dp
 private val DAY_ROW_HEIGHT = 32.dp
@@ -47,10 +48,14 @@ private val HEADED_MIN_HEIGHT = 100.dp
 // Launchers limit the bitmap memory of a plain list, so its pages are drawn smaller when there are many or they are large.
 internal val LocalPageScale = staticCompositionLocalOf { 1f }
 
-internal fun pageBitmapScale(screenPixels: Float, pagePixels: Float, pages: Int): Float {
-    val budget = screenPixels * BITMAP_BYTES_PER_PIXEL / ORIENTATIONS * BITMAP_BUDGET_SHARE
-    return sqrt(budget / (pagePixels * 4f * pages).coerceAtLeast(1f)).coerceIn(MIN_PAGE_SCALE, 1f)
-}
+internal fun pageBitmapScale(screenPixels: Float, pagePixels: Float, pages: Int): Float =
+    bitmapScale(screenPixels * BITMAP_BYTES_PER_PIXEL / ORIENTATIONS * BITMAP_BUDGET_SHARE, pagePixels, pages)
+
+// Android 17 shows an error in place of a snapping widget whose pictures add up to more than 20 MB.
+internal fun snapBitmapScale(pagePixels: Float, pages: Int): Float = bitmapScale(SNAP_BITMAP_BUDGET, pagePixels, pages)
+
+private fun bitmapScale(budget: Float, pagePixels: Float, pages: Int): Float =
+    sqrt(budget / (pagePixels * 4f * pages).coerceAtLeast(1f)).coerceIn(MIN_PAGE_SCALE, 1f)
 
 @Composable
 internal fun pageDensity(): Float = LocalContext.current.resources.displayMetrics.density * LocalPageScale.current

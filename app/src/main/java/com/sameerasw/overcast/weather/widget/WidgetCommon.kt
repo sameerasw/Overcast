@@ -3,6 +3,7 @@ package com.sameerasw.overcast.weather.widget
 import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
 import android.widget.RemoteViews
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -52,6 +53,8 @@ internal val WIDGET_CORNER: Dp = 28.dp
 internal val LocalSnapScroll = staticCompositionLocalOf { false }
 
 internal val LocalLifted = staticCompositionLocalOf { false }
+
+internal val LocalAmbient = staticCompositionLocalOf<Bitmap?> { null }
 
 // Glance's Single preview uses the minimum resize bounds, even for a 4x2 picker tile.
 // Render common picker sizes with the same layout as the exact-size live widget.
@@ -138,7 +141,7 @@ internal fun WidgetSurface(
                 (size.height.value * density).toInt(),
                 WIDGET_CORNER.value * density,
                 density,
-                scene = weather?.scene?.drawable(context),
+                scene = weather?.scene?.solid(context),
             )
         }
     } else {
@@ -169,7 +172,7 @@ internal fun WidgetSurface(
                 modifier = GlanceModifier.fillMaxSize(),
             )
         }
-        LiftedContent(liftsContent && weather.hasScene(mode), content)
+        CompositionLocalProvider(LocalAmbient provides ambient) { LiftedContent(liftsContent && weather.hasScene(mode), content) }
     }
 }
 

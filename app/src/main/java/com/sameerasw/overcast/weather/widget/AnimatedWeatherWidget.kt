@@ -10,7 +10,6 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffColorFilter
-import android.graphics.drawable.Drawable
 import android.os.Build
 import android.util.Log
 import android.util.SizeF
@@ -185,7 +184,7 @@ object AnimatedWeatherWidget {
         val (glow, others) = layers.partition { it is WeatherEffectLayer.SunGlow }
         val scaledWidth = (width * AMBIENT_SCALE).toInt().coerceAtLeast(1)
         val scaledHeight = (height * AMBIENT_SCALE).toInt().coerceAtLeast(1)
-        fun render(effects: List<WeatherEffectLayer>, sky: Boolean, scene: Drawable? = null) = WidgetAmbientRenderer.render(
+        fun render(effects: List<WeatherEffectLayer>, sky: Boolean, scene: SolidScene? = null) = WidgetAmbientRenderer.render(
             weather.snapshot,
             weather.now,
             weather.timeOverride,
@@ -204,7 +203,7 @@ object AnimatedWeatherWidget {
             sky = render(emptyList(), sky = true),
             glow = glow.takeIf { it.isNotEmpty() }?.let { render(it, sky = false) },
             body = body?.first,
-            scene = weather.scene?.drawable(context)?.let { render(emptyList(), sky = false, scene = it) },
+            scene = weather.scene?.solid(context)?.let { render(emptyList(), sky = false, scene = it) },
             weather = others.takeIf { it.isNotEmpty() }?.let { render(it, sky = false) },
             bodyX = (body?.second?.x ?: 0f) / AMBIENT_SCALE,
             bodyY = (body?.second?.y ?: 0f) / AMBIENT_SCALE,

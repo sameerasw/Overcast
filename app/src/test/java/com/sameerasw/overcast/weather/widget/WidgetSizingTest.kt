@@ -3,6 +3,8 @@ package com.sameerasw.overcast.weather.widget
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -73,6 +75,49 @@ class WidgetSizingTest {
         assertEquals(1f, pageBitmapScale(screen, 1045f * 550f, pages = 2), 0f)
         assertTrue(pageBitmapScale(screen, 1045f * 550f, pages = 10) in 0.4f..0.6f)
         assertEquals(0.4f, pageBitmapScale(screen, screen, pages = 10), 0f)
+    }
+
+    @Test fun snappingPagesStayUnderTheSystemLimit() {
+        val large = 1080f * 1500f
+        assertEquals(1f, snapBitmapScale(1080f * 510f, pages = 4), 0f)
+        val scale = snapBitmapScale(large, pages = 4)
+        assertTrue(large * 4 * 4 * scale * scale <= 12.1f * 1024 * 1024)
+    }
+
+    @Test fun clockFillsTheRoomUnderTheWeather() {
+        fun layout(width: Int, height: Int, scene: Boolean = true) = clockLayout(DpSize(width.dp, height.dp), 18.dp, 22.5.dp, ratio = 3f, hasScene = scene)
+        for ((width, height) in listOf(360 to 170, 360 to 400, 200 to 200, 110 to 220)) {
+            for (scene in listOf(true, false)) {
+                val clock = layout(width, height, scene)!!
+                assertTrue(clock.content >= 34.dp)
+                assertTrue(clock.top + clock.digits <= height.dp)
+                assertTrue(clock.digits * 3f <= (width - 44).dp)
+            }
+        }
+        assertTrue(layout(360, 170)!!.digits > layout(200, 170)!!.digits)
+        assertNull(layout(360, 80))
+    }
+
+    @Test fun placeNameKeepsItsCornerClearOfTheClock() {
+        for (scene in listOf(true, false)) {
+            val clock = clockLayout(DpSize(360.dp, 170.dp), 18.dp, 22.5.dp, ratio = 3f, hasScene = scene)!!
+            assertTrue(clock.showsPlace)
+            assertTrue(clock.top + clock.digits <= 170.dp - placeInset(18.dp) - 16.dp)
+        }
+        assertFalse(clockLayout(DpSize(250.dp, 110.dp), 18.dp, 22.5.dp, ratio = 3f, hasScene = true)!!.showsPlace)
+    }
+
+    @Test fun clockStandsBehindTheScene() {
+        val clock = clockLayout(DpSize(360.dp, 400.dp), 18.dp, 22.5.dp, ratio = 3f, hasScene = true)!!
+        assertTrue((clock.top + clock.digits).value > sceneTop(width = 360f, height = 400f))
+        assertTrue(clock.top.value < sceneTop(width = 360f, height = 400f))
+    }
+
+    @Test fun nearerSceneLayersHideWhatIsBehindThem() {
+        assertEquals(0.35f, solidShade(below = 0f, shade = 0.35f), 0f)
+        assertEquals(0.6f, solidShade(below = 0.35f, shade = 0.6f), 0f)
+        assertEquals(1f, solidShade(below = 0.6f, shade = 1f), 0f)
+        assertEquals(0.6f, solidShade(below = 0.5f, shade = 0.2f), 0.001f)
     }
 
     @Test fun sceneStandsOnTheBottomEdgeAndKeepsItsSkyline() {

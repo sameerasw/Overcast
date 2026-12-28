@@ -44,14 +44,18 @@ internal fun nextSunEvents(snapshot: WeatherSnapshot, now: Long): List<SunEvent>
 }
 
 @Composable
-internal fun SimplePage(weather: WidgetWeather, mode: WidgetBackground, spacing: Dp) {
+internal fun SimplePage(weather: WidgetWeather, clock: ClockFont?, mode: WidgetBackground, spacing: Dp) {
     val context = LocalContext.current
-    if (isCompactSummary(LocalSize.current)) {
+    if (clock == null && isCompactSummary(LocalSize.current)) {
         TemperaturePage(weather, mode, spacing)
         return
     }
     val demo = DemoMode.enabled
     val data = remember(weather, demo) { summaryData(context, weather) }
+    if (clock != null) {
+        ClockWeatherPage(data, weather, clock, mode, spacing)
+        return
+    }
     DetailsBody(data, emptyList(), mode, spacing, showCondition = true, artMinWidth = SUMMARY_ART_MIN_WIDTH)
 }
 

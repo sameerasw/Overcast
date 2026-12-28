@@ -44,6 +44,7 @@ import com.sameerasw.overcast.utils.HapticUtil
 import com.sameerasw.overcast.weather.DemoMode
 import com.sameerasw.overcast.weather.location.DeviceLocationSource
 import com.sameerasw.overcast.weather.widget.AnimatedWeatherWidget
+import com.sameerasw.overcast.weather.widget.ClockFont
 import com.sameerasw.overcast.weather.widget.WeatherWidgetUpdater
 import com.sameerasw.overcast.weather.widget.defaultWidgetBackground
 import com.sameerasw.overcast.weather.widget.defaultWidgetSpacing
@@ -54,6 +55,7 @@ import com.sameerasw.overcast.weather.widget.WidgetForecast
 import com.sameerasw.overcast.weather.widget.WidgetLocation
 import com.sameerasw.overcast.weather.widget.WidgetTheme
 import com.sameerasw.overcast.weather.widget.PillWidgetReceiver
+import com.sameerasw.overcast.weather.widget.StackPage
 import com.sameerasw.overcast.weather.widget.StackWidgetReceiver
 import com.sameerasw.overcast.weather.widget.WeatherWidgetReceiver
 import kotlin.math.roundToInt
@@ -89,6 +91,8 @@ class WeatherWidgetConfigActivity : ComponentActivity() {
             var animate by remember { mutableStateOf(store.animate(appWidgetId)) }
             var showsScene by remember { mutableStateOf(store.showsScene(appWidgetId)) }
             var pages by remember { mutableStateOf(store.pages(appWidgetId)) }
+            var showsClock by remember { mutableStateOf(store.showsClock(appWidgetId)) }
+            var clockFont by remember { mutableStateOf(store.clockFont(appWidgetId)) }
             var editingPages by remember { mutableStateOf(false) }
             var pickingPlace by remember { mutableStateOf(false) }
             val requestLocation = rememberLocationPermissionRequest()
@@ -104,7 +108,11 @@ class WeatherWidgetConfigActivity : ComponentActivity() {
                             spacing?.let { store.setSpacing(appWidgetId, it) }
                             store.setLocation(appWidgetId, location)
                             if (supportsAnimation) store.setAnimate(appWidgetId, animate)
-                            if (isStack) store.setPages(appWidgetId, pages)
+                            if (isStack) {
+                                store.setPages(appWidgetId, pages)
+                                store.setShowsClock(appWidgetId, showsClock)
+                                store.setClockFont(appWidgetId, clockFont)
+                            }
                             if (showsScene != store.showsScene(appWidgetId)) store.setShowsScene(appWidgetId, showsScene)
                             WeatherWidgetUpdater.applyConfiguration(context, appWidgetId)
                             setResult(Activity.RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId))
@@ -170,6 +178,27 @@ class WeatherWidgetConfigActivity : ComponentActivity() {
                         }
                     }
                     Spacer(Modifier.height(16.dp))
+                    if (isStack && StackPage.SIMPLE in pages.visible) {
+                        SectionTitle(R.string.widget_config_section_clock)
+                        RoundedCardContainer(spacing = 2.dp, cornerRadius = 24.dp) {
+                            IconToggleItem(
+                                iconRes = R.drawable.rounded_schedule_24,
+                                title = stringResource(R.string.widget_config_clock),
+                                isChecked = showsClock,
+                                onCheckedChange = { showsClock = it },
+                            )
+                            if (showsClock) {
+                                SegmentedPicker(
+                                    items = ClockFont.entries.toList(),
+                                    selectedItem = clockFont,
+                                    onItemSelected = { clockFont = it },
+                                    labelProvider = { context.getString(it.labelRes) },
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                            }
+                        }
+                        Spacer(Modifier.height(16.dp))
+                    }
                     if (isPill) {
                         SectionTitle(R.string.widget_config_section_theme)
                         RoundedCardContainer(spacing = 2.dp, cornerRadius = 24.dp) {

@@ -195,6 +195,10 @@
     <string name="widget_config_section_spacing">Spacing</string>
     <string name="widget_config_animate">Animate</string>
     <string name="widget_config_pages">Pages</string>
+    <string name="widget_config_section_clock">Clock</string>
+    <string name="widget_config_clock">Show clock</string>
+    <string name="widget_clock_font_default">Default</string>
+    <string name="widget_clock_font_wide">Wide</string>
     <string name="widget_config_scene">Location scene graphics</string>
     <string name="widget_pages_hidden">Hidden</string>
     <string name="widget_page_summary">Summary</string>

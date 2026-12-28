@@ -89,6 +89,18 @@ class WidgetConfigStore(context: Context) {
         prefs.edit().putString("pages_$appWidgetId", pages.encode()).apply()
     }
 
+    fun showsClock(appWidgetId: Int): Boolean = prefs.getBoolean("clock_$appWidgetId", true)
+
+    fun setShowsClock(appWidgetId: Int, shows: Boolean) {
+        prefs.edit().putBoolean("clock_$appWidgetId", shows).apply()
+    }
+
+    fun clockFont(appWidgetId: Int): ClockFont = ClockFont.fromId(prefs.getString("clock_font_$appWidgetId", null))
+
+    fun setClockFont(appWidgetId: Int, font: ClockFont) {
+        prefs.edit().putString("clock_font_$appWidgetId", font.id).apply()
+    }
+
     fun spacing(appWidgetId: Int): Float? = prefs.getFloat("spacing_$appWidgetId", Float.NaN).takeUnless { it.isNaN() }
 
     fun setSpacing(appWidgetId: Int, spacing: Float) {
@@ -103,7 +115,8 @@ class WidgetConfigStore(context: Context) {
 
     fun remove(appWidgetId: Int) {
         prefs.edit().remove(key(appWidgetId)).remove("forecast_$appWidgetId").remove("spacing_$appWidgetId").remove("theme_$appWidgetId")
-            .remove("location_$appWidgetId").remove("animate_$appWidgetId").remove("pages_$appWidgetId").remove("scene_$appWidgetId").apply()
+            .remove("location_$appWidgetId").remove("animate_$appWidgetId").remove("pages_$appWidgetId").remove("scene_$appWidgetId")
+            .remove("clock_$appWidgetId").remove("clock_font_$appWidgetId").apply()
     }
 
     private fun key(appWidgetId: Int) = "background_$appWidgetId"

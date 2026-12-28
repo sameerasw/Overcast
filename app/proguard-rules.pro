@@ -30,3 +30,7 @@
 }
 
 -keep class * implements com.google.firebase.components.ComponentRegistrar { <init>(); }
+
+# LiveClock swaps the writer that widgets are drawn with
+-keep class androidx.compose.remote.creation.profile.Profile { <fields>; }
+-keep interface androidx.compose.remote.creation.profile.RemoteComposeWriterFactory { *; }

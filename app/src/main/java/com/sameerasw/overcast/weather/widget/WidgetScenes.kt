@@ -1,21 +1,17 @@
 package com.sameerasw.overcast.weather.widget
 
 import android.content.Context
-import android.graphics.drawable.Drawable
 import android.os.SystemClock
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
 import com.sameerasw.overcast.data.repository.SettingsRepository
-import com.sameerasw.overcast.ui.features.weather.drawableRes
 import com.sameerasw.overcast.weather.DemoMode
 import com.sameerasw.overcast.weather.WeatherRepository
 import com.sameerasw.overcast.weather.model.WeatherLocation
 import com.sameerasw.overcast.weather.scene.LocationScene
 import com.sameerasw.overcast.weather.scene.PlaceScene
 import com.sameerasw.overcast.weather.scene.SceneCatalog
-import com.sameerasw.overcast.weather.scene.SceneDrawable
 import com.sameerasw.overcast.weather.scene.SceneRepository
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CoroutineScope
@@ -53,11 +49,6 @@ internal object WidgetScenes {
             if (found != null) WeatherWidgetUpdater.updateAll(app)
         }
     }
-}
-
-internal fun LocationScene.drawable(context: Context): Drawable? = when (this) {
-    is LocationScene.Generic -> ContextCompat.getDrawable(context, type.drawableRes)?.mutate()
-    is LocationScene.Place -> SceneDrawable(place.scene)
 }
 
 // Stays in the lower part of the widget. Where it doesn't fit, the ground is cut off rather than the skyline.

@@ -68,10 +68,16 @@ private val EVENT_ROW = 38.dp
 private val SUN_ARC_MIN = 40.dp
 
 @Composable
-internal fun PageText(text: String, sizeSp: Float, maxWidth: Dp, mode: WidgetBackground, muted: Boolean = false) {
+internal fun PageText(
+    text: String,
+    sizeSp: Float,
+    maxWidth: Dp,
+    mode: WidgetBackground,
+    muted: Boolean = false,
+    shadow: Boolean = mode == WidgetBackground.NONE,
+) {
     val context = LocalContext.current
     val density = pageDensity()
-    val shadow = mode == WidgetBackground.NONE
     val sizePx = sizeSp * density * context.widgetFontScale
     val widthPx = (maxWidth.value * density).toInt().coerceAtLeast(1)
     val bitmap = remember(text, sizePx, widthPx, muted, shadow, SystemFontState.enabled) {

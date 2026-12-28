@@ -8,6 +8,10 @@ import org.junit.Test
 class StackPagesTest {
     private val hourlyOnly = StackPages(listOf(HOURLY), StackPage.entries - HOURLY)
 
+    @Test fun currentWeatherComesFirst() {
+        assertEquals(StackPage.SIMPLE, StackPages.DEFAULT.visible.first())
+    }
+
     @Test fun orderAndHiddenPagesSurviveSaving() {
         for (pages in listOf(StackPages.DEFAULT, StackPages(StackPage.entries.reversed(), emptyList()), hourlyOnly)) {
             assertEquals(pages, StackPages.decode(pages.encode()))

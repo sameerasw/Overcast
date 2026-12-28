@@ -172,6 +172,9 @@
     <string name="widget_pill_label">Kapsuła Overcast</string>
     <string name="widget_pill_description">Temperatura i warunki w kompaktowej formie</string>
     <string name="widget_config_location">Lokalizacja</string>
+    <string name="widget_config_several_places">Wiele lokalizacji</string>
+    <string name="widget_config_places">Lokalizacje</string>
+    <string name="widget_places_add">Dodaj lokalizację</string>
     <string name="widget_location_app">Tak samo jak aplikacja główna</string>
     <string name="widget_config_section_theme">Motyw</string>
     <string name="widget_theme_system">Systemowy</string>
@@ -183,6 +186,8 @@
     <string name="widget_config_section_forecast">Prognoza</string>
     <string name="widget_config_section_spacing">Odstęp</string>
     <string name="widget_config_animate">Animacje</string>
+    <string name="widget_config_pages">Strony</string>
+    <string name="widget_config_section_clock">Zegar</string>
     <string name="widget_forecast_off">Wyłączona</string>
     <string name="widget_forecast_hourly">Godzinowo</string>
     <string name="widget_forecast_daily">Dzienna</string>
@@ -792,7 +797,7 @@
     <string name="sky_constellation_hercules">Herkules</string>
     <string name="sky_constellation_horologium">Zegar</string>
     <string name="sky_constellation_hydra">Hydra</string>
-    <string name="sky_constellation_hydrus">Hydrus</string>
+    <string name="sky_constellation_hydrus">\"Hydrus\"</string>
     <string name="sky_constellation_indus">Indus</string>
     <string name="sky_constellation_lacerta">Jaszczurka</string>
     <string name="sky_constellation_leo">Lew</string>

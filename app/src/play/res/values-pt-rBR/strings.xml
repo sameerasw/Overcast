@@ -7,6 +7,15 @@
     <string name="supporter_restore">Restaurar compras</string>
     <string name="supporter_restored">Compra restaurada</string>
     <string name="supporter_none_found">Nenhuma compra encontrada</string>
+    <string name="supporter_bought_app">Comprei o aplicativo antes de ser gratuito</string>
+    <string name="supporter_find_order">Pesquise no seu e-mail por \"GPA\" para encontrar o recibo do Google Play do Overcast e, em seguida, insira o número do pedido aqui.</string>
+    <string name="supporter_check_order">Verificar pedido</string>
+    <string name="supporter_activate_now">Ativar por enquanto</string>
+    <string name="supporter_activate_now_description">Pode ser necessário repetir no futuro</string>
+    <string name="supporter_contact_promo">Contato para código promocional</string>
+    <string name="supporter_contact_promo_description">Para ativar facilmente uma vez</string>
+    <string name="supporter_order_number">Número de pedido do Google Play</string>
+    <string name="supporter_order_not_found">Nenhum pedido pago corresponde a este número</string>
     <string name="supporter_unavailable">As compras da Google Play não estão disponíveis no momento</string>
     <string name="app_icon_title">Ícone do app</string>
     <string name="app_icon_default">Padrão</string>

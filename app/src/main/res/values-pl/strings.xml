@@ -20,7 +20,7 @@
     <string name="weather_detail_sunset">Zachód</string>
     <string name="weather_detail_moon">Księżyc</string>
     <string name="timeline_mode">Tryb osi czasu</string>
-    <string name="screensaver_auto_animate">Wygaszacz ekranu automatycznego szorowania</string>
+    <string name="screensaver_auto_animate">Automatycznie szoruj wygaszacz ekranu</string>
     <string name="timeline_now">Teraz</string>
     <string name="timeline_tomorrow">Jutro</string>
     <string name="timeline_back_to_now">Przesuń oś czasu do początku</string>
@@ -207,7 +207,7 @@
     <string name="settings_page_display">Wyświetlanie i zachowanie</string>
     <string name="settings_page_notifications">Powiadomienia i ostrzeżenia</string>
     <string name="settings_page_ai">Prognoza SI</string>
-    <string name="developed_by_format">Stworzone przez %1$s\n z ❤\uFE0F z \uD83C\uDDF1\uD83C\uDDF0</string>
+    <string name="developed_by_format">Stworzone przez %1$s\n z ❤\uFE0F z \uD83C\uD83C\uD83C\uD83C</string>
     <string name="action_website">Strona</string>
     <string name="action_contact">Kontakt</string>
     <string name="label_other_apps">Pozostałe aplikacje</string>
@@ -838,4 +838,11 @@
     <string name="sky_constellation_virgo">Panna</string>
     <string name="sky_constellation_volans">Latający</string>
     <string name="sky_constellation_vulpecula">Mały Lisek</string>
+    <string name="provider_needs_subscription">Konto</string>
+    <string name="ai_chatgpt_account">Konto</string>
+    <string name="ai_chatgpt_manage_account">Zarządzaj kontem</string>
+    <string name="ai_chatgpt_sign_in_required">Zaloguj się \"wymagane\"</string>
+    <string name="ai_chatgpt_add_account">Dodaj kolejne konto</string>
+    <string name="ai_chatgpt_sign_out">Wyloguj się</string>
+    <string name="ai_chatgpt_select_account">Wybierz konto</string>
 </resources>

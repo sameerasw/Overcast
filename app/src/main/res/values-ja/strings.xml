@@ -297,11 +297,15 @@
     <string name="map_layer_temperature">気温</string>
     <string name="map_layer_clouds">雲</string>
     <string name="map_layer_satellite">衛星画像</string>
+    <string name="location_visualization_title">地域のグラフィック表示</string>
     <string name="scene_globe_title">シーングローブ</string>
     <string name="scene_credit">By %1$s</string>
     <string name="scene_contribute">貢献する</string>
     <string name="contribute_translate">Overcast の翻訳に協力する</string>
     <string name="contribute_translate_description">アプリをあなたの言語で表示する</string>
+    <string name="contribute_scene">あなたの街をシーンに追加する</string>
+    <string name="contribute_scene_description">背景に表示されるグラフィックに追加されます</string>
+    <string name="scene_contribute_open">GitHubを開く</string>
     <string name="dev_simulate_location_title">位置情報タイプをシミュレート</string>
     <string name="precise_location_title">位置情報の精度を向上させる</string>
     <string name="precise_location_on">正確</string>
@@ -386,6 +390,10 @@
     <string name="weather_unit_h">時間</string>
     <string name="weather_unit_flow">m³/s</string>
     <string name="weather_unit_concentration">µg/m³</string>
+    <string name="sky_eclipse_region_america">南アメリカ，西アフリカ</string>
+    <string name="sky_eclipse_region_africa">スペイン，北アフリカ，中東</string>
+    <string name="sky_eclipse_region_ecuador">エクアドル，ペルー，ブラジル，スペイン，ポルトガル</string>
+    <string name="sky_eclipse_region_australia">オーストラリア，ニュージーランド</string>
     <!-- Settings, simulation labels and built-in credits. -->
     <string name="license_description_openmeteo">無料の天気予報APIは、デフォルトのデータソースとして使用されます。</string>
     <string name="license_description_meteocons">Bas Miliusによって設定された天気アイコンはアイコンスタイルとして利用可能です。</string>
@@ -425,6 +433,29 @@
     <string name="simulation_alert_headline">%1$sの気象警報があなたの地域に発表されています</string>
     <string name="simulation_alert_description">アラートの表示方法をテストするためのシミュレートされた%1$sアラートです。</string>
     <!-- Additional built-in weather descriptions and localized diagnostics. -->
+    <string name="alert_kind_winter">雪・凍結</string>
+    <string name="alert_kind_thunderstorm">雷雨</string>
+    <string name="alert_kind_flood">洪水</string>
+    <string name="alert_kind_dust">砂嵐</string>
+    <string name="alert_kind_fog">濃霧</string>
+    <string name="alert_kind_rain">大雨</string>
+    <string name="alert_kind_heat">猛暑</string>
+    <string name="alert_kind_cold">低温</string>
+    <string name="alert_kind_wind">強風</string>
+    <string name="alert_kind_other">その他</string>
+    <string name="simulation_kind_event">%1$s警報</string>
+    <string name="simulation_kind_headline">お住まいの地域に %1$s警報が発表されています</string>
+    <string name="simulation_kind_description">これは%1$s警報の表示テストです。実際に発表されたものではありません。</string>
+    <string name="simulation_rain_heavy_later">後に大雨</string>
+    <string name="sky_constellation_ursa_major">こぐま座</string>
     <string name="sky_constellation_ursa_minor">こぐま座</string>
-    <string name="sky_constellation_vela">ほ座</string>
+    <string name="sky_constellation_vela">帆座</string>
+    <string name="sky_constellation_virgo">おとめ座</string>
+    <string name="sky_constellation_volans">とびうお座</string>
+    <string name="sky_constellation_vulpecula">こぎつね座</string>
+    <string name="ai_about_chatgpt">お使いのChatGPTプランを、天気のAI機能に利用できます。</string>
+    <string name="provider_needs_subscription">サブスクリプションが必要です</string>
+    <string name="ai_chatgpt_account">アカウント</string>
+    <string name="ai_chatgpt_manage_account">アカウントを管理</string>
+    <string name="ai_chatgpt_sign_in_required">ログインが必要です</string>
 </resources>

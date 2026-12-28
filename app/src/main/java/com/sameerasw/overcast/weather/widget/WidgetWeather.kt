@@ -16,6 +16,7 @@ import com.sameerasw.overcast.weather.effects.WeatherSimulation
 import com.sameerasw.overcast.weather.icons.WeatherIconPacks
 import com.sameerasw.overcast.weather.icons.WeatherIconSet
 import com.sameerasw.overcast.weather.model.WeatherSnapshot
+import com.sameerasw.overcast.weather.scene.LocationScene
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -34,9 +35,13 @@ internal class WidgetWeather(
     val location: WidgetLocation = WidgetLocation.App,
     val brief: String? = null,
     val latitude: Double? = null,
-)
+    val scene: LocationScene? = null,
+) {
+    fun withScene(scene: LocationScene?) =
+        WidgetWeather(snapshot, now, timeOverride, units, style, effectSpec, ownPlace, location, brief, latitude, scene)
+}
 
-internal suspend fun loadWidgetWeather(context: Context, location: WidgetLocation = WidgetLocation.App): WidgetWeather {
+internal suspend fun loadWidgetWeather(context: Context, location: WidgetLocation = WidgetLocation.App, showsScene: Boolean = false): WidgetWeather {
     WeatherRepository.ensureLoaded(context)
     val settings = SettingsRepository(context)
     val simulation = settings.getSimulatedWeather()
@@ -64,6 +69,7 @@ internal suspend fun loadWidgetWeather(context: Context, location: WidgetLocatio
         location = location,
         brief = real?.let { AiAdvisor.cached(context, it, units) }?.let { adviceLines(it).joinToString(" ") },
         latitude = if (WidgetPlaces.followsApp(context, location)) WeatherRepository.lastFetchLocation()?.latitude else WidgetPlaces.spot(context, location)?.latitude,
+        scene = if (showsScene) WidgetScenes.scene(context, location, shown?.locationName) else null,
     )
 }
 
@@ -91,7 +97,8 @@ internal object WidgetHub {
     // Earlier places stay in the map, so a widget still showing one isn't blanked before it hears about its new location.
     private suspend fun load(context: Context, location: WidgetLocation) {
         val locations = (WeatherWidgetUpdater.placedLocations(context) + location).distinctBy { it.key }
-        val loaded = locations.associate { it.key to loadWidgetWeather(context, it) }
+        val scenic = WeatherWidgetUpdater.sceneLocations(context)
+        val loaded = locations.associate { it.key to loadWidgetWeather(context, it, showsScene = it.key in scenic) }
         _weather.update { it + loaded }
         loadedAt = SystemClock.elapsedRealtime()
         configurationChanged()

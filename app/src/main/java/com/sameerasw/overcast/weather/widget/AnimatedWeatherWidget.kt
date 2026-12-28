@@ -10,6 +10,7 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffColorFilter
+import android.graphics.drawable.Drawable
 import android.os.Build
 import android.util.Log
 import android.util.SizeF
@@ -48,6 +49,7 @@ private const val MIN_DOCUMENT_VERSION = 6L
 private const val DURATION_S = 0.6f
 private const val AMBIENT_SCALE = 0.5f
 private const val BODY_DURATION_S = 1.3f
+private const val SCENE_RISE = 0.12f
 private const val DROP_AREA_DP = 700f
 private const val DROP_VARIANTS = 4
 private const val DROP_STRENGTH = 1.7f * 1.6f
@@ -61,6 +63,7 @@ private class Scenery(
     val sky: Bitmap,
     val glow: Bitmap?,
     val body: Bitmap?,
+    val scene: Bitmap?,
     val weather: Bitmap?,
     val bodyX: Float,
     val bodyY: Float,
@@ -95,7 +98,8 @@ object AnimatedWeatherWidget {
         return try {
             WidgetHub.ensureLoaded(context, GlanceAppWidgetManager(context).getGlanceIdBy(appWidgetId))
             val location = WidgetConfigStore(context).location(appWidgetId)
-            val weather = WidgetHub.weather.value[location.key] ?: return false
+            val loaded = WidgetHub.weather.value[location.key] ?: return false
+            val weather = if (WidgetConfigStore(context).showsScene(appWidgetId)) loaded else loaded.withScene(null)
             val manager = AppWidgetManager.getInstance(context)
             val kind = kind(context, appWidgetId) ?: return false
             val sizes = sizes(manager, appWidgetId)
@@ -181,23 +185,25 @@ object AnimatedWeatherWidget {
         val (glow, others) = layers.partition { it is WeatherEffectLayer.SunGlow }
         val scaledWidth = (width * AMBIENT_SCALE).toInt().coerceAtLeast(1)
         val scaledHeight = (height * AMBIENT_SCALE).toInt().coerceAtLeast(1)
-        fun render(effects: List<WeatherEffectLayer>, sky: Boolean) = WidgetAmbientRenderer.render(
+        fun render(effects: List<WeatherEffectLayer>, sky: Boolean, scene: Drawable? = null) = WidgetAmbientRenderer.render(
             weather.snapshot,
             weather.now,
             weather.timeOverride,
             WeatherEffectSpec(effects),
             scaledWidth,
             scaledHeight,
-            if (sky) WIDGET_CORNER.value * density * AMBIENT_SCALE else 0f,
+            if (sky || scene != null) WIDGET_CORNER.value * density * AMBIENT_SCALE else 0f,
             density * AMBIENT_SCALE,
             drawSky = sky,
             drawBody = false,
+            scene = scene,
         )
         val body = WidgetAmbientRenderer.body(weather.snapshot, weather.now, scaledWidth, scaledHeight, density * AMBIENT_SCALE)
         return Scenery(
             sky = render(emptyList(), sky = true),
             glow = glow.takeIf { it.isNotEmpty() }?.let { render(it, sky = false) },
             body = body?.first,
+            scene = weather.scene?.drawable(context)?.let { render(emptyList(), sky = false, scene = it) },
             weather = others.takeIf { it.isNotEmpty() }?.let { render(it, sky = false) },
             bodyX = (body?.second?.x ?: 0f) / AMBIENT_SCALE,
             bodyY = (body?.second?.y ?: 0f) / AMBIENT_SCALE,
@@ -228,6 +234,13 @@ object AnimatedWeatherWidget {
                 scenery.bodyY + radius,
                 "",
             )
+            restore()
+        }
+        scenery.scene?.let {
+            save()
+            translate(0f, floatExpression(remaining, height * SCENE_RISE, Rc.FloatExpression.MUL))
+            rcPaint.setAlpha(progress).commit()
+            drawBitmap(it, 0f, 0f, width, height, "")
             restore()
         }
         rcPaint.setAlpha(1f).commit()

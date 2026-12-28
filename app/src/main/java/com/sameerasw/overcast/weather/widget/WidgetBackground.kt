@@ -3,6 +3,7 @@ package com.sameerasw.overcast.weather.widget
 import android.content.Context
 import androidx.annotation.StringRes
 import com.sameerasw.overcast.R
+import com.sameerasw.overcast.data.repository.SettingsRepository
 import com.sameerasw.overcast.utils.DeviceUtils
 
 enum class WidgetBackground(val id: String, @StringRes val labelRes: Int) {
@@ -46,7 +47,8 @@ enum class WidgetTheme(val id: String, @StringRes val labelRes: Int) {
 
 // Each placed widget remembers its own location, background and forecast row.
 class WidgetConfigStore(context: Context) {
-    private val prefs = context.applicationContext.getSharedPreferences("overcast_widget_prefs", Context.MODE_PRIVATE)
+    private val app = context.applicationContext
+    private val prefs = app.getSharedPreferences("overcast_widget_prefs", Context.MODE_PRIVATE)
 
     fun background(appWidgetId: Int, default: WidgetBackground = WidgetBackground.NONE): WidgetBackground =
         prefs.getString(key(appWidgetId), null)?.let(WidgetBackground::fromId) ?: default
@@ -73,6 +75,14 @@ class WidgetConfigStore(context: Context) {
         prefs.edit().putBoolean("animate_$appWidgetId", animate).apply()
     }
 
+    // Follows the app's own setting until it's changed for this widget.
+    fun showsScene(appWidgetId: Int): Boolean =
+        if (prefs.contains("scene_$appWidgetId")) prefs.getBoolean("scene_$appWidgetId", true) else SettingsRepository(app).isLocationSceneEnabled()
+
+    fun setShowsScene(appWidgetId: Int, shows: Boolean) {
+        prefs.edit().putBoolean("scene_$appWidgetId", shows).apply()
+    }
+
     internal fun pages(appWidgetId: Int): StackPages = StackPages.decode(prefs.getString("pages_$appWidgetId", null))
 
     internal fun setPages(appWidgetId: Int, pages: StackPages) {
@@ -93,7 +103,7 @@ class WidgetConfigStore(context: Context) {
 
     fun remove(appWidgetId: Int) {
         prefs.edit().remove(key(appWidgetId)).remove("forecast_$appWidgetId").remove("spacing_$appWidgetId").remove("theme_$appWidgetId")
-            .remove("location_$appWidgetId").remove("animate_$appWidgetId").remove("pages_$appWidgetId").apply()
+            .remove("location_$appWidgetId").remove("animate_$appWidgetId").remove("pages_$appWidgetId").remove("scene_$appWidgetId").apply()
     }
 
     private fun key(appWidgetId: Int) = "background_$appWidgetId"

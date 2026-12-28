@@ -39,6 +39,10 @@ internal enum class AnimatedKind(private val receiver: Class<*>, val defaultBack
     }
 }
 
+internal fun defaultWidgetBackground(providerClass: String?): WidgetBackground =
+    if (providerClass == StackWidgetReceiver::class.java.name) STACK_DEFAULT_BACKGROUND
+    else AnimatedKind.of(providerClass)?.defaultBackground ?: WidgetBackground.NONE
+
 internal class TapTarget(val right: Float, val top: Float, val size: Float)
 
 internal class AnimatedScene(

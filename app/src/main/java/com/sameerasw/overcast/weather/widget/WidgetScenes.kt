@@ -29,14 +29,13 @@ internal object WidgetScenes {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     // Returns what the device already knows. A place without a scene yet is looked up once, then the widgets redraw.
-    suspend fun scene(context: Context, location: WidgetLocation): LocationScene? {
+    suspend fun scene(context: Context, location: WidgetLocation, placeName: String?): LocationScene? {
         val app = context.applicationContext
-        val settings = SettingsRepository(app)
-        if (!settings.isLocationSceneEnabled() || DemoMode.enabled) return null
-        settings.getSimulatedScene()?.let { id -> LocationScene.simulated(id, SceneCatalog.load(app))?.let { return it } }
+        if (DemoMode.enabled) return null
+        SettingsRepository(app).getSimulatedScene()?.let { id -> LocationScene.simulated(id, SceneCatalog.load(app))?.let { return it } }
         val spot = (if (WidgetPlaces.followsApp(app, location)) WeatherRepository.lastKnownLocation(app) else WidgetPlaces.spot(app, location)) ?: return null
         SceneRepository.knownScene(app, spot.latitude, spot.longitude)?.let { return it }
-        WidgetHub.weather.value[location.key]?.snapshot?.let { lookUp(app, spot, it.locationName) }
+        if (placeName != null) lookUp(app, spot, placeName)
         return null
     }
 

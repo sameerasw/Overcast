@@ -40,7 +40,6 @@ import com.sameerasw.overcast.ui.activities.MainActivity
 import com.sameerasw.overcast.weather.effects.WeatherEffectSpec
 import com.sameerasw.overcast.weather.icons.WeatherIconArt
 import com.sameerasw.overcast.weather.icons.WeatherIconPacks
-import com.sameerasw.overcast.weather.scene.LocationScene
 import kotlin.math.roundToInt
 
 internal val WIDGET_CORNER: Dp = 28.dp
@@ -106,7 +105,9 @@ internal fun rememberWidgetWeather(): WidgetWeather? {
     val weather by WidgetHub.weather.collectAsState()
     val revision by WidgetHub.revision.collectAsState()
     val location = remember(revision) { widgetLocation(context, glanceId) }
-    return weather[location.key]
+    val current = weather[location.key]
+    val showsScene = remember(revision) { WidgetConfigStore(context).showsScene(GlanceAppWidgetManager(context).getAppWidgetId(glanceId)) }
+    return remember(current, showsScene) { if (showsScene) current else current?.withScene(null) }
 }
 
 @Composable
@@ -114,14 +115,13 @@ internal fun WidgetSurface(
     mode: WidgetBackground,
     weather: WidgetWeather?,
     opensApp: Boolean = true,
-    scene: LocationScene? = null,
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
     val size = LocalSize.current
     val density = context.resources.displayMetrics.density
     val ambient = if (mode == WidgetBackground.AMBIENT) {
-        remember(weather?.snapshot, weather?.now, weather?.timeOverride, weather?.effectSpec, scene, size) {
+        remember(weather?.snapshot, weather?.now, weather?.timeOverride, weather?.effectSpec, weather?.scene, size) {
             WidgetAmbientRenderer.render(
                 weather?.snapshot,
                 weather?.now ?: System.currentTimeMillis(),
@@ -131,7 +131,7 @@ internal fun WidgetSurface(
                 (size.height.value * density).toInt(),
                 WIDGET_CORNER.value * density,
                 density,
-                scene = scene?.drawable(context),
+                scene = weather?.scene?.drawable(context),
             )
         }
     } else {

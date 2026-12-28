@@ -374,6 +374,16 @@ object WeatherWidgetUpdater {
         return hosts.flatMap { (receiver, _) -> manager.getAppWidgetIds(ComponentName(context, receiver)).map(store::location) }.distinctBy { it.key }
     }
 
+    internal fun sceneLocations(context: Context): Set<String> {
+        val manager = AppWidgetManager.getInstance(context) ?: return emptySet()
+        val store = WidgetConfigStore(context)
+        return hosts.flatMap { (receiver, _) ->
+            val default = defaultWidgetBackground(receiver.name)
+            manager.getAppWidgetIds(ComponentName(context, receiver))
+                .filter { store.background(it, default) == WidgetBackground.AMBIENT && store.showsScene(it) }
+        }.map { store.location(it).key }.toSet()
+    }
+
     internal suspend fun redrawAll(app: Context) {
         runCatching { WidgetHub.refresh(app) }
         runCatching { updateHosted(app) }

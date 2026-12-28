@@ -841,7 +841,7 @@ Hinweis: Im Wetterbericht wird damit meistens die Nullgradgrenze beschrieben.</s
     <string name="ai_chatgpt_manage_account">Konto verwalten</string>
     <string name="ai_chatgpt_sign_in_required">Anmeldung benötigt</string>
     <string name="ai_chatgpt_privacy_note">Wetter-Kontext und deine Frage werden an OpenAI gesendet.</string>
-    <string name="ai_chatgpt_sign_in_failed">Chat GPT Zugang nicht verfügbar. Melde dich in den KI-Einstellungen erneut an.</string>
+    <string name="ai_chatgpt_sign_in_failed">ChatGPT Zugang nicht verfügbar. Melde dich in den KI-Einstellungen erneut an.</string>
     <string name="ai_chatgpt_continue">Mit ChatGPT fortfahren</string>
     <string name="ai_chatgpt_add_account">Weiteres Konto hinzufügen</string>
     <string name="ai_chatgpt_sign_out">Abmelden</string>
@@ -850,4 +850,6 @@ Hinweis: Im Wetterbericht wird damit meistens die Nullgradgrenze beschrieben.</s
     <string name="ai_chatgpt_manage_usage">Verwendung verwalten</string>
     <string name="ai_chatgpt_load_models">Aktualisiere vorhandene Modelle</string>
     <string name="ai_chatgpt_models_failed">Keine Verbindung zu den Modellen möglich. Versuche es erneut.</string>
+    <string name="ai_chatgpt_revoke_failed">Lokal abgemeldet. Der Remote-Widerruf konnte nicht bestätigt werden; Zugriff in ChatGPT verwalten.</string>
+    <string name="ai_chatgpt_browser_wait">Schließe die Anmeldung bei ChatGPT im Browser ab.</string>
 </resources>

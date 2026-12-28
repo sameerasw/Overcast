@@ -78,7 +78,7 @@
     <string name="weather_haptics_title">Simulationsoptionen</string>
     <string name="spoken_high_low">Hoch %1$s, Tief %2$s</string>
     <string name="spoken_trend">Hohe %1$s um %2$s, niedrige %3$s um %4$s</string>
-    <string name="spoken_trend_rain">Größte Wahrscheinlichkeit für Regen von %1$d% um %2$s</string>
+    <string name="spoken_trend_rain">Größte Wahrscheinlichkeit für Regen von %1$d%% um %2$s</string>
     <string name="spoken_move_earlier">Nach vorne verschieben</string>
     <string name="spoken_move_later">Nach hinten verschieben</string>
     <string name="spoken_map_play">Abspielen</string>

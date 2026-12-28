@@ -83,9 +83,14 @@
     <string name="spoken_move_later">後に移動</string>
     <string name="spoken_map_play">再生</string>
     <string name="spoken_map_pause">一時停止</string>
+    <string name="weather_high_low">最高:%1$s 最低:%2$s</string>
+    <string name="weather_interval_hours">%1$d 時間</string>
+    <string name="weather_interval_minutes">%1$d 分</string>
     <string name="weather_location_device">現在位置</string>
     <string name="weather_model_title">予報モデル</string>
+    <string name="weather_not_loaded">未読み込み</string>
     <string name="weather_provider_title">天気プロバイダ</string>
+    <string name="weather_fill_gaps_title">不足しているデータを他の提供元から補う</string>
     <string name="provider_about_openmeteo">各国の天気モデルを組み合わせて、各場所に最適なモデルを選びます。7日間、15分毎の降雨予報を提供します。</string>
     <string name="provider_about_metno">Yr ソースのノルウェーの国立気象局。</string>
     <string name="provider_about_nws">米国の公式の予報と警報。</string>
@@ -117,6 +122,7 @@
     <string name="weather_refresh_interval_title">更新間隔</string>
     <string name="weather_search_city">都市を検索</string>
     <string name="weather_search_no_results">都市が見つかりませんでした</string>
+    <string name="weather_section_display">ディスプレイ</string>
     <string name="island_provider_label">天気</string>
     <string name="island_provider_description">Overcastは、Island でのリアルタイム天気、アラート、予報を表示したいと考えています。</string>
     <string name="weather_section_screensaver">スクリーンセーバー</string>
@@ -125,9 +131,13 @@
     <string name="island_show_temperature">気温を表示</string>
     <string name="island_show_feels_like">体感温度を表示</string>
     <string name="island_show_rain">降水確率を表示</string>
+    <string name="island_feels_like_short">体感 %1$s</string>
     <string name="screensaver_show_forecast">天気予報を表示</string>
     <string name="weather_section_units">単位</string>
     <string name="weather_section_source">ソース</string>
+    <string name="weather_section_share">天気を送信</string>
+    <string name="permission_read_weather">Overcastから天気情報を読み取る</string>
+    <string name="permission_read_weather_description">Overcastに表示される天気、予報、警報の読み取りをアプリに許可します。これには地点名も含まれます。</string>
     <string name="weather_sim_time_auto">自動</string>
     <string name="weather_sim_time_dawn">夜明け</string>
     <string name="weather_sim_time_day">日中</string>
@@ -139,6 +149,16 @@
     <string name="icon_pack_guide">パックの作り方</string>
     <string name="icon_pack_choose_file">ファイルを選択</string>
     <string name="icon_pack_delete">アイコンパックを削除</string>
+    <string name="icon_pack_delete_message">%1$s をOvercastから削除します。もう一度使うには、zipファイルをインポートしてください。</string>
+    <string name="icon_pack_delete_action">削除</string>
+    <string name="icon_pack_error">アイコンパックをインポートできませんでした</string>
+    <string name="icon_pack_error_zip">そのファイルは有効なzipファイルではありません</string>
+    <string name="icon_pack_error_size">アイコンパックのサイズが大きすぎます</string>
+    <string name="icon_pack_error_no_icons">天気アイコンが見つかりません。zip内のファイル名を確認してください。</string>
+    <string name="icon_pack_error_manifest">pack.json を読み込めません</string>
+    <string name="icon_pack_error_missing">%1$s はpack.jsonに記載されていますが、zip内に見つかりません</string>
+    <string name="icon_pack_error_type">%1$sはPNG、WebP、SVGのいずれの形式でもありません</string>
+    <string name="icon_pack_error_image">%1$s を画像として読み込めません</string>
     <string name="weather_icon_style_rounded">丸</string>
     <string name="weather_icon_style_filled">塗りつぶし</string>
     <string name="widget_weather_description">背景なしの気温と天気</string>
@@ -322,7 +342,44 @@
     <plurals name="moon_full_in_days">
         <item quantity="other">満月まであと %1$d 日</item>
     </plurals>
+    <string name="dev_send_notification">今すぐ通知を送信</string>
+    <string name="dev_notification_sent">通知を送信しました</string>
+    <string name="dev_notification_blocked">Overcast の通知はブロックされています</string>
     <!-- Localized display units, directions and sky-event names. -->
+    <string name="weather_unit_kph">km/h</string>
+    <string name="weather_unit_mph">mph</string>
+    <string name="weather_unit_mps">m/s</string>
+    <string name="weather_unit_knots">kn</string>
+    <string name="weather_unit_hpa">hPa</string>
+    <string name="weather_unit_kpa">kPa</string>
+    <string name="weather_unit_inhg">inHg</string>
+    <string name="weather_unit_mmhg">mmHg</string>
+    <string name="weather_unit_km">km</string>
+    <string name="weather_unit_mi">mi</string>
+    <string name="weather_unit_mm">mm</string>
+    <string name="weather_unit_in">in</string>
+    <string name="weather_unit_cm">cm</string>
+    <string name="weather_unit_m">分</string>
+    <string name="weather_unit_s">秒</string>
+    <string name="weather_unit_h">時間</string>
+    <string name="weather_unit_flow">m³/s</string>
+    <string name="weather_unit_concentration">µg/m³</string>
     <!-- Settings, simulation labels and built-in credits. -->
+    <string name="license_description_openmeteo">無料の天気予報APIは、デフォルトのデータソースとして使用されます。</string>
+    <string name="license_description_meteocons">Bas Miliusによって設定された天気アイコンはアイコンスタイルとして利用可能です。</string>
+    <string name="license_description_weather_icons">Erik Flowersによって設定された天気アイコンは、アイコンスタイルとして利用可能です。</string>
+    <string name="license_description_fluent">Microsoftによる3D天気絵文字、アイコンスタイルとして利用できます。いくつかのアイコンは、いくつかの絵文字から構成されています。</string>
+    <string name="license_description_noto">Googleによる3D天気絵文字、アイコンスタイルで利用できます。いくつかのアイコンは、いくつかの絵文字から構成されています。</string>
+    <string name="license_description_phosphor">Phosphorによるデュオトーン天気アイコンで、アイコンスタイルとして利用できます。いくつかのアイコンは複数のグリフから構成されています。</string>
+    <string name="license_description_tabler">Paweł Kunaによるアウトライン天気アイコンで、アイコンスタイルとして利用できます。いくつかのアイコンは複数のグリフから構成されています。</string>
+    <string name="simulation_weather_off">オフ</string>
+    <string name="simulation_weather_sunny">晴れ</string>
+    <string name="simulation_weather_clear_night">晴れ（夜）</string>
+    <string name="simulation_weather_partly_cloudy">晴れ時々曇り</string>
+    <string name="simulation_weather_partly_cloudy_night">ところにより曇りの夜</string>
+    <string name="simulation_weather_cloudy">曇り</string>
+    <string name="simulation_weather_overcast">本曇り</string>
+    <string name="simulation_weather_light_fog">薄霧</string>
+    <string name="simulation_weather_fog">濃霧</string>
     <!-- Additional built-in weather descriptions and localized diagnostics. -->
 </resources>

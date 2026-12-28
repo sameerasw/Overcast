@@ -79,6 +79,8 @@
     <string name="spoken_high_low">Макс. %1$s, мин. %2$s</string>
     <string name="spoken_trend">Макс. %1$s в %2$s, мин %3$s в %4$s</string>
     <string name="spoken_trend_rain">Наивысшая вероятность дождя — %1$d%% в %2$s</string>
+    <string name="spoken_move_earlier">Перенести раньше</string>
+    <string name="spoken_move_later">Перенести позже</string>
     <string name="spoken_map_play">Воспроизвести</string>
     <string name="spoken_map_pause">Остановить</string>
     <string name="weather_high_low">Макс.:\u00a0%1$s Мин.:\u00a0%2$s</string>
@@ -105,7 +107,7 @@
     <string name="ai_about_gemini">Модели Google Gemini.</string>
     <string name="ai_about_openai">Модели OpenAI или любой другой сервер с совместимым API.</string>
     <string name="ai_about_openrouter">Модели от множества компаний под одним ключом.</string>
-    <string name="aqi_about_openmeteo">Индекс качества воздуха и загрязнения. Pollen доступен в Европе.</string>
+    <string name="aqi_about_openmeteo">Индекс качества воздуха и загрязнения. Пыльца доступена в Европе.</string>
     <string name="radar_about_rainviewer">Анимированный радар недавних осадков в зоне действия метеорологических радаров.</string>
     <string name="radar_about_openweathermap">Статичная карта текущих осадков. Использует ключ OpenWeatherMap из источника погоды.</string>
     <string name="provider_worldwide">По всему миру</string>
@@ -357,6 +359,7 @@
     <string name="dev_clear_supporter_title">Стереть статус поддержки</string>
     <string name="dev_clear_supporter_done">Статус поддержки стёрт</string>
     <string name="dev_fetch_scenes_title">Получить фон</string>
+    <string name="dev_fetch_scenes_done">Фонов: %1$d, ревизия %2$d</string>
     <string name="dev_fetch_scenes_failed">Не удалось получить фоны</string>
     <!-- Required by the Yandex Weather terms (point 2.4); keep the wording. -->
     <string name="weather_attribution_yandex">Данные предоставлены сервисом «Яндекс Погода».</string>
@@ -483,7 +486,7 @@
     <string name="guidance_umbrella_maybe">Возможно: вероятность %1$d%% около %2$s</string>
     <string name="guidance_umbrella_no">Нет, до\u00a0%1$s без\u00a0дождя</string>
     <string name="guidance_run">Когда лучше бегать?</string>
-    <string name="guidance_ride">Когда лучше кататься</string>
+    <string name="guidance_ride">Когда лучше кататься?</string>
     <string name="guidance_now_good">Прямо сейчас</string>
     <string name="guidance_best_at">%1$s, %2$s</string>
     <string name="guidance_not_today">Сегодня не\u00a0лучший день</string>
@@ -510,6 +513,9 @@
     <string name="notify_severe_alert">Оповещения о суровой погоде</string>
     <string name="notify_other_alert">Прочие погодные оповещения</string>
     <string name="notify_extreme_alert">Оповещения об экстремальной погоде</string>
+    <string name="notify_alert_haptics">Вибрация при суровой погоде</string>
+    <string name="alert_severity_minor">Слабая</string>
+    <string name="alert_severity_severe">Суровая</string>
     <string name="notify_condition_alerts">Оповещения о погоде</string>
     <string name="alert_frost">Мороз</string>
     <string name="alert_wind">Сильный ветер</string>
@@ -517,6 +523,7 @@
     <string name="alert_air">Низкое качество воздуха</string>
     <string name="alert_level_below">Ниже %1$s</string>
     <string name="alert_level_above">Выше %1$s</string>
+    <string name="alert_value_around">%1$s около %2$s</string>
     <string name="notify_rain_alert">Предупреждения о\u00a0дожде</string>
     <string name="notify_channel_summary">Утренняя сводка</string>
     <string name="notify_channel_rain">Предупреждения о\u00a0дожде</string>
@@ -664,6 +671,14 @@
     <string name="nowcast_title_starting">Дождь скоро начнётся</string>
     <string name="nowcast_title_raining">Сейчас дождь</string>
     <string name="nowcast_title_stopping">Дождь скоро прекратится</string>
+    <string name="nowcast_light">Слабый</string>
+    <string name="nowcast_moderate">Умеренный</string>
+    <string name="nowcast_heavy">Сильный</string>
+    <string name="nowcast_intensity_range">От %1$s до %2$s</string>
+    <string name="nowcast_from_until">%1$s дождь с %2$s до %3$s</string>
+    <string name="nowcast_from_past">%1$s дождь с %2$s и после %3$s</string>
+    <string name="nowcast_until">%1$s дождь до %2$s</string>
+    <string name="nowcast_past">%1$s дождь после %2$s</string>
     <string name="dev_simulate_rain_title">Имитировать прогноз осадков</string>
     <string name="shaped_details_title">Показывать условия в формах Material You</string>
     <string name="tab_weather">Погода</string>
@@ -695,21 +710,21 @@
     <string name="restore_failed">Файл не удалось восстановить</string>
     <string name="detail_chart_hourly">Ближайшие сутки</string>
     <string name="detail_chart_daily">Ближайшие дни</string>
-    <string name="detail_about_humidity">Количество водяного пара в воздухе в сравнении с максимальной вместимостью при данной температуре. Выше влажность — липче тепло.</string>
+    <string name="detail_about_humidity">Количество водяного пара в воздухе в сравнении с максимальной вместимостью при данной температуре. Выше влажность\u00a0— липче тепло.</string>
     <string name="detail_about_vs_usual">Сегодняшний день в сравнении с нормой для времени года.</string>
     <string name="detail_about_rain_chance">Вероятность дождя в целом. Сила и продолжительность не уточняются.</string>
     <string name="detail_about_uv">Сила ультрафиолетовых лучей Солнца. При 3 и выше защищайте кожу и глаза.</string>
     <string name="detail_about_precipitation">Вода, недавно выпавшая как дождь или талый снег. Период зависит от источника погоды.</string>
-    <string name="detail_about_pressure">Вес столба воздуха над вами. Падение давления часто приводит к непогоде, а повышение — к спокойной погоде.</string>
+    <string name="detail_about_pressure">Вес столба воздуха над вами. Падение давления часто приводит к непогоде, а повышение\u00a0— к спокойной погоде.</string>
     <string name="detail_about_visibility">Дальность видимости. Туман, дымка, дождь и дым снижают её.</string>
-    <string name="detail_about_dew_point">Температура, до которой воздух должен остыть для образования росы. Выше — душнее.</string>
+    <string name="detail_about_dew_point">Температура, до которой воздух должен остыть для образования росы. Выше\u00a0— душнее.</string>
     <string name="detail_about_cloud_cover">Покрытая облаками доля неба.</string>
     <string name="detail_about_sunshine">Сегодняшняя продолжительность прямого солнечного света.</string>
-    <string name="detail_about_daylight">Время от восхода до заката сегодня.</string>
+    <string name="detail_about_daylight">Сегодняшнее время от восхода до заката.</string>
     <string name="detail_about_uv_protection">Часы, когда сила ультрафиолета требует защиты от солнца.</string>
     <string name="detail_about_snow_depth">Глубина снежного покрова.</string>
-    <string name="detail_about_freezing_level">Высота, выше которой температура воздуха ниже нуля. Ниже высота — снегу легче дойти до земли.</string>
-    <string name="detail_about_storm_risk">Насколько воздух готов формировать грозу. На диаграмме показана CAPE — доступная энергия в Дж/кг.</string>
+    <string name="detail_about_freezing_level">Высота, выше которой температура воздуха ниже нуля. Ниже высота\u00a0— снегу легче дойти до земли.</string>
+    <string name="detail_about_storm_risk">Насколько воздух готов формировать грозу. На диаграмме показана CAPE\u00a0— доступная энергия в Дж/кг.</string>
     <string name="activity_factor_temperature">Температура</string>
     <string name="activity_factor_air">Качество воздуха</string>
     <string name="activity_factor_moon">Лунный свет</string>
@@ -718,7 +733,7 @@
     <string name="activity_about_ride">Оценка на следующие 3 часа. Кататься лучше всего с %1$s до %2$s, когда будет сухо и безветренно. Низкое качество воздуха снижает оценку.</string>
     <string name="activity_about_laundry">Оценка на следующие 6 часов. Бельё лучше всего сохнет без дождя, при сухой циркуляции воздуха, в тепле, на солнце и при свете дня.</string>
     <string name="activity_about_stars">Оценка на следующие 3 часа. Звёзды лучше всего видны на тёмном, чистом и сухом небе при слабом лунном свете.</string>
-    <string name="activity_about_umbrella" formatted="false">Оценивает ближайшие 12 часов. Вероятность дождя или заметных осадков от 50% — «да», от 30% — «возможно».</string>
+    <string name="activity_about_umbrella" formatted="false">Оценивает ближайшие 12 часов. Вероятность дождя или заметных осадков от 50%\u00a0— «да», от 30%\u00a0— «возможно».</string>
     <string name="activity_about_sunscreen">Показывает, когда сила ультрафиолетовых лучей требует защиту кожи.</string>
     <string name="simulation_scene_snowy_mountains">Заснеженные горы</string>
     <string name="alert_kind_tornado">Торнадо</string>

@@ -6,29 +6,34 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class StackPagesTest {
-    private val hourlyOnly = StackPages(listOf(HOURLY), listOf(SUMMARY))
+    private val hourlyOnly = StackPages(listOf(HOURLY), StackPage.entries - HOURLY)
 
     @Test fun orderAndHiddenPagesSurviveSaving() {
-        for (pages in listOf(StackPages.DEFAULT, StackPages(listOf(HOURLY, SUMMARY), emptyList()), hourlyOnly)) {
+        for (pages in listOf(StackPages.DEFAULT, StackPages(StackPage.entries.reversed(), emptyList()), hourlyOnly)) {
             assertEquals(pages, StackPages.decode(pages.encode()))
         }
     }
 
-    @Test fun unknownAndMissingPagesAreHandled() {
+    @Test fun pagesAddedLaterJoinTheEnd() {
+        val later = StackPage.entries - setOf(SUMMARY, HOURLY)
+        assertEquals(StackPages(listOf(HOURLY, SUMMARY) + later, emptyList()), StackPages.decode("HOURLY,SUMMARY|"))
+        assertEquals(StackPages(listOf(HOURLY) + later, listOf(SUMMARY)), StackPages.decode("HOURLY|SUMMARY"))
+    }
+
+    @Test fun unreadableChoicesFallBackToTheDefault() {
         assertEquals(StackPages.DEFAULT, StackPages.decode(null))
         assertEquals(StackPages.DEFAULT, StackPages.decode("REMOVED|"))
-        assertEquals(StackPages(listOf(HOURLY, SUMMARY), emptyList()), StackPages.decode("HOURLY|"))
-        assertEquals(StackPages.DEFAULT, StackPages.decode("|SUMMARY,HOURLY"))
+        assertEquals(StackPages.DEFAULT, StackPages.decode("|" + StackPage.entries.joinToString(",") { it.name }))
     }
 
     @Test fun pagesPastTheDividerAreHidden() {
-        assertEquals(hourlyOnly, StackPages.from(listOf(HOURLY, null, SUMMARY)))
+        assertEquals(StackPages(listOf(HOURLY), listOf(SUMMARY)), StackPages.from(listOf(HOURLY, null, SUMMARY)))
         assertEquals(StackPages.DEFAULT, StackPages.from(StackPages.DEFAULT.entries))
     }
 
     @Test fun onePageAlwaysStaysVisible() {
-        assertEquals(hourlyOnly, StackPages.from(listOf(null, HOURLY, SUMMARY)))
+        assertEquals(StackPages(listOf(HOURLY), listOf(SUMMARY)), StackPages.from(listOf(null, HOURLY, SUMMARY)))
         assertEquals(hourlyOnly, hourlyOnly.toggle(HOURLY))
-        assertEquals(StackPages(listOf(HOURLY, SUMMARY), emptyList()), hourlyOnly.toggle(SUMMARY))
+        assertEquals(listOf(HOURLY, SUMMARY), hourlyOnly.toggle(SUMMARY).visible)
     }
 }

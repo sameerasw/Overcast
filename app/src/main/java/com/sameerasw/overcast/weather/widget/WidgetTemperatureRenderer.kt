@@ -6,6 +6,9 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.Typeface
+import android.text.StaticLayout
+import android.text.TextPaint
+import android.text.TextUtils
 import com.sameerasw.overcast.R
 import com.sameerasw.overcast.ui.theme.SystemFontState
 import com.sameerasw.overcast.ui.theme.systemTypeface
@@ -109,6 +112,38 @@ object WidgetTemperatureRenderer {
             val degreeLeft = if (degreeFirst) digitsLeft - side else digitsLeft + digitBounds.width() + size * DEGREE_GAP
             canvas.drawText(DEGREE, degreeLeft - degreeBounds.left, (pad - degreeBounds.top).toFloat(), degreePaint)
         }
+        return bitmap
+    }
+
+    fun renderParagraph(
+        context: Context,
+        text: String,
+        maxWidthPx: Int,
+        maxHeightPx: Int,
+        minSizePx: Float,
+        maxSizePx: Float,
+        color: Int,
+        shadow: Boolean = true,
+    ): Bitmap {
+        val width = maxWidthPx.coerceAtLeast(1)
+        val height = maxHeightPx.coerceAtLeast(1)
+        val paint = TextPaint(paint(typeface(context, 100, 500), color, maxSizePx)).apply { letterSpacing = 0f }
+        fun layout(maxLines: Int = Int.MAX_VALUE) = StaticLayout.Builder.obtain(text, 0, text.length, paint, width)
+            .setLineSpacing(0f, 1.1f)
+            .setMaxLines(maxLines)
+            .setEllipsize(TextUtils.TruncateAt.END)
+            .build()
+        var fitted = layout()
+        while (fitted.height > height && paint.textSize > minSizePx) {
+            paint.textSize = (paint.textSize * 0.94f).coerceAtLeast(minSizePx)
+            fitted = layout()
+        }
+        if (fitted.height > height) {
+            fitted = layout((0 until fitted.lineCount).count { fitted.getLineBottom(it) <= height }.coerceAtLeast(1))
+        }
+        if (shadow) paint.setShadowLayer(paint.textSize * 0.06f, 0f, paint.textSize * 0.03f, 0x66000000)
+        val bitmap = Bitmap.createBitmap(width, fitted.height.coerceIn(1, height), Bitmap.Config.ARGB_8888)
+        fitted.draw(Canvas(bitmap))
         return bitmap
     }
 

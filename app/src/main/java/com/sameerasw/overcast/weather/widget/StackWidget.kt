@@ -135,6 +135,9 @@ private fun StackPageContent(page: StackPage, weather: WidgetWeather, mode: Widg
         when (page) {
             StackPage.SUMMARY -> SummaryPage(weather, mode, spacing)
             StackPage.HOURLY -> HourlyPage(weather, mode, spacing)
+            StackPage.DAILY -> DailyPage(weather, mode, spacing)
+            StackPage.BRIEF -> BriefPage(weather, mode, spacing)
+            StackPage.TREND -> TrendPage(weather, mode, spacing)
         }
     }
 }

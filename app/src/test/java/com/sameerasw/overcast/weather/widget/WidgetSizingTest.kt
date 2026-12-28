@@ -50,6 +50,15 @@ class WidgetSizingTest {
         assertTrue(!isCompactSummary(DpSize(250.dp, 110.dp)))
     }
 
+    @Test fun dailyPageBecomesAListOnceTall() {
+        assertEquals(null, dailyRows(320.dp, 134.dp, days = 7))
+        assertEquals(null, dailyRows(140.dp, 300.dp, days = 7))
+        assertEquals(6, dailyRows(320.dp, 200.dp, days = 7))
+        assertEquals(7, dailyRows(320.dp, 400.dp, days = 7))
+        assertEquals(10, dailyRows(320.dp, 400.dp, days = 14))
+        assertEquals(null, dailyRows(320.dp, 400.dp, days = 2))
+    }
+
     @Test fun detailLabelsMakeWayInShortPanels() {
         assertTrue(!detailsCell(DpSize(105.dp, 88.dp), rows = 2).showLabel)
         assertTrue(detailsCell(DpSize(151.dp, 148.dp), rows = 2).showLabel)

@@ -8,6 +8,9 @@ import com.sameerasw.overcast.R
 internal enum class StackPage(@param:StringRes val titleRes: Int, @param:DrawableRes val iconRes: Int) {
     SUMMARY(R.string.widget_page_summary, R.drawable.rounded_thermostat_24),
     HOURLY(R.string.widget_forecast_hourly, R.drawable.rounded_schedule_24),
+    DAILY(R.string.widget_forecast_daily, R.drawable.rounded_calendar_today_24),
+    BRIEF(R.string.ai_brief_title, R.drawable.rounded_auto_awesome_24),
+    TREND(R.string.trend_title, R.drawable.rounded_show_chart_24),
 }
 
 internal data class StackPages(val visible: List<StackPage>, val hidden: List<StackPage>) {
@@ -51,5 +54,8 @@ internal fun stackPages(weather: WidgetWeather, chosen: List<StackPage>): List<S
     when (page) {
         StackPage.SUMMARY -> true
         StackPage.HOURLY -> weather.snapshot?.upcomingHours(weather.now).orEmpty().isNotEmpty()
+        StackPage.DAILY -> weather.snapshot?.upcomingDays(weather.now).orEmpty().isNotEmpty()
+        StackPage.BRIEF -> !weather.brief.isNullOrBlank()
+        StackPage.TREND -> weather.snapshot?.upcomingHours(weather.now).orEmpty().size >= TREND_MIN_HOURS
     }
 }.ifEmpty { listOf(StackPage.SUMMARY) }

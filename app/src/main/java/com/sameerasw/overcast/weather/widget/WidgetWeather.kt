@@ -4,11 +4,13 @@ import android.content.Context
 import android.os.SystemClock
 import androidx.glance.GlanceId
 import com.sameerasw.overcast.data.repository.SettingsRepository
+import com.sameerasw.overcast.ui.features.weather.adviceLines
 import com.sameerasw.overcast.ui.features.weather.atSkyTime
 import com.sameerasw.overcast.weather.DemoMode
 import com.sameerasw.overcast.weather.WeatherFormat
 import com.sameerasw.overcast.weather.WeatherRepository
 import com.sameerasw.overcast.weather.WeatherUnits
+import com.sameerasw.overcast.weather.ai.AiAdvisor
 import com.sameerasw.overcast.weather.effects.WeatherEffectSpec
 import com.sameerasw.overcast.weather.effects.WeatherSimulation
 import com.sameerasw.overcast.weather.icons.WeatherIconPacks
@@ -30,6 +32,7 @@ internal class WidgetWeather(
     val effectSpec: WeatherEffectSpec,
     val ownPlace: String? = null,
     val location: WidgetLocation = WidgetLocation.App,
+    val brief: String? = null,
 )
 
 internal suspend fun loadWidgetWeather(context: Context, location: WidgetLocation = WidgetLocation.App): WidgetWeather {
@@ -47,16 +50,18 @@ internal suspend fun loadWidgetWeather(context: Context, location: WidgetLocatio
         ?.let { s -> tempOverride?.let { s.copy(tempC = it) } ?: s }
         ?.let { s -> WeatherSimulation.alertsFor(alertOverride, System.currentTimeMillis(), context)?.let { s.copy(alerts = it) } ?: s }
     val shown = snapshot?.atSkyTime(now)
+    val units = WeatherUnits.from(settings)
     return WidgetWeather(
         snapshot = shown,
         now = now,
         timeOverride = timeOverride,
-        units = WeatherUnits.from(settings),
+        units = units,
         style = WeatherIconPacks.resolve(context, settings.getWeatherIconStyle()),
         effectSpec = shown?.takeIf { settings.isWeatherEffectsEnabled() }
             ?.let { simulation?.spec ?: WeatherEffectSpec.from(it) } ?: WeatherEffectSpec.None,
         ownPlace = shown?.locationName?.takeIf { location != WidgetLocation.App && it.isNotBlank() }?.let(DemoMode::name),
         location = location,
+        brief = real?.let { AiAdvisor.cached(context, it, units) }?.let { adviceLines(it).joinToString(" ") },
     )
 }
 

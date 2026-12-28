@@ -167,9 +167,17 @@
     <string name="widget_daily_description">Прогноз по\u00a0дням. Чем шире виджет, тем больше дней он показывает</string>
     <string name="widget_card_label">Overcast — карточка</string>
     <string name="widget_card_description">Текущая погода и почасовой прогноз</string>
+    <string name="widget_details_label">Сведения Overcast</string>
+    <string name="widget_details_description">Почасовой прогноз с ветром, дождём, УФ-излучением и видимостью</string>
+    <string name="widget_stack_label">Стопка Overcast</string>
+    <string name="widget_stack_description">Пролистывайте через погоду, страница за раз</string>
     <string name="widget_pill_label">Overcast — компактный</string>
     <string name="widget_pill_description">Температура и погодные условия в компактном виджете</string>
     <string name="widget_config_location">Местоположение</string>
+    <string name="widget_config_several_places">Множество местоположений</string>
+    <string name="widget_config_places">Местоположения</string>
+    <string name="widget_places_add">Добавить местоположение</string>
+    <string name="widget_places_add_saved">Добавить все сохранённые</string>
     <string name="widget_location_app">Как в приложении</string>
     <string name="widget_config_section_theme">Тема</string>
     <string name="widget_theme_system">Системная</string>
@@ -181,6 +189,17 @@
     <string name="widget_config_section_forecast">Прогноз</string>
     <string name="widget_config_section_spacing">Отступы</string>
     <string name="widget_config_animate">Оживить</string>
+    <string name="widget_config_pages">Страницы</string>
+    <string name="widget_config_section_clock">Часы</string>
+    <string name="widget_config_clock">Показывать часы</string>
+    <string name="widget_clock_font_default">Обычный</string>
+    <string name="widget_clock_font_wide">Широкий</string>
+    <string name="widget_config_scene">Фон местоположений</string>
+    <string name="widget_pages_hidden">Скрыто</string>
+    <string name="widget_page_summary">Сводка</string>
+    <string name="widget_page_simple">Текущая погода</string>
+    <string name="widget_page_show">Показать</string>
+    <string name="widget_page_hide">Скрыть</string>
     <string name="widget_forecast_off">Выключено</string>
     <string name="widget_forecast_hourly">По\u00a0часам</string>
     <string name="widget_forecast_daily">По\u00a0дням</string>
@@ -589,7 +608,7 @@
     <string name="sky_eclipse_region_ecuador">Эквадор, Перу, Бразилия, Испания, Португалия</string>
     <string name="sky_eclipse_region_australia">Австралия, Новая Зеландия</string>
     <!-- Settings, simulation labels and built-in credits. -->
-    <string name="weather_model_auto">Авто (самое подходящее)</string>
+    <string name="weather_model_auto"></string>
     <string name="developer_avatar_description">Аватар разработчика</string>
     <string name="app_version_unknown">Неизвестно</string>
     <string name="contact_email_subject">Привет от Overcast</string>
@@ -716,7 +735,7 @@
     <string name="simulation_rain_heavy_later">Скоро сильный дождь</string>
     <string name="license_description_alert_server">Собирает официальные погодные оповещения от ведомств по всему миру, размещённые на KDE.</string>
     <string name="license_description_osm">© Участники OpenStreetMap. Находит польский округ, к которому применяются предупреждения IMGW.</string>
-    <string name="license_description_natural_earth">Нарисованные на планете фонов побережья.</string>
+    <string name="license_description_natural_earth"></string>
     <string name="sky_constellation_andromeda">Андромеда</string>
     <string name="sky_constellation_antlia">Насос</string>
     <string name="sky_constellation_apus">Райская птица</string>
@@ -815,7 +834,7 @@
     <string name="ai_chatgpt_continue">Продолжить с ChatGPT</string>
     <string name="ai_chatgpt_add_account">Добавить другой аккаунт</string>
     <string name="ai_chatgpt_sign_out">Выйти</string>
-    <string name="ai_chatgpt_select_account">Выбрать аккаунт</string>
+    <string name="ai_chatgpt_select_account"></string>
     <string name="ai_chatgpt_using_plan">Использование плана ChatGPT</string>
     <string name="ai_chatgpt_manage_usage">Управление использованием</string>
     <string name="ai_chatgpt_load_models">Обновить доступные модели</string>

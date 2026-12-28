@@ -4,6 +4,7 @@ import com.sameerasw.overcast.weather.notify.QuietTime
 import com.sameerasw.overcast.weather.notify.WeatherNotifications
 import android.app.Application
 import android.content.Context
+import android.content.res.Configuration
 import com.sameerasw.overcast.data.repository.SettingsRepository
 import com.sameerasw.overcast.supporter.Supporter
 import com.sameerasw.overcast.ui.theme.SystemFontState
@@ -29,6 +30,11 @@ class OvercastApp : Application() {
     override fun attachBaseContext(base: Context) {
         super.attachBaseContext(base)
         context = this
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        WidgetRedraw.onConfigurationChanged(this, newConfig)
     }
 
     override fun onCreate() {

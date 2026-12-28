@@ -67,11 +67,11 @@ class DailyWidgetReceiver : WeatherWidgetProvider() {
 private fun DailyRoot() {
     val context = LocalContext.current
     val glanceId = LocalGlanceId.current
-    val weather = rememberWidgetWeather()
     val revision by WidgetHub.revision.collectAsState()
     val mode = remember(revision) { WidgetConfigStore(context).background(GlanceAppWidgetManager(context).getAppWidgetId(glanceId)) }
     val spacing = remember(revision, mode) { resolveSpacing(context, GlanceAppWidgetManager(context).getAppWidgetId(glanceId), mode) }
-    val current = weather ?: return
-    val items = remember(current) { dailyItems(context, current) }
-    ForecastWidgetContent(items, context.getString(R.string.widget_weather_empty), mode, current, spacing)
+    WidgetPages(mode, named = true) { weather ->
+        val items = remember(weather) { dailyItems(context, weather) }
+        ForecastWidgetContent(items, context.getString(R.string.widget_weather_empty), mode, weather, spacing)
+    }
 }

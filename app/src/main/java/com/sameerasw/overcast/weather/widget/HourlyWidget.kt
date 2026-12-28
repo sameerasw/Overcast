@@ -13,8 +13,6 @@ import androidx.compose.ui.unit.dp
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.GlanceTheme
-import androidx.glance.Image
-import androidx.glance.ImageProvider
 import androidx.glance.LocalContext
 import androidx.glance.LocalGlanceId
 import androidx.glance.LocalSize
@@ -65,6 +63,7 @@ class HourlyWidget : GlanceAppWidget() {
                     emptyText = "",
                     mode = WidgetBackground.AMBIENT,
                     weather = sample.weather,
+                    liftsContent = true,
                 )
             }
         }
@@ -79,13 +78,13 @@ class HourlyWidgetReceiver : WeatherWidgetProvider() {
 private fun HourlyRoot() {
     val context = LocalContext.current
     val glanceId = LocalGlanceId.current
-    val weather = rememberWidgetWeather()
     val revision by WidgetHub.revision.collectAsState()
     val mode = remember(revision) { WidgetConfigStore(context).background(GlanceAppWidgetManager(context).getAppWidgetId(glanceId)) }
     val spacing = remember(revision, mode) { resolveSpacing(context, GlanceAppWidgetManager(context).getAppWidgetId(glanceId), mode) }
-    val current = weather ?: return
-    val items = remember(current) { hourlyItems(context, current) }
-    ForecastWidgetContent(items, context.getString(R.string.widget_weather_empty), mode, current, spacing)
+    WidgetPages(mode, named = true) { weather ->
+        val items = remember(weather) { hourlyItems(context, weather) }
+        ForecastWidgetContent(items, context.getString(R.string.widget_weather_empty), mode, weather, spacing, liftsContent = true)
+    }
 }
 
 @Composable
@@ -95,39 +94,43 @@ internal fun ForecastWidgetContent(
     mode: WidgetBackground,
     weather: WidgetWeather?,
     spacing: Dp = widgetPadding(mode),
+    liftsContent: Boolean = false,
 ) {
+    WidgetSurface(mode, weather, liftsContent = liftsContent) { ForecastBody(items, emptyText, mode, spacing) }
+}
+
+@Composable
+internal fun ForecastBody(items: List<ForecastItem>, emptyText: String, mode: WidgetBackground, spacing: Dp) {
     val context = LocalContext.current
     val size = LocalSize.current
     val density = context.resources.displayMetrics.density
     val padding = size.fitSpacing(spacing)
     val shadow = mode == WidgetBackground.NONE
 
-    WidgetSurface(mode, weather) {
-        if (items.isEmpty()) {
-            val textArgb = WIDGET_TEXT_ARGB
-            val textSize = 14f * size.textScale(DpSize(250.dp, 110.dp)) * context.widgetFontScale
-            val message = remember(emptyText, textSize, textArgb, shadow, SystemFontState.enabled) {
-                WidgetTemperatureRenderer.renderText(
-                    context, emptyText.ifEmpty { " " }, textSize * density,
-                    (size.width.value * density).toInt(), textArgb, shadow = shadow,
-                )
-            }
-            Column(
-                modifier = GlanceModifier.fillMaxSize().padding(padding),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Image(provider = ImageProvider(message), contentDescription = emptyText, colorFilter = widgetTextTint(mode))
-            }
-        } else {
-            ForecastRow(
-                items = items,
-                mode = mode,
-                width = size.width - padding * 2,
-                height = size.height - padding * 2,
-                gap = padding * 0.35f,
-                modifier = GlanceModifier.fillMaxSize().padding(padding),
+    if (items.isEmpty()) {
+        val textArgb = WIDGET_TEXT_ARGB
+        val textSize = 14f * size.textScale(DpSize(250.dp, 110.dp)) * context.widgetFontScale
+        val message = remember(emptyText, textSize, textArgb, shadow, SystemFontState.enabled) {
+            WidgetTemperatureRenderer.renderText(
+                context, emptyText.ifEmpty { " " }, textSize * density,
+                (size.width.value * density).toInt(), textArgb, shadow = shadow,
             )
         }
+        Column(
+            modifier = GlanceModifier.fillMaxSize().padding(padding),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            BitmapImage(message, emptyText, widgetTextTint(mode), density)
+        }
+    } else {
+        ForecastRow(
+            items = items,
+            mode = mode,
+            width = size.width - padding * 2,
+            height = size.height - padding * 2,
+            gap = padding * 0.35f,
+            modifier = GlanceModifier.fillMaxSize().padding(padding),
+        )
     }
 }

@@ -16,6 +16,8 @@ import com.sameerasw.overcast.weather.icons.WeatherIconSet
 import com.sameerasw.overcast.weather.model.WeatherCondition
 import com.sameerasw.overcast.weather.model.WeatherExtras
 import com.sameerasw.overcast.weather.model.WeatherSnapshot
+import com.sameerasw.overcast.weather.scene.LocationScene
+import com.sameerasw.overcast.weather.scene.SceneType
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
@@ -65,6 +67,7 @@ internal class WidgetSample(private val context: Context, condition: WeatherCond
             units = WeatherUnits.from(settings),
             style = settings.getString(SettingsRepository.KEY_WEATHER_ICON_STYLE)?.let { WeatherIconPacks.resolve(context, it) } ?: WeatherIconStyle.FLUENT_3D,
             effectSpec = WeatherEffectSpec.from(snapshot),
+            scene = LocationScene.Generic(SceneType.CITY),
         )
     }
 

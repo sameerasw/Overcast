@@ -41,9 +41,9 @@ object WeatherTime {
 
     fun calendar(): Calendar = Calendar.getInstance(timeZone)
 
-    fun isToday(millis: Long, now: Long = System.currentTimeMillis()): Boolean {
-        val a = calendar(millis)
-        val b = calendar(now)
+    fun isToday(millis: Long, now: Long = System.currentTimeMillis(), zone: ZoneId = this.zone): Boolean {
+        val a = calendar(millis, zone)
+        val b = calendar(now, zone)
         return a.get(Calendar.YEAR) == b.get(Calendar.YEAR) && a.get(Calendar.DAY_OF_YEAR) == b.get(Calendar.DAY_OF_YEAR)
     }
 }

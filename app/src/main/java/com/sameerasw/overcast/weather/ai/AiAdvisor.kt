@@ -5,6 +5,7 @@ import com.sameerasw.overcast.data.repository.SettingsRepository
 import com.sameerasw.overcast.weather.WeatherFormat
 import com.sameerasw.overcast.weather.WeatherUnits
 import com.sameerasw.overcast.weather.model.WeatherSnapshot
+import com.sameerasw.overcast.weather.widget.WeatherWidgetUpdater
 import java.util.Locale
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -86,6 +87,7 @@ object AiAdvisor {
         _lastError.value = null
         signature?.let { store(context, it, text) }
         _version.update { it + 1 }
+        WeatherWidgetUpdater.updateAll(context)
         return text
     }
 

@@ -53,6 +53,7 @@ import com.sameerasw.overcast.weather.isRtlLocale
 import com.sameerasw.overcast.weather.localized
 import com.sameerasw.overcast.weather.rtlSign
 import com.sameerasw.overcast.weather.usesNativeDigits
+import java.time.ZoneId
 import java.util.Calendar
 import com.sameerasw.overcast.weather.sky.AuroraForecast
 import com.sameerasw.overcast.weather.sky.SkyEvent
@@ -2310,13 +2311,20 @@ private fun DailySection(days: List<DailyForecast>, units: WeatherUnits, palette
 
 internal class Detail(val slot: WeatherDetailSlot, val label: Int, val value: String)
 
-private fun snapshotDetails(context: Context, snapshot: WeatherSnapshot, units: WeatherUnits, insight: InsightData?): List<Detail> {
+internal fun snapshotDetails(
+    context: Context,
+    snapshot: WeatherSnapshot,
+    units: WeatherUnits,
+    insight: InsightData?,
+    now: Long = System.currentTimeMillis(),
+    zone: ZoneId = WeatherTime.zone,
+): List<Detail> {
     val extras = snapshot.extras
     return buildList {
         snapshot.humidity?.let { add(Detail(WeatherDetailSlot.HUMIDITY, R.string.weather_detail_humidity, "$it%".localized())) }
         vsUsualDetail(context, snapshot, units, insight)?.let { add(it) }
         snapshot.chanceOfRain?.let { add(Detail(WeatherDetailSlot.RAIN_CHANCE, R.string.weather_detail_rain_chance, "$it%".localized())) }
-        (snapshot.upcomingHours().firstOrNull()?.uvIndex ?: extras?.uvIndex)?.let {
+        (snapshot.upcomingHours(now).firstOrNull()?.uvIndex ?: extras?.uvIndex)?.let {
             add(Detail(WeatherDetailSlot.UV, R.string.weather_detail_uv, uvText(context, it)))
         }
         extras?.precipitationMm?.let {
@@ -2333,8 +2341,8 @@ private fun snapshotDetails(context: Context, snapshot: WeatherSnapshot, units: 
         val today = snapshot.daily?.firstOrNull()
         today?.sunshineSeconds?.let { add(Detail(WeatherDetailSlot.UV, R.string.weather_detail_sunshine, formatDuration(context, it))) }
         today?.daylightSeconds?.let { add(Detail(WeatherDetailSlot.UV, R.string.weather_detail_daylight, formatDuration(context, it))) }
-        uvProtectionWindow(snapshot, System.currentTimeMillis())?.let { (start, end) ->
-            add(Detail(WeatherDetailSlot.UV, R.string.uv_protection, "${formatHour(context, start)}–${formatHour(context, end)}"))
+        uvProtectionWindow(snapshot, now, zone)?.let { (start, end) ->
+            add(Detail(WeatherDetailSlot.UV, R.string.uv_protection, "${formatHour(context, start, zone)}–${formatHour(context, end, zone)}"))
         }
         extras?.snowDepthCm?.takeIf { it >= 1 }?.let { add(Detail(WeatherDetailSlot.PRECIPITATION, R.string.weather_detail_snow_depth, WeatherFormat.snow(it, units.precipitation, context))) }
         extras?.freezingLevelM?.takeIf { it < 3000 }?.let { add(Detail(WeatherDetailSlot.DEW_POINT, R.string.weather_detail_freezing_level, "${it.roundToInt()} ${WeatherFormat.unit(context, "m")}".localized())) }
@@ -2615,9 +2623,9 @@ internal fun formatTime(context: Context, millis: Long): String {
     return WeatherTime.formatter(pattern).format(Date(millis))
 }
 
-internal fun formatHour(context: Context, millis: Long): String {
+internal fun formatHour(context: Context, millis: Long, zone: ZoneId = WeatherTime.zone): String {
     val pattern = if (DateFormat.is24HourFormat(context)) "HH:mm" else "ha"
-    return WeatherTime.formatter(pattern).format(Date(millis)).lowercase(Locale.getDefault())
+    return WeatherTime.formatter(pattern, zone).format(Date(millis)).lowercase(Locale.getDefault())
 }
 
 @Composable

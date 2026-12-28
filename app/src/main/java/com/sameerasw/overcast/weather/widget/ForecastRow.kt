@@ -38,10 +38,16 @@ private const val MAX_ITEMS = 14
 // One column of a forecast row: a label, an icon, a temperature and optionally a muted second temperature.
 internal class ForecastItem(val label: String, val icon: WeatherIconArt, val primary: String, val secondary: String? = null)
 
+internal fun hourFormat(context: Context, weather: WidgetWeather): (Long) -> String {
+    val locale = context.resources.configuration.locales[0]
+    val pattern = if (DateFormat.is24HourFormat(context)) "HH:mm" else "ha"
+    val format = SimpleDateFormat(pattern, locale).apply { timeZone = java.util.TimeZone.getTimeZone(WeatherTime.zoneOf(weather.snapshot)) }
+    return { millis -> format.format(Date(millis)).lowercase(locale) }
+}
+
 internal fun hourlyItems(context: Context, weather: WidgetWeather): List<ForecastItem> {
     val now = weather.now
-    val pattern = if (DateFormat.is24HourFormat(context)) "HH:mm" else "ha"
-    val format = SimpleDateFormat(pattern, context.resources.configuration.locales[0]).apply { timeZone = java.util.TimeZone.getTimeZone(WeatherTime.zoneOf(weather.snapshot)) }
+    val format = hourFormat(context, weather)
     return weather.snapshot?.upcomingHours(now).orEmpty()
         .take(MAX_ITEMS)
         .map {
@@ -49,7 +55,7 @@ internal fun hourlyItems(context: Context, weather: WidgetWeather): List<Forecas
                 label = if (it.timeMillis <= now) {
                     context.getString(R.string.widget_hourly_now)
                 } else {
-                    format.format(Date(it.timeMillis)).lowercase(context.resources.configuration.locales[0])
+                    format(it.timeMillis)
                 },
                 icon = weather.style.art(it.condition, it.isDay),
                 primary = com.sameerasw.overcast.weather.WeatherFormat.temperature(it.tempC, weather.units.temperature),
@@ -102,7 +108,7 @@ internal fun ForecastRow(
     val scale = (height / stackHeight).coerceIn(0f, 1f)
     val tempWidthPx = (itemWidth.value * 0.8f * density).toInt()
     val labelWidthPx = (itemWidth.value * density).toInt()
-    val mutedArgb = ColorUtils.setAlphaComponent(textArgb, 170)
+    val mutedArgb = ColorUtils.setAlphaComponent(textArgb, WIDGET_MUTED_ALPHA)
 
     Row(
         modifier = modifier,
@@ -124,7 +130,7 @@ internal fun ForecastRow(
             Column(
                 modifier = GlanceModifier.defaultWeight().fillMaxHeight(),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalAlignment = Alignment.CenterVertically,
+                verticalAlignment = contentAlignment(),
             ) {
                 Image(
                     provider = ImageProvider(labelBitmap),

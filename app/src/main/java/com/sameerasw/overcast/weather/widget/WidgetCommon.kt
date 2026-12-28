@@ -3,15 +3,20 @@ package com.sameerasw.overcast.weather.widget
 import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
 import android.widget.RemoteViews
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import androidx.core.graphics.drawable.toBitmap
 import androidx.glance.GlanceModifier
 import androidx.glance.ColorFilter
 import androidx.glance.GlanceTheme
@@ -28,17 +33,31 @@ import androidx.glance.appwidget.AndroidRemoteViews
 import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.background
+import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
 import androidx.glance.layout.ContentScale
 import androidx.glance.layout.fillMaxSize
+import androidx.glance.layout.fillMaxWidth
+import androidx.glance.layout.height
 import androidx.glance.unit.ColorProvider
 import com.sameerasw.overcast.R
 import com.sameerasw.overcast.ui.activities.MainActivity
 import com.sameerasw.overcast.weather.effects.WeatherEffectSpec
 import com.sameerasw.overcast.weather.icons.WeatherIconArt
 import com.sameerasw.overcast.weather.icons.WeatherIconPacks
+import kotlin.math.roundToInt
 
 internal val WIDGET_CORNER: Dp = 28.dp
+
+// Glance draws snap scrolling with Remote Compose, which skips day/night backgrounds and keeps vector icons at their own size.
+internal val LocalSnapScroll = staticCompositionLocalOf { false }
+
+internal val LocalLifted = staticCompositionLocalOf { false }
+
+// Set where text sits on the light sky of the app's full light mode, and needs to be dark.
+internal val LocalLightSky = staticCompositionLocalOf { false }
+
+internal val LocalAmbient = staticCompositionLocalOf<Bitmap?> { null }
 
 // Glance's Single preview uses the minimum resize bounds, even for a 4x2 picker tile.
 // Render common picker sizes with the same layout as the exact-size live widget.
@@ -74,15 +93,16 @@ internal fun resolveSpacing(context: android.content.Context, appWidgetId: Int, 
 
 @Composable
 internal fun widgetTextColor(mode: WidgetBackground): ColorProvider =
-    if (mode.plated) GlanceTheme.colors.onSurface else ColorProvider(Color.White)
+    if (mode.plated) GlanceTheme.colors.onSurface else ColorProvider(if (LocalLightSky.current) Color(BADGE_INK) else Color.White)
 
 // Text is baked into bitmaps in white; Material mode tints them at render time so the launcher picks the
 // light or dark onSurface itself instead of whatever theme the app process happened to resolve.
 internal const val WIDGET_TEXT_ARGB = android.graphics.Color.WHITE
+internal const val WIDGET_MUTED_ALPHA = 230
 
 @Composable
 internal fun widgetTextTint(mode: WidgetBackground): ColorFilter? =
-    if (mode.plated) ColorFilter.tint(GlanceTheme.colors.onSurface) else null
+    if (mode.plated || LocalLightSky.current) ColorFilter.tint(widgetTextColor(mode)) else null
 
 internal const val EXTRA_WIDGET_LOCATION = "com.sameerasw.overcast.extra.WIDGET_LOCATION"
 
@@ -98,20 +118,24 @@ internal fun rememberWidgetWeather(): WidgetWeather? {
     val weather by WidgetHub.weather.collectAsState()
     val revision by WidgetHub.revision.collectAsState()
     val location = remember(revision) { widgetLocation(context, glanceId) }
-    return weather[location.key]
+    val current = weather[location.key]
+    val showsScene = remember(revision) { WidgetConfigStore(context).showsScene(GlanceAppWidgetManager(context).getAppWidgetId(glanceId)) }
+    return remember(current, showsScene) { if (showsScene) current else current?.withScene(null) }
 }
 
 @Composable
 internal fun WidgetSurface(
     mode: WidgetBackground,
     weather: WidgetWeather?,
+    opensApp: Boolean = true,
+    liftsContent: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
     val size = LocalSize.current
     val density = context.resources.displayMetrics.density
     val ambient = if (mode == WidgetBackground.AMBIENT) {
-        remember(weather?.snapshot, weather?.now, weather?.timeOverride, weather?.effectSpec, size) {
+        remember(weather?.snapshot, weather?.now, weather?.timeOverride, weather?.effectSpec, weather?.scene, weather?.light, size) {
             WidgetAmbientRenderer.render(
                 weather?.snapshot,
                 weather?.now ?: System.currentTimeMillis(),
@@ -121,17 +145,27 @@ internal fun WidgetSurface(
                 (size.height.value * density).toInt(),
                 WIDGET_CORNER.value * density,
                 density,
+                scene = weather?.scene?.solid(context),
+                light = weather?.light == true,
             )
         }
     } else {
         null
     }
+    val sharesPlate = LocalPaged.current && mode.plated
     val plate = when (mode) {
-        WidgetBackground.MATERIAL -> GlanceModifier.background(GlanceTheme.colors.widgetBackground).cornerRadius(WIDGET_CORNER)
+        WidgetBackground.MATERIAL -> if (sharesPlate) {
+            GlanceModifier
+        } else {
+            val color = GlanceTheme.colors.widgetBackground
+            GlanceModifier.cornerRadius(WIDGET_CORNER).background(if (LocalSnapScroll.current) ColorProvider(color.getColor(context)) else color)
+        }
+        WidgetBackground.AMBIENT -> GlanceModifier.cornerRadius(WIDGET_CORNER)
         else -> GlanceModifier
     }
-    Box(modifier = plate.fillMaxSize().clickable(actionStartActivity(openAppIntent(context, weather?.location)))) {
-        if (mode == WidgetBackground.BLUR) {
+    val surface = plate.fillMaxSize()
+    Box(modifier = if (opensApp) surface.clickable(actionStartActivity(openAppIntent(context, weather?.location))) else surface) {
+        if (mode == WidgetBackground.BLUR && !sharesPlate) {
             // One UI Home reads the drawable tint on android.R.id.background.
             // Keep it separate from the clickable content and remove it with the blur style.
             AndroidRemoteViews(
@@ -147,9 +181,27 @@ internal fun WidgetSurface(
                 modifier = GlanceModifier.fillMaxSize(),
             )
         }
-        content()
+        CompositionLocalProvider(LocalAmbient provides ambient, LocalLightSky provides (weather?.hasLightSky(mode) == true)) {
+            LiftedContent(liftsContent && weather.hasScene(mode)) { NamedContent(mode, content) }
+        }
     }
 }
+
+@Composable
+internal fun LiftedContent(lifted: Boolean, content: @Composable () -> Unit) {
+    if (!lifted) {
+        content()
+        return
+    }
+    val size = LocalSize.current
+    val height = liftedHeight(size.height)
+    CompositionLocalProvider(LocalSize provides DpSize(size.width, height), LocalLifted provides true) {
+        Box(modifier = GlanceModifier.fillMaxWidth().height(height)) { content() }
+    }
+}
+
+@Composable
+internal fun contentAlignment(): Alignment.Vertical = if (LocalLifted.current) Alignment.Top else Alignment.CenterVertically
 
 internal fun GlanceId.isHostedBy(context: Context, receiver: Class<*>): Boolean = runCatching {
     val appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(this)
@@ -159,7 +211,12 @@ internal fun GlanceId.isHostedBy(context: Context, receiver: Class<*>): Boolean 
 // Sizes are rounded up so that near-identical slots share one bitmap in the RemoteViews.
 @Composable
 internal fun WeatherIconArt.imageProvider(size: Dp): ImageProvider = when (this) {
-    is WeatherIconArt.Resource -> ImageProvider(res)
+    is WeatherIconArt.Resource -> {
+        val context = LocalContext.current
+        val px = (size.value * context.resources.displayMetrics.density).roundToInt().coerceAtLeast(1)
+        val bitmap = if (LocalSnapScroll.current) remember(res, px) { ContextCompat.getDrawable(context, res)?.toBitmap(px, px) } else null
+        if (bitmap != null) ImageProvider(bitmap) else ImageProvider(res)
+    }
     is WeatherIconArt.Picture -> {
         val px = size.value * LocalContext.current.resources.displayMetrics.density
         val bucket = ICON_BUCKETS_PX.firstOrNull { it >= px } ?: ICON_BUCKETS_PX.last()

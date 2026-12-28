@@ -7,6 +7,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.res.Configuration
 import android.os.SystemClock
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.CoroutineScope
@@ -35,10 +36,19 @@ internal object WidgetRedraw {
     )
 
     @Volatile private var drawnAt: Long? = null
+    @Volatile private var nightMode: Int? = null
 
     fun start(context: Context) {
+        nightMode = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
         ContextCompat.registerReceiver(context, WidgetRedrawReceiver(), IntentFilter(Intent.ACTION_USER_PRESENT), ContextCompat.RECEIVER_NOT_EXPORTED)
         schedule(context)
+    }
+
+    fun onConfigurationChanged(context: Context, config: Configuration) {
+        val mode = config.uiMode and Configuration.UI_MODE_NIGHT_MASK
+        if (mode == nightMode) return
+        nightMode = mode
+        WeatherWidgetUpdater.updateAll(context)
     }
 
     // RTC rather than RTC_WAKEUP: nobody sees a widget while the phone sleeps, so a due alarm can wait for it to wake.

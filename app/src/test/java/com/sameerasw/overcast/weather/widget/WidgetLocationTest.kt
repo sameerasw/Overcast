@@ -22,6 +22,19 @@ class WidgetLocationTest {
         assertEquals(WidgetLocation.App, WidgetLocation.decode("not json"))
     }
 
+    @Test fun severalLocationsSurviveSavingInOrder() {
+        val places = listOf(kandy, WidgetLocation.Device, WidgetLocation.App)
+        assertEquals(places, WidgetLocation.decodeAll(WidgetLocation.encodeAll(places)))
+        assertEquals(emptyList<WidgetLocation>(), WidgetLocation.decodeAll(null))
+        assertEquals(emptyList<WidgetLocation>(), WidgetLocation.decodeAll("not json"))
+    }
+
+    @Test fun addingPlacesSkipsRepeatsAndStopsAtTheLimit() {
+        assertEquals(listOf(kandy, WidgetLocation.Device), listOf(kandy).withPlaces(listOf(kandy, WidgetLocation.Device)))
+        val many = List(20) { WidgetLocation.Place(WeatherPlace("Place $it", "Place $it", it.toDouble(), 0.0)) }
+        assertEquals(MAX_WIDGET_PLACES, listOf(kandy).withPlaces(many).size)
+    }
+
     @Test fun weatherIsRefetchedWhenOldOrFromAnotherSource() {
         val snapshot = WeatherSnapshot(
             locationName = "Kandy", region = "", tempC = 24.0, feelsLikeC = 24.0, condition = WeatherCondition.CLEAR, conditionText = "Clear",

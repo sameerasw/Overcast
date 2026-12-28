@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TextClock xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_clock"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:autoSizeMaxTextSize="400sp"
+    android:autoSizeMinTextSize="8sp"
+    android:autoSizeStepGranularity="1sp"
+    android:autoSizeTextType="uniform"
+    android:fontFamily="google-sans-flex"
+    android:format12Hour="h:mm"
+    android:format24Hour="HH:mm"
+    android:gravity="center"
+    android:includeFontPadding="false"
+    android:maxLines="1"
+    android:textFontWeight="500"
+    android:textScaleX="1.0" />

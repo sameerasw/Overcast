@@ -15,6 +15,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color as ComposeColor
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -41,11 +42,15 @@ import androidx.glance.layout.padding
 import androidx.glance.ColorFilter
 import androidx.glance.layout.ContentScale
 import com.sameerasw.overcast.R
+import com.sameerasw.overcast.ui.features.weather.aqiColor
 import com.sameerasw.overcast.weather.Nowcast
 import com.sameerasw.overcast.weather.aqi.AqiCategory
 import com.sameerasw.overcast.weather.aqi.AqiData
 import com.sameerasw.overcast.weather.aqi.AqiRepository
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 
 private fun widgetModeAndSpacing(context: Context, glanceId: GlanceId): Pair<WidgetBackground, Dp> {
     val id = GlanceAppWidgetManager(context).getAppWidgetId(glanceId)
@@ -111,12 +116,12 @@ class NowcastWidgetReceiver : WeatherWidgetProvider() {
 private fun NowcastRoot() {
     val context = LocalContext.current
     val glanceId = LocalGlanceId.current
-    val weather = rememberWidgetWeather()
     val revision by WidgetHub.revision.collectAsState()
     val (mode, spacing) = remember(revision) { widgetModeAndSpacing(context, glanceId) }
-    val current = weather ?: return
-    val data = nowcastData(context, current)
-    NowcastContent(data.slots, data.message, mode, current, spacing)
+    WidgetPages(mode, named = true) { weather ->
+        val data = nowcastData(context, weather)
+        NowcastContent(data.slots, data.message, mode, weather, spacing)
+    }
 }
 
 internal class NowcastData(val slots: List<Double>, val message: String)
@@ -135,6 +140,11 @@ private fun NowcastContent(
     weather: WidgetWeather?,
     spacing: Dp,
 ) {
+    WidgetSurface(mode, weather) { NowcastBody(slots, message, mode, spacing) }
+}
+
+@Composable
+internal fun NowcastBody(slots: List<Double>, message: String, mode: WidgetBackground, spacing: Dp) {
     val context = LocalContext.current
     val size = LocalSize.current
     val density = context.resources.displayMetrics.density
@@ -148,23 +158,21 @@ private fun NowcastContent(
     }
     val barsHeightPx = (((size.height - padding * 2).value * 0.5f) * density).toInt()
     val bars = remember(slots, widthPx, barsHeightPx) { rainBars(slots, widthPx, barsHeightPx) }
-    WidgetSurface(mode, weather) {
-        Column(
-            modifier = GlanceModifier.fillMaxSize().padding(horizontal = side, vertical = padding),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalAlignment = Alignment.Start,
-        ) {
-            Image(ImageProvider(textBitmap), contentDescription = message, colorFilter = widgetTextTint(mode))
-            if (slots.isNotEmpty()) {
-                Spacer(GlanceModifier.height(10.dp))
-                Image(
-                    ImageProvider(bars),
-                    contentDescription = null,
-                    contentScale = ContentScale.FillBounds,
-                    colorFilter = if (mode.plated) ColorFilter.tint(GlanceTheme.colors.primary) else null,
-                    modifier = GlanceModifier.fillMaxWidth().defaultWeight(),
-                )
-            }
+    Column(
+        modifier = GlanceModifier.fillMaxSize().padding(horizontal = side, vertical = padding),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalAlignment = Alignment.Start,
+    ) {
+        BitmapImage(textBitmap, message, widgetTextTint(mode), density)
+        if (slots.isNotEmpty()) {
+            Spacer(GlanceModifier.height(10.dp))
+            Image(
+                ImageProvider(bars),
+                contentDescription = null,
+                contentScale = ContentScale.FillBounds,
+                colorFilter = if (mode.plated) ColorFilter.tint(GlanceTheme.colors.primary) else widgetTextTint(mode),
+                modifier = GlanceModifier.fillMaxWidth().defaultWeight(),
+            )
         }
     }
 }
@@ -177,12 +185,12 @@ class AqiWidget : GlanceAppWidget() {
         if (!id.isHostedBy(context, AqiWidgetReceiver::class.java)) return
         WidgetHub.ensureLoaded(context, id)
         if (AnimatedWeatherWidget.publish(context, id)) return
-        val location = widgetLocation(context, id)
-        val aqi = loadAqi(context, location)
+        val locations = WidgetConfigStore(context).locations(GlanceAppWidgetManager(context).getAppWidgetId(id))
+        val aqi = coroutineScope { locations.map { async { it.key to loadAqi(context, it) } }.awaitAll().toMap() }
         provideContent {
             GlanceTheme {
                 WeatherWidgetUpdater.ConfirmResize()
-                AqiRoot(location, aqi)
+                AqiRoot(aqi)
             }
         }
     }
@@ -208,16 +216,6 @@ class AqiWidgetReceiver : WeatherWidgetProvider() {
     override val glanceAppWidget: GlanceAppWidget = AqiWidget()
 }
 
-internal fun aqiArgb(category: AqiCategory): Int = when (category) {
-    AqiCategory.GOOD -> 0xFF7ED491
-    AqiCategory.MODERATE -> 0xFFFFD166
-    AqiCategory.SENSITIVE -> 0xFFFF9E5E
-    AqiCategory.UNHEALTHY -> 0xFFFF6B6B
-    AqiCategory.VERY_UNHEALTHY -> 0xFFC77DFF
-    AqiCategory.HAZARDOUS -> 0xFFD9466A
-    AqiCategory.UNKNOWN -> 0xFFFFFFFF
-}.toInt()
-
 internal fun aqiLabelRes(category: AqiCategory): Int = when (category) {
     AqiCategory.GOOD -> R.string.aqi_good
     AqiCategory.MODERATE -> R.string.aqi_category_moderate
@@ -240,20 +238,21 @@ internal suspend fun loadAqi(context: Context, location: WidgetLocation): AqiDat
 }
 
 @Composable
-private fun AqiRoot(loadedFor: WidgetLocation, loaded: AqiData?) {
+private fun AqiRoot(loaded: Map<String, AqiData?>) {
     val context = LocalContext.current
     val glanceId = LocalGlanceId.current
-    val weather = rememberWidgetWeather()
     val revision by WidgetHub.revision.collectAsState()
     val (mode, spacing) = remember(revision) { widgetModeAndSpacing(context, glanceId) }
-    val location = remember(revision) { widgetLocation(context, glanceId) }
-    val aqi by produceState(loaded, location, weather?.snapshot?.updatedAt) {
-        value = if (location == loadedFor && loaded != null) loaded else loadAqi(context, location)
+    WidgetPages(mode, named = true) { weather ->
+        val location = weather.location
+        val aqi by produceState(loaded[location.key], location, weather.snapshot?.updatedAt) {
+            value = loaded[location.key] ?: loadAqi(context, location)
+        }
+        val category = aqi?.category ?: AqiCategory.UNKNOWN
+        val number = aqi?.aqi?.toString() ?: "—"
+        val label = context.getString(if (aqi == null) R.string.aqi_error else aqiLabelRes(category))
+        AqiContent(number, label, category, mode, weather, spacing)
     }
-    val category = aqi?.category ?: AqiCategory.UNKNOWN
-    val number = aqi?.aqi?.toString() ?: "—"
-    val label = context.getString(if (aqi == null) R.string.aqi_error else aqiLabelRes(category))
-    AqiContent(number, label, category, mode, weather, spacing)
 }
 
 @Composable
@@ -265,6 +264,11 @@ private fun AqiContent(
     weather: WidgetWeather?,
     spacing: Dp,
 ) {
+    WidgetSurface(mode, weather, liftsContent = true) { AqiBody(number, label, category, mode, spacing) }
+}
+
+@Composable
+internal fun AqiBody(number: String, label: String, category: AqiCategory, mode: WidgetBackground, spacing: Dp) {
     val context = LocalContext.current
     val size = LocalSize.current
     val density = context.resources.displayMetrics.density
@@ -272,27 +276,26 @@ private fun AqiContent(
     val padding = size.fitSpacing(spacing)
     val widthPx = ((size.width - padding * 2).value * density).toInt()
     val heightPx = ((size.height - padding * 2).value * density).toInt()
-    val numberBitmap = remember(number, widthPx, heightPx, shadow, SystemFontState.enabled) {
-        WidgetTemperatureRenderer.render(context, number, widthPx, (heightPx * 0.6f).toInt(), aqiArgb(category), shadow = shadow)
+    val color = aqiColor(category, LocalLightSky.current).toArgb()
+    val numberBitmap = remember(number, color, widthPx, heightPx, shadow, SystemFontState.enabled) {
+        WidgetTemperatureRenderer.render(context, number, widthPx, (heightPx * 0.6f).toInt(), color, shadow = shadow)
     }
     val labelSize = 13f * size.textScale(DpSize(170.dp, 170.dp)) * context.widgetFontScale
     val labelBitmap = remember(label, labelSize, widthPx, shadow, SystemFontState.enabled) {
         WidgetTemperatureRenderer.renderText(context, label, labelSize * density, widthPx, WIDGET_TEXT_ARGB, shadow = shadow)
     }
-    WidgetSurface(mode, weather) {
-        Column(
-            modifier = GlanceModifier.fillMaxSize().padding(padding),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Image(
-                ImageProvider(numberBitmap),
-                contentDescription = number,
-                contentScale = ContentScale.Fit,
-                modifier = GlanceModifier.fillMaxWidth().defaultWeight().padding(horizontal = (size.width - padding * 2) * 0.08f),
-            )
-            Spacer(GlanceModifier.height(6.dp))
-            Image(ImageProvider(labelBitmap), contentDescription = label, colorFilter = widgetTextTint(mode))
-        }
+    Column(
+        modifier = GlanceModifier.fillMaxSize().padding(padding),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Image(
+            ImageProvider(numberBitmap),
+            contentDescription = number,
+            contentScale = ContentScale.Fit,
+            modifier = GlanceModifier.fillMaxWidth().defaultWeight().padding(horizontal = (size.width - padding * 2) * 0.08f),
+        )
+        Spacer(GlanceModifier.height(6.dp))
+        BitmapImage(labelBitmap, label, widgetTextTint(mode), density)
     }
 }

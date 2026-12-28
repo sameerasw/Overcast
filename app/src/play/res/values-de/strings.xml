@@ -7,6 +7,15 @@
     <string name="supporter_restore">Kauf wiederherstellen</string>
     <string name="supporter_restored">Kauf wiederhergestellt</string>
     <string name="supporter_none_found">Keine Käufe gefunden</string>
+    <string name="supporter_bought_app">Ich habe die App gekauft, bevor sie kostenlos war</string>
+    <string name="supporter_find_order">Please search your email for \"GPA\" to find the Google Play receipt for Overcast, then enter the order number from it here.</string>
+    <string name="supporter_check_order">Bestellung prüfen</string>
+    <string name="supporter_activate_now">Vorerst aktivieren</string>
+    <string name="supporter_activate_now_description">Muss möglicherweise in Zukunft wiederholt werden</string>
+    <string name="supporter_contact_promo">Kontakt für Promo-Code</string>
+    <string name="supporter_contact_promo_description">Um es einmalig einfach zu aktivieren</string>
+    <string name="supporter_order_number">Google Play Bestellnummer</string>
+    <string name="supporter_order_not_found">Keine bezahlte Bestellung entspricht dieser Nummer</string>
     <string name="supporter_unavailable">Google Play-Käufe sind momentan nicht verfügbar</string>
     <string name="app_icon_title">App-Icon</string>
     <string name="app_icon_default">Standard</string>
@@ -14,4 +23,5 @@
     <string name="app_icon_dusk">Dämmerung</string>
     <string name="app_icon_midnight">Mitternacht</string>
     <string name="app_icon_aurora">Polarlicht</string>
+    <string name="app_icon_mono">Mono</string>
 </resources>

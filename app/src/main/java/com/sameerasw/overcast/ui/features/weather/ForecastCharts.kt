@@ -130,6 +130,7 @@ import androidx.compose.runtime.LaunchedEffect
 import com.sameerasw.overcast.weather.WeatherFormat
 import com.sameerasw.overcast.weather.WeatherUnits
 import com.sameerasw.overcast.weather.model.WeatherSnapshot
+import java.time.ZoneId
 import java.util.Calendar
 import java.util.Date
 
@@ -1108,9 +1109,9 @@ private fun Legend(color: Color, label: String, palette: WeatherPalette) {
 }
 
 // Hours today where UV reaches 3 or more, which is where sunscreen guidance starts.
-internal fun uvProtectionWindow(snapshot: WeatherSnapshot, now: Long): Pair<Long, Long>? {
-    val today = WeatherTime.calendar(now).get(Calendar.DAY_OF_YEAR)
-    val cal = WeatherTime.calendar()
+internal fun uvProtectionWindow(snapshot: WeatherSnapshot, now: Long, zone: ZoneId = WeatherTime.zone): Pair<Long, Long>? {
+    val today = WeatherTime.calendar(now, zone).get(Calendar.DAY_OF_YEAR)
+    val cal = WeatherTime.calendar(now, zone)
     val strong = snapshot.hourly.filter {
         cal.timeInMillis = it.timeMillis
         cal.get(Calendar.DAY_OF_YEAR) == today && (it.uvIndex ?: 0.0) >= 3.0

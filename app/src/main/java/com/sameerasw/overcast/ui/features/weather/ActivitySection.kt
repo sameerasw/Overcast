@@ -51,6 +51,7 @@ import com.sameerasw.overcast.weather.moonPhaseAt
 import com.sameerasw.overcast.weather.aqi.AqiRepository
 import com.sameerasw.overcast.weather.model.HourlyForecast
 import com.sameerasw.overcast.weather.model.WeatherSnapshot
+import java.time.ZoneId
 import java.util.Calendar
 
 enum class Activity(val iconRes: Int, val titleRes: Int) {
@@ -161,12 +162,18 @@ internal class Guidance(val iconRes: Int, val questionRes: Int, val answer: Stri
 
 private const val HOUR_MS = 60 * 60_000L
 
-internal fun guidance(context: Context, snapshot: WeatherSnapshot, units: WeatherUnits, now: Long): List<Guidance> {
+internal fun guidance(
+    context: Context,
+    snapshot: WeatherSnapshot,
+    units: WeatherUnits,
+    now: Long,
+    zone: ZoneId = WeatherTime.zone,
+): List<Guidance> {
     val hours = snapshot.upcomingHours(now)
     if (hours.isEmpty()) return emptyList()
     fun at(millis: Long): String {
-        val time = formatHour(context, millis)
-        return if (WeatherTime.isToday(millis)) time else context.getString(R.string.guidance_tomorrow_at, time)
+        val time = formatHour(context, millis, zone)
+        return if (WeatherTime.isToday(millis, zone = zone)) time else context.getString(R.string.guidance_tomorrow_at, time)
     }
     fun isNow(millis: Long) = millis <= now
     fun bestStart(activity: Activity, horizon: Int, accept: (HourlyForecast) -> Boolean): Pair<HourlyForecast, Double>? {
@@ -177,7 +184,7 @@ internal fun guidance(context: Context, snapshot: WeatherSnapshot, units: Weathe
             windowScore(activity, hours.subList(i, minOf(i + size, hours.size)), snapshot, start.timeMillis)?.let { start to it }
         }.maxByOrNull { it.second }
     }
-    fun localHour(millis: Long) = WeatherTime.calendar(millis).get(Calendar.HOUR_OF_DAY)
+    fun localHour(millis: Long) = WeatherTime.calendar(millis, zone).get(Calendar.HOUR_OF_DAY)
     val result = mutableListOf<Guidance>()
 
     val next = hours.take(12)
@@ -234,9 +241,9 @@ internal fun guidance(context: Context, snapshot: WeatherSnapshot, units: Weathe
         result += Guidance(Activity.STARGAZING.iconRes, R.string.guidance_stars, answer, rating, Activity.STARGAZING)
     }
 
-    val uv = uvProtectionWindow(snapshot, now)?.takeIf { it.second > now }
+    val uv = uvProtectionWindow(snapshot, now, zone)?.takeIf { it.second > now }
     result += if (uv != null) {
-        Guidance(R.drawable.rounded_wb_sunny_24, R.string.guidance_sunscreen, context.getString(R.string.guidance_sunscreen_yes, formatHour(context, maxOf(uv.first, now)), formatHour(context, uv.second)), ActivityRating.FAIR)
+        Guidance(R.drawable.rounded_wb_sunny_24, R.string.guidance_sunscreen, context.getString(R.string.guidance_sunscreen_yes, formatHour(context, maxOf(uv.first, now), zone), formatHour(context, uv.second, zone)), ActivityRating.FAIR)
     } else {
         Guidance(R.drawable.rounded_wb_sunny_24, R.string.guidance_sunscreen, context.getString(R.string.guidance_sunscreen_no), ActivityRating.GREAT)
     }

@@ -359,7 +359,7 @@ private class MapUiState {
 }
 
 private const val BACK_SHRINK = 0.3f
-private val MAP_BACKGROUND = Color(0xFF0E0E10)
+internal val MAP_BACKGROUND = Color(0xFF0E0E10)
 
 @Composable
 private fun FullscreenMap(
@@ -624,28 +624,26 @@ private fun Modifier.fadesAtEnds(scroll: ScrollState): Modifier = this
         }
     }
 
-private const val RADAR_TILES_ACROSS = 1.2f
+internal const val RADAR_TILES_ACROSS = 1.2f
 private const val MAX_RADAR_ZOOM = 4f
 private const val DOUBLE_TAP_ZOOM = 2.5f
 private const val LOOP_FRAME_MS = 600L
 private const val LOOP_HOLD_MS = 1800L
 
 // Inverts the light OSM tiles and dims them so the map sits under the dark UI.
-private val BaseMapFilter = ColorFilter.colorMatrix(
-    ColorMatrix(
-        floatArrayOf(
-            -0.6f, 0f, 0f, 0f, 160f,
-            0f, -0.6f, 0f, 0f, 160f,
-            0f, 0f, -0.55f, 0f, 165f,
-            0f, 0f, 0f, 1f, 0f,
-        ),
-    ),
+internal val BASE_MAP_MATRIX = floatArrayOf(
+    -0.6f, 0f, 0f, 0f, 160f,
+    0f, -0.6f, 0f, 0f, 160f,
+    0f, 0f, -0.55f, 0f, 165f,
+    0f, 0f, 0f, 1f, 0f,
 )
+private val BaseMapFilter = ColorFilter.colorMatrix(ColorMatrix(BASE_MAP_MATRIX))
 
 private val SatelliteFilter = ColorFilter.colorMatrix(ColorMatrix().apply { setToScale(0.8f, 0.8f, 0.8f, 1f) })
 
 // RainViewer's free palette draws light rain in a pale beige; boosting saturation turns it into a readable amber.
-private val RainFilter = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(2.4f) })
+internal const val RAIN_SATURATION = 2.4f
+private val RainFilter = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(RAIN_SATURATION) })
 
 @Composable
 private fun MapView(

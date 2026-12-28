@@ -3,6 +3,7 @@ package com.sameerasw.overcast.weather.radar
 import android.content.Context
 import com.sameerasw.overcast.data.repository.SettingsRepository
 import com.sameerasw.overcast.weather.WeatherRepository
+import com.sameerasw.overcast.weather.model.WeatherLocation
 import com.sameerasw.overcast.weather.provider.ProviderHttp
 import com.sameerasw.overcast.weather.provider.WeatherProviderException
 import java.time.LocalDate
@@ -82,10 +83,12 @@ object RadarRepository {
 
     suspend fun baseMap(context: Context): RadarMap = load(context, withRadar = false)
 
-    private suspend fun load(context: Context, withRadar: Boolean = true): RadarMap {
+    suspend fun around(context: Context, location: WeatherLocation): RadarMap = load(context, location = location)
+
+    private suspend fun load(context: Context, withRadar: Boolean = true, location: WeatherLocation? = null): RadarMap {
         val settings = SettingsRepository(context)
         val provider = if (withRadar) RadarProviders.resolve(settings.getRadarProvider()) else RadarProviders.OFF_ID
-        val loc = WeatherRepository.lastKnownLocation(context) ?: throw RadarException(RadarException.Reason.NO_LOCATION)
+        val loc = location ?: WeatherRepository.lastKnownLocation(context) ?: throw RadarException(RadarException.Reason.NO_LOCATION)
         val n = 1 shl ZOOM
         val x = (loc.longitude + 180.0) / 360.0 * n
         val latRad = Math.toRadians(loc.latitude)

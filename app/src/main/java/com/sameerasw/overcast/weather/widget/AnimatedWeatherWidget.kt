@@ -20,6 +20,7 @@ import androidx.compose.remote.creation.Rc
 import androidx.compose.remote.creation.RemoteComposeWriter
 import androidx.compose.remote.creation.actions.HostAction
 import androidx.compose.remote.creation.modifiers.RecordingModifier
+import androidx.compose.remote.creation.modifiers.RoundedRectShape
 import androidx.compose.remote.creation.profile.RcPlatformProfiles
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Canvas as ComposeCanvas
@@ -34,6 +35,7 @@ import androidx.core.graphics.createBitmap
 import androidx.glance.GlanceId
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.color.DynamicThemeColorProviders
+import com.sameerasw.overcast.weather.effects.LIGHT_EFFECT_INK
 import com.sameerasw.overcast.weather.effects.WeatherEffectLayer
 import com.sameerasw.overcast.weather.effects.WeatherEffectSpec
 import com.sameerasw.overcast.weather.effects.drawDrop
@@ -48,6 +50,7 @@ private const val MIN_DOCUMENT_VERSION = 6L
 private const val DURATION_S = 0.6f
 private const val AMBIENT_SCALE = 0.5f
 private const val BODY_DURATION_S = 1.3f
+private const val SCENE_RISE = 0.12f
 private const val DROP_AREA_DP = 700f
 private const val DROP_VARIANTS = 4
 private const val DROP_STRENGTH = 1.7f * 1.6f
@@ -61,6 +64,7 @@ private class Scenery(
     val sky: Bitmap,
     val glow: Bitmap?,
     val body: Bitmap?,
+    val scene: Bitmap?,
     val weather: Bitmap?,
     val bodyX: Float,
     val bodyY: Float,
@@ -83,7 +87,7 @@ object AnimatedWeatherWidget {
         if (!isSupported) return false
         val kind = kind(context, appWidgetId) ?: return false
         val store = WidgetConfigStore(context)
-        return store.animate(appWidgetId) &&
+        return store.animate(appWidgetId) && store.places(appWidgetId).isEmpty() &&
             (kind == AnimatedKind.PILL || store.background(appWidgetId, kind.defaultBackground) != WidgetBackground.BLUR)
     }
 
@@ -95,7 +99,8 @@ object AnimatedWeatherWidget {
         return try {
             WidgetHub.ensureLoaded(context, GlanceAppWidgetManager(context).getGlanceIdBy(appWidgetId))
             val location = WidgetConfigStore(context).location(appWidgetId)
-            val weather = WidgetHub.weather.value[location.key] ?: return false
+            val loaded = WidgetHub.weather.value[location.key] ?: return false
+            val weather = if (WidgetConfigStore(context).showsScene(appWidgetId)) loaded else loaded.withScene(null)
             val manager = AppWidgetManager.getInstance(context)
             val kind = kind(context, appWidgetId) ?: return false
             val sizes = sizes(manager, appWidgetId)
@@ -146,14 +151,21 @@ object AnimatedWeatherWidget {
         val width = (size.width.value * density).roundToInt().coerceAtLeast(1)
         val height = (size.height.value * density).roundToInt().coerceAtLeast(1)
         val rain = weather.effectSpec.layers.filterIsInstance<WeatherEffectLayer.Rain>().firstOrNull().takeIf { scene.effects }
-        val dropColor = if (mode.plated) DynamicThemeColorProviders.onSurface.getColor(context).toArgb() else WIDGET_TEXT_ARGB
+        val dropColor = when {
+            mode.plated -> DynamicThemeColorProviders.onSurface.getColor(context).toArgb()
+            weather.hasLightSky(mode) -> LIGHT_EFFECT_INK.toArgb()
+            else -> WIDGET_TEXT_ARGB
+        }
         val scenery = if (mode == WidgetBackground.AMBIENT) scenery(context, weather, width, height) else null
         val writer = RcPlatformProfiles.WIDGETS_V6.create(CreationDisplayInfo(width, height, metrics.densityDpi), null)
+        val corner = WIDGET_CORNER.value * density
+        val bounds = RecordingModifier().fillMaxSize()
+        // Rain and the rising scene are drawn past the edges, so the background's own rounded corners aren't enough.
+        if (mode == WidgetBackground.AMBIENT || mode == WidgetBackground.MATERIAL) bounds.clip(RoundedRectShape(corner, corner, corner, corner))
         writer.root {
-            writer.startBox(RecordingModifier().fillMaxSize())
+            writer.startBox(bounds)
             writer.startCanvas(RecordingModifier().fillMaxSize().onClick(HostAction(CLICK_ID)))
             if (mode == WidgetBackground.MATERIAL) {
-                val corner = WIDGET_CORNER.value * density
                 writer.rcPaint.setColor(DynamicThemeColorProviders.widgetBackground.getColor(context).toArgb()).commit()
                 writer.drawRoundRect(0f, 0f, width.toFloat(), height.toFloat(), corner, corner)
             }
@@ -181,23 +193,27 @@ object AnimatedWeatherWidget {
         val (glow, others) = layers.partition { it is WeatherEffectLayer.SunGlow }
         val scaledWidth = (width * AMBIENT_SCALE).toInt().coerceAtLeast(1)
         val scaledHeight = (height * AMBIENT_SCALE).toInt().coerceAtLeast(1)
-        fun render(effects: List<WeatherEffectLayer>, sky: Boolean) = WidgetAmbientRenderer.render(
+        fun render(effects: List<WeatherEffectLayer>, sky: Boolean, scene: SolidScene? = null) = WidgetAmbientRenderer.render(
             weather.snapshot,
             weather.now,
             weather.timeOverride,
             WeatherEffectSpec(effects),
             scaledWidth,
             scaledHeight,
-            if (sky) WIDGET_CORNER.value * density * AMBIENT_SCALE else 0f,
+            if (sky || scene != null) WIDGET_CORNER.value * density * AMBIENT_SCALE else 0f,
             density * AMBIENT_SCALE,
             drawSky = sky,
             drawBody = false,
+            scene = scene,
+            horizon = weather.scene != null,
+            light = weather.light,
         )
         val body = WidgetAmbientRenderer.body(weather.snapshot, weather.now, scaledWidth, scaledHeight, density * AMBIENT_SCALE)
         return Scenery(
             sky = render(emptyList(), sky = true),
             glow = glow.takeIf { it.isNotEmpty() }?.let { render(it, sky = false) },
             body = body?.first,
+            scene = weather.scene?.solid(context)?.let { render(emptyList(), sky = false, scene = it) },
             weather = others.takeIf { it.isNotEmpty() }?.let { render(it, sky = false) },
             bodyX = (body?.second?.x ?: 0f) / AMBIENT_SCALE,
             bodyY = (body?.second?.y ?: 0f) / AMBIENT_SCALE,
@@ -228,6 +244,13 @@ object AnimatedWeatherWidget {
                 scenery.bodyY + radius,
                 "",
             )
+            restore()
+        }
+        scenery.scene?.let {
+            save()
+            translate(0f, floatExpression(remaining, height * SCENE_RISE, Rc.FloatExpression.MUL))
+            rcPaint.setAlpha(progress).commit()
+            drawBitmap(it, 0f, 0f, width, height, "")
             restore()
         }
         rcPaint.setAlpha(1f).commit()

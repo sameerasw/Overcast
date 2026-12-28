@@ -38,12 +38,16 @@ import com.sameerasw.overcast.ui.core.cards.IconToggleItem
 import com.sameerasw.overcast.ui.core.containers.RoundedCardContainer
 import com.sameerasw.overcast.ui.core.pickers.SegmentedPicker
 import com.sameerasw.overcast.ui.features.weather.LocationsBottomSheet
+import com.sameerasw.overcast.ui.features.weather.StackPagesSheet
+import com.sameerasw.overcast.ui.features.weather.WidgetPlacesSheet
 import com.sameerasw.overcast.ui.features.weather.rememberLocationPermissionRequest
+import com.sameerasw.overcast.ui.features.weather.widgetLocationName
 import com.sameerasw.overcast.utils.HapticUtil
-import com.sameerasw.overcast.weather.DemoMode
 import com.sameerasw.overcast.weather.location.DeviceLocationSource
 import com.sameerasw.overcast.weather.widget.AnimatedWeatherWidget
+import com.sameerasw.overcast.weather.widget.ClockFont
 import com.sameerasw.overcast.weather.widget.WeatherWidgetUpdater
+import com.sameerasw.overcast.weather.widget.defaultWidgetBackground
 import com.sameerasw.overcast.weather.widget.defaultWidgetSpacing
 import com.sameerasw.overcast.weather.widget.WIDGET_SPACING_MAX
 import com.sameerasw.overcast.weather.widget.WidgetBackground
@@ -51,10 +55,11 @@ import com.sameerasw.overcast.weather.widget.WidgetConfigStore
 import com.sameerasw.overcast.weather.widget.WidgetForecast
 import com.sameerasw.overcast.weather.widget.WidgetLocation
 import com.sameerasw.overcast.weather.widget.WidgetTheme
-import com.sameerasw.overcast.weather.widget.CARD_DEFAULT_BACKGROUND
-import com.sameerasw.overcast.weather.widget.CardWidgetReceiver
 import com.sameerasw.overcast.weather.widget.PillWidgetReceiver
+import com.sameerasw.overcast.weather.widget.StackPage
+import com.sameerasw.overcast.weather.widget.StackWidgetReceiver
 import com.sameerasw.overcast.weather.widget.WeatherWidgetReceiver
+import com.sameerasw.overcast.weather.widget.withPlaces
 import kotlin.math.roundToInt
 
 class WeatherWidgetConfigActivity : ComponentActivity() {
@@ -74,7 +79,8 @@ class WeatherWidgetConfigActivity : ComponentActivity() {
         val supportsForecast = providerClass == WeatherWidgetReceiver::class.java.name
         val isPill = providerClass == PillWidgetReceiver::class.java.name
         val supportsAnimation = AnimatedWeatherWidget.isSupported && AnimatedWeatherWidget.supports(providerClass)
-        val defaultBackground = if (providerClass == CardWidgetReceiver::class.java.name) CARD_DEFAULT_BACKGROUND else WidgetBackground.NONE
+        val isStack = providerClass == StackWidgetReceiver::class.java.name
+        val defaultBackground = defaultWidgetBackground(providerClass)
         setContent {
             val context = LocalContext.current
             val view = LocalView.current
@@ -84,7 +90,15 @@ class WeatherWidgetConfigActivity : ComponentActivity() {
             var forecast by remember { mutableStateOf(store.forecast(appWidgetId)) }
             var spacing by remember { mutableStateOf(store.spacing(appWidgetId)) }
             var location by remember { mutableStateOf(store.location(appWidgetId)) }
+            var places by remember { mutableStateOf(store.places(appWidgetId)) }
+            var showsSeveral by remember { mutableStateOf(places.isNotEmpty()) }
+            var editingPlaces by remember { mutableStateOf(false) }
             var animate by remember { mutableStateOf(store.animate(appWidgetId)) }
+            var showsScene by remember { mutableStateOf(store.showsScene(appWidgetId)) }
+            var pages by remember { mutableStateOf(store.pages(appWidgetId)) }
+            var showsClock by remember { mutableStateOf(store.showsClock(appWidgetId)) }
+            var clockFont by remember { mutableStateOf(store.clockFont(appWidgetId)) }
+            var editingPages by remember { mutableStateOf(false) }
             var pickingPlace by remember { mutableStateOf(false) }
             val requestLocation = rememberLocationPermissionRequest()
             SettingsScaffold(
@@ -97,8 +111,15 @@ class WeatherWidgetConfigActivity : ComponentActivity() {
                             if (isPill) store.setTheme(appWidgetId, theme) else store.setBackground(appWidgetId, selected)
                             if (supportsForecast) store.setForecast(appWidgetId, forecast)
                             spacing?.let { store.setSpacing(appWidgetId, it) }
-                            store.setLocation(appWidgetId, location)
+                            store.setLocation(appWidgetId, if (showsSeveral) places.first() else location)
+                            store.setPlaces(appWidgetId, if (showsSeveral) places else emptyList())
                             if (supportsAnimation) store.setAnimate(appWidgetId, animate)
+                            if (isStack) {
+                                store.setPages(appWidgetId, pages)
+                                store.setShowsClock(appWidgetId, showsClock)
+                                store.setClockFont(appWidgetId, clockFont)
+                            }
+                            if (showsScene != store.showsScene(appWidgetId)) store.setShowsScene(appWidgetId, showsScene)
                             WeatherWidgetUpdater.applyConfiguration(context, appWidgetId)
                             setResult(Activity.RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId))
                             finish()
@@ -112,29 +133,45 @@ class WeatherWidgetConfigActivity : ComponentActivity() {
                     }
                 },
             ) {
+                if (editingPlaces) {
+                    WidgetPlacesSheet(
+                        places = places,
+                        onChange = { places = it },
+                        onAdd = { pickingPlace = true },
+                        onDismissRequest = { editingPlaces = false },
+                    )
+                }
                 if (pickingPlace) {
+                    fun choose(chosen: WidgetLocation) {
+                        if (showsSeveral) places = places.withPlaces(listOf(chosen)) else location = chosen
+                    }
                     LocationsBottomSheet(
                         onDismissRequest = { pickingPlace = false },
                         onSelectCurrent = {
-                            location = WidgetLocation.Device
+                            choose(WidgetLocation.Device)
                             if (!DeviceLocationSource.hasPermission(context)) requestLocation()
                         },
-                        onSelectPlace = { location = WidgetLocation.Place(it) },
+                        onSelectPlace = { choose(WidgetLocation.Place(it)) },
                         isSelected = { place ->
-                            if (place == null) location == WidgetLocation.Device else (location as? WidgetLocation.Place)?.place?.id == place.id
+                            val key = place?.id ?: WidgetLocation.Device.key
+                            if (showsSeveral) places.any { it.key == key } else location.key == key
                         },
                     )
                 }
+                if (editingPages) StackPagesSheet(pages, onChange = { pages = it }, onDismissRequest = { editingPages = false })
                 Column(modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp)) {
                     RoundedCardContainer(spacing = 2.dp, cornerRadius = 24.dp) {
-                        ConfigPickerItem(
+                        if (showsSeveral) {
+                            IconToggleItem(
+                                iconRes = R.drawable.rounded_location_on_24,
+                                title = stringResource(R.string.widget_config_places),
+                                showToggle = false,
+                                onClick = { editingPlaces = true },
+                            )
+                        } else ConfigPickerItem(
                             title = stringResource(R.string.widget_config_location),
                             iconRes = R.drawable.rounded_location_on_24,
-                            selectedValue = when (val chosen = location) {
-                                WidgetLocation.App -> stringResource(R.string.widget_location_app)
-                                WidgetLocation.Device -> stringResource(R.string.weather_location_device)
-                                is WidgetLocation.Place -> DemoMode.name(chosen.place.name)
-                            },
+                            selectedValue = widgetLocationName(location),
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             SegmentedDropdownMenuItem(
@@ -152,8 +189,48 @@ class WeatherWidgetConfigActivity : ComponentActivity() {
                                 },
                             )
                         }
+                        if (isStack) {
+                            IconToggleItem(
+                                iconRes = R.drawable.rounded_dashboard_24,
+                                title = stringResource(R.string.widget_config_pages),
+                                showToggle = false,
+                                onClick = { editingPages = true },
+                            )
+                        } else {
+                            IconToggleItem(
+                                iconRes = R.drawable.rounded_location_city_24,
+                                title = stringResource(R.string.widget_config_several_places),
+                                isChecked = showsSeveral,
+                                onCheckedChange = {
+                                    if (it && places.isEmpty()) places = listOf(location)
+                                    showsSeveral = it
+                                    if (it) editingPlaces = true
+                                },
+                            )
+                        }
                     }
                     Spacer(Modifier.height(16.dp))
+                    if (isStack && StackPage.SIMPLE in pages.visible) {
+                        SectionTitle(R.string.widget_config_section_clock)
+                        RoundedCardContainer(spacing = 2.dp, cornerRadius = 24.dp) {
+                            IconToggleItem(
+                                iconRes = R.drawable.rounded_schedule_24,
+                                title = stringResource(R.string.widget_config_clock),
+                                isChecked = showsClock,
+                                onCheckedChange = { showsClock = it },
+                            )
+                            if (showsClock) {
+                                SegmentedPicker(
+                                    items = ClockFont.entries.toList(),
+                                    selectedItem = clockFont,
+                                    onItemSelected = { clockFont = it },
+                                    labelProvider = { context.getString(it.labelRes) },
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                            }
+                        }
+                        Spacer(Modifier.height(16.dp))
+                    }
                     if (isPill) {
                         SectionTitle(R.string.widget_config_section_theme)
                         RoundedCardContainer(spacing = 2.dp, cornerRadius = 24.dp) {
@@ -165,7 +242,7 @@ class WeatherWidgetConfigActivity : ComponentActivity() {
                                 modifier = Modifier.fillMaxWidth(),
                             )
                         }
-                        if (supportsAnimation) AnimateToggle(animate) { animate = it }
+                        if (supportsAnimation && !showsSeveral) AnimateToggle(animate) { animate = it }
                     } else {
                         SectionTitle(R.string.widget_config_section_background)
                         RoundedCardContainer(spacing = 2.dp, cornerRadius = 24.dp) {
@@ -176,6 +253,14 @@ class WeatherWidgetConfigActivity : ComponentActivity() {
                                 labelProvider = { context.getString(it.labelRes) },
                                 modifier = Modifier.fillMaxWidth(),
                             )
+                            if (selected == WidgetBackground.AMBIENT) {
+                                IconToggleItem(
+                                    iconRes = R.drawable.rounded_landscape_24,
+                                    title = stringResource(R.string.widget_config_scene),
+                                    isChecked = showsScene,
+                                    onCheckedChange = { showsScene = it },
+                                )
+                            }
                         }
                         if (supportsForecast) {
                             Spacer(Modifier.height(16.dp))
@@ -190,7 +275,7 @@ class WeatherWidgetConfigActivity : ComponentActivity() {
                                 )
                             }
                         }
-                        if (supportsAnimation && selected != WidgetBackground.BLUR) AnimateToggle(animate) { animate = it }
+                        if (supportsAnimation && !showsSeveral && selected != WidgetBackground.BLUR) AnimateToggle(animate) { animate = it }
                         Spacer(Modifier.height(16.dp))
                         SectionTitle(R.string.widget_config_section_spacing)
                         RoundedCardContainer(spacing = 2.dp, cornerRadius = 24.dp) {

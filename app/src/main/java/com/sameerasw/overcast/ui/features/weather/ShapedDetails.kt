@@ -1,5 +1,6 @@
 package com.sameerasw.overcast.ui.features.weather
 
+import android.content.Context
 import android.content.SharedPreferences
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.EaseInOutSine
@@ -56,12 +57,16 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
+import androidx.graphics.shapes.RoundedPolygon
 import com.sameerasw.overcast.R
 import com.sameerasw.overcast.data.repository.SettingsRepository
 import com.sameerasw.overcast.ui.components.WeatherDetailIcon
@@ -84,6 +89,10 @@ private val TILE_CORNER = 40.dp
 private val TILE_GAP = 12.dp
 private val ROUND_CORNER = 500.dp
 private const val RISE_MILLIS = 1100
+private const val STACKED_TITLE_SHARE = 0.85f
+
+// A fixed line height doesn't shrink with the text, so two lines would never fit the space they get.
+private fun TextStyle.wrapped() = copy(lineHeight = 1.15.em, hyphens = Hyphens.Auto)
 
 @Composable
 internal fun rememberShapedDetails(): Boolean {
@@ -120,6 +129,24 @@ private val DETAIL_KEYS = linkedMapOf(
 private fun SettingsRepository.detailOrder(): List<String> {
     val saved = getDetailOrder().filter { it in DETAIL_KEYS.values }.distinct()
     return saved + (DETAIL_KEYS.values - saved.toSet())
+}
+
+// Unit separators may be ordinary, nonbreaking or narrow nonbreaking spaces.
+// A translated comparison is a complete sentence, so keep its word order intact.
+internal fun Detail.numberAndUnit(): Pair<String, String> {
+    val split = label == R.string.weather_detail_precipitation || label == R.string.weather_detail_pressure ||
+        label == R.string.weather_detail_visibility || label == R.string.weather_detail_uv
+    if (!split) return value to ""
+    val parts = value.replace("·", "").split(Regex("[\\s\u00a0\u202f]+")).filter { it.isNotBlank() }
+    return parts.first() to parts.drop(1).joinToString(" ")
+}
+
+// Humidity already includes the dew point, so it only gets its own tile without it.
+internal fun tileDetails(context: Context, details: List<Detail>): List<Detail> {
+    val order = SettingsRepository(context).detailOrder()
+    val hasHumidity = details.any { it.label == R.string.weather_detail_humidity }
+    return details.filterNot { hasHumidity && it.label == R.string.weather_detail_dew_point }
+        .sortedBy { detail -> order.indexOf(DETAIL_KEYS[detail.label]).takeIf { it >= 0 } ?: order.size }
 }
 
 @Composable
@@ -208,23 +235,26 @@ private fun tileShape(label: Int): Shape = when (label) {
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
+internal fun innerPolygon(label: Int): RoundedPolygon? = when (label) {
+    R.string.weather_detail_visibility -> MaterialShapes.Cookie12Sided
+    R.string.weather_detail_cloud_cover -> MaterialShapes.Clover4Leaf
+    R.string.weather_detail_sunshine, R.string.weather_detail_daylight -> MaterialShapes.Sunny
+    R.string.uv_protection -> MaterialShapes.VerySunny
+    R.string.insight_vs_usual -> MaterialShapes.SoftBurst
+    R.string.weather_detail_storm_risk -> MaterialShapes.Triangle
+    R.string.weather_detail_snow_depth, R.string.weather_detail_freezing_level -> MaterialShapes.Pentagon
+    R.string.weather_detail_dew_point -> MaterialShapes.Cookie4Sided
+    else -> null
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ShapedTile(detail: Detail, dewPoint: Detail?, snapshot: WeatherSnapshot, palette: WeatherPalette, lift: () -> Float, modifier: Modifier) {
     val label = detail.label
     val square = RoundedCornerShape(TILE_CORNER)
     val uv = if (label == R.string.weather_detail_uv) snapshot.upcomingHours().firstOrNull()?.uvIndex ?: snapshot.extras?.uvIndex else null
     val shape = tileShape(label)
-    val inner = when (label) {
-        R.string.weather_detail_visibility -> MaterialShapes.Cookie12Sided
-        R.string.weather_detail_cloud_cover -> MaterialShapes.Clover4Leaf
-        R.string.weather_detail_sunshine, R.string.weather_detail_daylight -> MaterialShapes.Sunny
-        R.string.uv_protection -> MaterialShapes.VerySunny
-        R.string.insight_vs_usual -> MaterialShapes.SoftBurst
-        R.string.weather_detail_storm_risk -> MaterialShapes.Triangle
-        R.string.weather_detail_snow_depth, R.string.weather_detail_freezing_level -> MaterialShapes.Pentagon
-        R.string.weather_detail_dew_point -> MaterialShapes.Cookie4Sided
-        else -> null
-    }?.toShape()
+    val inner = innerPolygon(label)?.toShape()
     val round = shape != square
 
     Box(
@@ -249,13 +279,7 @@ private fun ShapedTile(detail: Detail, dewPoint: Detail?, snapshot: WeatherSnaps
         if (uv != null) Box(Modifier.fillMaxSize().graphicsLayer { entrance() }) { UvDots(uv) }
 
         val comparison = label == R.string.insight_vs_usual
-        val split = label == R.string.weather_detail_precipitation || label == R.string.weather_detail_pressure ||
-            label == R.string.weather_detail_visibility || label == R.string.weather_detail_uv
-        // Unit separators may be ordinary, nonbreaking or narrow nonbreaking spaces.
-        // A translated comparison is a complete sentence, so keep its word order intact.
-        val parts = if (split) detail.value.replace("·", "").split(Regex("[\\s\u00a0\u202f]+")).filter { it.isNotBlank() } else listOf(detail.value)
-        val number = parts.first()
-        val rest = parts.drop(1).joinToString(" ")
+        val (number, rest) = detail.numberAndUnit()
         val inline = label == R.string.weather_detail_precipitation || label == R.string.weather_detail_visibility
 
         Column(
@@ -263,23 +287,7 @@ private fun ShapedTile(detail: Detail, dewPoint: Detail?, snapshot: WeatherSnaps
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            Row(
-                Modifier.fillMaxWidth().height(36.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
-            ) {
-                WeatherDetailIcon(detail.slot, palette.onBase, Modifier.size(18.dp).sheetSharedBounds("metric_icon_$label"))
-                Text(
-                    stringResource(label),
-                    color = palette.onBase,
-                    style = MaterialTheme.typography.titleSmall,
-                    textAlign = TextAlign.Center,
-                    maxLines = 2,
-                    autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 14.sp),
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false).sheetSharedText("metric_title_$label"),
-                )
-            }
+            if (label == R.string.weather_detail_rain_chance) StackedTitle(detail, palette) else InlineTitle(detail, palette)
             Row(
                 Modifier.fillMaxWidth().height(48.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
@@ -302,7 +310,7 @@ private fun ShapedTile(detail: Detail, dewPoint: Detail?, snapshot: WeatherSnaps
             // A two-line title must not move the primary reading relative to its neighbours.
             Box(Modifier.fillMaxWidth().height(32.dp), contentAlignment = Alignment.Center) {
                 if (!inline && rest.isNotEmpty()) {
-                    Text(rest, color = palette.onBaseMuted, style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center,
+                    Text(rest, color = palette.onBaseMuted, style = MaterialTheme.typography.titleSmall.wrapped(), textAlign = TextAlign.Center,
                         maxLines = 2, autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 14.sp))
                 }
                 if (label == R.string.weather_detail_humidity && dewPoint != null) {
@@ -310,12 +318,54 @@ private fun ShapedTile(detail: Detail, dewPoint: Detail?, snapshot: WeatherSnaps
                     Box(Modifier.size(32.dp).clip(CircleShape).background(palette.accent), contentAlignment = Alignment.Center) {
                         Text(dewPoint.value, color = palette.base, style = MaterialTheme.typography.labelLarge, maxLines = 1)
                     }
-                    Text(stringResource(dewPoint.label), color = palette.onBaseMuted, style = MaterialTheme.typography.labelMedium, maxLines = 2,
+                    Text(stringResource(dewPoint.label), color = palette.onBaseMuted, style = MaterialTheme.typography.labelMedium.wrapped(), maxLines = 2,
                         autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 12.sp), modifier = Modifier.weight(1f, fill = false))
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun InlineTitle(detail: Detail, palette: WeatherPalette) {
+    Row(
+        Modifier.fillMaxWidth().height(36.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+    ) {
+        WeatherDetailIcon(detail.slot, palette.onBase, Modifier.size(18.dp).sheetSharedBounds("metric_icon_${detail.label}"))
+        Text(
+            stringResource(detail.label),
+            color = palette.onBase,
+            style = MaterialTheme.typography.titleSmall.wrapped(),
+            maxLines = 2,
+            autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 14.sp),
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false).sheetSharedText("metric_title_${detail.label}"),
+        )
+    }
+}
+
+// The gauge narrows towards the top, so a longer title only fits inside it with the icon above.
+@Composable
+private fun StackedTitle(detail: Detail, palette: WeatherPalette) {
+    Column(
+        Modifier.fillMaxWidth(STACKED_TITLE_SHARE).height(36.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(1.dp, Alignment.CenterVertically),
+    ) {
+        WeatherDetailIcon(detail.slot, palette.onBase, Modifier.size(16.dp).sheetSharedBounds("metric_icon_${detail.label}"))
+        Text(
+            stringResource(detail.label),
+            color = palette.onBase,
+            style = MaterialTheme.typography.titleSmall.wrapped(),
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = 14.sp),
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false).sheetSharedText("metric_title_${detail.label}"),
+        )
     }
 }
 

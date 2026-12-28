@@ -3,6 +3,7 @@ package com.sameerasw.overcast.weather.widget
 import android.content.Context
 import androidx.annotation.StringRes
 import com.sameerasw.overcast.R
+import com.sameerasw.overcast.data.repository.SettingsRepository
 import com.sameerasw.overcast.utils.DeviceUtils
 
 enum class WidgetBackground(val id: String, @StringRes val labelRes: Int) {
@@ -46,7 +47,8 @@ enum class WidgetTheme(val id: String, @StringRes val labelRes: Int) {
 
 // Each placed widget remembers its own location, background and forecast row.
 class WidgetConfigStore(context: Context) {
-    private val prefs = context.applicationContext.getSharedPreferences("overcast_widget_prefs", Context.MODE_PRIVATE)
+    private val app = context.applicationContext
+    private val prefs = app.getSharedPreferences("overcast_widget_prefs", Context.MODE_PRIVATE)
 
     fun background(appWidgetId: Int, default: WidgetBackground = WidgetBackground.NONE): WidgetBackground =
         prefs.getString(key(appWidgetId), null)?.let(WidgetBackground::fromId) ?: default
@@ -73,13 +75,51 @@ class WidgetConfigStore(context: Context) {
         prefs.edit().putBoolean("animate_$appWidgetId", animate).apply()
     }
 
+    // Follows the app's own setting until it's changed for this widget.
+    fun showsScene(appWidgetId: Int): Boolean =
+        if (prefs.contains("scene_$appWidgetId")) prefs.getBoolean("scene_$appWidgetId", true) else SettingsRepository(app).isLocationSceneEnabled()
+
+    fun setShowsScene(appWidgetId: Int, shows: Boolean) {
+        prefs.edit().putBoolean("scene_$appWidgetId", shows).apply()
+    }
+
+    internal fun pages(appWidgetId: Int): StackPages = StackPages.decode(prefs.getString("pages_$appWidgetId", null))
+
+    internal fun setPages(appWidgetId: Int, pages: StackPages) {
+        prefs.edit().putString("pages_$appWidgetId", pages.encode()).apply()
+    }
+
+    fun showsClock(appWidgetId: Int): Boolean = prefs.getBoolean("clock_$appWidgetId", true)
+
+    fun setShowsClock(appWidgetId: Int, shows: Boolean) {
+        prefs.edit().putBoolean("clock_$appWidgetId", shows).apply()
+    }
+
+    fun clockFont(appWidgetId: Int): ClockFont = ClockFont.fromId(prefs.getString("clock_font_$appWidgetId", null))
+
+    fun setClockFont(appWidgetId: Int, font: ClockFont) {
+        prefs.edit().putString("clock_font_$appWidgetId", font.id).apply()
+    }
+
     fun spacing(appWidgetId: Int): Float? = prefs.getFloat("spacing_$appWidgetId", Float.NaN).takeUnless { it.isNaN() }
 
     fun setSpacing(appWidgetId: Int, spacing: Float) {
         prefs.edit().putFloat("spacing_$appWidgetId", spacing).apply()
     }
 
-    fun location(appWidgetId: Int): WidgetLocation = WidgetLocation.decode(prefs.getString("location_$appWidgetId", null))
+    fun location(appWidgetId: Int): WidgetLocation = locations(appWidgetId).first()
+
+    fun locations(appWidgetId: Int): List<WidgetLocation> =
+        places(appWidgetId).ifEmpty { listOf(WidgetLocation.decode(prefs.getString("location_$appWidgetId", null))) }
+
+    // Empty unless the widget is set to show several places.
+    fun places(appWidgetId: Int): List<WidgetLocation> = WidgetLocation.decodeAll(prefs.getString("places_$appWidgetId", null))
+
+    fun setPlaces(appWidgetId: Int, places: List<WidgetLocation>) {
+        val editor = prefs.edit()
+        if (places.isEmpty()) editor.remove("places_$appWidgetId") else editor.putString("places_$appWidgetId", WidgetLocation.encodeAll(places))
+        editor.apply()
+    }
 
     fun setLocation(appWidgetId: Int, location: WidgetLocation) {
         prefs.edit().putString("location_$appWidgetId", WidgetLocation.encode(location)).apply()
@@ -87,7 +127,8 @@ class WidgetConfigStore(context: Context) {
 
     fun remove(appWidgetId: Int) {
         prefs.edit().remove(key(appWidgetId)).remove("forecast_$appWidgetId").remove("spacing_$appWidgetId").remove("theme_$appWidgetId")
-            .remove("location_$appWidgetId").remove("animate_$appWidgetId").apply()
+            .remove("location_$appWidgetId").remove("animate_$appWidgetId").remove("pages_$appWidgetId").remove("scene_$appWidgetId")
+            .remove("clock_$appWidgetId").remove("clock_font_$appWidgetId").remove("places_$appWidgetId").apply()
     }
 
     private fun key(appWidgetId: Int) = "background_$appWidgetId"

@@ -48,10 +48,11 @@ import com.sameerasw.overcast.weather.icons.WeatherIconArt
 import com.sameerasw.overcast.weather.WeatherRepository
 import androidx.core.graphics.ColorUtils
 
-private const val HOURLY_MIN_HEIGHT_DP = 120f
-private const val SIDE_ART_MIN_WIDTH_DP = 210f
+internal const val HOURLY_MIN_HEIGHT_DP = 120f
+internal val SIDE_ART_MIN_WIDTH = 210.dp
 private const val HOUR_MIN_WIDTH_DP = 50f
 private const val MAX_HOURS = 8
+internal val CARD_REFERENCE_SIZE = DpSize(360.dp, 210.dp)
 
 val CARD_DEFAULT_BACKGROUND = WidgetBackground.MATERIAL
 
@@ -113,7 +114,7 @@ class RefreshWeatherCallback : ActionCallback {
 
 internal suspend fun refreshWidgetWeather(context: Context, location: WidgetLocation) {
     if (!WidgetPlaces.followsApp(context, location)) {
-        WeatherWidgetUpdater.refreshPlaces(context.applicationContext, 0L, location)
+        WeatherWidgetUpdater.refreshPlaces(context.applicationContext, 0L, listOf(location))
         return
     }
     WeatherRepository.refresh(context, force = true)
@@ -153,23 +154,23 @@ internal fun cardData(context: Context, weather: WidgetWeather): CardData {
 private fun CardRoot() {
     val context = LocalContext.current
     val glanceId = LocalGlanceId.current
-    val weather = rememberWidgetWeather()
     val revision by WidgetHub.revision.collectAsState()
     val appWidgetId = remember(glanceId) { GlanceAppWidgetManager(context).getAppWidgetId(glanceId) }
     val mode = remember(revision) { WidgetConfigStore(context).background(appWidgetId, CARD_DEFAULT_BACKGROUND) }
     val spacing = remember(revision, mode) { resolveSpacing(context, appWidgetId, mode) }
-    val current = weather ?: return
     val demo = DemoMode.enabled
-    val data = remember(current, demo) { cardData(context, current) }
-    CardContent(data, mode, current, spacing)
+    WidgetPages(mode) { weather ->
+        val data = remember(weather, demo) { cardData(context, weather) }
+        CardContent(data, mode, weather, spacing)
+    }
 }
 
 @Composable
-private fun mutedTint(mode: WidgetBackground): ColorFilter? =
-    if (mode.plated) ColorFilter.tint(GlanceTheme.colors.onSurfaceVariant) else null
+internal fun mutedTint(mode: WidgetBackground): ColorFilter? =
+    if (mode.plated) ColorFilter.tint(GlanceTheme.colors.onSurfaceVariant) else widgetTextTint(mode)
 
 @Composable
-private fun BitmapImage(bitmap: Bitmap, description: String?, tint: ColorFilter?, density: Float, modifier: GlanceModifier = GlanceModifier) {
+internal fun BitmapImage(bitmap: Bitmap, description: String?, tint: ColorFilter?, density: Float, modifier: GlanceModifier = GlanceModifier) {
     Image(
         provider = ImageProvider(bitmap),
         contentDescription = description,
@@ -186,25 +187,46 @@ private fun CardContent(
     weather: WidgetWeather?,
     spacing: Dp,
 ) {
+    WidgetSurface(mode, weather) {
+        val size = LocalSize.current
+        val padding = size.fitSpacing(spacing)
+        CardColumn(
+            data, mode, size, padding, sidePadding(padding), size.textScale(CARD_REFERENCE_SIZE), GlanceModifier.fillMaxSize(),
+            showRefresh = !LocalPaged.current,
+        )
+    }
+}
+
+// The details widget shows this column beside its panel, without the refresh button and current condition.
+@Composable
+internal fun CardColumn(
+    data: CardData,
+    mode: WidgetBackground,
+    area: DpSize,
+    padding: Dp,
+    side: Dp,
+    textScale: Float,
+    modifier: GlanceModifier,
+    showCondition: Boolean = true,
+    hourCount: Int? = null,
+    showRefresh: Boolean = showCondition,
+    artMinWidth: Dp = SIDE_ART_MIN_WIDTH,
+) {
     val context = LocalContext.current
-    val size = LocalSize.current
     val resources = context.resources
     val density = resources.displayMetrics.density
     val fontScale = context.widgetFontScale
-    val textScale = size.textScale(DpSize(360.dp, 210.dp))
     val shadow = mode == WidgetBackground.NONE
     val textArgb = WIDGET_TEXT_ARGB
-    val mutedArgb = ColorUtils.setAlphaComponent(textArgb, 190)
+    val mutedArgb = ColorUtils.setAlphaComponent(textArgb, WIDGET_MUTED_ALPHA)
     val textTint = widgetTextTint(mode)
     val muted = mutedTint(mode)
     val textColor = widgetTextColor(mode)
 
-    val padding = size.fitSpacing(spacing)
-    val side = sidePadding(padding)
-    val innerWidth = size.width - side * 2
-    val innerHeight = size.height - padding * 2
+    val innerWidth = area.width - side * 2
+    val innerHeight = area.height - padding * 2
     val showHourly = innerHeight.value >= HOURLY_MIN_HEIGHT_DP && data.hours.isNotEmpty()
-    val showSideArt = innerWidth.value >= SIDE_ART_MIN_WIDTH_DP
+    val showSideArt = showCondition && innerWidth >= artMinWidth
     val headerHeight = (innerHeight * 0.15f).coerceIn(18.dp, 28.dp)
     val hourlyHeight = if (showHourly) (innerHeight * 0.38f).coerceIn(44.dp, 100.dp) else 0.dp
     val gap = (innerHeight * 0.03f).coerceIn(2.dp, 8.dp)
@@ -212,10 +234,11 @@ private fun CardContent(
     val midHeight = (innerHeight - headerHeight - hourlyHeight - gap - hourlyGap).coerceAtLeast(24.dp)
 
     val locationSp = ((headerHeight.value * 0.66f) * textScale).coerceIn(11f, 16f)
-    val locationBitmap = remember(data.location, locationSp, innerWidth, textArgb, mutedArgb, shadow, SystemFontState.enabled) {
+    val locationWidth = if (showRefresh) innerWidth - headerHeight - 8.dp else innerWidth
+    val locationBitmap = remember(data.location, locationSp, locationWidth, textArgb, mutedArgb, shadow, SystemFontState.enabled) {
         WidgetTemperatureRenderer.renderText(
             context, data.location, locationSp * density * fontScale,
-            ((innerWidth - headerHeight - 8.dp).value * density).toInt(), mutedArgb, shadow = shadow,
+            (locationWidth.value * density).toInt(), mutedArgb, shadow = shadow,
         )
     }
 
@@ -239,17 +262,17 @@ private fun CardContent(
     }
     val artSize = ((midHeight - (subSp + 6).dp) * textScale).coerceIn(24.dp, 64.dp)
 
-    WidgetSurface(mode, weather) {
-        Column(
-            modifier = GlanceModifier.fillMaxSize().padding(vertical = padding),
-            horizontalAlignment = Alignment.Start,
+    Column(
+        modifier = modifier.padding(vertical = padding),
+        horizontalAlignment = Alignment.Start,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(
+            modifier = GlanceModifier.fillMaxWidth().height(headerHeight).padding(horizontal = side),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Row(
-                modifier = GlanceModifier.fillMaxWidth().height(headerHeight).padding(horizontal = side),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                BitmapImage(locationBitmap, data.location, muted, density)
+            BitmapImage(locationBitmap, data.location, muted, density)
+            if (showRefresh) {
                 Spacer(GlanceModifier.defaultWeight())
                 Image(
                     provider = ImageProvider(R.drawable.rounded_refresh_24),
@@ -258,46 +281,47 @@ private fun CardContent(
                     modifier = GlanceModifier.size(headerHeight).padding(2.dp).clickable(actionRunCallback<RefreshWeatherCallback>()),
                 )
             }
-            Spacer(GlanceModifier.height(gap))
-            Row(
-                modifier = GlanceModifier.fillMaxWidth().height(midHeight).padding(horizontal = side),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(verticalAlignment = Alignment.CenterVertically, horizontalAlignment = Alignment.Start) {
-                    BitmapImage(tempBitmap, data.temperature, textTint, density)
-                    if (data.highLow.isNotEmpty()) {
+        }
+        Spacer(GlanceModifier.height(gap))
+        Row(
+            modifier = GlanceModifier.fillMaxWidth().height(midHeight).padding(horizontal = side),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(verticalAlignment = Alignment.CenterVertically, horizontalAlignment = Alignment.Start) {
+                BitmapImage(tempBitmap, data.temperature, textTint, density)
+                if (data.highLow.isNotEmpty()) {
+                    Spacer(GlanceModifier.height(2.dp))
+                    BitmapImage(highLowBitmap, data.highLow, muted, density)
+                }
+            }
+            if (showSideArt) {
+                Spacer(GlanceModifier.defaultWeight())
+                Column(verticalAlignment = Alignment.CenterVertically, horizontalAlignment = Alignment.CenterHorizontally) {
+                    Image(
+                        provider = data.icon.imageProvider(artSize),
+                        contentDescription = data.condition,
+                        colorFilter = if (data.icon.tintable) ColorFilter.tint(textColor) else null,
+                        modifier = GlanceModifier.size(artSize),
+                    )
+                    if (data.condition.isNotEmpty()) {
                         Spacer(GlanceModifier.height(2.dp))
-                        BitmapImage(highLowBitmap, data.highLow, muted, density)
-                    }
-                }
-                if (showSideArt) {
-                    Spacer(GlanceModifier.defaultWeight())
-                    Column(verticalAlignment = Alignment.CenterVertically, horizontalAlignment = Alignment.CenterHorizontally) {
-                        Image(
-                            provider = data.icon.imageProvider(artSize),
-                            contentDescription = data.condition,
-                            colorFilter = if (data.icon.tintable) ColorFilter.tint(textColor) else null,
-                            modifier = GlanceModifier.size(artSize),
-                        )
-                        if (data.condition.isNotEmpty()) {
-                            Spacer(GlanceModifier.height(2.dp))
-                            BitmapImage(conditionBitmap, data.condition, muted, density)
-                        }
+                        BitmapImage(conditionBitmap, data.condition, muted, density)
                     }
                 }
             }
-            if (showHourly) {
-                Spacer(GlanceModifier.height(hourlyGap))
-                HourlyStrip(
-                    items = data.hours,
-                    mode = mode,
-                    width = innerWidth,
-                    height = hourlyHeight,
-                    side = side,
-                    shadow = shadow,
-                    textScale = textScale,
-                )
-            }
+        }
+        if (showHourly) {
+            Spacer(GlanceModifier.height(hourlyGap))
+            HourlyStrip(
+                items = data.hours,
+                mode = mode,
+                width = innerWidth,
+                height = hourlyHeight,
+                side = side,
+                shadow = shadow,
+                textScale = textScale,
+                count = hourCount ?: (innerWidth.value / HOUR_MIN_WIDTH_DP).toInt(),
+            )
         }
     }
 }
@@ -311,26 +335,27 @@ private fun HourlyStrip(
     side: Dp,
     shadow: Boolean,
     textScale: Float,
+    count: Int,
 ) {
     val context = LocalContext.current
     val resources = context.resources
     val density = resources.displayMetrics.density
     val fontScale = context.widgetFontScale
     val textArgb = WIDGET_TEXT_ARGB
-    val mutedArgb = ColorUtils.setAlphaComponent(textArgb, 190)
+    val mutedArgb = ColorUtils.setAlphaComponent(textArgb, WIDGET_MUTED_ALPHA)
     val textTint = widgetTextTint(mode)
     val muted = mutedTint(mode)
     val textColor = widgetTextColor(mode)
 
-    val count = (width.value / HOUR_MIN_WIDTH_DP).toInt().coerceIn(1, items.size)
-    val fittedWidth = width / count
+    val shown = count.coerceIn(1, items.size)
+    val fittedWidth = width / shown
     val tempHeight = (height * 0.22f * textScale).coerceIn(9.dp, 16.dp)
     val iconSize = (height * 0.34f * textScale).coerceIn(14.dp, 30.dp)
     val labelSp = (height.value * 0.2f * textScale).coerceIn(9f, 12f)
     val tempWidthPx = (fittedWidth.value * 0.9f * density).toInt()
     val labelWidthPx = (fittedWidth.value * density).toInt()
 
-    val bitmaps = items.take(count).map { item ->
+    val bitmaps = items.take(shown).map { item ->
         val tempBitmap = remember(item.primary, tempWidthPx, tempHeight, textArgb, shadow, SystemFontState.enabled) {
             WidgetTemperatureRenderer.render(
                 context, item.primary, tempWidthPx, (tempHeight.value * density).toInt(),
@@ -343,13 +368,13 @@ private fun HourlyStrip(
         tempBitmap to labelBitmap
     }
     val content = (bitmaps.maxOf { maxOf(it.first.width, it.second.width) } / density).dp.coerceAtLeast(iconSize)
-    val bleed = if (count > 1) (((width - content) / (count - 1) - content) / 2).coerceIn(0.dp, side) else 0.dp
+    val bleed = if (shown > 1) (((width - content) / (shown - 1) - content) / 2).coerceIn(0.dp, side) else 0.dp
 
     Row(
         modifier = GlanceModifier.fillMaxWidth().height(height).padding(horizontal = side - bleed),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        items.take(count).forEachIndexed { index, item ->
+        items.take(shown).forEachIndexed { index, item ->
             val (tempBitmap, labelBitmap) = bitmaps[index]
             Column(
                 modifier = GlanceModifier.defaultWeight().fillMaxHeight(),

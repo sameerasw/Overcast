@@ -5,6 +5,8 @@ import android.graphics.Canvas
 import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffXfermode
 import android.graphics.RadialGradient
 import android.graphics.RectF
 import android.graphics.Shader
@@ -13,15 +15,19 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Canvas as ComposeCanvas
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import com.sameerasw.overcast.ui.features.weather.WeatherPalette
 import com.sameerasw.overcast.ui.features.weather.drawMoonPhase
+import com.sameerasw.overcast.ui.features.weather.sceneTint
 import com.sameerasw.overcast.ui.features.weather.skyState
+import com.sameerasw.overcast.weather.effects.LIGHT_EFFECT_INK
 import com.sameerasw.overcast.weather.effects.SunAnchor
 import com.sameerasw.overcast.weather.effects.WeatherEffectSpec
 import com.sameerasw.overcast.weather.effects.drawWeatherEffectsStill
+import com.sameerasw.overcast.weather.effects.withoutStars
 import com.sameerasw.overcast.weather.model.WeatherSnapshot
 import com.sameerasw.overcast.weather.moonPhaseAt
 import kotlin.math.PI
@@ -29,11 +35,12 @@ import kotlin.math.min
 import kotlin.math.sin
 
 // The app's sky background (palette gradient plus the sun or moon glow), drawn for the widget.
-object WidgetAmbientRenderer {
+internal object WidgetAmbientRenderer {
     private const val MAX_SIDE_PX = 600
     private const val REFERENCE_AREA_DP = 400f * 850f
     private const val EFFECT_STRENGTH = 1.7f
     private const val GLOW_SHARE = 0.55f
+    private const val HORIZON_SHADE = 0.45f
     private const val SUN = 0xFFFFE2A8.toInt()
     private const val MOON = 0xFFE6ECFF.toInt()
 
@@ -48,6 +55,9 @@ object WidgetAmbientRenderer {
         density: Float,
         drawSky: Boolean = true,
         drawBody: Boolean = true,
+        scene: SolidScene? = null,
+        horizon: Boolean = scene != null,
+        light: Boolean = false,
     ): Bitmap {
         val scale = min(1f, MAX_SIDE_PX.toFloat() / maxOf(widthPx, heightPx, 1))
         val w = (widthPx * scale).toInt().coerceAtLeast(1)
@@ -57,12 +67,19 @@ object WidgetAmbientRenderer {
         val radius = cornerPx * scale
         canvas.clipPath(Path().apply { addRoundRect(RectF(0f, 0f, w.toFloat(), h.toFloat()), radius, radius, Path.Direction.CW) })
 
-        val palette = WeatherPalette.from(snapshot, now, timeOverride)
+        val palette = WeatherPalette.from(snapshot, now, timeOverride, light)
+        // The sky usually ends in black, which would hide a scene standing at the bottom.
+        val colors = if (horizon) {
+            intArrayOf(palette.glow.toArgb(), palette.glowSecondary.toArgb(), lerp(palette.glowSecondary, palette.base, HORIZON_SHADE).toArgb())
+        } else {
+            intArrayOf(palette.glow.toArgb(), palette.glowSecondary.toArgb(), palette.base.toArgb(), palette.base.toArgb())
+        }
+        val stops = if (horizon) floatArrayOf(0f, 0.55f, 1f) else floatArrayOf(0f, 0.4f, 0.8f, 1f)
         val sky = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             shader = LinearGradient(
                 0f, 0f, 0f, h.toFloat(),
-                intArrayOf(palette.glow.toArgb(), palette.glowSecondary.toArgb(), palette.base.toArgb(), palette.base.toArgb()),
-                floatArrayOf(0f, 0.4f, 0.8f, 1f),
+                colors,
+                stops,
                 Shader.TileMode.CLAMP,
             )
         }
@@ -70,8 +87,12 @@ object WidgetAmbientRenderer {
 
         val body = snapshot?.let { skyState(it, now) }?.let { (t, isSun) -> SkyPlace.at(w, h, t, isSun) }
         if (drawBody) body?.let { drawBody(canvas, w, h, it, snapshot.moonPhaseAt(now), density * scale) }
+        scene?.let {
+            canvas.drawBitmap(it.draw(w, palette.glowSecondary.toArgb(), sceneTint(palette).toArgb()), 0f, sceneTop(w.toFloat(), h.toFloat()), null)
+        }
 
-        if (!spec.isEmpty) {
+        val effects = if (light) spec.withoutStars() else spec
+        if (!effects.isEmpty) {
             val sun = body?.takeIf { it.isSun }?.let { SunAnchor(Offset(it.x, it.y), it.fade) }
             val areaDp = (widthPx / density) * (heightPx / density)
             val areaScale = (areaDp / REFERENCE_AREA_DP).coerceIn(0.2f, 1f)
@@ -81,9 +102,19 @@ object WidgetAmbientRenderer {
                 ComposeCanvas(canvas),
                 Size(w.toFloat(), h.toFloat()),
             ) {
-                drawWeatherEffectsStill(spec, EFFECT_STRENGTH, areaScale, sun)
+                drawWeatherEffectsStill(effects, EFFECT_STRENGTH, areaScale, sun, ink = if (light) LIGHT_EFFECT_INK else Color.White)
             }
         }
+        return bitmap
+    }
+
+    // The part of a finished background that the scene covers, to lay over something standing behind it.
+    fun sceneInFront(ambient: Bitmap, scene: SolidScene): Bitmap {
+        val black = Color.Black.toArgb()
+        val bitmap = Bitmap.createBitmap(ambient.width, ambient.height, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        canvas.drawBitmap(scene.draw(ambient.width, black, black), 0f, sceneTop(ambient.width.toFloat(), ambient.height.toFloat()), null)
+        canvas.drawBitmap(ambient, 0f, 0f, Paint().apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC_IN) })
         return bitmap
     }
 

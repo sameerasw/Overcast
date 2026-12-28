@@ -196,9 +196,15 @@ class SettingsRepository(
     fun getTabOrder(): List<String> = getString(KEY_TAB_ORDER)?.split(",").orEmpty()
     fun setTabOrder(order: List<String>) = putString(KEY_TAB_ORDER, order.joinToString(","))
     fun getThemeMode(): String = getString(KEY_THEME_MODE, THEME_SYSTEM) ?: THEME_SYSTEM
-    fun setThemeMode(mode: String) = putString(KEY_THEME_MODE, mode)
+    fun setThemeMode(mode: String) {
+        putString(KEY_THEME_MODE, mode)
+        WeatherWidgetUpdater.updateAll(appContext)
+    }
     fun isFullLightModeEnabled(): Boolean = getBoolean(KEY_FULL_LIGHT_MODE, true)
-    fun setFullLightModeEnabled(enabled: Boolean) = putBoolean(KEY_FULL_LIGHT_MODE, enabled)
+    fun setFullLightModeEnabled(enabled: Boolean) {
+        putBoolean(KEY_FULL_LIGHT_MODE, enabled)
+        WeatherWidgetUpdater.updateAll(appContext)
+    }
     fun isSystemFontEnabled(): Boolean = getBoolean(KEY_USE_SYSTEM_FONT, false)
     fun setSystemFontEnabled(enabled: Boolean) {
         putBoolean(KEY_USE_SYSTEM_FONT, enabled)
@@ -212,7 +218,10 @@ class SettingsRepository(
     fun getDetailOrder(): List<String> = getString(KEY_DETAIL_ORDER)?.split(",").orEmpty()
     fun setDetailOrder(order: List<String>) = putString(KEY_DETAIL_ORDER, order.joinToString(","))
     fun isLocationSceneEnabled(): Boolean = getBoolean(KEY_LOCATION_SCENE, true)
-    fun setLocationSceneEnabled(enabled: Boolean) = putBoolean(KEY_LOCATION_SCENE, enabled)
+    fun setLocationSceneEnabled(enabled: Boolean) {
+        putBoolean(KEY_LOCATION_SCENE, enabled)
+        WeatherWidgetUpdater.updateAll(appContext)
+    }
 
     fun isWeatherHapticsEnabled(): Boolean = getBoolean(KEY_WEATHER_HAPTICS, true)
     fun setWeatherHapticsEnabled(enabled: Boolean) = putBoolean(KEY_WEATHER_HAPTICS, enabled)

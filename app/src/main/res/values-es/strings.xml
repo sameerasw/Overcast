@@ -141,6 +141,7 @@
     <string name="weather_sim_time_dusk">Atardecer</string>
     <string name="weather_sim_time_night">Noche</string>
     <string name="weather_icon_style_title">Estilo de ícono</string>
+    <string name="icon_pack_import">Importar iconos</string>
     <string name="weather_icon_style_rounded">Redondeado</string>
     <string name="weather_icon_style_filled">Relleno</string>
     <string name="widget_weather_description">Temperatura y condiciones, sin fondo</string>
@@ -502,6 +503,7 @@
     <string name="dev_notification_no_weather">No hay tiempo cargado aún</string>
     <!-- Localized display units, directions and sky-event names. -->
     <!-- Settings, simulation labels and built-in credits. -->
+    <string name="license_open_source">Código abierto</string>
     <!-- Additional built-in weather descriptions and localized diagnostics. -->
     <string name="nowcast_title_starting">La lluvia empieza pronto</string>
     <string name="nowcast_title_raining">Lloviendo ahora</string>

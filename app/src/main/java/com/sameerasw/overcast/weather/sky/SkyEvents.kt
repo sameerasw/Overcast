@@ -74,7 +74,14 @@ object SkyEvents {
         Eclipse("2028-12-31T16:52", false, R.string.sky_eclipse_total, null),
     )
 
-    fun upcoming(context: Context, snapshot: WeatherSnapshot, latitude: Double?, auroraKp: List<Pair<Long, Double>>, now: Long): List<SkyEvent> {
+    fun upcoming(
+        context: Context,
+        snapshot: WeatherSnapshot,
+        latitude: Double?,
+        auroraKp: List<Pair<Long, Double>>,
+        now: Long,
+        tracksSnow: Boolean = true,
+    ): List<SkyEvent> {
         val events = mutableListOf<SkyEvent>()
         val horizon = now + WINDOW_DAYS * DAY_MS
         val since = now - PAST_DAYS * DAY_MS
@@ -124,7 +131,7 @@ object SkyEvents {
             )
         }
 
-        firstSnow(context, snapshot, latitude, now)?.let { events += SkyEvent(SkyEventKind.FIRST_SNOW, it, R.string.sky_first_snow) }
+        if (tracksSnow) firstSnow(context, snapshot, latitude, now)?.let { events += SkyEvent(SkyEventKind.FIRST_SNOW, it, R.string.sky_first_snow) }
 
         if (latitude != null) {
             val needed = auroraKpNeeded(latitude)

@@ -59,6 +59,15 @@ class WidgetSizingTest {
         assertEquals(null, dailyRows(320.dp, 400.dp, days = 2))
     }
 
+    @Test fun tilesFillThePageInFullRows() {
+        fun grid(width: Int, height: Int, count: Int) = tileGrid(width.dp, height.dp, count).let { it.columns to it.rows }
+        assertEquals(3 to 1, grid(315, 134, 8))
+        assertEquals(3 to 2, grid(315, 264, 8))
+        assertEquals(4 to 1, grid(315, 42, 8))
+        assertEquals(1 to 1, grid(100, 200, 8))
+        assertEquals(2 to 1, grid(315, 264, 2))
+    }
+
     @Test fun detailLabelsMakeWayInShortPanels() {
         assertTrue(!detailsCell(DpSize(105.dp, 88.dp), rows = 2).showLabel)
         assertTrue(detailsCell(DpSize(151.dp, 148.dp), rows = 2).showLabel)

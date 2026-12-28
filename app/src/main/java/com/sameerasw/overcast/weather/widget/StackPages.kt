@@ -3,14 +3,23 @@ package com.sameerasw.overcast.weather.widget
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import com.sameerasw.overcast.R
+import com.sameerasw.overcast.weather.aqi.AqiData
 
 // Saved by name, so renaming one loses its place.
-internal enum class StackPage(@param:StringRes val titleRes: Int, @param:DrawableRes val iconRes: Int) {
+internal enum class StackPage(
+    @param:StringRes val titleRes: Int,
+    @param:DrawableRes val iconRes: Int,
+    val shownByDefault: Boolean = true,
+) {
     SUMMARY(R.string.widget_page_summary, R.drawable.rounded_thermostat_24),
     HOURLY(R.string.widget_forecast_hourly, R.drawable.rounded_schedule_24),
     DAILY(R.string.widget_forecast_daily, R.drawable.rounded_calendar_today_24),
     BRIEF(R.string.ai_brief_title, R.drawable.rounded_auto_awesome_24),
     TREND(R.string.trend_title, R.drawable.rounded_show_chart_24),
+    TILES(R.string.section_details, R.drawable.rounded_dashboard_24),
+    AIR_QUALITY(R.string.aqi_title, R.drawable.rounded_air_24, shownByDefault = false),
+    ACTIVITIES(R.string.activity_title, R.drawable.rounded_directions_run_24, shownByDefault = false),
+    ASTRO(R.string.section_sun, R.drawable.rounded_wb_sunny_24, shownByDefault = false),
 }
 
 internal data class StackPages(val visible: List<StackPage>, val hidden: List<StackPage>) {
@@ -28,7 +37,7 @@ internal data class StackPages(val visible: List<StackPage>, val hidden: List<St
     companion object {
         private const val SECTION_SEPARATOR = "|"
 
-        val DEFAULT = StackPages(StackPage.entries, emptyList())
+        val DEFAULT = StackPage.entries.partition { it.shownByDefault }.let { (visible, hidden) -> StackPages(visible, hidden) }
 
         fun from(entries: List<StackPage?>): StackPages {
             val visible = entries.takeWhile { it != null }.filterNotNull()
@@ -40,9 +49,9 @@ internal data class StackPages(val visible: List<StackPage>, val hidden: List<St
             if (value == null) return DEFAULT
             val sections = value.split(SECTION_SEPARATOR).map(::pagesIn)
             val hidden = sections.getOrNull(1).orEmpty()
-            val saved = sections.first() - hidden.toSet()
-            val visible = saved + (StackPage.entries - saved.toSet() - hidden.toSet())
-            return if (visible.isEmpty()) DEFAULT else StackPages(visible, hidden)
+            val visible = sections.first() - hidden.toSet()
+            val (added, addedHidden) = (StackPage.entries - visible.toSet() - hidden.toSet()).partition { it.shownByDefault }
+            return if ((visible + added).isEmpty()) DEFAULT else StackPages(visible + added, hidden + addedHidden)
         }
 
         private fun pagesIn(section: String): List<StackPage> =
@@ -50,12 +59,15 @@ internal data class StackPages(val visible: List<StackPage>, val hidden: List<St
     }
 }
 
-internal fun stackPages(weather: WidgetWeather, chosen: List<StackPage>): List<StackPage> = chosen.filter { page ->
+internal fun stackPages(weather: WidgetWeather, chosen: List<StackPage>, aqi: AqiData?): List<StackPage> = chosen.filter { page ->
     when (page) {
         StackPage.SUMMARY -> true
         StackPage.HOURLY -> weather.snapshot?.upcomingHours(weather.now).orEmpty().isNotEmpty()
         StackPage.DAILY -> weather.snapshot?.upcomingDays(weather.now).orEmpty().isNotEmpty()
         StackPage.BRIEF -> !weather.brief.isNullOrBlank()
         StackPage.TREND -> weather.snapshot?.upcomingHours(weather.now).orEmpty().size >= TREND_MIN_HOURS
+        StackPage.TILES, StackPage.ASTRO -> weather.snapshot != null
+        StackPage.AIR_QUALITY -> aqi?.aqi != null
+        StackPage.ACTIVITIES -> weather.snapshot?.upcomingHours(weather.now).orEmpty().isNotEmpty()
     }
 }.ifEmpty { listOf(StackPage.SUMMARY) }

@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
@@ -30,15 +31,20 @@ import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
 import com.sameerasw.overcast.R
+import com.sameerasw.overcast.data.repository.SettingsRepository
 import com.sameerasw.overcast.weather.DemoMode
 import com.sameerasw.overcast.weather.WeatherDetailSlot
 import com.sameerasw.overcast.weather.WeatherFormat
+import com.sameerasw.overcast.weather.aqi.AqiData
+import com.sameerasw.overcast.weather.aqi.AqiProviders
 import com.sameerasw.overcast.weather.localized
 import com.sameerasw.overcast.weather.model.WeatherCondition
+import kotlinx.coroutines.withTimeoutOrNull
 
 private val COMPACT_SUMMARY_WIDTH = 180.dp
 private val COMPACT_SUMMARY_HEIGHT = 110.dp
 private val SUMMARY_ART_MIN_WIDTH = 120.dp
+private const val AQI_TIMEOUT_MS = 5_000L
 
 internal val STACK_DEFAULT_BACKGROUND = WidgetBackground.AMBIENT
 
@@ -55,10 +61,13 @@ class StackWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         if (!id.isHostedBy(context, StackWidgetReceiver::class.java)) return
         WidgetHub.ensureLoaded(context, id)
+        val location = widgetLocation(context, id)
+        val showsAir = StackPage.AIR_QUALITY in WidgetConfigStore(context).pages(GlanceAppWidgetManager(context).getAppWidgetId(id)).visible
+        val aqi = if (showsAir) stackAqi(context, location) else null
         provideContent {
             GlanceTheme {
                 WeatherWidgetUpdater.ConfirmResize()
-                StackRoot()
+                StackRoot(location, aqi)
             }
         }
     }
@@ -94,8 +103,13 @@ class StackWidgetReceiver : WeatherWidgetProvider() {
     override val glanceAppWidget: GlanceAppWidget = StackWidget()
 }
 
+private suspend fun stackAqi(context: Context, location: WidgetLocation): AqiData? {
+    if (AqiProviders.resolve(SettingsRepository(context).getAqiProvider()) == AqiProviders.OFF_ID) return null
+    return withTimeoutOrNull(AQI_TIMEOUT_MS) { loadAqi(context, location) }
+}
+
 @Composable
-private fun StackRoot() {
+private fun StackRoot(loadedFor: WidgetLocation, loaded: AqiData?) {
     val context = LocalContext.current
     val glanceId = LocalGlanceId.current
     val weather = rememberWidgetWeather()
@@ -103,13 +117,23 @@ private fun StackRoot() {
     val appWidgetId = remember(glanceId) { GlanceAppWidgetManager(context).getAppWidgetId(glanceId) }
     val mode = remember(revision) { WidgetConfigStore(context).background(appWidgetId, STACK_DEFAULT_BACKGROUND) }
     val spacing = remember(revision, mode) { resolveSpacing(context, appWidgetId, mode) }
+    val chosen = remember(revision) { WidgetConfigStore(context).pages(appWidgetId).visible }
+    val location = remember(revision) { widgetLocation(context, glanceId) }
+    val showsAir = StackPage.AIR_QUALITY in chosen
+    val aqi by produceState(loaded, location, showsAir, weather?.snapshot?.updatedAt) {
+        value = when {
+            !showsAir -> null
+            location == loadedFor && loaded != null -> loaded
+            else -> stackAqi(context, location)
+        }
+    }
     val current = weather ?: return
-    val pages = remember(current, revision) { stackPages(current, WidgetConfigStore(context).pages(appWidgetId).visible) }
+    val pages = remember(current, chosen, aqi) { stackPages(current, chosen, aqi) }
     val snaps = Build.VERSION.SDK_INT >= 37 && pages.size > 1 && mode != WidgetBackground.BLUR
     CompositionLocalProvider(LocalSnapScroll provides snaps) {
         WidgetSurface(mode, current, opensApp = false) {
             if (pages.size == 1) {
-                StackPageContent(pages.single(), current, mode, spacing)
+                StackPageContent(pages.single(), current, aqi, mode, spacing)
             } else {
                 val scrollMode = if (Build.VERSION.SDK_INT >= 37 && snaps) {
                     VerticalScrollMode.SnapScrollMatchHeight(LocalSize.current.height)
@@ -117,7 +141,7 @@ private fun StackRoot() {
                     VerticalScrollMode.Normal
                 }
                 LazyColumn(modifier = GlanceModifier.fillMaxSize(), verticalScrollMode = scrollMode) {
-                    items(pages, itemId = { it.ordinal.toLong() }) { page -> StackPageContent(page, current, mode, spacing) }
+                    items(pages, itemId = { it.ordinal.toLong() }) { page -> StackPageContent(page, current, aqi, mode, spacing) }
                 }
             }
         }
@@ -125,7 +149,7 @@ private fun StackRoot() {
 }
 
 @Composable
-private fun StackPageContent(page: StackPage, weather: WidgetWeather, mode: WidgetBackground, spacing: Dp) {
+private fun StackPageContent(page: StackPage, weather: WidgetWeather, aqi: AqiData?, mode: WidgetBackground, spacing: Dp) {
     Box(
         modifier = GlanceModifier
             .fillMaxWidth()
@@ -138,6 +162,10 @@ private fun StackPageContent(page: StackPage, weather: WidgetWeather, mode: Widg
             StackPage.DAILY -> DailyPage(weather, mode, spacing)
             StackPage.BRIEF -> BriefPage(weather, mode, spacing)
             StackPage.TREND -> TrendPage(weather, mode, spacing)
+            StackPage.TILES -> TilesPage(weather, mode, spacing)
+            StackPage.AIR_QUALITY -> aqi?.let { AirQualityPage(it, mode, spacing) }
+            StackPage.ACTIVITIES -> ActivitiesPage(weather, mode, spacing)
+            StackPage.ASTRO -> AstroPage(weather, mode, spacing)
         }
     }
 }

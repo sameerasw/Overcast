@@ -38,7 +38,7 @@ private val HEADER_HEIGHT = 20.dp
 private val HEADER_GAP = 8.dp
 private val HEADED_MIN_HEIGHT = 100.dp
 
-private class PageArea(size: DpSize, spacing: Dp) {
+internal class PageArea(size: DpSize, spacing: Dp) {
     val padding = size.fitSpacing(spacing)
     val side = sidePadding(padding)
     val width = (size.width - side * 2).coerceAtLeast(1.dp)

@@ -14,10 +14,10 @@ class StackPagesTest {
         }
     }
 
-    @Test fun pagesAddedLaterJoinTheEnd() {
-        val later = StackPage.entries - setOf(SUMMARY, HOURLY)
-        assertEquals(StackPages(listOf(HOURLY, SUMMARY) + later, emptyList()), StackPages.decode("HOURLY,SUMMARY|"))
-        assertEquals(StackPages(listOf(HOURLY) + later, listOf(SUMMARY)), StackPages.decode("HOURLY|SUMMARY"))
+    @Test fun pagesAddedLaterJoinTheEndOfTheirSection() {
+        val (shown, hidden) = (StackPage.entries - setOf(SUMMARY, HOURLY)).partition { it.shownByDefault }
+        assertEquals(StackPages(listOf(HOURLY, SUMMARY) + shown, hidden), StackPages.decode("HOURLY,SUMMARY|"))
+        assertEquals(StackPages(listOf(HOURLY) + shown, listOf(SUMMARY) + hidden), StackPages.decode("HOURLY|SUMMARY"))
     }
 
     @Test fun unreadableChoicesFallBackToTheDefault() {

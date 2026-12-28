@@ -1,5 +1,6 @@
 package com.sameerasw.overcast.ui.features.weather
 
+import android.content.Context
 import android.content.SharedPreferences
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.EaseInOutSine
@@ -62,6 +63,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
+import androidx.graphics.shapes.RoundedPolygon
 import com.sameerasw.overcast.R
 import com.sameerasw.overcast.data.repository.SettingsRepository
 import com.sameerasw.overcast.ui.components.WeatherDetailIcon
@@ -120,6 +122,24 @@ private val DETAIL_KEYS = linkedMapOf(
 private fun SettingsRepository.detailOrder(): List<String> {
     val saved = getDetailOrder().filter { it in DETAIL_KEYS.values }.distinct()
     return saved + (DETAIL_KEYS.values - saved.toSet())
+}
+
+// Unit separators may be ordinary, nonbreaking or narrow nonbreaking spaces.
+// A translated comparison is a complete sentence, so keep its word order intact.
+internal fun Detail.numberAndUnit(): Pair<String, String> {
+    val split = label == R.string.weather_detail_precipitation || label == R.string.weather_detail_pressure ||
+        label == R.string.weather_detail_visibility || label == R.string.weather_detail_uv
+    if (!split) return value to ""
+    val parts = value.replace("·", "").split(Regex("[\\s\u00a0\u202f]+")).filter { it.isNotBlank() }
+    return parts.first() to parts.drop(1).joinToString(" ")
+}
+
+// Humidity already includes the dew point, so it only gets its own tile without it.
+internal fun tileDetails(context: Context, details: List<Detail>): List<Detail> {
+    val order = SettingsRepository(context).detailOrder()
+    val hasHumidity = details.any { it.label == R.string.weather_detail_humidity }
+    return details.filterNot { hasHumidity && it.label == R.string.weather_detail_dew_point }
+        .sortedBy { detail -> order.indexOf(DETAIL_KEYS[detail.label]).takeIf { it >= 0 } ?: order.size }
 }
 
 @Composable
@@ -208,23 +228,26 @@ private fun tileShape(label: Int): Shape = when (label) {
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
+internal fun innerPolygon(label: Int): RoundedPolygon? = when (label) {
+    R.string.weather_detail_visibility -> MaterialShapes.Cookie12Sided
+    R.string.weather_detail_cloud_cover -> MaterialShapes.Clover4Leaf
+    R.string.weather_detail_sunshine, R.string.weather_detail_daylight -> MaterialShapes.Sunny
+    R.string.uv_protection -> MaterialShapes.VerySunny
+    R.string.insight_vs_usual -> MaterialShapes.SoftBurst
+    R.string.weather_detail_storm_risk -> MaterialShapes.Triangle
+    R.string.weather_detail_snow_depth, R.string.weather_detail_freezing_level -> MaterialShapes.Pentagon
+    R.string.weather_detail_dew_point -> MaterialShapes.Cookie4Sided
+    else -> null
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ShapedTile(detail: Detail, dewPoint: Detail?, snapshot: WeatherSnapshot, palette: WeatherPalette, lift: () -> Float, modifier: Modifier) {
     val label = detail.label
     val square = RoundedCornerShape(TILE_CORNER)
     val uv = if (label == R.string.weather_detail_uv) snapshot.upcomingHours().firstOrNull()?.uvIndex ?: snapshot.extras?.uvIndex else null
     val shape = tileShape(label)
-    val inner = when (label) {
-        R.string.weather_detail_visibility -> MaterialShapes.Cookie12Sided
-        R.string.weather_detail_cloud_cover -> MaterialShapes.Clover4Leaf
-        R.string.weather_detail_sunshine, R.string.weather_detail_daylight -> MaterialShapes.Sunny
-        R.string.uv_protection -> MaterialShapes.VerySunny
-        R.string.insight_vs_usual -> MaterialShapes.SoftBurst
-        R.string.weather_detail_storm_risk -> MaterialShapes.Triangle
-        R.string.weather_detail_snow_depth, R.string.weather_detail_freezing_level -> MaterialShapes.Pentagon
-        R.string.weather_detail_dew_point -> MaterialShapes.Cookie4Sided
-        else -> null
-    }?.toShape()
+    val inner = innerPolygon(label)?.toShape()
     val round = shape != square
 
     Box(
@@ -249,13 +272,7 @@ private fun ShapedTile(detail: Detail, dewPoint: Detail?, snapshot: WeatherSnaps
         if (uv != null) Box(Modifier.fillMaxSize().graphicsLayer { entrance() }) { UvDots(uv) }
 
         val comparison = label == R.string.insight_vs_usual
-        val split = label == R.string.weather_detail_precipitation || label == R.string.weather_detail_pressure ||
-            label == R.string.weather_detail_visibility || label == R.string.weather_detail_uv
-        // Unit separators may be ordinary, nonbreaking or narrow nonbreaking spaces.
-        // A translated comparison is a complete sentence, so keep its word order intact.
-        val parts = if (split) detail.value.replace("·", "").split(Regex("[\\s\u00a0\u202f]+")).filter { it.isNotBlank() } else listOf(detail.value)
-        val number = parts.first()
-        val rest = parts.drop(1).joinToString(" ")
+        val (number, rest) = detail.numberAndUnit()
         val inline = label == R.string.weather_detail_precipitation || label == R.string.weather_detail_visibility
 
         Column(

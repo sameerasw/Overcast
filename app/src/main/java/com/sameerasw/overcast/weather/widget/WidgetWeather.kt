@@ -33,6 +33,7 @@ internal class WidgetWeather(
     val ownPlace: String? = null,
     val location: WidgetLocation = WidgetLocation.App,
     val brief: String? = null,
+    val latitude: Double? = null,
 )
 
 internal suspend fun loadWidgetWeather(context: Context, location: WidgetLocation = WidgetLocation.App): WidgetWeather {
@@ -62,6 +63,7 @@ internal suspend fun loadWidgetWeather(context: Context, location: WidgetLocatio
         ownPlace = shown?.locationName?.takeIf { location != WidgetLocation.App && it.isNotBlank() }?.let(DemoMode::name),
         location = location,
         brief = real?.let { AiAdvisor.cached(context, it, units) }?.let { adviceLines(it).joinToString(" ") },
+        latitude = if (WidgetPlaces.followsApp(context, location)) WeatherRepository.lastFetchLocation()?.latitude else WidgetPlaces.spot(context, location)?.latitude,
     )
 }
 

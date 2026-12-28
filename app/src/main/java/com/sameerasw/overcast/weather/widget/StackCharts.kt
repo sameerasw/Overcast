@@ -22,14 +22,14 @@ internal class DayRange(val label: String, val low: Double, val high: Double, va
 
 internal class DailyRanges(val bitmap: Bitmap, val iconStartPx: Float)
 
-private fun textPaint(context: Context, sizePx: Float, alpha: Int, shadow: Boolean) = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+internal fun textPaint(context: Context, sizePx: Float, alpha: Int, shadow: Boolean) = Paint(Paint.ANTI_ALIAS_FLAG).apply {
     typeface = WidgetTemperatureRenderer.typeface(context, widthAxis = 100, weightAxis = 500)
     color = ColorUtils.setAlphaComponent(WIDGET_TEXT_ARGB, alpha)
     textSize = sizePx
     if (shadow) setShadowLayer(sizePx * 0.06f, 0f, sizePx * 0.03f, 0x66000000)
 }
 
-private fun Paint.baseline(centre: Float) = centre - (ascent() + descent()) / 2
+internal fun Paint.baseline(centre: Float) = centre - (ascent() + descent()) / 2
 
 // The icons go on top as their own images, since some of them are coloured and can't be tinted with the text.
 internal fun dailyRanges(

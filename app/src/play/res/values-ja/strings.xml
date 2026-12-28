@@ -1,2 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources></resources>
+<resources>
+    <string name="supporter_contact_promo">プロモーションコードのお問い合わせ</string>
+    <string name="supporter_contact_promo_description">一度だけ有効にする</string>
+    <string name="supporter_order_number">Google Playの注文番号</string>
+    <string name="supporter_order_not_found">この番号に一致する支払い済みの注文が見つかりません</string>
+    <string name="supporter_unavailable">現在、Google Playでの購入を利用できません</string>
+    <string name="app_icon_title">アプリアイコン</string>
+    <string name="app_icon_default">デフォルト</string>
+    <string name="app_icon_cloud">クラウド</string>
+    <string name="app_icon_dusk">サンセット</string>
+    <string name="app_icon_midnight">ミッドナイト</string>
+    <string name="app_icon_aurora">オーロラ</string>
+    <string name="app_icon_mono">モノ</string>
+</resources>

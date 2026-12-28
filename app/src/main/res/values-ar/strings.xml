@@ -314,6 +314,9 @@
     <string name="precise_location_title">تحسين دقة الموقع</string>
     <string name="precise_location_on">دقيق</string>
     <string name="precise_location_off">تقريبي</string>
+    <string name="support_banner_title">اصبح Overcast مجانيا على متجر بلاي!</string>
+    <string name="support_banner_text">ما ذلت تستطيع دعم التطوير باشتراك داخل التطبيق، ما يتيح ايقونات منوعة إضافية.</string>
+    <string name="onboarding_thanks">شكرا على الدعم &lt;3</string>
     <!-- Required by the Yandex Weather terms (point 2.4); keep the wording. -->
     <string name="ai_brief_title">موجز الطقس</string>
     <string name="ai_provider_title">مزوّد الذكاء الاصطناعي</string>

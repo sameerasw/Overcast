@@ -114,7 +114,7 @@ class RefreshWeatherCallback : ActionCallback {
 
 internal suspend fun refreshWidgetWeather(context: Context, location: WidgetLocation) {
     if (!WidgetPlaces.followsApp(context, location)) {
-        WeatherWidgetUpdater.refreshPlaces(context.applicationContext, 0L, location)
+        WeatherWidgetUpdater.refreshPlaces(context.applicationContext, 0L, listOf(location))
         return
     }
     WeatherRepository.refresh(context, force = true)
@@ -154,15 +154,15 @@ internal fun cardData(context: Context, weather: WidgetWeather): CardData {
 private fun CardRoot() {
     val context = LocalContext.current
     val glanceId = LocalGlanceId.current
-    val weather = rememberWidgetWeather()
     val revision by WidgetHub.revision.collectAsState()
     val appWidgetId = remember(glanceId) { GlanceAppWidgetManager(context).getAppWidgetId(glanceId) }
     val mode = remember(revision) { WidgetConfigStore(context).background(appWidgetId, CARD_DEFAULT_BACKGROUND) }
     val spacing = remember(revision, mode) { resolveSpacing(context, appWidgetId, mode) }
-    val current = weather ?: return
     val demo = DemoMode.enabled
-    val data = remember(current, demo) { cardData(context, current) }
-    CardContent(data, mode, current, spacing)
+    WidgetPages(mode) { weather ->
+        val data = remember(weather, demo) { cardData(context, weather) }
+        CardContent(data, mode, weather, spacing)
+    }
 }
 
 @Composable
@@ -190,7 +190,10 @@ private fun CardContent(
     WidgetSurface(mode, weather) {
         val size = LocalSize.current
         val padding = size.fitSpacing(spacing)
-        CardColumn(data, mode, size, padding, sidePadding(padding), size.textScale(CARD_REFERENCE_SIZE), GlanceModifier.fillMaxSize())
+        CardColumn(
+            data, mode, size, padding, sidePadding(padding), size.textScale(CARD_REFERENCE_SIZE), GlanceModifier.fillMaxSize(),
+            showRefresh = !LocalPaged.current,
+        )
     }
 }
 

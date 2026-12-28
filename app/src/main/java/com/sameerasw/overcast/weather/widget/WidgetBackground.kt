@@ -107,7 +107,19 @@ class WidgetConfigStore(context: Context) {
         prefs.edit().putFloat("spacing_$appWidgetId", spacing).apply()
     }
 
-    fun location(appWidgetId: Int): WidgetLocation = WidgetLocation.decode(prefs.getString("location_$appWidgetId", null))
+    fun location(appWidgetId: Int): WidgetLocation = locations(appWidgetId).first()
+
+    fun locations(appWidgetId: Int): List<WidgetLocation> =
+        places(appWidgetId).ifEmpty { listOf(WidgetLocation.decode(prefs.getString("location_$appWidgetId", null))) }
+
+    // Empty unless the widget is set to show several places.
+    fun places(appWidgetId: Int): List<WidgetLocation> = WidgetLocation.decodeAll(prefs.getString("places_$appWidgetId", null))
+
+    fun setPlaces(appWidgetId: Int, places: List<WidgetLocation>) {
+        val editor = prefs.edit()
+        if (places.isEmpty()) editor.remove("places_$appWidgetId") else editor.putString("places_$appWidgetId", WidgetLocation.encodeAll(places))
+        editor.apply()
+    }
 
     fun setLocation(appWidgetId: Int, location: WidgetLocation) {
         prefs.edit().putString("location_$appWidgetId", WidgetLocation.encode(location)).apply()
@@ -116,7 +128,7 @@ class WidgetConfigStore(context: Context) {
     fun remove(appWidgetId: Int) {
         prefs.edit().remove(key(appWidgetId)).remove("forecast_$appWidgetId").remove("spacing_$appWidgetId").remove("theme_$appWidgetId")
             .remove("location_$appWidgetId").remove("animate_$appWidgetId").remove("pages_$appWidgetId").remove("scene_$appWidgetId")
-            .remove("clock_$appWidgetId").remove("clock_font_$appWidgetId").apply()
+            .remove("clock_$appWidgetId").remove("clock_font_$appWidgetId").remove("places_$appWidgetId").apply()
     }
 
     private fun key(appWidgetId: Int) = "background_$appWidgetId"

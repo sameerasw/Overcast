@@ -83,14 +83,14 @@ class PillWidgetReceiver : WeatherWidgetProvider() {
 private fun PillRoot() {
     val context = LocalContext.current
     val glanceId = LocalGlanceId.current
-    val weather = rememberWidgetWeather()
     val revision by WidgetHub.revision.collectAsState()
     val theme = remember(revision) { WidgetConfigStore(context).theme(GlanceAppWidgetManager(context).getAppWidgetId(glanceId)) }
-    val current = weather ?: return
-    val snapshot = current.snapshot
-    val temperature = snapshot?.let { WeatherFormat.temperature(it.tempC, current.units.temperature) } ?: "--°"
-    val icon = snapshot?.let { current.style.art(it.condition, it.isDay) } ?: current.style.art(WeatherIconSlot.CLOUDY)
-    PillContent(temperature, icon, theme, current.location)
+    WidgetPages(WidgetBackground.NONE) { weather ->
+        val snapshot = weather.snapshot
+        val temperature = snapshot?.let { WeatherFormat.temperature(it.tempC, weather.units.temperature) } ?: "--°"
+        val icon = snapshot?.let { weather.style.art(it.condition, it.isDay) } ?: weather.style.art(WeatherIconSlot.CLOUDY)
+        PillContent(temperature, icon, theme, weather.location)
+    }
 }
 
 private class PillColors(val container: ColorProvider, val content: ColorProvider)

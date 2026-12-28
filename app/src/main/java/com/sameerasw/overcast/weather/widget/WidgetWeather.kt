@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.res.Configuration
 import android.os.SystemClock
 import androidx.glance.GlanceId
+import androidx.glance.appwidget.GlanceAppWidgetManager
 import com.sameerasw.overcast.data.repository.SettingsRepository
 import com.sameerasw.overcast.ui.features.weather.adviceLines
 import com.sameerasw.overcast.ui.features.weather.atSkyTime
@@ -41,6 +42,11 @@ internal class WidgetWeather(
 ) {
     fun withScene(scene: LocationScene?) =
         WidgetWeather(snapshot, now, timeOverride, units, style, effectSpec, ownPlace, location, brief, latitude, scene, light)
+
+    fun withPlaceName(): WidgetWeather {
+        val name = ownPlace ?: (snapshot?.locationName?.takeIf { it.isNotBlank() } ?: (location as? WidgetLocation.Place)?.place?.name)?.let(DemoMode::name)
+        return WidgetWeather(snapshot, now, timeOverride, units, style, effectSpec, name, location, brief, latitude, scene, light)
+    }
 
     fun hasLightSky(mode: WidgetBackground): Boolean = light && mode == WidgetBackground.AMBIENT
 }
@@ -100,17 +106,17 @@ internal object WidgetHub {
     // Reuse the snapshot during a resize burst. Actual weather and settings updates
     // call refresh directly and never wait for this window to expire.
     suspend fun ensureLoaded(context: Context, id: GlanceId) {
-        val location = widgetLocation(context, id)
+        val locations = WidgetConfigStore(context).locations(GlanceAppWidgetManager(context).getAppWidgetId(id))
         loadLock.withLock {
-            if (location.key !in _weather.value || SystemClock.elapsedRealtime() - loadedAt >= 30_000L) load(context, location)
+            if (locations.any { it.key !in _weather.value } || SystemClock.elapsedRealtime() - loadedAt >= 30_000L) load(context, locations)
         }
     }
 
-    suspend fun refresh(context: Context, location: WidgetLocation = WidgetLocation.App) = loadLock.withLock { load(context, location) }
+    suspend fun refresh(context: Context, extra: List<WidgetLocation> = emptyList()) = loadLock.withLock { load(context, extra + WidgetLocation.App) }
 
     // Earlier places stay in the map, so a widget still showing one isn't blanked before it hears about its new location.
-    private suspend fun load(context: Context, location: WidgetLocation) {
-        val locations = (WeatherWidgetUpdater.placedLocations(context) + location).distinctBy { it.key }
+    private suspend fun load(context: Context, extra: List<WidgetLocation>) {
+        val locations = (WeatherWidgetUpdater.placedLocations(context) + extra).distinctBy { it.key }
         val scenic = WeatherWidgetUpdater.sceneLocations(context)
         val loaded = locations.associate { it.key to loadWidgetWeather(context, it, showsScene = it.key in scenic) }
         _weather.update { it + loaded }

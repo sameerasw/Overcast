@@ -15,6 +15,9 @@ import com.sameerasw.overcast.weather.provider.WeatherProviders
 import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -30,6 +33,7 @@ private data class SavedPlaceWeather(val places: Map<String, PlaceWeather>)
 // Weather for widgets that show somewhere other than the app does.
 internal object WidgetPlaces {
     private const val CACHE_FILE = "widget_places.json"
+    private const val PARALLEL_FETCHES = 4
 
     private val gson = Gson()
     private val loadLock = Mutex()
@@ -56,23 +60,26 @@ internal object WidgetPlaces {
         if (location is WidgetLocation.Place) location.spot else load(context)[location.key]?.let { WeatherLocation(it.latitude, it.longitude) }
 
     // Covers every placed widget unless one location is given. Returns true when something new was stored.
-    suspend fun refresh(context: Context, maxAgeMs: Long, only: WidgetLocation? = null): Boolean {
-        val wanted = (only?.let(::listOf) ?: WeatherWidgetUpdater.placedLocations(context)).filter { it != WidgetLocation.App }
-        if (only == WidgetLocation.App) return false
+    suspend fun refresh(context: Context, maxAgeMs: Long, only: List<WidgetLocation>? = null): Boolean {
+        val wanted = (only ?: WeatherWidgetUpdater.placedLocations(context)).filter { it != WidgetLocation.App }
+        if (only != null && wanted.isEmpty()) return false
         WeatherRepository.ensureLoaded(context)
         return refreshLock.withLock {
             val known = load(context)
             val config = WeatherRepository.config(context)
             val frozen = SettingsRepository(context).isApiFrozen()
             val next = if (only == null) known.filterKeys { key -> wanted.any { it.key == key } }.toMutableMap() else known.toMutableMap()
-            wanted.forEach { location ->
+            suspend fun updated(location: WidgetLocation): PlaceWeather? {
                 val entry = known[location.key]
-                val updated = when {
+                return when {
                     followsApp(context, location) -> sharedWithApp(location, config)
                     entry != null && (frozen || entry.isFresh(config.providerId, System.currentTimeMillis(), maxAgeMs)) -> null
                     else -> fetch(context, location, config)
                 }
-                if (updated != null) next[location.key] = updated
+            }
+            wanted.chunked(PARALLEL_FETCHES).forEach { group ->
+                coroutineScope { group.map { location -> async { location.key to updated(location) } }.awaitAll() }
+                    .forEach { (key, weather) -> if (weather != null) next[key] = weather }
             }
             if (next == known) return@withLock false
             entries = next

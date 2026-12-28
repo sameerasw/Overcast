@@ -33,8 +33,16 @@ sealed interface WidgetLocation {
             Device.key -> Device
             else -> runCatching { gson.fromJson(value, WeatherPlace::class.java) }.getOrNull()?.let(::Place) ?: App
         }
+
+        internal fun encodeAll(locations: List<WidgetLocation>): String = gson.toJson(locations.map(::encode))
+
+        internal fun decodeAll(value: String?): List<WidgetLocation> =
+            runCatching { gson.fromJson(value, Array<String>::class.java) }.getOrNull().orEmpty().map(::decode).distinctBy { it.key }
     }
 }
+
+internal fun List<WidgetLocation>.withPlaces(places: List<WidgetLocation>): List<WidgetLocation> =
+    (this + places).distinctBy { it.key }.take(MAX_WIDGET_PLACES)
 
 internal fun widgetLocation(context: Context, id: GlanceId): WidgetLocation =
     WidgetConfigStore(context).location(GlanceAppWidgetManager(context).getAppWidgetId(id))

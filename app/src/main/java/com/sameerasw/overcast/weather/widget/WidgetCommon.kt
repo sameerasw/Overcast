@@ -152,8 +152,11 @@ internal fun WidgetSurface(
     } else {
         null
     }
+    val sharesPlate = LocalPaged.current && mode.plated
     val plate = when (mode) {
-        WidgetBackground.MATERIAL -> {
+        WidgetBackground.MATERIAL -> if (sharesPlate) {
+            GlanceModifier
+        } else {
             val color = GlanceTheme.colors.widgetBackground
             GlanceModifier.cornerRadius(WIDGET_CORNER).background(if (LocalSnapScroll.current) ColorProvider(color.getColor(context)) else color)
         }
@@ -162,7 +165,7 @@ internal fun WidgetSurface(
     }
     val surface = plate.fillMaxSize()
     Box(modifier = if (opensApp) surface.clickable(actionStartActivity(openAppIntent(context, weather?.location))) else surface) {
-        if (mode == WidgetBackground.BLUR) {
+        if (mode == WidgetBackground.BLUR && !sharesPlate) {
             // One UI Home reads the drawable tint on android.R.id.background.
             // Keep it separate from the clickable content and remove it with the blur style.
             AndroidRemoteViews(
@@ -179,7 +182,7 @@ internal fun WidgetSurface(
             )
         }
         CompositionLocalProvider(LocalAmbient provides ambient, LocalLightSky provides (weather?.hasLightSky(mode) == true)) {
-            LiftedContent(liftsContent && weather.hasScene(mode), content)
+            LiftedContent(liftsContent && weather.hasScene(mode)) { NamedContent(mode, content) }
         }
     }
 }

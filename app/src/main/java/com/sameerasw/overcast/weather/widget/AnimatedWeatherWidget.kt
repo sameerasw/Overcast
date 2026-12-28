@@ -87,7 +87,7 @@ object AnimatedWeatherWidget {
         if (!isSupported) return false
         val kind = kind(context, appWidgetId) ?: return false
         val store = WidgetConfigStore(context)
-        return store.animate(appWidgetId) &&
+        return store.animate(appWidgetId) && store.places(appWidgetId).isEmpty() &&
             (kind == AnimatedKind.PILL || store.background(appWidgetId, kind.defaultBackground) != WidgetBackground.BLUR)
     }
 

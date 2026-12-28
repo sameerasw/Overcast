@@ -208,16 +208,16 @@ internal fun detailsPlate(widthPx: Int, heightPx: Int, cornerPx: Float, count: I
 private fun DetailsRoot() {
     val context = LocalContext.current
     val glanceId = LocalGlanceId.current
-    val weather = rememberWidgetWeather()
     val revision by WidgetHub.revision.collectAsState()
     val appWidgetId = remember(glanceId) { GlanceAppWidgetManager(context).getAppWidgetId(glanceId) }
     val mode = remember(revision) { WidgetConfigStore(context).background(appWidgetId, CARD_DEFAULT_BACKGROUND) }
     val spacing = remember(revision, mode) { resolveSpacing(context, appWidgetId, mode) }
-    val current = weather ?: return
     val demo = DemoMode.enabled
-    val data = remember(current, demo) { cardData(context, current) }
-    val metrics = remember(current) { detailMetrics(context, current) }
-    DetailsContent(data, metrics, mode, current, spacing)
+    WidgetPages(mode) { weather ->
+        val data = remember(weather, demo) { cardData(context, weather) }
+        val metrics = remember(weather) { detailMetrics(context, weather) }
+        DetailsContent(data, metrics, mode, weather, spacing)
+    }
 }
 
 @Composable

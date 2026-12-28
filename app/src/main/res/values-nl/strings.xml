@@ -1,5 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="condition_light_snow">Lichte sneeuw</string>
+    <string name="action_refresh">Herladen</string>
+    <string name="action_save">Opslaan</string>
+    <string name="action_search">Zoek</string>
+    <string name="shorten_paste_button">Plak</string>
+    <string name="weather_alert_until">Tot %1$s</string>
+    <string name="weather_api_key_title">API-sleutel</string>
+    <string name="weather_detail_gusts">Windstoten</string>
+    <string name="weather_detail_direction">Richting</string>
+    <string name="weather_detail_humidity">Vochtigheid</string>
+    <string name="weather_detail_precipitation">Neerslag</string>
+    <string name="weather_detail_pressure">Luchtdruk</string>
+    <string name="weather_detail_rain_chance">Kans op regen</string>
+    <string name="weather_detail_sunrise">Zonsopgang</string>
+    <string name="weather_detail_sunset">Zonsondergang</string>
+    <string name="weather_detail_moon">Maan</string>
     <!-- Required by the Yandex Weather terms (point 2.4); keep the wording. -->
     <!-- Localized display units, directions and sky-event names. -->
     <!-- Settings, simulation labels and built-in credits. -->

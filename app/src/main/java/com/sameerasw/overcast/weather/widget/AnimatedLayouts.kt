@@ -104,7 +104,7 @@ private class SpriteBuilder(
         lightSky -> BADGE_INK
         else -> WIDGET_TEXT_ARGB
     }
-    private val muted = ColorUtils.setAlphaComponent(color, 170)
+    private val muted = ColorUtils.setAlphaComponent(color, WIDGET_MUTED_ALPHA)
     private val innerWidth = size.width - padding * 2
     private val innerHeight = size.height - padding * 2
     private val left = px(padding)
@@ -264,7 +264,7 @@ private class SpriteBuilder(
         val secondary = if (mode.plated) {
             DynamicThemeColorProviders.onSurfaceVariant.getColor(context).toArgb()
         } else {
-            ColorUtils.setAlphaComponent(color, 190)
+            ColorUtils.setAlphaComponent(color, WIDGET_MUTED_ALPHA)
         }
         val showHourly = innerHeight.value >= HOURLY_MIN_HEIGHT_DP && data.hours.isNotEmpty()
         val left = px(side)
@@ -347,7 +347,7 @@ private class SpriteBuilder(
         val secondary = if (mode.plated) {
             DynamicThemeColorProviders.onSurfaceVariant.getColor(context).toArgb()
         } else {
-            ColorUtils.setAlphaComponent(color, 190)
+            ColorUtils.setAlphaComponent(color, WIDGET_MUTED_ALPHA)
         }
         val rows = metrics.chunked(DETAIL_COLUMNS)
         val cell = detailsCell(panel, rows.size)

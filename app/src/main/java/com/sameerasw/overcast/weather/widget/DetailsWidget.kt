@@ -283,7 +283,7 @@ private fun DetailsPanel(metrics: List<DetailMetric>, mode: WidgetBackground, pa
     val textTint = widgetTextTint(mode)
     val textColor = widgetTextColor(mode)
     val muted = mutedTint(mode)
-    val mutedArgb = ColorUtils.setAlphaComponent(WIDGET_TEXT_ARGB, 190)
+    val mutedArgb = ColorUtils.setAlphaComponent(WIDGET_TEXT_ARGB, WIDGET_MUTED_ALPHA)
     val rows = metrics.chunked(DETAIL_COLUMNS)
     val cell = detailsCell(panel, rows.size)
     val textWidthPx = (cell.textWidth.value * density).toInt()

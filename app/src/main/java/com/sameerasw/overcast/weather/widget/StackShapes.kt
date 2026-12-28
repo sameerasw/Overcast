@@ -9,6 +9,10 @@ import android.graphics.Path
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffColorFilter
 import android.graphics.RectF
+import android.text.Layout
+import android.text.StaticLayout
+import android.text.TextPaint
+import android.text.TextUtils
 import androidx.annotation.DrawableRes
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -35,6 +39,8 @@ private const val INNER_ALPHA = 51
 private const val GAUGE_START = 135f
 private const val GAUGE_SWEEP = 270f
 private const val WAVES = 3
+private const val LABEL_LINES = 2
+private const val LABEL_MIN_SCALE = 0.7f
 private val MOON_DARK = Color(0xFF3A4254)
 private val MOON_LIT = Color(0xFFF3EFD9)
 
@@ -111,11 +117,30 @@ internal fun tileFace(context: Context, tile: StackTile, sizePx: Int, labelled: 
     canvas.drawText(tile.number, start, baseline, number)
     canvas.drawText(tile.unit, start + numberWidth + gap * fit, baseline, unit)
     if (labelled) {
-        val label = textPaint(context, size * 0.105f, 215, shadow = false)
-        label.textSize *= (size * 0.62f / label.measureText(tile.label).coerceAtLeast(1f)).coerceAtMost(1f)
-        canvas.drawText(tile.label, (size - label.measureText(tile.label)) / 2, label.baseline(size * 0.72f), label)
+        val label = tileLabel(context, tile.label, size, size * if (tile.isSquare) 0.8f else if (tile.gauge != null) 0.52f else 0.62f)
+        canvas.translate((size - label.width) / 2, size * 0.655f)
+        label.draw(canvas)
     }
     return bitmap
+}
+
+// Shrinks a little to keep words whole, then uses a second line for whatever still doesn't fit.
+private fun tileLabel(context: Context, text: String, size: Float, width: Float): StaticLayout {
+    val paint = TextPaint(textPaint(context, size * 0.105f, 255, shadow = false))
+    val longestWord = text.split(' ').maxOf { paint.measureText(it) }
+    paint.textSize *= (width / longestWord.coerceAtLeast(1f)).coerceIn(LABEL_MIN_SCALE, 1f)
+    fun layout(maxLines: Int = Int.MAX_VALUE) = StaticLayout.Builder.obtain(text, 0, text.length, paint, width.toInt().coerceAtLeast(1))
+        .setAlignment(Layout.Alignment.ALIGN_CENTER)
+        .setBreakStrategy(Layout.BREAK_STRATEGY_BALANCED)
+        .setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_FULL)
+        .setLineSpacing(0f, 0.95f)
+        .setIncludePad(false)
+        .setMaxLines(maxLines)
+        .setEllipsize(TextUtils.TruncateAt.END)
+        .build()
+    val smallest = size * 0.105f * LABEL_MIN_SCALE
+    while (paint.textSize > smallest && layout().lineCount > LABEL_LINES) paint.textSize = (paint.textSize * 0.95f).coerceAtLeast(smallest)
+    return layout(LABEL_LINES)
 }
 
 private fun water(size: Float, level: Float): Path {

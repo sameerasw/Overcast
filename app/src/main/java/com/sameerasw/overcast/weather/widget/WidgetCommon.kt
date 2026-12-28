@@ -98,6 +98,7 @@ internal fun widgetTextColor(mode: WidgetBackground): ColorProvider =
 // Text is baked into bitmaps in white; Material mode tints them at render time so the launcher picks the
 // light or dark onSurface itself instead of whatever theme the app process happened to resolve.
 internal const val WIDGET_TEXT_ARGB = android.graphics.Color.WHITE
+internal const val WIDGET_MUTED_ALPHA = 230
 
 @Composable
 internal fun widgetTextTint(mode: WidgetBackground): ColorFilter? =

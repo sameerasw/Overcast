@@ -14,7 +14,6 @@ import com.sameerasw.overcast.weather.isRtlLocale
 import com.sameerasw.overcast.weather.model.HourlyForecast
 import kotlin.math.max
 
-private const val MUTED_ALPHA = 170
 private const val TRACK_ALPHA = 46
 private const val LABEL_SHARE = 0.3f
 
@@ -48,7 +47,7 @@ internal fun dailyRanges(
     val width = bitmap.width.toFloat()
     val gap = 10f * density
     val main = textPaint(context, textPx, 255, shadow)
-    val muted = textPaint(context, textPx, MUTED_ALPHA, shadow)
+    val muted = textPaint(context, textPx, WIDGET_MUTED_ALPHA, shadow)
     val labelWidth = days.maxOf { main.measureText(it.label) }.coerceAtMost(width * LABEL_SHARE)
     val lowWidth = days.maxOf { muted.measureText(it.lowText) }
     val highWidth = days.maxOf { main.measureText(it.highText) }
@@ -109,7 +108,7 @@ internal fun trendChart(
     val width = bitmap.width.toFloat()
     val height = bitmap.height.toFloat()
     val values = textPaint(context, textPx, 255, shadow)
-    val labels = textPaint(context, textPx * 0.9f, MUTED_ALPHA, shadow)
+    val labels = textPaint(context, textPx * 0.9f, WIDGET_MUTED_ALPHA, shadow)
     val valueBand = values.descent() - values.ascent() + 6f * density
     val labelBand = labels.descent() - labels.ascent() + 2f * density
     val wet = hours.any { it.chanceOfRain > 0 }

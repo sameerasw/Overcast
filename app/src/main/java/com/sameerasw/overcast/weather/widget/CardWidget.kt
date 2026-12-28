@@ -215,7 +215,7 @@ internal fun CardColumn(
     val fontScale = context.widgetFontScale
     val shadow = mode == WidgetBackground.NONE
     val textArgb = WIDGET_TEXT_ARGB
-    val mutedArgb = ColorUtils.setAlphaComponent(textArgb, 190)
+    val mutedArgb = ColorUtils.setAlphaComponent(textArgb, WIDGET_MUTED_ALPHA)
     val textTint = widgetTextTint(mode)
     val muted = mutedTint(mode)
     val textColor = widgetTextColor(mode)
@@ -339,7 +339,7 @@ private fun HourlyStrip(
     val density = resources.displayMetrics.density
     val fontScale = context.widgetFontScale
     val textArgb = WIDGET_TEXT_ARGB
-    val mutedArgb = ColorUtils.setAlphaComponent(textArgb, 190)
+    val mutedArgb = ColorUtils.setAlphaComponent(textArgb, WIDGET_MUTED_ALPHA)
     val textTint = widgetTextTint(mode)
     val muted = mutedTint(mode)
     val textColor = widgetTextColor(mode)

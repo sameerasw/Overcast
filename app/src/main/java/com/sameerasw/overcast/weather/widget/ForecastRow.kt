@@ -108,7 +108,7 @@ internal fun ForecastRow(
     val scale = (height / stackHeight).coerceIn(0f, 1f)
     val tempWidthPx = (itemWidth.value * 0.8f * density).toInt()
     val labelWidthPx = (itemWidth.value * density).toInt()
-    val mutedArgb = ColorUtils.setAlphaComponent(textArgb, 170)
+    val mutedArgb = ColorUtils.setAlphaComponent(textArgb, WIDGET_MUTED_ALPHA)
 
     Row(
         modifier = modifier,

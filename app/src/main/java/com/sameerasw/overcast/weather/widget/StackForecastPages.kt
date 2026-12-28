@@ -178,7 +178,7 @@ private fun HeadedPage(
             val label = remember(title, titleWidth, density, shadow, SystemFontState.enabled) {
                 WidgetTemperatureRenderer.renderText(
                     context, title, 13f * density * context.widgetFontScale, (titleWidth.value * density).toInt(),
-                    ColorUtils.setAlphaComponent(WIDGET_TEXT_ARGB, 190), shadow = shadow,
+                    ColorUtils.setAlphaComponent(WIDGET_TEXT_ARGB, WIDGET_MUTED_ALPHA), shadow = shadow,
                 )
             }
             Row(modifier = GlanceModifier.fillMaxWidth().height(HEADER_HEIGHT), verticalAlignment = Alignment.CenterVertically) {

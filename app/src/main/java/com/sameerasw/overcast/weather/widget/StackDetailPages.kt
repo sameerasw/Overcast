@@ -84,7 +84,7 @@ internal fun PageText(
     val widthPx = (maxWidth.value * density).toInt().coerceAtLeast(1)
     val bitmap = remember(text, sizePx, widthPx, muted, shadow, SystemFontState.enabled) {
         WidgetTemperatureRenderer.renderText(
-            context, text, sizePx, widthPx, ColorUtils.setAlphaComponent(WIDGET_TEXT_ARGB, if (muted) 190 else 255), shadow = shadow,
+            context, text, sizePx, widthPx, ColorUtils.setAlphaComponent(WIDGET_TEXT_ARGB, if (muted) WIDGET_MUTED_ALPHA else 255), shadow = shadow,
         )
     }
     BitmapImage(bitmap, text, if (muted) mutedTint(mode) else widgetTextTint(mode), density)

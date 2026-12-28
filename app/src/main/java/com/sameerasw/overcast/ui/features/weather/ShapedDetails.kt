@@ -57,10 +57,13 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
 import androidx.graphics.shapes.RoundedPolygon
@@ -86,6 +89,10 @@ private val TILE_CORNER = 40.dp
 private val TILE_GAP = 12.dp
 private val ROUND_CORNER = 500.dp
 private const val RISE_MILLIS = 1100
+private const val GAUGE_TITLE_SHARE = 0.72f
+
+// A fixed line height doesn't shrink with the text, so two lines would never fit the space they get.
+private fun TextStyle.wrapped() = copy(lineHeight = 1.15.em, hyphens = Hyphens.Auto)
 
 @Composable
 internal fun rememberShapedDetails(): Boolean {
@@ -273,6 +280,7 @@ private fun ShapedTile(detail: Detail, dewPoint: Detail?, snapshot: WeatherSnaps
 
         val comparison = label == R.string.insight_vs_usual
         val (number, rest) = detail.numberAndUnit()
+        val gauge = label == R.string.weather_detail_rain_chance || label == R.string.weather_detail_pressure
         val inline = label == R.string.weather_detail_precipitation || label == R.string.weather_detail_visibility
 
         Column(
@@ -281,7 +289,7 @@ private fun ShapedTile(detail: Detail, dewPoint: Detail?, snapshot: WeatherSnaps
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Row(
-                Modifier.fillMaxWidth().height(36.dp),
+                Modifier.fillMaxWidth(if (gauge) GAUGE_TITLE_SHARE else 1f).height(36.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
             ) {
@@ -289,7 +297,7 @@ private fun ShapedTile(detail: Detail, dewPoint: Detail?, snapshot: WeatherSnaps
                 Text(
                     stringResource(label),
                     color = palette.onBase,
-                    style = MaterialTheme.typography.titleSmall,
+                    style = MaterialTheme.typography.titleSmall.wrapped(),
                     textAlign = TextAlign.Center,
                     maxLines = 2,
                     autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 14.sp),
@@ -319,7 +327,7 @@ private fun ShapedTile(detail: Detail, dewPoint: Detail?, snapshot: WeatherSnaps
             // A two-line title must not move the primary reading relative to its neighbours.
             Box(Modifier.fillMaxWidth().height(32.dp), contentAlignment = Alignment.Center) {
                 if (!inline && rest.isNotEmpty()) {
-                    Text(rest, color = palette.onBaseMuted, style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center,
+                    Text(rest, color = palette.onBaseMuted, style = MaterialTheme.typography.titleSmall.wrapped(), textAlign = TextAlign.Center,
                         maxLines = 2, autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 14.sp))
                 }
                 if (label == R.string.weather_detail_humidity && dewPoint != null) {
@@ -327,7 +335,7 @@ private fun ShapedTile(detail: Detail, dewPoint: Detail?, snapshot: WeatherSnaps
                     Box(Modifier.size(32.dp).clip(CircleShape).background(palette.accent), contentAlignment = Alignment.Center) {
                         Text(dewPoint.value, color = palette.base, style = MaterialTheme.typography.labelLarge, maxLines = 1)
                     }
-                    Text(stringResource(dewPoint.label), color = palette.onBaseMuted, style = MaterialTheme.typography.labelMedium, maxLines = 2,
+                    Text(stringResource(dewPoint.label), color = palette.onBaseMuted, style = MaterialTheme.typography.labelMedium.wrapped(), maxLines = 2,
                         autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 12.sp), modifier = Modifier.weight(1f, fill = false))
                     }
                 }

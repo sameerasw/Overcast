@@ -78,7 +78,7 @@
     <string name="weather_haptics_title">Simülasyon hapticleri</string>
     <string name="spoken_high_low">En yüksek %1$s, En düşük %2$s</string>
     <string name="spoken_trend">En yüksek %1$s ila %2$s, En düşük %3$s ila %4$s</string>
-    <string name="spoken_trend_rain">Yüksek yağmur ihtimali %%1$d ila %%2$s</string>
+    <string name="spoken_trend_rain">En yüksek yağmur ihtimali %2$s civarında %%%1$d</string>
     <string name="spoken_move_earlier">Daha erkene al</string>
     <string name="spoken_move_later">Daha sonraya ertele</string>
     <string name="spoken_map_play">Oynat</string>
@@ -468,7 +468,7 @@
     <string name="guidance_umbrella">Şemsiyeye ihtiyacınız var mı?</string>
     <string name="guidance_umbrella_now">Evet, şu an yağmur yağıyor</string>
     <string name="guidance_umbrella_from">Evet, %1$s itibariyle yağmur yağacak</string>
-    <string name="guidance_umbrella_maybe">Belki, %2$s civarında %%1$d ihtimal</string>
+    <string name="guidance_umbrella_maybe">Belki, %2$s civarında %%%1$d ihtimal</string>
     <string name="guidance_umbrella_no">Hayır, %1$s kadar yağacak</string>
     <string name="guidance_run">Koşu için en iyi zaman</string>
     <string name="guidance_ride">Sürüş için en iyi zaman</string>
@@ -675,7 +675,7 @@
     <string name="shaped_details_title">Material You şekillerinde koşulları göster</string>
     <string name="tab_weather">Hava durumu</string>
     <string name="tab_sky">Gökyüzü</string>
-    <string name="activity_rain_chance">%%1$d yağmur ihtimali</string>
+    <string name="activity_rain_chance">%%%1$d yağmur ihtimali</string>
     <string name="location_at_top_title">Konumu üst kısımda göster</string>
     <string name="locations_expanded_title">Konumlar listesini genişletilmiş durumda tut</string>
     <string name="action_menu">Menü</string>

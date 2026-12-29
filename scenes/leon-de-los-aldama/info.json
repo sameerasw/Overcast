@@ -1,0 +1,16 @@
+{
+  "name": "León",
+  "country": "Mexico",
+  "latitude": 21.1218,
+  "longitude": -101.6825,
+  "radiusKm": 25,
+  "credit": "",
+  "issue": 194,
+  "planes": [
+    1,
+    1,
+    1,
+    2
+  ],
+  "reviewed": true
+}

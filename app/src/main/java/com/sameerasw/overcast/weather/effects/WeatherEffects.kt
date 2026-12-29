@@ -49,6 +49,8 @@ interface WeatherEffectHaptics {
     fun onDrop(intensity: Float, weight: Float)
     fun onHail(intensity: Float, weight: Float)
     fun onStrike(intensity: Float)
+    fun onLaunch(weight: Float)
+    fun onBurst(weight: Float, crackle: Boolean)
 }
 
 object EffectQuality {
@@ -1138,7 +1140,7 @@ private fun DrawScope.drawLightningBolt(t: Float, intensity: Float, strength: Fl
 
 private fun wrap(value: Float, max: Float): Float = ((value % max) + max) % max
 
-private fun hash(n: Int): Float {
+internal fun hash(n: Int): Float {
     var x = n * 374761393 + 668265263
     x = (x xor (x ushr 13)) * 1274126177
     return ((x xor (x ushr 16)) and 0x7fffffff) / Int.MAX_VALUE.toFloat()

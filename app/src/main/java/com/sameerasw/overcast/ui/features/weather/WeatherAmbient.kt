@@ -80,6 +80,7 @@ import androidx.compose.ui.unit.dp
 import com.sameerasw.overcast.ui.components.LocalWeatherIconStyle
 import com.sameerasw.overcast.utils.CompatibilityMode
 import com.sameerasw.overcast.ui.modifiers.rainOnGlass
+import com.sameerasw.overcast.weather.effects.WeatherEffectHaptics
 import com.sameerasw.overcast.weather.effects.WeatherEffectLayer
 import com.sameerasw.overcast.weather.effects.WeatherEffectSpec
 import com.sameerasw.overcast.weather.effects.WeatherEffects
@@ -122,6 +123,7 @@ internal fun BoxScope.WeatherSkyBackground(
     palette: WeatherPalette,
     collapse: () -> Float,
     rise: () -> Float = { 1f },
+    haptics: WeatherEffectHaptics? = null,
 ) {
     Box(
         Modifier
@@ -136,15 +138,17 @@ internal fun BoxScope.WeatherSkyBackground(
             ),
     )
     snapshot?.let { SkyBody(it, now, collapse, rise) }
-    LocationScene(snapshot, palette, collapse)
+    val fireworks = rememberFireworksShow(snapshot, now, collapse, haptics)
+    val scene = rememberLocationScene(snapshot)
+    fireworks?.let { FireworksSky(it, scene, collapse) }
+    LocationScene(scene, palette, collapse, fireworks)
 }
 
 @Composable
-private fun LocationScene(snapshot: WeatherSnapshot?, palette: WeatherPalette, collapse: () -> Float) {
-    val scene = rememberLocationScene(snapshot)
+private fun LocationScene(scene: LocationScene?, palette: WeatherPalette, collapse: () -> Float, fireworks: FireworksShow?) {
     Crossfade(scene, animationSpec = tween(1200), label = "locationScene") { shown ->
         if (shown == null) return@Crossfade
-        Box(Modifier.fillMaxWidth().height(SKY_HEIGHT + SCENE_DROP)) {
+        Box(Modifier.fillMaxWidth().height(SCENE_AREA_HEIGHT)) {
             Image(
                 painter = rememberScenePainter(shown),
                 contentDescription = null,
@@ -154,12 +158,13 @@ private fun LocationScene(snapshot: WeatherSnapshot?, palette: WeatherPalette, c
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
                     .graphicsLayer {
-                        alpha = SCENE_ALPHA * (1f - collapse() * 1.4f).coerceIn(0f, 1f)
+                        alpha = SCENE_ALPHA * sceneVisibility(collapse())
                         translationY = -collapse() * 30.dp.toPx()
                         compositingStrategy = CompositingStrategy.Offscreen
                     }
                     .drawWithContent {
                         drawContent()
+                        fireworks?.run { drawGlow(Size(size.width, SCENE_AREA_HEIGHT.toPx())) }
                         drawRect(Brush.verticalGradient(0.45f to Color.Black, 1f to Color.Transparent), blendMode = BlendMode.DstIn)
                     },
             )
@@ -168,7 +173,7 @@ private fun LocationScene(snapshot: WeatherSnapshot?, palette: WeatherPalette, c
 }
 
 @Composable
-private fun rememberSettingsVersion(settings: SettingsRepository): Int {
+internal fun rememberSettingsVersion(settings: SettingsRepository): Int {
     var version by remember { mutableIntStateOf(0) }
     DisposableEffect(settings) {
         val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> version++ }
@@ -267,6 +272,9 @@ private fun PlaceScene.sceneVector(): ImageVector =
 
 private const val SCENE_ALPHA = 0.85f
 private val SCENE_DROP = 150.dp
+internal val SCENE_AREA_HEIGHT = SKY_HEIGHT + SCENE_DROP
+
+internal fun sceneVisibility(collapse: Float): Float = (1f - collapse * 1.4f).coerceIn(0f, 1f)
 
 internal fun sceneTint(palette: WeatherPalette): Color =
     if (palette.isLight) lerp(palette.glow, palette.accent, 0.35f) else if (palette.glow.luminance() < 0.03f) lerp(palette.glow, palette.accent, 0.2f) else palette.base

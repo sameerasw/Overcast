@@ -901,7 +901,13 @@ fun WeatherScreen(
                             }
                         },
                 ) {
-                    WeatherSkyBackground(snapshot, presentation.clock, skyPalette, collapse = { collapse.floatValue })
+                    WeatherSkyBackground(
+                        snapshot,
+                        presentation.clock,
+                        skyPalette,
+                        collapse = { collapse.floatValue },
+                        haptics = effectHaptics.takeIf { effectRamp > 0.6f },
+                    )
                     if (effectRamp > 0f) {
                         val surfaceBuffer = remember { ArrayList<RainSurface>(24) }
                         WeatherEffects(

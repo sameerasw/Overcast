@@ -82,6 +82,8 @@ fun WeatherExperimentsUI(modifier: Modifier = Modifier) {
 
     var apiFrozen by remember { mutableStateOf(settings.getBoolean(SettingsRepository.KEY_DEBUG_FREEZE_API, false)) }
 
+    var fireworks by remember { mutableStateOf(settings.getBoolean(SettingsRepository.KEY_DEBUG_SIMULATED_FIREWORKS, false)) }
+
     var demoMode by remember { mutableStateOf(settings.getBoolean(SettingsRepository.KEY_DEBUG_DEMO_MODE, false)) }
 
     val testAlerts = AlertKind.entries.map { kind -> TestAlert(kind.label(context), kind.iconRes) { WeatherNotifications.postTestAlert(context, kind) } } +
@@ -121,6 +123,16 @@ fun WeatherExperimentsUI(modifier: Modifier = Modifier) {
                 HapticUtil.performVirtualKeyHaptic(view)
                 apiFrozen = it
                 settings.putBoolean(SettingsRepository.KEY_DEBUG_FREEZE_API, it)
+            },
+        )
+        IconToggleItem(
+            iconRes = R.drawable.rounded_auto_awesome_24,
+            title = stringResource(R.string.dev_simulate_fireworks_title),
+            isChecked = fireworks,
+            onCheckedChange = {
+                HapticUtil.performVirtualKeyHaptic(view)
+                fireworks = it
+                settings.putBoolean(SettingsRepository.KEY_DEBUG_SIMULATED_FIREWORKS, it)
             },
         )
         ConfigPickerItem(

@@ -449,15 +449,15 @@
     <string name="insight_vs_usual">Bugün ve ortalamalar</string>
     <string name="insight_normal">Normaller civarında</string>
     <string name="insight_warmer">%1$s daha sıcak</string>
-    <string name="insight_cooler">%1$s daha serin</string>
-    <string name="insight_confidence">Tahmin güveni</string>
-    <string name="what_to_show_title">Ne gösterilmeli</string>
+    <string name="insight_cooler">%1$s daha soğuk</string>
+    <string name="insight_confidence">Tahmin güvenilirliği</string>
+    <string name="what_to_show_title">Göster / Gizle</string>
     <string name="section_details">Hava durumu ayrıntıları</string>
     <string name="section_radar">Yağış radarı</string>
     <string name="section_sun">Güneş ve ay</string>
     <string name="trend_title">Önümüzdeki 24 saat</string>
     <string name="uv_level_low">Düşük</string>
-    <string name="uv_level_moderate">Ilıman</string>
+    <string name="uv_level_moderate">Ortalama</string>
     <string name="uv_level_high">Yüksek</string>
     <string name="uv_level_very_high">Çok yüksek</string>
     <string name="uv_level_extreme">Aşırı</string>
@@ -468,11 +468,11 @@
     <string name="day_dial_exit_fullscreen">Tam ekrandan çıkış</string>
     <string name="day_dial_zoom_out">Tüm günü göster</string>
     <string name="day_dial_zoom_in">Tekrar yakınlaştır</string>
-    <string name="golden_hour">Altın saat</string>
-    <string name="blue_hour">Mavi saat</string>
+    <string name="golden_hour">Altın ışık</string>
+    <string name="blue_hour">Mavi ışık</string>
     <string name="moon_full_tonight">Bu gece dolunay var</string>
     <plurals name="moon_full_in_days">
-        <item quantity="one">Dolunaya %1$d gün kaldı</item>
+        <item quantity="one">Dolunay %1$d gün sonra</item>
         <item quantity="other">Dolunay %1$d gün sonra</item>
     </plurals>
     <string name="activity_title">Etkinlikler</string>
@@ -484,7 +484,7 @@
     <string name="activity_good">İyi</string>
     <string name="activity_fair">Yeterli</string>
     <string name="activity_poor">Zayıf</string>
-    <string name="guidance_umbrella">Şemsiyeye ihtiyacınız var mı?</string>
+    <string name="guidance_umbrella">Şemsiyeye ihtiyacım var mı?</string>
     <string name="guidance_umbrella_now">Evet, şu an yağmur yağıyor</string>
     <string name="guidance_umbrella_from">Evet, %1$s itibariyle yağmur yağacak</string>
     <string name="guidance_umbrella_maybe">Belki, %2$s civarında %%%1$d ihtimal</string>
@@ -493,7 +493,7 @@
     <string name="guidance_ride">Sürüş için en iyi zaman</string>
     <string name="guidance_now_good">Şu anda</string>
     <string name="guidance_best_at">%1$s, %2$s</string>
-    <string name="guidance_not_today">Bugün pek iyi değil</string>
+    <string name="guidance_not_today">Bugün pek uygun değil</string>
     <string name="guidance_laundry">Çamaşırları asmalı mıyım?</string>
     <string name="guidance_laundry_yes">Evet, kurutma için güzel bir hava</string>
     <string name="guidance_laundry_until">Evet, %1$s kadar</string>
@@ -501,9 +501,9 @@
     <string name="guidance_stars">Bu gece yıldızları mı izleyeceksin?</string>
     <string name="guidance_stars_at">En net sonuç yaklaşık %1$s civarında</string>
     <string name="guidance_stars_cloudy">Bu gece çok bulutlu</string>
-    <string name="guidance_sunscreen">Güneş kremi lazım mı?</string>
+    <string name="guidance_sunscreen">Güneş kremi gerekli mi?</string>
     <string name="guidance_sunscreen_yes">Evet, %1$s ile %2$s arasında</string>
-    <string name="guidance_sunscreen_no">Bugün değil</string>
+    <string name="guidance_sunscreen_no">Bugün gerekli değil</string>
     <string name="guidance_tomorrow_at">yarın %1$s</string>
     <string name="change_title">Tahmin güncellendi</string>
     <string name="change_rain_new">%1$s itibaren yağmur bekleniyor</string>
@@ -542,7 +542,7 @@
     <string name="notify_channel_sky">Gökyüzü olayları</string>
     <string name="notify_sky_peaks">Bu gece %1$s civarında zirve yapacak</string>
     <string name="notify_sky_clear">Gökyüzü açık görünüyor</string>
-    <string name="notify_sky_cloudy">Hava bulut lanabilir</string>
+    <string name="notify_sky_cloudy">Hava bulutlu olabilir</string>
     <string name="notify_sky_aurora">%1$s bekleniyor. Hava karardıktan sonra kuzey ufkuna doğru bakın</string>
     <string name="notify_sky_snow">%1$s civarında kar bekleniyor</string>
     <string name="notify_sky_today">Bugün</string>
@@ -554,7 +554,7 @@
     <string name="widget_aqi_label">Hava kalitesi</string>
     <string name="widget_aqi_description">Mevcut hava kalitesi endeksi</string>
     <string name="day_trend_title">Geçmiş ve yaklaşan hava</string>
-    <string name="day_trend_upcoming">Yaklaşan hava</string>
+    <string name="day_trend_upcoming">Yaklaşan hava durumu</string>
     <string name="day_trend_history">Hava durumu geçmişi</string>
     <plurals name="day_trend_days">
         <item quantity="one">%1$d gün</item>
@@ -688,7 +688,7 @@
     <string name="nowcast_intensity_range">%1$s ile %2$s arasında</string>
     <string name="nowcast_from_until">%2$s ile %3$s arasında %1$s yağış</string>
     <string name="nowcast_from_past">%2$s kaynaklı %1$s yağışı, %3$s sonrasında da devam ediyor</string>
-    <string name="nowcast_until">%1$s\'e kadar yağmur yağar, ta ki \'ye%2$s kadar</string>
+    <string name="nowcast_until">%1$s kadar yağmur yağmurlu, ta ki %2$s kadar</string>
     <string name="nowcast_past">%1$s yağış %2$s sonrasında da devam ediyor</string>
     <string name="dev_simulate_rain_title">Yağış tahminini simüle et</string>
     <string name="shaped_details_title">Material You şekillerinde koşulları göster</string>

@@ -443,6 +443,7 @@ private fun ShareCardContent(moment: ShareMoment, units: WeatherUnits, scene: Lo
     ) {
         SkyBody(snapshot, { moment.timeMillis }, { 0f })
         if (scene != null && ShareExtra.LANDSCAPE.name in extras) {
+            val overlay = rememberSceneOverlay(scene, snapshot, moment.timeMillis, palette)
             Image(
                 painter = rememberScenePainter(scene),
                 contentDescription = null,
@@ -459,7 +460,8 @@ private fun ShareCardContent(moment: ShareMoment, units: WeatherUnits, scene: Lo
                     .drawWithContent {
                         drawContent()
                         drawRect(Brush.verticalGradient(0.45f to Color.Black, 1f to Color.Transparent), blendMode = BlendMode.DstIn)
-                    },
+                    }
+                    .sceneOverlay(overlay),
             )
         }
         if (ShareExtra.EFFECTS.name in extras) {

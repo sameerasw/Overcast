@@ -40,6 +40,7 @@ import com.sameerasw.overcast.weather.DemoMode
 import com.sameerasw.overcast.weather.WeatherRepository
 import com.sameerasw.overcast.weather.location.WeatherPlace
 import com.sameerasw.overcast.weather.scene.LocationScene
+import com.sameerasw.overcast.weather.scene.NightMoment
 import com.sameerasw.overcast.weather.scene.PlaceScene
 import com.sameerasw.overcast.weather.scene.SceneCatalog
 import com.sameerasw.overcast.weather.scene.SceneRepository
@@ -247,7 +248,8 @@ internal fun rememberKnownScenes(places: List<WeatherPlace>): Map<String, Locati
 }
 
 @Composable
-internal fun BoxScope.PlaceCardBackground(palette: WeatherPalette, scene: LocationScene?) {
+internal fun BoxScope.PlaceCardBackground(palette: WeatherPalette, scene: LocationScene?, moment: NightMoment? = null, snow: Float = 0f) {
+    val overlay = rememberSceneOverlay(scene, moment, snow, snowTint(palette).toArgb(), CARD_OVERLAY_PX)
     Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(palette.glow, palette.glowSecondary)))) {
         if (scene != null) {
             Image(
@@ -266,7 +268,8 @@ internal fun BoxScope.PlaceCardBackground(palette: WeatherPalette, scene: Locati
                     .drawWithContent {
                         drawContent()
                         drawRect(Brush.horizontalGradient(0f to Color.Transparent, 0.45f to Color.Black), blendMode = BlendMode.DstIn)
-                    },
+                    }
+                    .sceneOverlay(overlay),
             )
         }
     }

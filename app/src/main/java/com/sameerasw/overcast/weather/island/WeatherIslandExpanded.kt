@@ -22,6 +22,8 @@ import com.sameerasw.overcast.ui.features.weather.drawSkyBody
 import com.sameerasw.overcast.ui.features.weather.rememberLocationScene
 import com.sameerasw.overcast.ui.features.weather.rememberScenePainter
 import com.sameerasw.overcast.ui.features.weather.rememberMinuteClock
+import com.sameerasw.overcast.ui.features.weather.rememberSceneOverlay
+import com.sameerasw.overcast.ui.features.weather.sceneOverlay
 import com.sameerasw.overcast.ui.features.weather.sceneTint
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -219,6 +221,7 @@ private fun IslandSky(snapshot: WeatherSnapshot, clearTop: Dp, modifier: Modifie
         }
         Canvas(Modifier.matchParentSize()) { drawSkyBody(snapshot, now) }
         if (scene != null) {
+            val overlay = rememberSceneOverlay(scene, snapshot, now, palette)
             Image(
                 painter = rememberScenePainter(scene),
                 contentDescription = null,
@@ -234,7 +237,8 @@ private fun IslandSky(snapshot: WeatherSnapshot, clearTop: Dp, modifier: Modifie
                     .drawWithContent {
                         drawContent()
                         drawRect(Brush.verticalGradient(0.4f to Color.Black, 1f to Color.Transparent), blendMode = BlendMode.DstIn)
-                    },
+                    }
+                    .sceneOverlay(overlay),
             )
         }
     }

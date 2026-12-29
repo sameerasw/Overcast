@@ -1,10 +1,12 @@
 package com.sameerasw.overcast.weather.scene
 
+import com.sameerasw.overcast.weather.SolarTimes
 import com.sameerasw.overcast.weather.WeatherTime
 import com.sameerasw.overcast.weather.effects.hash
 import com.sameerasw.overcast.weather.model.WeatherSnapshot
 import java.time.Instant
 import java.time.ZoneId
+import java.time.ZoneOffset
 import java.time.ZonedDateTime
 import kotlin.math.pow
 
@@ -14,6 +16,7 @@ private const val EARLY_SHARE = 0.12f
 private const val FIRST_BEDTIME = 21.8f
 private const val DEFAULT_SUNSET = 18.5f
 private const val DEFAULT_SUNRISE = 30.25f
+private const val SUN_AT_HORIZON = -0.833
 
 // Hours run from noon to noon, so 01:00 is 25. Each night has its own number, which changes the windows that light up.
 internal data class NightMoment(val hour: Float, val sunset: Float, val sunrise: Float, val night: Int) {
@@ -40,6 +43,14 @@ internal data class NightMoment(val hour: Float, val sunset: Float, val sunrise:
             val sunset = snapshot.extras?.sunsetMillis
             val sunrise = snapshot.extras?.sunriseMillis
             if ((sunset == null || sunrise == null) && snapshot.isDay) return null
+            return of(time, sunset, sunrise, zone)
+        }
+
+        // For places without a forecast. Their clock follows the sun, which is close enough for bedtime.
+        fun at(latitude: Double, longitude: Double, time: Long): NightMoment? {
+            val zone = ZoneOffset.ofTotalSeconds((longitude / 15 * 3600).toInt())
+            val sunset = SolarTimes.timeAtElevation(time, latitude, longitude, SUN_AT_HORIZON, morning = false) ?: return null
+            val sunrise = SolarTimes.timeAtElevation(time, latitude, longitude, SUN_AT_HORIZON, morning = true) ?: return null
             return of(time, sunset, sunrise, zone)
         }
 

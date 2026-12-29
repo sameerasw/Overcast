@@ -8,18 +8,28 @@ import android.graphics.Paint
 import androidx.core.graphics.ColorUtils
 import androidx.core.graphics.createBitmap
 import com.sameerasw.overcast.weather.scene.LocationScene
+import com.sameerasw.overcast.weather.scene.NightMoment
 import com.sameerasw.overcast.weather.scene.PlaceScene
 import com.sameerasw.overcast.weather.scene.SceneShape
+import com.sameerasw.overcast.weather.scene.SceneStills
+import com.sameerasw.overcast.weather.scene.SceneWeather
 import com.sameerasw.overcast.weather.scene.shapes
 import kotlin.math.ceil
 
 internal fun LocationScene.solid(context: Context): SolidScene = SolidScene(shapes(context))
 
+// The scene as it looks right now, with its lights and snow.
+internal fun WidgetWeather.solidScene(context: Context): SolidScene? = scene?.let { scene ->
+    val moment = snapshot?.let { NightMoment.of(it, now) }
+    val snow = snapshot?.let { SceneWeather.of(it).snow } ?: 0f
+    SolidScene(scene.shapes(context)) { width, snowColor -> SceneStills.overlay(context, scene, width, moment, snow, snowColor) }
+}
+
 // A nearer, darker layer replaces what it covers. A fainter one on top of a darker one is a detail, so it only darkens it.
 internal fun solidShade(below: Float, shade: Float): Float = if (shade >= below) shade else below + (1 - below) * shade
 
 // Scenes are drawn in see-through layers. Here each layer becomes a solid shade instead, so nothing shows through it.
-internal class SolidScene(private val shapes: List<SceneShape>) {
+internal class SolidScene(private val shapes: List<SceneShape>, val overlay: (width: Int, snowColor: Int) -> Bitmap? = { _, _ -> null }) {
     fun draw(width: Int, far: Int, near: Int): Bitmap {
         val height = ceil(width * PlaceScene.SCENE_HEIGHT / PlaceScene.SCENE_WIDTH).toInt().coerceAtLeast(1)
         val layer = createBitmap(width, height)

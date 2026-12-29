@@ -38,6 +38,7 @@ private const val COARSE_RIPPLE_STEP = 2.2f
 private const val REFLECTED_HEIGHT = 60f
 private const val SHARP_SQUEEZE = 0.5f
 private const val GLINT_AREA = 200f
+private const val STILL_BEACON = 0.8f
 private const val SHORE_GAP = 2.5f
 
 // Where the silhouettes start to fade out in a scene with water, as a share of its height.
@@ -255,7 +256,18 @@ internal class SceneLights private constructor(private val planes: List<LightPla
         if (hasWater) drawWater(canvas, place, time, ink)
     }
 
-    private fun drawLights(canvas: Canvas, scene: ScenePlanes, place: Place, time: Float) = with(place) {
+    // One moment of the night without motion. The buildings aren't mirrored, since a picture has no room below the shore.
+    fun drawStill(canvas: Canvas, scene: ScenePlanes, width: Int, height: Int, moment: NightMoment) {
+        this.width = width
+        this.height = height
+        step(moment, now = 0L, animate = false)
+        if (darkness <= 0f) return
+        val place = Place(scene, 0f, 0f, width.toFloat(), height.toFloat(), shift = 0f, sink = 0f)
+        drawLights(canvas, scene, place, time = null)
+        if (hasWater) drawWater(canvas, place, time = 0f, ink = null)
+    }
+
+    private fun drawLights(canvas: Canvas, scene: ScenePlanes, place: Place, time: Float?) = with(place) {
         val layer = canvas.saveLayer(left, top, left + width, top + height, null)
         var drawn = false
         planes.forEachIndexed { index, plane ->
@@ -292,8 +304,8 @@ internal class SceneLights private constructor(private val planes: List<LightPla
         fun move(rect: RectF, plane: Int) = rect.set(x(plane), y(plane), x(plane) + width, y(plane) + height)
     }
 
-    private fun drawBeacon(canvas: Canvas, beacon: Beacon, place: Place, plane: Int, time: Float) {
-        val pulse = maxOf(0f, sin(time / 0.7f + beacon.phase))
+    private fun drawBeacon(canvas: Canvas, beacon: Beacon, place: Place, plane: Int, time: Float?) {
+        val pulse = time?.let { maxOf(0f, sin(it / 0.7f + beacon.phase)) } ?: STILL_BEACON
         val level = darkness * (0.25f + 0.75f * pulse * pulse)
         val x = place.x(plane) + beacon.x * place.scaleX
         val y = place.y(plane) + beacon.y * place.scaleY
@@ -305,17 +317,17 @@ internal class SceneLights private constructor(private val planes: List<LightPla
         }
     }
 
-    private fun drawWater(canvas: Canvas, place: Place, time: Float, ink: Int) = with(place) {
+    private fun drawWater(canvas: Canvas, place: Place, time: Float, ink: Int?) = with(place) {
         val below = PlaceScene.WATER_BELOW * scaleY
         val layer = canvas.saveLayer(left, top, left + width, top + height + below, null)
         var drawn = false
-        mirrorPaint.color = ink
+        if (ink != null) mirrorPaint.color = ink
         planes.forEachIndexed { index, plane ->
             if (drawn) hideBehind(canvas, place, index)
             plane.water.forEach { area ->
                 val end = if (area.bottom >= PlaceScene.OPEN_WATER) PlaceScene.SCENE_HEIGHT + PlaceScene.WATER_BELOW else area.bottom
-                reflect(canvas, place, index, area, end, time)
-                glint(canvas, place, index, area, end, time)
+                reflect(canvas, place, index, area, end, time, buildings = ink != null)
+                if (ink != null) glint(canvas, place, index, area, end, time)
                 drawn = true
             }
         }
@@ -336,7 +348,7 @@ internal class SceneLights private constructor(private val planes: List<LightPla
     }
 
     // The scene is flipped at the shore, then cut into strips that drift sideways.
-    private fun reflect(canvas: Canvas, place: Place, plane: Int, area: RectF, end: Float, time: Float) = with(place) {
+    private fun reflect(canvas: Canvas, place: Place, plane: Int, area: RectF, end: Float, time: Float, buildings: Boolean) = with(place) {
         val shore = shores.getValue(area)
         val depth = maxOf(end - shore, 1f)
         val squeeze = minOf(1f, depth / REFLECTED_HEIGHT)
@@ -344,7 +356,7 @@ internal class SceneLights private constructor(private val planes: List<LightPla
         val x = x(plane)
         val y = y(plane)
         val line = y + shore * scaleY
-        val buildings = 0.9f - 0.35f * darkness
+        val buildingStrength = 0.9f - 0.35f * darkness
         var from = area.top
         while (from < end) {
             val to = minOf(from + step, end)
@@ -354,8 +366,8 @@ internal class SceneLights private constructor(private val planes: List<LightPla
             canvas.clipRect(x + area.left * scaleX, y + from * scaleY, x + area.right * scaleX, y + to * scaleY)
             canvas.translate(sin(time / 0.55f + from * 1.7f) * (0.2f + below * 0.05f) * scaleX, 0f)
             canvas.scale(1f, -squeeze, 0f, line)
-            mirrorPaint.alpha = (buildings * strength * 255).toInt().coerceIn(0, 255)
-            for (index in 0..plane) scene.drawPlane(canvas, index, left, top, width, height, mirrorPaint, shift, sink)
+            mirrorPaint.alpha = (buildingStrength * strength * 255).toInt().coerceIn(0, 255)
+            if (buildings) for (index in 0..plane) scene.drawPlane(canvas, index, left, top, width, height, mirrorPaint, shift, sink)
             if (darkness > 0f) {
                 planes.forEachIndexed { index, source ->
                     source.shown?.let { image ->

@@ -55,4 +55,17 @@ class NightMomentTest {
         assertNull(marked.beacons)
         assertTrue(!plain.hasMarks)
     }
+
+    @Test fun placesWithoutAForecastFollowTheSun() {
+        val evening = NightMoment.at(6.93, 79.85, millis(10, 21, 0))!!
+        assertEquals(21f, evening.hour, 0.3f)
+        assertEquals(18.4f, evening.sunset, 0.5f)
+        assertEquals(1f, evening.darkness, 0f)
+        assertEquals(0f, NightMoment.at(6.93, 79.85, millis(10, 12, 0))!!.darkness, 0f)
+        assertEquals(0f, NightMoment.at(34.05, -118.24, millis(11, 4, 0))!!.darkness, 0f)
+    }
+
+    @Test fun placesInMidnightSunHaveNoNight() {
+        assertNull(NightMoment.at(78.2, 15.6, millis(21, 23, 0)))
+    }
 }

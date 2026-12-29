@@ -15,7 +15,6 @@ import android.graphics.Paint
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
 import android.graphics.Shader
-import android.graphics.drawable.Drawable
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -35,10 +34,10 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.util.lerp
 import androidx.core.content.ContextCompat
 import com.sameerasw.overcast.data.repository.SettingsRepository
+import com.sameerasw.overcast.ui.features.weather.SCENE_ASPECT
 import com.sameerasw.overcast.ui.features.weather.WeatherPalette
 import com.sameerasw.overcast.ui.features.weather.atSkyTime
 import com.sameerasw.overcast.ui.features.weather.drawSkyBody
-import com.sameerasw.overcast.ui.features.weather.drawableRes
 import com.sameerasw.overcast.ui.features.weather.sceneTint
 import com.sameerasw.overcast.ui.features.weather.skySunAnchor
 import com.sameerasw.overcast.utils.DeviceUtils
@@ -55,10 +54,10 @@ import com.sameerasw.overcast.weather.effects.drawFireworkGlow
 import com.sameerasw.overcast.weather.effects.drawFireworks
 import com.sameerasw.overcast.weather.effects.isNewYearsDay
 import com.sameerasw.overcast.weather.model.WeatherSnapshot
-import com.sameerasw.overcast.weather.scene.LocationScene
 import com.sameerasw.overcast.weather.scene.SceneCatalog
-import com.sameerasw.overcast.weather.scene.SceneDrawable
+import com.sameerasw.overcast.weather.scene.ScenePlanes
 import com.sameerasw.overcast.weather.scene.SceneRepository
+import com.sameerasw.overcast.weather.scene.planes
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -87,7 +86,8 @@ class OvercastWallpaperService : WallpaperService() {
         private val fadePaint = Paint().apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN) }
         private var realSnapshot: WeatherSnapshot? = null
         private var shown: Presentation? = null
-        private var sceneDrawable: Drawable? = null
+        private val planePaint = Paint(Paint.FILTER_BITMAP_FLAG)
+        private var scenePlanes: ScenePlanes? = null
         private var sceneJob: Job? = null
         private var visible = false
         private var offsetX = 0.5f
@@ -172,7 +172,7 @@ class OvercastWallpaperService : WallpaperService() {
                     val placeChanged = state.snapshot?.locationName != realSnapshot?.locationName
                     realSnapshot = state.snapshot
                     shown = null
-                    if (placeChanged || sceneDrawable == null) loadScene()
+                    if (placeChanged || scenePlanes == null) loadScene()
                     reportColors()
                 }
             }
@@ -182,12 +182,7 @@ class OvercastWallpaperService : WallpaperService() {
             val current = realSnapshot ?: return
             sceneJob?.cancel()
             sceneJob = scope.launch {
-                val scene = runCatching { SceneRepository.current(applicationContext, current.locationName) }.getOrNull()
-                sceneDrawable = when (scene) {
-                    is LocationScene.Generic -> ContextCompat.getDrawable(applicationContext, scene.type.drawableRes)?.mutate()
-                    is LocationScene.Place -> SceneDrawable(scene.place.scene)
-                    null -> null
-                }
+                scenePlanes = runCatching { SceneRepository.current(applicationContext, current.locationName)?.planes(applicationContext) }.getOrNull()
             }
         }
 
@@ -327,14 +322,13 @@ class OvercastWallpaperService : WallpaperService() {
             if (showTime != null) {
                 val sky = canvas.saveLayer(0f, 0f, width, bottom, null)
                 drawScope.draw(density, LayoutDirection.Ltr, composeCanvas, Size(width, bottom)) { drawFireworks(showTime) }
-                sceneDrawable?.let {
-                    placeScene(it, width, bottom)
+                scenePlanes?.let {
                     canvas.saveLayer(0f, bottom - width * SCENE_ASPECT, width, bottom, coverPaint)
-                    it.draw(canvas)
+                    drawPlanes(canvas, it, width, bottom, intro)
                 }
                 canvas.restoreToCount(sky)
             }
-            sceneDrawable?.let { drawScene(canvas, it, palette, width, bottom, showTime) }
+            scenePlanes?.let { drawScene(canvas, it, palette, width, bottom, intro, showTime) }
             canvas.restore()
 
             val t = (nanos - start) / 1_000_000_000f
@@ -358,20 +352,19 @@ class OvercastWallpaperService : WallpaperService() {
             return SunAnchor(effectsPivot + (onScreen - effectsPivot) / lerp(EFFECTS_START_SCALE, 1f, intro), anchor.strength)
         }
 
-        private fun placeScene(drawable: Drawable, width: Float, bottom: Float) {
-            val shift = (offsetX - 0.5f) * -width * PARALLAX
+        private fun drawPlanes(canvas: Canvas, planes: ScenePlanes, width: Float, bottom: Float, intro: Float) {
             val bleed = width * PARALLAX
-            drawable.setBounds((-bleed + shift).toInt(), (bottom - width * SCENE_ASPECT).toInt(), (width + bleed + shift).toInt(), bottom.toInt())
+            val height = width * SCENE_ASPECT
+            planes.draw(canvas, -bleed, bottom - height, width + 2 * bleed, height, planePaint, (0.5f - offsetX) * 2f * bleed, (1f - intro) * width * SCENE_SINK)
         }
 
-        private fun drawScene(canvas: Canvas, drawable: Drawable, palette: WeatherPalette, width: Float, bottom: Float, showTime: Float?) {
+        private fun drawScene(canvas: Canvas, planes: ScenePlanes, palette: WeatherPalette, width: Float, bottom: Float, intro: Float, showTime: Float?) {
             val top = bottom - width * SCENE_ASPECT
             val bleed = width * PARALLAX
-            drawable.setTint(sceneTint(palette).toArgb())
-            placeScene(drawable, width, bottom)
+            planePaint.color = sceneTint(palette).toArgb()
             scenePaint.alpha = (SCENE_ALPHA * 255).toInt()
             val layer = canvas.saveLayer(-bleed, top, width + bleed, bottom, scenePaint)
-            drawable.draw(canvas)
+            drawPlanes(canvas, planes, width, bottom, intro)
             if (showTime != null) {
                 drawScope.draw(density, LayoutDirection.Ltr, ComposeCanvas(canvas), Size(width, bottom)) { drawFireworkGlow(showTime, size) }
             }
@@ -404,10 +397,10 @@ class OvercastWallpaperService : WallpaperService() {
         const val LOCK_CHECK_NS = 150_000_000L
         const val EFFECT_STRENGTH = 1.7f
         const val SKY_FRACTION = 0.42f
-        const val SCENE_ASPECT = 140f / 360f
         const val SCENE_BOTTOM = 0.62f
         const val SCENE_ALPHA = 0.85f
         const val PARALLAX = 0.06f
+        const val SCENE_SINK = 0.05f
         const val LOCKED_ZOOM = 0.55f
         const val OVERLAY_DEPTH = 0.6f
         const val ZOOM_STIFFNESS = 22f

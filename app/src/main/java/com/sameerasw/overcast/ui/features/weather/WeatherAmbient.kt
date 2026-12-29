@@ -2,6 +2,7 @@ package com.sameerasw.overcast.ui.features.weather
 
 import androidx.compose.foundation.background
 import android.content.SharedPreferences
+import android.graphics.Paint
 import androidx.compose.runtime.DisposableEffect
 import com.sameerasw.overcast.data.repository.SettingsRepository
 import androidx.compose.animation.Crossfade
@@ -10,17 +11,20 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.SolidColor
@@ -140,36 +144,47 @@ internal fun BoxScope.WeatherSkyBackground(
     snapshot?.let { SkyBody(it, now, collapse, rise) }
     val fireworks = rememberFireworksShow(snapshot, collapse, haptics)
     val scene = rememberLocationScene(snapshot)
-    fireworks?.let { FireworksSky(it, scene, collapse) }
-    LocationScene(scene, palette, collapse, fireworks)
+    val motion = rememberSceneMotion(collapse)
+    fireworks?.let { FireworksSky(it, scene, motion, collapse) }
+    LocationScene(scene, palette, collapse, motion, fireworks)
 }
 
 @Composable
-private fun LocationScene(scene: LocationScene?, palette: WeatherPalette, collapse: () -> Float, fireworks: FireworksShow?) {
+private fun LocationScene(scene: LocationScene?, palette: WeatherPalette, collapse: () -> Float, motion: SceneMotion?, fireworks: FireworksShow?) {
     Crossfade(scene, animationSpec = tween(1200), label = "locationScene") { shown ->
         if (shown == null) return@Crossfade
         Box(Modifier.fillMaxWidth().height(SCENE_AREA_HEIGHT)) {
-            Image(
-                painter = rememberScenePainter(shown),
-                contentDescription = null,
-                contentScale = ContentScale.FillWidth,
-                colorFilter = ColorFilter.tint(sceneTint(palette)),
-                modifier = Modifier
+            val planes = rememberScenePlanes(shown)
+            val paint = remember { Paint(Paint.FILTER_BITMAP_FLAG) }
+            Spacer(
+                Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
+                    .sceneHeight()
                     .graphicsLayer {
                         alpha = SCENE_ALPHA * sceneVisibility(collapse())
                         translationY = -collapse() * 30.dp.toPx()
                         compositingStrategy = CompositingStrategy.Offscreen
                     }
-                    .drawWithContent {
-                        drawContent()
+                    .drawBehind {
+                        paint.color = sceneTint(palette).toArgb()
+                        drawScenePlanes(planes, paint, motion, collapse())
                         fireworks?.run { drawGlow(Size(size.width, SCENE_AREA_HEIGHT.toPx())) }
-                        drawRect(Brush.verticalGradient(0.45f to Color.Black, 1f to Color.Transparent), blendMode = BlendMode.DstIn)
+                        val shownHeight = minOf(size.width * SCENE_ASPECT, size.height)
+                        drawRect(
+                            Brush.verticalGradient(listOf(Color.Black, Color.Transparent), startY = size.height - shownHeight * 0.55f, endY = size.height),
+                            blendMode = BlendMode.DstIn,
+                        )
                     },
             )
         }
     }
+}
+
+private fun Modifier.sceneHeight(): Modifier = layout { measurable, constraints ->
+    val height = ((constraints.maxWidth + 2 * SCENE_REACH.toPx()) * SCENE_ASPECT).roundToInt().coerceAtMost(constraints.maxHeight)
+    val placeable = measurable.measure(Constraints.fixed(constraints.maxWidth, height))
+    layout(placeable.width, height) { placeable.place(0, 0) }
 }
 
 @Composable

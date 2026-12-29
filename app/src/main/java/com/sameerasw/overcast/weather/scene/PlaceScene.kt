@@ -23,6 +23,7 @@ data class PlaceScene(
     val credit: String,
     val scene: List<SceneLayer>,
     val landmark: List<SceneLayer>,
+    val planes: List<Int>? = null,
 ) {
     companion object {
         const val SCENE_WIDTH = 360f
@@ -68,6 +69,7 @@ class SceneCatalogData(val revision: Int, val scenes: List<PlaceScene>, val pack
             val longitude = o["longitude"].asDouble
             val radiusKm = o["radiusKm"].asDouble
             require(latitude in -90.0..90.0 && longitude in -180.0..180.0 && radiusKm > 0)
+            val scene = layers(o, "scene")
             return PlaceScene(
                 id = o["id"].asString,
                 name = o["name"].asString,
@@ -76,10 +78,15 @@ class SceneCatalogData(val revision: Int, val scenes: List<PlaceScene>, val pack
                 longitude = longitude,
                 radiusKm = radiusKm,
                 credit = o["credit"]?.asString.orEmpty(),
-                scene = layers(o, "scene"),
+                scene = scene,
                 landmark = layers(o, "landmark"),
+                planes = planes(o, scene.size),
             )
         }
+
+        private fun planes(o: JsonObject, layers: Int): List<Int>? =
+            runCatching { o["planes"]?.asJsonArray?.map { it.asInt } }.getOrNull()
+                ?.takeIf { sizes -> sizes.all { it > 0 } && sizes.sum() == layers }
 
         private fun layers(o: JsonObject, key: String): List<SceneLayer> = o[key].asJsonArray.map { element ->
             val layer = element.asJsonObject

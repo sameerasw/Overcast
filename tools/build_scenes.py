@@ -51,6 +51,10 @@ def load(folder):
         raise ValueError("coordinates are out of range")
     if not 1 <= info["radiusKm"] <= 200:
         raise ValueError("radiusKm must be between 1 and 200")
+    scene = layers(folder / "scene.svg", 360, 140)
+    planes = info.get("planes")
+    if planes is not None and (any(type(p) is not int or p < 1 for p in planes) or sum(planes) != len(scene)):
+        raise ValueError(f"planes must be path counts adding up to {len(scene)}")
     return {
         "id": folder.name,
         "name": info["name"],
@@ -59,9 +63,9 @@ def load(folder):
         "longitude": info["longitude"],
         "radiusKm": info["radiusKm"],
         "credit": info.get("credit", ""),
-        "scene": layers(folder / "scene.svg", 360, 140),
+        "scene": scene,
         "landmark": layers(folder / "landmark.svg", 64, 64),
-    }
+    } | ({"planes": planes} if planes else {})
 
 
 def main():

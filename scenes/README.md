@@ -10,6 +10,8 @@ Each folder is one place. The folder name is its permanent id.
 
 SVGs may only contain `<path>` elements with `d`, `fill`, `fill-opacity` and `fill-rule`. The app replaces the colour with its own, so depth comes from `fill-opacity`: around 0.35 for the distance, 0.6 for the middle and 1 for the foreground. Transforms, strokes and groups aren't supported.
 
+The layers move apart for parallax. A path with a higher `fill-opacity` than all before it starts a nearer layer, and a fainter one moves with the layer under it. If an object is drawn across several layers and comes apart, group them in `info.json`: `"planes": [1, 3]` moves the first path on its own and the next three together.
+
 Preview a scene, then pack the catalogue:
 
 ```bash

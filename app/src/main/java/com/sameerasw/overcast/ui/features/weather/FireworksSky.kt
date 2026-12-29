@@ -1,5 +1,6 @@
 package com.sameerasw.overcast.ui.features.weather
 
+import android.graphics.Paint as NativePaint
 import android.os.SystemClock
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.BoxScope
@@ -26,14 +27,11 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
-import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.sameerasw.overcast.data.repository.SettingsRepository
 import com.sameerasw.overcast.utils.CompatibilityMode
-import com.sameerasw.overcast.utils.DeviceUtils
 import com.sameerasw.overcast.weather.WeatherTime
 import com.sameerasw.overcast.weather.effects.FIREWORKS_SHOW_S
 import com.sameerasw.overcast.weather.effects.FIREWORKS_STILL_S
@@ -85,7 +83,7 @@ internal fun rememberFireworksShow(snapshot: WeatherSnapshot?, collapse: () -> F
     val settings = remember { SettingsRepository(context) }
     val settingsVersion = rememberSettingsVersion(settings)
     val simulated = remember(settingsVersion) { settings.isFireworksSimulated() }
-    val enabled = remember(settingsVersion) { settings.isWeatherEffectsEnabled() && !DeviceUtils.isPowerSaveMode(context) }
+    val enabled = rememberWeatherMotionAllowed()
     val minute by rememberMinuteClock()
     val currentCollapse by rememberUpdatedState(collapse)
     val currentHaptics by rememberUpdatedState(haptics)
@@ -120,8 +118,9 @@ internal fun rememberFireworksShow(snapshot: WeatherSnapshot?, collapse: () -> F
 }
 
 @Composable
-internal fun BoxScope.FireworksSky(show: FireworksShow, scene: LocationScene?, collapse: () -> Float) {
-    val cover = scene?.let { rememberScenePainter(it) }
+internal fun BoxScope.FireworksSky(show: FireworksShow, scene: LocationScene?, motion: SceneMotion?, collapse: () -> Float) {
+    val cover = scene?.let { rememberScenePlanes(it) }
+    val planePaint = remember { NativePaint(NativePaint.FILTER_BITMAP_FLAG) }
     val coverPaint = remember {
         Paint().apply {
             blendMode = BlendMode.DstOut
@@ -139,19 +138,12 @@ internal fun BoxScope.FireworksSky(show: FireworksShow, scene: LocationScene?, c
             },
     ) {
         drawFireworks(show.time, fade = sceneVisibility(collapse()))
-        cover?.let { drawCover(it, coverPaint) }
-    }
-}
-
-// Placed like the scene's FillWidth image, which is centred when it's taller than the area.
-private fun DrawScope.drawCover(scene: Painter, paint: Paint) {
-    val height = size.width * scene.intrinsicSize.height / scene.intrinsicSize.width
-    val top = size.height - minOf(height, size.height) / 2f - height / 2f
-    drawIntoCanvas { canvas ->
-        canvas.saveLayer(Rect(Offset.Zero, size), paint)
-        translate(top = top) {
-            with(scene) { draw(Size(size.width, height)) }
+        cover?.let { planes ->
+            drawIntoCanvas { canvas ->
+                canvas.saveLayer(Rect(Offset.Zero, size), coverPaint)
+                drawScenePlanes(planes, planePaint, motion, collapse())
+                canvas.restore()
+            }
         }
-        canvas.restore()
     }
 }

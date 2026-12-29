@@ -5,37 +5,15 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
-import android.graphics.Path
-import androidx.compose.ui.graphics.PathFillType
-import androidx.compose.ui.graphics.asAndroidPath
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.vector.PathNode
-import androidx.compose.ui.graphics.vector.VectorPath
-import androidx.compose.ui.graphics.vector.toPath
-import androidx.compose.ui.res.vectorResource
 import androidx.core.graphics.ColorUtils
 import androidx.core.graphics.createBitmap
-import com.sameerasw.overcast.ui.features.weather.drawableRes
 import com.sameerasw.overcast.weather.scene.LocationScene
 import com.sameerasw.overcast.weather.scene.PlaceScene
+import com.sameerasw.overcast.weather.scene.SceneShape
+import com.sameerasw.overcast.weather.scene.shapes
 import kotlin.math.ceil
 
-internal class SceneShape(val path: Path, val shade: Float)
-
-private fun shape(nodes: List<PathNode>, evenOdd: Boolean, shade: Float): SceneShape {
-    val path = nodes.toPath().asAndroidPath()
-    path.fillType = if (evenOdd) Path.FillType.EVEN_ODD else Path.FillType.WINDING
-    return SceneShape(path, shade)
-}
-
-internal fun LocationScene.solid(context: Context): SolidScene = SolidScene(
-    when (this) {
-        is LocationScene.Generic ->
-            ImageVector.vectorResource(context.theme, context.resources, type.drawableRes).root.filterIsInstance<VectorPath>()
-                .map { shape(it.pathData, it.pathFillType == PathFillType.EvenOdd, it.fillAlpha) }
-        is LocationScene.Place -> place.scene.map { shape(it.nodes, it.evenOdd, it.alpha) }
-    },
-)
+internal fun LocationScene.solid(context: Context): SolidScene = SolidScene(shapes(context))
 
 // A nearer, darker layer replaces what it covers. A fainter one on top of a darker one is a detail, so it only darkens it.
 internal fun solidShade(below: Float, shade: Float): Float = if (shade >= below) shade else below + (1 - below) * shade

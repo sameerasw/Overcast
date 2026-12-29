@@ -104,6 +104,7 @@ function suggest(layers) {
     const known = new Set(l.lights.map(i => i.d)), holes = []
     for (const d of pieces(l.d)) {
       const b = box(d)
+      if (l.lights.some(i => ['x', 'y', 'w', 'h'].every(k => Math.abs(box(i.d)[k] - b[k]) < .15))) continue
       if (known.has(d) || b.w < .4 || b.h < .4 || b.w > 14 || b.h > 14) continue
       const p = innerPoint(d)
       if (!p || filled(l, ...p) || layers.slice(index + 1).some(n => +n.alpha > .5 && filled(n, ...p))) continue

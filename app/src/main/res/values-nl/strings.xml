@@ -70,6 +70,8 @@
     <string name="provider_about_metno">Noorwegen\'s nationale weer service, de bron achter Yr.</string>
     <string name="provider_about_nws">Het officiële weerbericht en waarschuwingen van de VS.</string>
     <string name="ai_about_gemini">Google\'s Gemini modellen.</string>
+    <string name="provider_worldwide">Wereldwijd</string>
+    <string name="provider_only_us">Alleen Verenigde Staten</string>
     <string name="provider_no_key">Geen API-sleutel</string>
     <!-- Required by the Yandex Weather terms (point 2.4); keep the wording. -->
     <!-- Localized display units, directions and sky-event names. -->

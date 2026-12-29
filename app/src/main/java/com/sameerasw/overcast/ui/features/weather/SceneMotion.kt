@@ -1,6 +1,7 @@
 package com.sameerasw.overcast.ui.features.weather
 
 import android.content.Context
+import android.graphics.Canvas
 import android.graphics.Paint
 import android.hardware.Sensor
 import android.hardware.SensorEvent
@@ -26,6 +27,7 @@ import com.sameerasw.overcast.utils.CompatibilityMode
 import com.sameerasw.overcast.utils.DeviceUtils
 import com.sameerasw.overcast.weather.scene.LocationScene
 import com.sameerasw.overcast.weather.scene.PlaceScene
+import com.sameerasw.overcast.weather.scene.SceneLights
 import com.sameerasw.overcast.weather.scene.ScenePlanes
 import com.sameerasw.overcast.weather.scene.planes
 import kotlin.math.abs
@@ -107,13 +109,19 @@ internal fun rememberScenePlanes(scene: LocationScene): ScenePlanes {
 }
 
 // Drawn a little wider than the screen, so the edges stay covered when the planes move. A scene taller than its area is centred.
-internal fun DrawScope.drawScenePlanes(planes: ScenePlanes, paint: Paint, motion: SceneMotion?, collapse: Float) {
+internal fun DrawScope.drawScenePlanes(planes: ScenePlanes, paint: Paint, motion: SceneMotion?, collapse: Float) =
+    placeScene(motion, collapse) { canvas, left, top, width, height, shift, sink -> planes.draw(canvas, left, top, width, height, paint, shift, sink) }
+
+internal fun DrawScope.drawSceneLights(lights: SceneLights, planes: ScenePlanes, motion: SceneMotion?, collapse: Float, time: Float) =
+    placeScene(motion, collapse) { canvas, left, top, width, height, shift, sink -> lights.draw(canvas, planes, left, top, width, height, shift, sink, time) }
+
+private inline fun DrawScope.placeScene(motion: SceneMotion?, collapse: Float, draw: (Canvas, Float, Float, Float, Float, Float, Float) -> Unit) {
     val reach = SCENE_REACH.toPx()
     val width = size.width + 2 * reach
     val height = width * SCENE_ASPECT
     val bottom = size.height + ((size.width * SCENE_ASPECT - size.height) / 2f).coerceAtLeast(0f)
     val sink = if (motion == null) 0f else collapse * SCENE_SINK.toPx()
     drawIntoCanvas {
-        planes.draw(it.nativeCanvas, -reach, bottom - height, width, height, paint, (motion?.turn ?: 0f) * reach, sink)
+        draw(it.nativeCanvas, -reach, bottom - height, width, height, (motion?.turn ?: 0f) * reach, sink)
     }
 }

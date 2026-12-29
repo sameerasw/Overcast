@@ -146,11 +146,19 @@ internal fun BoxScope.WeatherSkyBackground(
     val scene = rememberLocationScene(snapshot)
     val motion = rememberSceneMotion(collapse)
     fireworks?.let { FireworksSky(it, scene, motion, collapse) }
-    LocationScene(scene, palette, collapse, motion, fireworks)
+    LocationScene(scene, snapshot, now, palette, collapse, motion, fireworks)
 }
 
 @Composable
-private fun LocationScene(scene: LocationScene?, palette: WeatherPalette, collapse: () -> Float, motion: SceneMotion?, fireworks: FireworksShow?) {
+private fun LocationScene(
+    scene: LocationScene?,
+    snapshot: WeatherSnapshot?,
+    now: () -> Long,
+    palette: WeatherPalette,
+    collapse: () -> Float,
+    motion: SceneMotion?,
+    fireworks: FireworksShow?,
+) {
     Crossfade(scene, animationSpec = tween(1200), label = "locationScene") { shown ->
         if (shown == null) return@Crossfade
         Box(Modifier.fillMaxWidth().height(SCENE_AREA_HEIGHT)) {
@@ -177,11 +185,12 @@ private fun LocationScene(scene: LocationScene?, palette: WeatherPalette, collap
                         )
                     },
             )
+            SceneLightsLayer(shown, planes, snapshot, now, collapse, motion)
         }
     }
 }
 
-private fun Modifier.sceneHeight(): Modifier = layout { measurable, constraints ->
+internal fun Modifier.sceneHeight(): Modifier = layout { measurable, constraints ->
     val height = ((constraints.maxWidth + 2 * SCENE_REACH.toPx()) * SCENE_ASPECT).roundToInt().coerceAtMost(constraints.maxHeight)
     val placeable = measurable.measure(Constraints.fixed(constraints.maxWidth, height))
     layout(placeable.width, height) { placeable.place(0, 0) }

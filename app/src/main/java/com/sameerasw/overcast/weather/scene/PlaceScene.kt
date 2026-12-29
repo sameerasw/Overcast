@@ -9,8 +9,17 @@ import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
 
-data class SceneLayer(val alpha: Float, val path: String, val evenOdd: Boolean = false) {
+data class SceneLayer(
+    val alpha: Float,
+    val path: String,
+    val evenOdd: Boolean = false,
+    val lights: String? = null,
+    val lamps: String? = null,
+    val beacons: String? = null,
+    val water: String? = null,
+) {
     val nodes: List<PathNode> by lazy { addPathNodes(path) }
+    val hasMarks: Boolean get() = lights != null || lamps != null || beacons != null || water != null
 }
 
 data class PlaceScene(
@@ -90,8 +99,15 @@ class SceneCatalogData(val revision: Int, val scenes: List<PlaceScene>, val pack
 
         private fun layers(o: JsonObject, key: String): List<SceneLayer> = o[key].asJsonArray.map { element ->
             val layer = element.asJsonObject
-            SceneLayer(layer["alpha"].asFloat.coerceIn(0f, 1f), layer["path"].asString, layer["evenOdd"]?.asBoolean == true)
-                .also { require(it.nodes.isNotEmpty()) }
+            SceneLayer(
+                alpha = layer["alpha"].asFloat.coerceIn(0f, 1f),
+                path = layer["path"].asString,
+                evenOdd = layer["evenOdd"]?.asBoolean == true,
+                lights = layer["lights"]?.asString,
+                lamps = layer["lamps"]?.asString,
+                beacons = layer["beacons"]?.asString,
+                water = layer["water"]?.asString,
+            ).also { require(it.nodes.isNotEmpty()) }
         }.also { require(it.isNotEmpty()) }
     }
 }

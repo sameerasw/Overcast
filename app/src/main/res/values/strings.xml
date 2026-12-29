@@ -142,6 +142,7 @@
     <string name="weather_sim_time_dawn">Dawn</string>
     <string name="weather_sim_time_day">Day</string>
     <string name="weather_sim_time_dusk">Dusk</string>
+    <string name="weather_sim_time_evening">Evening</string>
     <string name="weather_sim_time_night">Night</string>
     <string name="weather_icon_style_title">Icon style</string>
     <string name="icon_pack_import">Import icons</string>

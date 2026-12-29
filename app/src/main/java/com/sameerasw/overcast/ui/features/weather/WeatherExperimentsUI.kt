@@ -210,7 +210,7 @@ fun WeatherExperimentsUI(modifier: Modifier = Modifier) {
             }
         }
         SegmentedPicker(
-            items = listOf("auto", "dawn", "day", "dusk", "night"),
+            items = listOf("auto", "dawn", "day", "dusk", "evening", "night"),
             selectedItem = simulatedTime,
             onItemSelected = {
                 simulatedTime = it
@@ -222,6 +222,7 @@ fun WeatherExperimentsUI(modifier: Modifier = Modifier) {
                         "dawn" -> R.string.weather_sim_time_dawn
                         "day" -> R.string.weather_sim_time_day
                         "dusk" -> R.string.weather_sim_time_dusk
+                        "evening" -> R.string.weather_sim_time_evening
                         "night" -> R.string.weather_sim_time_night
                         else -> R.string.weather_sim_time_auto
                     },

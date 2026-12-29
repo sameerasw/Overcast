@@ -1,5 +1,7 @@
 package com.sameerasw.overcast.weather.effects
 
+import androidx.compose.ui.geometry.Size
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -38,5 +40,14 @@ class FireworksTest {
         launches = 0
         play(61 * 60, 120 * 60)
         assertTrue(launches == 0)
+    }
+
+    @Test fun volleysHaveTwoOrThreeShellsAndEnd() {
+        val area = Size(1080f, 1920f)
+        val sizes = (0 until FIREWORK_VOLLEYS).map { volley ->
+            assertTrue(fireworkFlares(FIREWORK_VOLLEY_S + 0.01f, area, volley).isEmpty())
+            (0..60).maxOf { fireworkFlares(it / 10f, area, volley).size }
+        }
+        assertEquals(setOf(2, 3), sizes.toSet())
     }
 }

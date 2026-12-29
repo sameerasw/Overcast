@@ -53,7 +53,8 @@ import com.sameerasw.overcast.utils.DeviceUtils
 import com.sameerasw.overcast.weather.WeatherFormat
 import com.sameerasw.overcast.weather.WeatherRepository
 import com.sameerasw.overcast.weather.WeatherTime
-import com.sameerasw.overcast.weather.effects.FIREWORKS_SHOW_S
+import com.sameerasw.overcast.weather.effects.FIREWORK_VOLLEYS
+import com.sameerasw.overcast.weather.effects.FIREWORK_VOLLEY_S
 import com.sameerasw.overcast.weather.effects.SkyTraffic
 import com.sameerasw.overcast.weather.effects.SunAnchor
 import com.sameerasw.overcast.weather.effects.WeatherEffectLayer
@@ -136,6 +137,7 @@ class OvercastWallpaperService : WallpaperService() {
         private var lastFrame = 0L
         private var fireworksStart = 0L
         private var fireworksArmed = true
+        private var fireworksVolley = 0
         private var traffic = SkyTraffic.None
         private var trafficTime = 0f
         private val trafficSession = Random.nextInt(TRAFFIC_SESSIONS)
@@ -203,7 +205,10 @@ class OvercastWallpaperService : WallpaperService() {
         }
 
         private val screenOffReceiver = object : BroadcastReceiver() {
-            override fun onReceive(context: Context, intent: Intent) = reportColors()
+            override fun onReceive(context: Context, intent: Intent) {
+                fireworksArmed = true
+                reportColors()
+            }
         }
 
         override fun onCreate(surfaceHolder: SurfaceHolder) {
@@ -295,7 +300,6 @@ class OvercastWallpaperService : WallpaperService() {
             } else if (power?.isInteractive == false) {
                 zoom = 0f
                 zoomVelocity = 0f
-                fireworksArmed = true
             }
         }
 
@@ -390,12 +394,13 @@ class OvercastWallpaperService : WallpaperService() {
                 canvas.restore()
             }
 
-            if (presentation.fireworks && fireworksArmed && visible) {
+            if (presentation.fireworks && fireworksArmed && visible && !locked && power?.isInteractive != false) {
+                fireworksVolley = Random.nextInt(FIREWORK_VOLLEYS)
                 fireworksArmed = false
                 fireworksStart = nanos
             }
             val showTime = ((nanos - fireworksStart) / 1_000_000_000f)
-                .takeIf { presentation.fireworks && fireworksStart != 0L && it < FIREWORKS_SHOW_S }
+                .takeIf { presentation.fireworks && fireworksStart != 0L && it < FIREWORK_VOLLEY_S }
             val bottom = height * SCENE_BOTTOM
             canvas.save()
             lerp(SCENE_START_SCALE, 1f, intro).let { canvas.scale(it, it, width / 2f, bottom) }
@@ -418,7 +423,7 @@ class OvercastWallpaperService : WallpaperService() {
                 val sky = canvas.saveLayer(0f, 0f, width, bottom, null)
                 drawScope.draw(density, LayoutDirection.Ltr, composeCanvas, Size(width, bottom)) {
                     if (isSkyBusy) drawSkyTraffic(traffic, trafficTime, sceneTint(palette))
-                    if (showTime != null) drawFireworks(showTime)
+                    if (showTime != null) drawFireworks(showTime, volley = fireworksVolley)
                 }
                 scenePlanes?.hide(canvas, scenePlace(width, bottom, intro))
                 canvas.restoreToCount(sky)
@@ -500,7 +505,7 @@ class OvercastWallpaperService : WallpaperService() {
                 planes.draw(layer, place, planePaint)
                 if (planes.snow > 0f) planes.drawSnow(layer, place, snowPaint)
                 if (showTime != null) {
-                    drawScope.draw(density, LayoutDirection.Ltr, ComposeCanvas(layer), Size(width, bottom)) { drawFireworkGlow(showTime, size) }
+                    drawScope.draw(density, LayoutDirection.Ltr, ComposeCanvas(layer), Size(width, bottom)) { drawFireworkGlow(showTime, size, volley = fireworksVolley) }
                 }
                 layer.drawRect(place.left, top, right, bottom, fadePaint)
                 layer.restoreToCount(faint)
@@ -518,7 +523,7 @@ class OvercastWallpaperService : WallpaperService() {
                     layer.drawRect(place.left, place.top, right, bottom, lightsFadePaint)
                 }
             }
-            val flares = if (showTime != null && this.place?.hasWater == true) fireworkFlares(showTime, Size(width, bottom)) else emptyList()
+            val flares = if (showTime != null && this.place?.hasWater == true) fireworkFlares(showTime, Size(width, bottom), fireworksVolley) else emptyList()
             if (lights.moves) lights.drawMoving(canvas, planes, place, time, flares)
         }
 

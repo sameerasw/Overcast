@@ -38,6 +38,13 @@ private const val BURST_S = 2.4f
 // Long enough for the last shells to fade out.
 internal const val FIREWORKS_SHOW_S = LAUNCHES_S + RISE_S + BURST_S
 
+private const val VOLLEY_DELAY_S = 0.3f
+private const val VOLLEY_GAP_S = 0.55f
+private const val VOLLEY_JITTER_S = 0.3f
+private const val VOLLEY_SEED = 1_000
+internal const val FIREWORK_VOLLEYS = 100
+internal const val FIREWORK_VOLLEY_S = VOLLEY_DELAY_S + 2 * VOLLEY_GAP_S + VOLLEY_JITTER_S + RISE_S + BURST_S
+
 private const val LAUNCH_FELT_S = 0.15f
 private const val MAX_HAPTIC_STEP_S = 0.25f
 private const val SHELL_GAP_S = 0.8f
@@ -60,12 +67,12 @@ internal fun isNewYearsDay(time: Long, zone: ZoneId): Boolean = Instant.ofEpochM
 
 private enum class ShellStyle { PEONY, RING, TWO_TONE, WILLOW }
 
-private class Shell(seed: Int) {
+private class Shell(seed: Int, lane: Int = 0, lanes: Int = 1) {
     val seed = seed * 4099
     val style = ShellStyle.entries[(hash(this.seed + 1) * ShellStyle.entries.size).toInt().coerceAtMost(ShellStyle.entries.lastIndex)]
     val color = if (style == ShellStyle.WILLOW) WILLOW_GOLD else SHELL_COLORS[(hash(this.seed + 2) * SHELL_COLORS.size).toInt().coerceAtMost(SHELL_COLORS.lastIndex)]
     val inner = SHELL_COLORS[(hash(this.seed + 3) * SHELL_COLORS.size).toInt().coerceAtMost(SHELL_COLORS.lastIndex)]
-    private val x = 0.1f + 0.8f * hash(this.seed + 4)
+    private val x = 0.1f + 0.8f * (lane + hash(this.seed + 4)) / lanes
     private val y = 0.16f + 0.32f * hash(this.seed + 5)
     val weight = hash(this.seed + 6)
     private val spread = 0.2f + 0.13f * weight
@@ -77,8 +84,17 @@ private class Shell(seed: Int) {
     fun radius(area: Size) = area.minDimension * spread
 }
 
-private inline fun forEachShell(t: Float, action: (Shell, Float) -> Unit) {
-    for (slot in 0 until SHELL_SLOTS) {
+// Either the whole show, or one volley of two or three shells spread across the sky.
+private inline fun forEachShell(t: Float, volley: Int?, action: (Shell, Float) -> Unit) {
+    val volleySeed = VOLLEY_SEED + (volley ?: 0) * 3
+    val volleySize = if (hash(volleySeed * 31 + 11) < 0.5f) 2 else 3
+    for (slot in 0 until if (volley == null) SHELL_SLOTS else volleySize) {
+        if (volley != null) {
+            val seed = volleySeed + slot
+            val age = t - VOLLEY_DELAY_S - slot * VOLLEY_GAP_S - hash(seed * 31 + 7) * VOLLEY_JITTER_S
+            if (age in 0f..RISE_S + BURST_S) action(Shell(seed, (slot + volley) % volleySize, volleySize), age)
+            continue
+        }
         val elapsed = t - slot * SHELL_GAP_S
         if (elapsed < 0f) continue
         val cycle = floor(elapsed / PERIOD_S).toInt()
@@ -92,24 +108,24 @@ private inline fun forEachShell(t: Float, action: (Shell, Float) -> Unit) {
 internal fun emitFireworkHaptics(sink: WeatherEffectHaptics, previous: Float, now: Float) {
     val dt = now - previous
     if (dt > MAX_HAPTIC_STEP_S) return
-    forEachShell(now) { shell, age ->
+    forEachShell(now, volley = null) { shell, age ->
         if (age - dt < LAUNCH_FELT_S && age >= LAUNCH_FELT_S) sink.onLaunch(shell.weight)
         if (age - dt < RISE_S && age >= RISE_S) sink.onBurst(shell.weight, shell.style == ShellStyle.WILLOW)
     }
 }
 
-internal fun DrawScope.drawFireworks(t: Float, area: Size = size, fade: Float = 1f) {
+internal fun DrawScope.drawFireworks(t: Float, area: Size = size, fade: Float = 1f, volley: Int? = null) {
     if (fade <= 0f) return
-    forEachShell(t) { shell, age ->
+    forEachShell(t, volley) { shell, age ->
         if (age < RISE_S) drawLaunch(shell, age / RISE_S, area, fade) else drawBurst(shell, age - RISE_S, area, fade)
     }
 }
 
 // Lights up what's already drawn around each launch and under each burst. The origin is where the fireworks' area starts in this scope.
-internal fun DrawScope.drawFireworkGlow(t: Float, area: Size, origin: Offset = Offset.Zero) {
+internal fun DrawScope.drawFireworkGlow(t: Float, area: Size, origin: Offset = Offset.Zero, volley: Int? = null) {
     val sceneHeight = area.width * PlaceScene.SCENE_HEIGHT / PlaceScene.SCENE_WIDTH
     val skyline = area.height - sceneHeight
-    forEachShell(t) { shell, age ->
+    forEachShell(t, volley) { shell, age ->
         val center = shell.center(area)
         if (age < RISE_S) {
             val strength = (age / 0.1f).coerceAtMost(1f) * (1f - age / RISE_S)
@@ -133,8 +149,8 @@ private fun DrawScope.drawPool(color: Color, strength: Float, center: Offset, ra
     drawCircle(brush, radius, center, blendMode = BlendMode.SrcAtop)
 }
 
-internal fun fireworkFlares(t: Float, area: Size): List<WaterFlare> = buildList {
-    forEachShell(t) { shell, age ->
+internal fun fireworkFlares(t: Float, area: Size, volley: Int? = null): List<WaterFlare> = buildList {
+    forEachShell(t, volley) { shell, age ->
         if (age < RISE_S) {
             add(WaterFlare(shell.launchX(area), WILLOW_GOLD.toArgb(), 0.3f * (age / 0.1f).coerceAtMost(1f) * (1f - age / RISE_S)))
         } else {

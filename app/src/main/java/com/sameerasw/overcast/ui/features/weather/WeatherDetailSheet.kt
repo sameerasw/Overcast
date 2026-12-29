@@ -901,16 +901,19 @@ fun WeatherScreen(
                             }
                         },
                 ) {
+                    val lightning = remember { mutableFloatStateOf(0f) }
                     WeatherSkyBackground(
                         snapshot,
                         presentation.clock,
                         skyPalette,
                         collapse = { collapse.floatValue },
                         haptics = effectHaptics.takeIf { effectRamp > 0.6f },
+                        lightning = lightning,
                     )
                     if (effectRamp > 0f) {
                         val surfaceBuffer = remember { ArrayList<RainSurface>(24) }
                         WeatherEffects(
+                            lightning = lightning,
                             ink = if (skyPalette.isLight) LIGHT_EFFECT_INK else Color.White,
                             spec = if (skyPalette.isLight) effectSpec.withoutStars() else effectSpec,
                             modifier = Modifier.matchParentSize(),

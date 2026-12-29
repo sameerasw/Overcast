@@ -142,6 +142,12 @@ internal fun rememberScenePlanes(scene: LocationScene): ScenePlanes {
 internal fun DrawScope.drawScenePlanes(planes: ScenePlanes, paint: Paint, motion: SceneMotion?, collapse: Float) =
     placeScene(planes, motion, collapse, below = 0f) { canvas, left, top, width, height, shift, sink -> planes.draw(canvas, left, top, width, height, paint, shift, sink) }
 
+internal fun DrawScope.drawSceneSnow(planes: ScenePlanes, paint: Paint, motion: SceneMotion?, collapse: Float) =
+    placeScene(planes, motion, collapse, below = 0f) { canvas, left, top, width, height, shift, sink -> planes.drawSnow(canvas, left, top, width, height, paint, shift, sink) }
+
+internal fun DrawScope.hideBehindScene(planes: ScenePlanes, motion: SceneMotion?, collapse: Float) =
+    placeScene(planes, motion, collapse, below = 0f) { canvas, left, top, width, height, shift, sink -> planes.hide(canvas, left, top, width, height, shift, sink) }
+
 internal fun DrawScope.drawSceneLights(lights: SceneLights, planes: ScenePlanes, motion: SceneMotion?, collapse: Float, time: Float, ink: Int, below: Float) =
     placeScene(planes, motion, collapse, below) { canvas, left, top, width, height, shift, sink -> lights.draw(canvas, planes, left, top, width, height, shift, sink, time, ink) }
 

@@ -29,6 +29,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.sameerasw.overcast.weather.effects.FPS_CALM
 import com.sameerasw.overcast.weather.effects.ambientTicks
+import com.sameerasw.overcast.weather.effects.stormShade
 import com.sameerasw.overcast.weather.model.WeatherSnapshot
 import com.sameerasw.overcast.weather.scene.LocationScene
 import com.sameerasw.overcast.weather.scene.NightMoment
@@ -67,6 +68,7 @@ internal fun BoxScope.SceneLightsLayer(
     palette: WeatherPalette,
     collapse: () -> Float,
     motion: SceneMotion?,
+    atmosphere: SceneAtmosphere,
 ) {
     val place = (scene as? LocationScene.Place)?.place ?: return
     val lights by produceState<SceneLights?>(null, place) { value = withContext(Dispatchers.Default) { SceneLights.of(place) } }
@@ -109,8 +111,10 @@ internal fun BoxScope.SceneLightsLayer(
             }
             .drawBehind {
                 state.revision
+                val flash = atmosphere.flash
+                planes.haze = atmosphere.haze * (1f - flash)
                 val belowPx = (size.width + 2 * SCENE_REACH.toPx()) * below / PlaceScene.SCENE_WIDTH
-                drawSceneLights(shown, planes, motion, collapse(), state.time, sceneTint(palette).toArgb(), belowPx)
+                drawSceneLights(shown, planes, motion, collapse(), state.time, stormShade(sceneTint(palette), flash).toArgb(), belowPx)
                 val bottom = size.height - belowPx
                 val height = minOf(size.width * SCENE_ASPECT, bottom)
                 drawRect(

@@ -32,6 +32,7 @@ private const val MAX_LIGHT_WIDTH = 1400
 private const val SOFT_SCALE = 4
 private const val BLUR_PASSES = 3
 private const val GLOW_ALPHA = 215
+private const val HAZE_GLOW_ALPHA = 170
 private const val RIPPLE_STEP = 1.2f
 private const val COARSE_RIPPLE_STEP = 2.2f
 private const val REFLECTED_HEIGHT = 60f
@@ -261,9 +262,14 @@ internal class SceneLights private constructor(private val planes: List<LightPla
             if (drawn) scene.drawSolid(canvas, index, left, top, width, height, coverPaint, shift, sink)
             plane.shown?.let { image ->
                 place.move(target, index)
-                imagePaint.alpha = GLOW_ALPHA
+                val clarity = scene.clarityOf(index)
+                imagePaint.alpha = (GLOW_ALPHA * clarity).toInt()
                 canvas.drawBitmap(image.glow, null, target, imagePaint)
-                imagePaint.alpha = 255
+                if (scene.haze > 0f) {
+                    imagePaint.alpha = (HAZE_GLOW_ALPHA * scene.haze).toInt()
+                    canvas.drawBitmap(image.glow, null, target, imagePaint)
+                }
+                imagePaint.alpha = (255 * clarity).toInt()
                 canvas.drawBitmap(image.sharp, null, target, imagePaint)
                 drawn = true
             }

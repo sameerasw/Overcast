@@ -21,14 +21,6 @@ import kotlin.math.sqrt
 
 internal const val FIREWORKS_STILL_S = 2.6f
 
-// The scene's layers are see-through, so its faintest parts are made solid before they hide what's behind them.
-internal val SOLID_COVER = floatArrayOf(
-    1f, 0f, 0f, 0f, 0f,
-    0f, 1f, 0f, 0f, 0f,
-    0f, 0f, 1f, 0f, 0f,
-    0f, 0f, 0f, 10f, 0f,
-)
-
 private const val SHELL_SLOTS = 6
 private const val LAUNCHES_S = 60f
 private const val PERIOD_S = 4.8f

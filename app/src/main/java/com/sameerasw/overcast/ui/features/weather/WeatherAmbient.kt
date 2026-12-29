@@ -70,6 +70,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.Alignment
@@ -89,6 +90,8 @@ import com.sameerasw.overcast.weather.effects.WeatherEffectHaptics
 import com.sameerasw.overcast.weather.effects.WeatherEffectLayer
 import com.sameerasw.overcast.weather.effects.WeatherEffectSpec
 import com.sameerasw.overcast.weather.effects.WeatherEffects
+import com.sameerasw.overcast.weather.effects.drawStormLight
+import com.sameerasw.overcast.weather.effects.stormShade
 import com.sameerasw.overcast.weather.model.WeatherSnapshot
 import kotlinx.coroutines.delay
 import androidx.compose.runtime.SideEffect
@@ -129,6 +132,7 @@ internal fun BoxScope.WeatherSkyBackground(
     collapse: () -> Float,
     rise: () -> Float = { 1f },
     haptics: WeatherEffectHaptics? = null,
+    lightning: State<Float> = remember { mutableFloatStateOf(0f) },
 ) {
     Box(
         Modifier
@@ -146,9 +150,10 @@ internal fun BoxScope.WeatherSkyBackground(
     val fireworks = rememberFireworksShow(snapshot, collapse, haptics)
     val scene = rememberLocationScene(snapshot)
     val motion = rememberSceneMotion(collapse)
+    val atmosphere = rememberSceneAtmosphere(snapshot, animate = motion != null, lightning)
     SkyTrafficLayer(scene, snapshot, now, palette, collapse, motion)
     fireworks?.let { FireworksSky(it, scene, motion, collapse) }
-    LocationScene(scene, snapshot, now, palette, collapse, motion, fireworks)
+    LocationScene(scene, snapshot, now, palette, collapse, motion, fireworks, atmosphere)
 }
 
 @Composable
@@ -160,6 +165,7 @@ private fun LocationScene(
     collapse: () -> Float,
     motion: SceneMotion?,
     fireworks: FireworksShow?,
+    atmosphere: SceneAtmosphere,
 ) {
     Crossfade(scene, animationSpec = tween(1200), label = "locationScene") { shown ->
         if (shown == null) return@Crossfade
@@ -167,6 +173,7 @@ private fun LocationScene(
             val planes = rememberScenePlanes(shown)
             SpinEffect(planes, motion, snapshot?.windKph ?: 0.0, collapse)
             val paint = remember { Paint(Paint.FILTER_BITMAP_FLAG) }
+            val snowPaint = remember { Paint(Paint.FILTER_BITMAP_FLAG) }
             Spacer(
                 Modifier
                     .align(Alignment.BottomCenter)
@@ -178,8 +185,16 @@ private fun LocationScene(
                         compositingStrategy = CompositingStrategy.Offscreen
                     }
                     .drawBehind {
-                        paint.color = sceneTint(palette).toArgb()
+                        val flash = atmosphere.flash
+                        planes.haze = atmosphere.haze * (1f - flash)
+                        planes.snow = atmosphere.snow
+                        drawStormLight(flash)
+                        paint.color = stormShade(sceneTint(palette), flash).toArgb()
                         drawScenePlanes(planes, paint, motion, collapse())
+                        if (planes.snow > 0f) {
+                            snowPaint.color = stormShade(snowTint(palette), flash).toArgb()
+                            drawSceneSnow(planes, snowPaint, motion, collapse())
+                        }
                         fireworks?.run { drawGlow(Size(size.width, SCENE_AREA_HEIGHT.toPx())) }
                         val shownHeight = minOf(size.width * SCENE_ASPECT, size.height)
                         val fadeStart = if ((shown as? LocationScene.Place)?.place?.hasWater == true) WATER_FADE_START else SCENE_FADE_START
@@ -189,7 +204,7 @@ private fun LocationScene(
                         )
                     },
             )
-            SceneLightsLayer(shown, planes, snapshot, now, palette, collapse, motion)
+            SceneLightsLayer(shown, planes, snapshot, now, palette, collapse, motion, atmosphere)
         }
     }
 }
@@ -469,8 +484,10 @@ internal fun AmbientWeatherScene(
                 .dismissOnTouch(onDismiss)
                 .then(if (timeline != null && !autoAnimate) Modifier.timelineGestures(timeline, scope, stepPx, onVerticalDrag = {}, onVerticalEnd = {}) else Modifier),
         ) {
-            WeatherSkyBackground(snapshot, presentation.clock, presentation.palette, { 0f }, riseStage)
+            val lightning = remember { mutableFloatStateOf(0f) }
+            WeatherSkyBackground(snapshot, presentation.clock, presentation.palette, { 0f }, riseStage, lightning = lightning)
             WeatherEffects(
+                lightning = lightning,
                 spec = spec,
                 modifier = Modifier.matchParentSize(),
                 strength = 1.7f * stage(0.1f, 0.6f),

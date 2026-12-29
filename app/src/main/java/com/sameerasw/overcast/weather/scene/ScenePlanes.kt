@@ -5,6 +5,9 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffXfermode
+import android.graphics.RectF
 import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.asAndroidPath
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -14,16 +17,20 @@ import androidx.compose.ui.graphics.vector.toPath
 import androidx.compose.ui.res.vectorResource
 import com.sameerasw.overcast.ui.features.weather.drawableRes
 import kotlin.math.ceil
+import kotlin.math.roundToInt
 
 private const val SHADE_STEP = 0.04f
 private const val FAR_SHARE = 0.15f
+private const val HAZE_STRENGTH = 0.75f
+private const val SNOW_DEPTH = 1.9f
+private const val SHORE_CLEARANCE = 1.5f
 
-internal class SceneShape(val path: Path, val shade: Float, val spinner: SceneSpinner? = null)
+internal class SceneShape(val path: Path, val shade: Float, val spinner: SceneSpinner? = null, val water: List<RectF> = emptyList())
 
-private fun shape(nodes: List<PathNode>, evenOdd: Boolean, shade: Float, spinner: SceneSpinner? = null): SceneShape {
+private fun shape(nodes: List<PathNode>, evenOdd: Boolean, shade: Float, spinner: SceneSpinner? = null, water: List<RectF> = emptyList()): SceneShape {
     val path = nodes.toPath().asAndroidPath()
     path.fillType = if (evenOdd) Path.FillType.EVEN_ODD else Path.FillType.WINDING
-    return SceneShape(path, shade, spinner)
+    return SceneShape(path, shade, spinner, water)
 }
 
 internal fun LocationScene.shapes(context: Context): List<SceneShape> = when (this) {
@@ -31,7 +38,13 @@ internal fun LocationScene.shapes(context: Context): List<SceneShape> = when (th
         ImageVector.vectorResource(context.theme, context.resources, type.drawableRes).root.filterIsInstance<VectorPath>()
             .map { shape(it.pathData, it.pathFillType == PathFillType.EvenOdd, it.fillAlpha) }
     is LocationScene.Place -> place.scene.map { layer ->
-        shape(layer.nodes, layer.evenOdd, layer.alpha, layer.spin?.let { (x, y) -> SceneSpinner(layer, x, y) })
+        shape(
+            nodes = layer.nodes,
+            evenOdd = layer.evenOdd,
+            shade = layer.alpha,
+            spinner = layer.spin?.let { (x, y) -> SceneSpinner(layer, x, y) },
+            water = layer.waterAreas.map { (left, top, right, bottom) -> RectF(left, top, right, bottom) },
+        )
     }
 }
 
@@ -64,14 +77,21 @@ internal class ScenePlanes(shapes: List<SceneShape>, sizes: List<Int>) {
     private class Plane(shapes: List<SceneShape>, val depth: Float) {
         val still = shapes.filter { it.spinner == null }
         val spinning = shapes.filter { it.spinner != null }
+        val water = shapes.flatMap { it.water }
         var bitmap: Bitmap? = null
         var solid: Bitmap? = null
+        var snow: Bitmap? = null
+        var snowDepth = 0
     }
 
     private val planes: List<Plane>
     val spins = shapes.any { it.spinner != null }
     var bladeTurn = 0f
     var wheelTurn = 0f
+    var haze = 0f
+    var snow = 0f
+
+    private val hidePaint = Paint(Paint.FILTER_BITMAP_FLAG).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_OUT) }
 
     init {
         val depths = planeDepths(shapes.map { it.shade }, sizes)
@@ -90,9 +110,52 @@ internal class ScenePlanes(shapes: List<SceneShape>, sizes: List<Int>) {
         if (w <= 0 || h <= 0) return
         val plane = planes[index]
         val image = plane.bitmap?.takeIf { it.fits(w, h) } ?: plane.render(w, h) { it.shade }.also { plane.bitmap = it }
+        val alpha = paint.alpha
+        paint.alpha = (alpha * clarityOf(index)).toInt()
         canvas.drawBitmap(image, left + shiftOf(index, shift), top + sinkOf(index, sink), paint)
         plane.drawSpinning(canvas, left + shiftOf(index, shift), top + sinkOf(index, sink), width, height, paint) { it.shade }
+        paint.alpha = alpha
     }
+
+    // Cuts the whole scene out of whatever is drawn already.
+    fun hide(canvas: Canvas, left: Float, top: Float, width: Float, height: Float, shift: Float, sink: Float) {
+        planes.indices.forEach { drawSolid(canvas, it, left, top, width, height, hidePaint, shift, sink) }
+    }
+
+    // A cap on every upper edge: each plane minus itself moved down.
+    fun drawSnow(canvas: Canvas, left: Float, top: Float, width: Float, height: Float, paint: Paint, shift: Float, sink: Float) {
+        val w = ceil(width).toInt()
+        val h = ceil(height).toInt()
+        val depth = (snow * SNOW_DEPTH * height / PlaceScene.SCENE_HEIGHT).roundToInt()
+        if (depth < 1 || w <= 0 || h <= 0) return
+        val alpha = paint.alpha
+        val layer = canvas.saveLayer(left, top, left + width, top + height, null)
+        planes.forEachIndexed { index, plane ->
+            if (index > 0) drawSolid(canvas, index, left, top, width, height, hidePaint, shift, sink)
+            val cap = plane.snow?.takeIf { it.fits(w, h) && plane.snowDepth == depth } ?: plane.snowCap(w, h, depth)
+            paint.alpha = (alpha * clarityOf(index)).toInt()
+            canvas.drawBitmap(cap, left + shiftOf(index, shift), top + sinkOf(index, sink), paint)
+        }
+        canvas.restoreToCount(layer)
+        paint.alpha = alpha
+    }
+
+    private fun Plane.snowCap(w: Int, h: Int, depth: Int): Bitmap {
+        val shape = solidImage(w, h)
+        val cap = Bitmap.createBitmap(w, h, Bitmap.Config.ALPHA_8)
+        val canvas = Canvas(cap)
+        canvas.drawBitmap(shape, 0f, 0f, Paint())
+        canvas.drawBitmap(shape, 0f, depth.toFloat(), hidePaint)
+        canvas.scale(w / PlaceScene.SCENE_WIDTH, h / PlaceScene.SCENE_HEIGHT)
+        water.forEach { canvas.drawRect(it.left, it.top - SHORE_CLEARANCE, it.right, it.bottom, hidePaint) }
+        snow = cap
+        snowDepth = depth
+        return cap
+    }
+
+    private fun Plane.solidImage(w: Int, h: Int): Bitmap = solid?.takeIf { it.fits(w, h) } ?: render(w, h) { 1f }.also { solid = it }
+
+    fun clarityOf(index: Int): Float = 1f - haze * HAZE_STRENGTH * (1f - planes[index].depth)
 
     // One plane without its see-through shade, for hiding what's behind it.
     fun drawSolid(canvas: Canvas, index: Int, left: Float, top: Float, width: Float, height: Float, paint: Paint, shift: Float, sink: Float) {
@@ -100,8 +163,7 @@ internal class ScenePlanes(shapes: List<SceneShape>, sizes: List<Int>) {
         val h = ceil(height).toInt()
         if (w <= 0 || h <= 0) return
         val plane = planes[index]
-        val image = plane.solid?.takeIf { it.fits(w, h) } ?: plane.render(w, h) { 1f }.also { plane.solid = it }
-        canvas.drawBitmap(image, left + shiftOf(index, shift), top + sinkOf(index, sink), paint)
+        canvas.drawBitmap(plane.solidImage(w, h), left + shiftOf(index, shift), top + sinkOf(index, sink), paint)
         plane.drawSpinning(canvas, left + shiftOf(index, shift), top + sinkOf(index, sink), width, height, paint) { 1f }
     }
 

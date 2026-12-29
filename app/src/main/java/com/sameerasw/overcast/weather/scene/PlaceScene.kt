@@ -20,9 +20,19 @@ data class SceneLayer(
     val spin: List<Float>? = null,
 ) {
     val nodes: List<PathNode> by lazy { addPathNodes(path) }
+    // Each as left, top, right and bottom.
+    val waterAreas: List<List<Float>> by lazy {
+        water?.let(::splitPath)?.map { area ->
+            val numbers = NUMBER.findAll(area).map { it.value.toFloat() }.toList()
+            val across = numbers.filterIndexed { index, _ -> index % 2 == 0 }
+            val down = numbers.filterIndexed { index, _ -> index % 2 == 1 }
+            listOf(across.min(), down.min(), across.max(), down.max())
+        }.orEmpty()
+    }
     val hasMarks: Boolean get() = lights != null || lamps != null || beacons != null || water != null
 }
 
+private val NUMBER = Regex("-?\\d*\\.?\\d+")
 private val SUBPATH = Regex("(?=M)")
 
 internal fun splitPath(data: String): List<String> = data.split(SUBPATH).map { it.trim() }.filter { it.isNotEmpty() }
@@ -42,9 +52,7 @@ data class PlaceScene(
     val hasWater: Boolean get() = scene.any { it.water != null }
 
     // Water that reaches the end of the drawing carries on below it.
-    val waterRunsOn: Boolean by lazy {
-        scene.any { layer -> layer.water?.let { data -> NUMBER.findAll(data).map { it.value.toFloat() }.filterIndexed { index, _ -> index % 2 == 1 }.max() >= OPEN_WATER } == true }
-    }
+    val waterRunsOn: Boolean by lazy { scene.any { layer -> layer.waterAreas.any { (_, _, _, bottom) -> bottom >= OPEN_WATER } } }
 
     companion object {
         const val SCENE_WIDTH = 360f
@@ -52,7 +60,6 @@ data class PlaceScene(
         const val LANDMARK_SIZE = 64f
         const val WATER_BELOW = 36f
         internal const val OPEN_WATER = 135f
-        private val NUMBER = Regex("-?\\d*\\.?\\d+")
     }
 }
 

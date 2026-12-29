@@ -8,7 +8,7 @@
     <string name="shorten_paste_button">Yapıştır</string>
     <string name="weather_alert_until">%1$s den önce</string>
     <string name="weather_api_key_title">API anahtarı</string>
-    <string name="weather_detail_cloud_cover">Bulut örtüsü</string>
+    <string name="weather_detail_cloud_cover">Bulut yoğunluğu</string>
     <string name="weather_detail_dew_point">Çiğ noktası</string>
     <string name="weather_detail_gusts">Ani rüzgarlar</string>
     <string name="weather_detail_direction">Yön</string>
@@ -20,7 +20,7 @@
     <string name="weather_detail_sunset">Gün batımı</string>
     <string name="weather_detail_moon">Ay</string>
     <string name="timeline_mode">Zaman çizelgesi modu</string>
-    <string name="screensaver_auto_animate">Otomatik temizleme ekran koruyucu</string>
+    <string name="screensaver_auto_animate">Ekran koruyucuyu otomatik temizle</string>
     <string name="timeline_now">Şimdi</string>
     <string name="timeline_tomorrow">Yarın</string>
     <string name="timeline_back_to_now">Şimdiye dön</string>
@@ -78,7 +78,7 @@
     <string name="weather_haptics_title">Simülasyon hapticleri</string>
     <string name="spoken_high_low">En yüksek %1$s, En düşük %2$s</string>
     <string name="spoken_trend">En yüksek %1$s ila %2$s, En düşük %3$s ila %4$s</string>
-    <string name="spoken_trend_rain">En yüksek yağmur ihtimali %2$s civarında %%%1$d</string>
+    <string name="spoken_trend_rain">En yüksek yağmur ihtimali %2$s civarında %%1$d</string>
     <string name="spoken_move_earlier">Daha erkene al</string>
     <string name="spoken_move_later">Daha sonraya ertele</string>
     <string name="spoken_map_play">Oynat</string>
@@ -714,11 +714,11 @@
     <string name="backup_message">API anahtarları yedeklere dahil edilmez. İsterseniz yeni kurulumda tekrar girebilirsiniz.</string>
     <string name="backup_done">Yedekler kaydedildi</string>
     <string name="backup_failed">Yedekler kaydedilemedi</string>
-    <string name="restore_title">Veriler düzeltilecek</string>
-    <string name="restore_action">Düzeltiliyor</string>
+    <string name="restore_title">Verileri geri yükle</string>
+    <string name="restore_action">Geri yükle</string>
     <string name="restore_message">Mevcut ayarlar ve kayıtlı konumlarınız bu işlemle değiştirilir. Cihazınızda ki API anahtarları bundan etkilenmez.</string>
-    <string name="restore_done">Veri düzeltildi</string>
-    <string name="restore_failed">Bu dosya düzeltilemez</string>
+    <string name="restore_done">Veriler geri yüklendi</string>
+    <string name="restore_failed">Bu dosyadan geri yüklenemiyor</string>
     <string name="detail_chart_hourly">Gelecek 24 saat</string>
     <string name="detail_chart_daily">Sonraki günler</string>
     <string name="detail_about_humidity">Havanın, bu sıcaklıkta taşıyabileceği maksimum miktara kıyasla ne kadar su buharı içerdiği. Yüksek nem, sıcaklığın daha yapışkan bir his vermesine yol açar.</string>
@@ -742,7 +742,7 @@
     <string name="activity_factors">Puanı neler etkiler</string>
     <string name="activity_about_run">Bu puan, önümüzdeki 3 saatlik süreyi kapsamaktadır. Koşu için en uygun koşullar, havanın kuru olduğu ve rüzgârın çok şiddetli esmediği, %1$s ile %2$s arasındaki değerlerdir. Nemli hava, yoğun güneş ışığı ve kötü hava kalitesi ise koşu için olumsuz etkenlerdir.</string>
     <string name="activity_about_ride">Puan, önümüzdeki 3 saatlik süreyi kapsamaktadır. %1$s ile %2$s arasındaki değerler; havanın kuru ve rüzgârın hafif olduğu, sürüş için en uygun koşulları ifade eder. Kötü hava kalitesi ise puanı düşüren bir unsurdur.</string>
-    <string name="activity_about_laundry">Bu puanlama önümüzdeki 6 saat için geçerlidir. Çamaşırlar; yağmurun olmadığı, havanın kuru ve hareketli olduğu, sıcaklığın, güneş ışığının ve gün ışığının bulunduğu ortamlarda en iyi şekilde kurur.</string>
+    <string name="activity_about_laundry">Bu puanlama önümüzdeki 6 saat için geçerlidir. Çamaşırlar; yağmurun olmadığı, havanın kuru ve esintili olduğu, sıcaklığın, güneş ışığının ve gün ışığının bulunduğu ortamlarda en iyi şekilde kurur.</string>
     <string name="activity_about_stars">Bu puanlama, önümüzdeki 3 saatlik süreyi kapsamaktadır. Yıldızlar; karanlık, açık ve kuru bir gökyüzünde, ay ışığının da az olduğu koşullarda en iyi şekilde görünür.</string>
     <string name="activity_about_umbrella" formatted="false">Önümüzdeki 12 saate bakar. %50\'lik bir yağmur veya ölçülebilir miktarda yağış olasılığı \"evet\" anlamına gelir; %30\'luk olasılık ise \"belki\" demektir.</string>
     <string name="activity_about_sunscreen">Güneşin ultraviyole ışınlarının, cildinizin korunmaya ihtiyaç duyacağı kadar güçlü olduğu zamanları gösterir.</string>

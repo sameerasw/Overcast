@@ -20,6 +20,9 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
 private const val SCENE_MIN_TOP = 0.42f
+private const val SHORT_MIN_TOP = 0.1f
+private const val SHORT_FIT = 0.55f
+private const val ROOMY_FIT = 0.9f
 private const val MAX_LIFT = 0.3f
 private val LIFT_MIN_HEIGHT = 120.dp
 
@@ -52,8 +55,12 @@ internal object WidgetScenes {
 }
 
 // Stays in the lower part of the widget. Where it doesn't fit, the ground is cut off rather than the skyline.
-internal fun sceneTop(width: Float, height: Float): Float =
-    maxOf(height - width * PlaceScene.SCENE_HEIGHT / PlaceScene.SCENE_WIDTH, height * SCENE_MIN_TOP)
+// Short widgets start it higher up, or only the tips of the buildings would show.
+internal fun sceneTop(width: Float, height: Float): Float {
+    val scene = width * PlaceScene.SCENE_HEIGHT / PlaceScene.SCENE_WIDTH
+    val room = ((height / scene - SHORT_FIT) / (ROOMY_FIT - SHORT_FIT)).coerceIn(0f, 1f)
+    return maxOf(height - scene, height * (SHORT_MIN_TOP + (SCENE_MIN_TOP - SHORT_MIN_TOP) * room))
+}
 
 // The height left for content, so taller widgets keep it clear of the scene.
 internal fun liftedHeight(height: Dp): Dp = height - ((height - LIFT_MIN_HEIGHT) * 0.5f).coerceIn(0.dp, height * MAX_LIFT)

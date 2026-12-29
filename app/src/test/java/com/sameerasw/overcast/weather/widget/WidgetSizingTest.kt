@@ -98,6 +98,7 @@ class WidgetSizingTest {
         }
         assertTrue(layout(360, 170)!!.digits > layout(200, 170)!!.digits)
         assertNull(layout(360, 80))
+        assertTrue(layout(360, 90)!!.digits >= 18.dp)
     }
 
     @Test fun placeNameKeepsItsCornerClearOfTheClock() {
@@ -124,7 +125,9 @@ class WidgetSizingTest {
 
     @Test fun sceneStandsOnTheBottomEdgeAndKeepsItsSkyline() {
         assertEquals(260f, sceneTop(width = 360f, height = 400f), 0.01f)
-        assertEquals(42f, sceneTop(width = 360f, height = 100f), 0.01f)
+        assertEquals(63f, sceneTop(width = 360f, height = 150f), 0.01f)
+        assertEquals(7f, sceneTop(width = 360f, height = 70f), 0.01f)
+        assertTrue(sceneTop(width = 360f, height = 100f) in 7f..42f)
     }
 
     @Test fun contentMakesRoomForTheSceneAsTheWidgetGrows() {

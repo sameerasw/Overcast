@@ -133,6 +133,7 @@ fun WeatherExperimentsUI(modifier: Modifier = Modifier) {
                 HapticUtil.performVirtualKeyHaptic(view)
                 fireworks = it
                 settings.putBoolean(SettingsRepository.KEY_DEBUG_SIMULATED_FIREWORKS, it)
+                if (it) FireworksTrigger.arm()
             },
         )
         ConfigPickerItem(

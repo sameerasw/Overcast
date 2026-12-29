@@ -138,7 +138,7 @@ internal fun BoxScope.WeatherSkyBackground(
             ),
     )
     snapshot?.let { SkyBody(it, now, collapse, rise) }
-    val fireworks = rememberFireworksShow(snapshot, now, collapse, haptics)
+    val fireworks = rememberFireworksShow(snapshot, collapse, haptics)
     val scene = rememberLocationScene(snapshot)
     fireworks?.let { FireworksSky(it, scene, collapse) }
     LocationScene(scene, palette, collapse, fireworks)

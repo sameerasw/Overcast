@@ -29,13 +29,17 @@ internal val SOLID_COVER = floatArrayOf(
     0f, 0f, 0f, 10f, 0f,
 )
 
-private const val FULL_SHOW = 1f
-private const val CALM_SHOW = 0.35f
-private const val MAX_SHELLS = 6
+private const val SHELL_SLOTS = 6
+private const val LAUNCHES_S = 60f
 private const val PERIOD_S = 4.8f
 private const val RISE_S = 1.1f
 private const val BURST_S = 2.4f
+
+// Long enough for the last shells to fade out.
+internal const val FIREWORKS_SHOW_S = LAUNCHES_S + RISE_S + BURST_S
+
 private const val LAUNCH_FELT_S = 0.15f
+private const val MAX_HAPTIC_STEP_S = 0.25f
 private const val SHELL_GAP_S = 0.8f
 private const val DRAG = 2.6f
 private const val TWO_PI = (2 * PI).toFloat()
@@ -50,16 +54,7 @@ private val SHELL_COLORS = listOf(
     Color(0xFFFF8AD1),
 )
 
-// A full show for the first hour of January 1 in the given zone, then a calm one whenever it's dark that day.
-internal fun fireworksLevel(time: Long, zone: ZoneId, dark: Boolean): Float {
-    val local = Instant.ofEpochMilli(time).atZone(zone)
-    return when {
-        local.dayOfYear != 1 -> 0f
-        local.hour == 0 -> FULL_SHOW
-        dark -> CALM_SHOW
-        else -> 0f
-    }
-}
+internal fun isNewYearsDay(time: Long, zone: ZoneId): Boolean = Instant.ofEpochMilli(time).atZone(zone).dayOfYear == 1
 
 private enum class ShellStyle { PEONY, RING, TWO_TONE, WILLOW }
 
@@ -78,38 +73,37 @@ private class Shell(seed: Int) {
     fun radius(area: Size) = area.minDimension * spread
 }
 
-private inline fun forEachShell(t: Float, level: Float, action: (Shell, Float) -> Unit) {
-    if (level <= 0f) return
-    val count = 1 + (level * (MAX_SHELLS - 1)).toInt()
-    for (slot in 0 until count) {
+private inline fun forEachShell(t: Float, action: (Shell, Float) -> Unit) {
+    for (slot in 0 until SHELL_SLOTS) {
         val elapsed = t - slot * SHELL_GAP_S
         if (elapsed < 0f) continue
         val cycle = floor(elapsed / PERIOD_S).toInt()
         val seed = slot * 131 + cycle * 17
         val delay = hash(seed * 31 + 7) * (PERIOD_S - RISE_S - BURST_S)
         val age = elapsed - cycle * PERIOD_S - delay
-        if (age in 0f..RISE_S + BURST_S) action(Shell(seed), age)
+        if (age in 0f..RISE_S + BURST_S && t - age <= LAUNCHES_S) action(Shell(seed), age)
     }
 }
 
-internal fun emitFireworkHaptics(sink: WeatherEffectHaptics, previous: Float, now: Float, level: Float) {
+internal fun emitFireworkHaptics(sink: WeatherEffectHaptics, previous: Float, now: Float) {
     val dt = now - previous
-    forEachShell(now, level) { shell, age ->
+    if (dt > MAX_HAPTIC_STEP_S) return
+    forEachShell(now) { shell, age ->
         if (age - dt < LAUNCH_FELT_S && age >= LAUNCH_FELT_S) sink.onLaunch(shell.weight)
         if (age - dt < RISE_S && age >= RISE_S) sink.onBurst(shell.weight, shell.style == ShellStyle.WILLOW)
     }
 }
 
-internal fun DrawScope.drawFireworks(t: Float, level: Float, area: Size = size, fade: Float = 1f) {
+internal fun DrawScope.drawFireworks(t: Float, area: Size = size, fade: Float = 1f) {
     if (fade <= 0f) return
-    forEachShell(t, level) { shell, age ->
+    forEachShell(t) { shell, age ->
         if (age < RISE_S) drawLaunch(shell, age / RISE_S, area, fade) else drawBurst(shell, age - RISE_S, area, fade)
     }
 }
 
 // Lights up whatever is already drawn. The origin is where the fireworks' area starts in this scope.
-internal fun DrawScope.drawFireworkGlow(t: Float, level: Float, area: Size, origin: Offset = Offset.Zero) {
-    forEachShell(t, level) { shell, age ->
+internal fun DrawScope.drawFireworkGlow(t: Float, area: Size, origin: Offset = Offset.Zero) {
+    forEachShell(t) { shell, age ->
         val strength = flash(age - RISE_S)
         if (strength < 0.01f) return@forEachShell
         val center = origin + shell.center(area)

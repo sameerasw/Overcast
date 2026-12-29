@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -31,15 +32,24 @@ import com.sameerasw.overcast.weather.effects.ambientTicks
 import com.sameerasw.overcast.weather.model.WeatherSnapshot
 import com.sameerasw.overcast.weather.scene.LocationScene
 import com.sameerasw.overcast.weather.scene.NightMoment
+import com.sameerasw.overcast.weather.scene.PlaceScene
 import com.sameerasw.overcast.weather.scene.SceneLights
 import com.sameerasw.overcast.weather.scene.ScenePlanes
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
-internal const val LIGHTS_FADE_START = 0.8f
+private const val LIGHTS_FADE_START = 0.8f
+private const val LAKE_FADE_START = 0.9f
+private const val OPEN_WATER_FADE_START = 0.92f
 internal const val LIGHTS_FADING_MS = 40L
 internal const val LIGHTS_IDLE_MS = 400L
+
+internal fun lightsFadeStart(place: PlaceScene): Float = when {
+    place.waterRunsOn -> OPEN_WATER_FADE_START
+    place.hasWater -> LAKE_FADE_START
+    else -> LIGHTS_FADE_START
+}
 
 private class LightsState {
     var revision by mutableIntStateOf(0)
@@ -49,7 +59,15 @@ private class LightsState {
 
 // The silhouettes fade out towards the bottom sooner than the lights do, or the water would hardly show any.
 @Composable
-internal fun BoxScope.SceneLightsLayer(scene: LocationScene, planes: ScenePlanes, snapshot: WeatherSnapshot?, now: () -> Long, collapse: () -> Float, motion: SceneMotion?) {
+internal fun BoxScope.SceneLightsLayer(
+    scene: LocationScene,
+    planes: ScenePlanes,
+    snapshot: WeatherSnapshot?,
+    now: () -> Long,
+    palette: WeatherPalette,
+    collapse: () -> Float,
+    motion: SceneMotion?,
+) {
     val place = (scene as? LocationScene.Place)?.place ?: return
     val lights by produceState<SceneLights?>(null, place) { value = withContext(Dispatchers.Default) { SceneLights.of(place) } }
     val shown = lights ?: return
@@ -75,14 +93,15 @@ internal fun BoxScope.SceneLightsLayer(scene: LocationScene, planes: ScenePlanes
     }
     LaunchedEffect(shown, animate) {
         if (animate && shown.moves) {
-            ambientTicks({ FPS_CALM }, 0f, { state.isDark && sceneVisibility(currentCollapse()) > 0f }) { time, _, _ -> state.time = time }
+            ambientTicks({ FPS_CALM }, 0f, { (state.isDark || place.hasWater) && sceneVisibility(currentCollapse()) > 0f }) { time, _, _ -> state.time = time }
         }
     }
+    val below = if (place.waterRunsOn) PlaceScene.WATER_BELOW else 0f
     Spacer(
         Modifier
             .align(Alignment.BottomCenter)
             .fillMaxWidth()
-            .sceneHeight()
+            .sceneHeight(below)
             .graphicsLayer {
                 alpha = sceneVisibility(collapse())
                 translationY = -collapse() * 30.dp.toPx()
@@ -90,10 +109,12 @@ internal fun BoxScope.SceneLightsLayer(scene: LocationScene, planes: ScenePlanes
             }
             .drawBehind {
                 state.revision
-                drawSceneLights(shown, planes, motion, collapse(), state.time)
-                val height = minOf(size.width * SCENE_ASPECT, size.height)
+                val belowPx = (size.width + 2 * SCENE_REACH.toPx()) * below / PlaceScene.SCENE_WIDTH
+                drawSceneLights(shown, planes, motion, collapse(), state.time, sceneTint(palette).toArgb(), belowPx)
+                val bottom = size.height - belowPx
+                val height = minOf(size.width * SCENE_ASPECT, bottom)
                 drawRect(
-                    Brush.verticalGradient(listOf(Color.Black, Color.Transparent), startY = size.height - height * (1f - LIGHTS_FADE_START), endY = size.height),
+                    Brush.verticalGradient(listOf(Color.Black, Color.Transparent), startY = bottom - height * (1f - lightsFadeStart(place)), endY = size.height),
                     blendMode = BlendMode.DstIn,
                 )
             },

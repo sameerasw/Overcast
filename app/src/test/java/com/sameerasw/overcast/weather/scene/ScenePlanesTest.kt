@@ -31,4 +31,17 @@ class ScenePlanesTest {
         assertNull(parsed("[0,3]"))
         assertNull(parsed("\"x\""))
     }
+
+    @Test fun pathsSplitIntoTheirShapes() {
+        assertEquals(listOf("M0,0 L1,0 Z", "M2,2 h1 v1 Z"), splitPath("M0,0 L1,0 Z M2,2 h1 v1 Z"))
+    }
+
+    @Test fun onlyWaterAtTheEndOfTheDrawingRunsOn() {
+        fun place(water: String?) =
+            PlaceScene("a", "a", "", 0.0, 0.0, 1.0, "", listOf(SceneLayer(1f, "M0,0 L1,0 Z", water = water)), emptyList())
+        assertEquals(true, place("M1.1,128.3 L364.5,128.3 L364.5,140 L1.1,140 Z").waterRunsOn)
+        assertEquals(false, place("M200,60 L300,60 L300,84.7 L200,84.7 Z").waterRunsOn)
+        assertEquals(false, place(null).hasWater)
+        assertEquals(false, place(null).waterRunsOn)
+    }
 }

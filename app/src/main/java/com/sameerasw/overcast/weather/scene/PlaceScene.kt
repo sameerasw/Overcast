@@ -17,10 +17,15 @@ data class SceneLayer(
     val lamps: String? = null,
     val beacons: String? = null,
     val water: String? = null,
+    val spin: List<Float>? = null,
 ) {
     val nodes: List<PathNode> by lazy { addPathNodes(path) }
     val hasMarks: Boolean get() = lights != null || lamps != null || beacons != null || water != null
 }
+
+private val SUBPATH = Regex("(?=M)")
+
+internal fun splitPath(data: String): List<String> = data.split(SUBPATH).map { it.trim() }.filter { it.isNotEmpty() }
 
 data class PlaceScene(
     val id: String,
@@ -34,10 +39,20 @@ data class PlaceScene(
     val landmark: List<SceneLayer>,
     val planes: List<Int>? = null,
 ) {
+    val hasWater: Boolean get() = scene.any { it.water != null }
+
+    // Water that reaches the end of the drawing carries on below it.
+    val waterRunsOn: Boolean by lazy {
+        scene.any { layer -> layer.water?.let { data -> NUMBER.findAll(data).map { it.value.toFloat() }.filterIndexed { index, _ -> index % 2 == 1 }.max() >= OPEN_WATER } == true }
+    }
+
     companion object {
         const val SCENE_WIDTH = 360f
         const val SCENE_HEIGHT = 140f
         const val LANDMARK_SIZE = 64f
+        const val WATER_BELOW = 36f
+        internal const val OPEN_WATER = 135f
+        private val NUMBER = Regex("-?\\d*\\.?\\d+")
     }
 }
 
@@ -107,6 +122,7 @@ class SceneCatalogData(val revision: Int, val scenes: List<PlaceScene>, val pack
                 lamps = layer["lamps"]?.asString,
                 beacons = layer["beacons"]?.asString,
                 water = layer["water"]?.asString,
+                spin = layer["spin"]?.asJsonArray?.map { it.asFloat }?.takeIf { it.size == 2 },
             ).also { require(it.nodes.isNotEmpty()) }
         }.also { require(it.isNotEmpty()) }
     }

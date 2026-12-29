@@ -371,6 +371,7 @@
     <string name="onboarding_allow">Allow</string>
     <string name="onboarding_finish">Finish</string>
     <string name="dev_simulate_fireworks_title">Simulate fireworks</string>
+    <string name="dev_simulate_sky_traffic_title">Simulate birds and planes</string>
     <string name="dev_freeze_api_title">Freeze API data</string>
     <string name="dev_demo_mode_title">Demo mode</string>
     <string name="demo_location_name">Location hidden %1$d</string>

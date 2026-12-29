@@ -3,14 +3,17 @@ package com.sameerasw.overcast.weather.scene
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
 import android.graphics.RectF
+import android.graphics.Shader
 import androidx.compose.ui.graphics.asAndroidPath
 import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.graphics.vector.toPath
+import com.sameerasw.overcast.weather.effects.EffectQuality
 import com.sameerasw.overcast.weather.effects.hash
 import java.nio.ByteBuffer
 import kotlin.math.abs
@@ -29,15 +32,22 @@ private const val MAX_LIGHT_WIDTH = 1400
 private const val SOFT_SCALE = 4
 private const val BLUR_PASSES = 3
 private const val GLOW_ALPHA = 215
-private const val RIPPLE_STEP = 0.7f
-private const val REFLECTED_HEIGHT = 48f
+private const val RIPPLE_STEP = 1.2f
+private const val COARSE_RIPPLE_STEP = 2.2f
+private const val REFLECTED_HEIGHT = 60f
+private const val SHARP_SQUEEZE = 0.5f
+private const val GLINT_AREA = 200f
 private const val SHORE_GAP = 2.5f
+
+// Where the silhouettes start to fade out in a scene with water, as a share of its height.
+internal const val WATER_FADE_START = 0.82f
 
 private const val LAMP = 0xFFFFBF5C.toInt()
 private const val BEACON = 0xFFFF5A4F.toInt()
 private const val COOL_WINDOW = 0xFFDFEAFF.toInt()
 private const val WARM_WINDOW = 0xFFFFD48A.toInt()
 private const val AMBER_WINDOW = 0xFFFFC271.toInt()
+private const val NIGHT_GLINT = 0xFFC8D8FF.toInt()
 
 private class SceneLight(val path: Path, val seed: Int, val isLamp: Boolean) {
     val color = when {
@@ -54,7 +64,7 @@ private class SceneLight(val path: Path, val seed: Int, val isLamp: Boolean) {
 
 private class Beacon(val x: Float, val y: Float, val radius: Float, val phase: Float)
 
-private class LightLayer(val shape: Path, val lights: List<SceneLight>)
+private class LightLayer(val shape: Path?, val lights: List<SceneLight>)
 
 private class LightImage(width: Int, height: Int) {
     val sharp: Bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
@@ -68,7 +78,7 @@ private class LightPlane(val layers: List<LightLayer>, val beacons: List<Beacon>
     var spare: LightImage? = null
 }
 
-internal class SceneLights private constructor(private val planes: List<LightPlane>) {
+internal class SceneLights private constructor(private val planes: List<LightPlane>, private val hasWater: Boolean) {
     private val shores = planes.flatMap { it.water }.let { all -> all.associateWith { shoreOf(it, all) } }
 
     @Volatile private var width = 0
@@ -79,7 +89,7 @@ internal class SceneLights private constructor(private val planes: List<LightPla
         private set
 
     val isDark: Boolean get() = darkness > 0f
-    val moves: Boolean = planes.any { it.beacons.isNotEmpty() || it.water.isNotEmpty() }
+    val moves: Boolean = hasWater || planes.any { it.beacons.isNotEmpty() }
 
     private var drawnWidth = 0
     private var drawnHeight = 0
@@ -95,6 +105,13 @@ internal class SceneLights private constructor(private val planes: List<LightPla
     private val coverPaint = Paint(Paint.FILTER_BITMAP_FLAG).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_OUT) }
     private val imagePaint = Paint(Paint.FILTER_BITMAP_FLAG)
     private val beaconPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val mirrorPaint = Paint(Paint.FILTER_BITMAP_FLAG)
+    private val glintPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val maskLayerPaint = Paint().apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_OUT) }
+    private val maskPaint = Paint(Paint.FILTER_BITMAP_FLAG)
+    private val maskFadePaint = Paint().apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN) }
+    private var maskTop = Float.NaN
+    private var maskHeight = Float.NaN
     private val target = RectF()
 
     // Slow, so it belongs on a background thread. Returns whether lights are fading right now.
@@ -171,7 +188,7 @@ internal class SceneLights private constructor(private val planes: List<LightPla
         canvas.scale(imageWidth / PlaceScene.SCENE_WIDTH, imageHeight / PlaceScene.SCENE_HEIGHT)
         var drawn = false
         plane.layers.forEach { layer ->
-            if (drawn) canvas.drawPath(layer.shape, clearPaint)
+            if (drawn && layer.shape != null) canvas.drawPath(layer.shape, clearPaint)
             layer.lights.forEach { light ->
                 val alpha = light.level * light.strength * if (light.isLamp) dark else 1f
                 if (alpha > 0f) {
@@ -229,11 +246,15 @@ internal class SceneLights private constructor(private val planes: List<LightPla
         }
     }
 
-    fun draw(canvas: Canvas, scene: ScenePlanes, left: Float, top: Float, width: Float, height: Float, shift: Float, sink: Float, time: Float) {
+    fun draw(canvas: Canvas, scene: ScenePlanes, left: Float, top: Float, width: Float, height: Float, shift: Float, sink: Float, time: Float, ink: Int) {
         this.width = ceil(width).toInt()
         this.height = ceil(height).toInt()
-        if (darkness <= 0f) return
         val place = Place(scene, left, top, width, height, shift, sink)
+        if (darkness > 0f) drawLights(canvas, scene, place, time)
+        if (hasWater) drawWater(canvas, place, time, ink)
+    }
+
+    private fun drawLights(canvas: Canvas, scene: ScenePlanes, place: Place, time: Float) = with(place) {
         val layer = canvas.saveLayer(left, top, left + width, top + height, null)
         var drawn = false
         planes.forEachIndexed { index, plane ->
@@ -252,7 +273,6 @@ internal class SceneLights private constructor(private val planes: List<LightPla
             }
         }
         canvas.restoreToCount(layer)
-        if (planes.any { it.water.isNotEmpty() }) drawWater(canvas, place, time)
     }
 
     private class Place(val scene: ScenePlanes, val left: Float, val top: Float, val width: Float, val height: Float, val shift: Float, val sink: Float) {
@@ -279,41 +299,66 @@ internal class SceneLights private constructor(private val planes: List<LightPla
         }
     }
 
-    private fun drawWater(canvas: Canvas, place: Place, time: Float) {
-        val layer = canvas.saveLayer(place.left, place.top, place.left + place.width, place.top + place.height, null)
+    private fun drawWater(canvas: Canvas, place: Place, time: Float, ink: Int) = with(place) {
+        val below = PlaceScene.WATER_BELOW * scaleY
+        val layer = canvas.saveLayer(left, top, left + width, top + height + below, null)
         var drawn = false
+        mirrorPaint.color = ink
         planes.forEachIndexed { index, plane ->
-            if (drawn) place.scene.drawSolid(canvas, index, place.left, place.top, place.width, place.height, coverPaint, place.shift, place.sink)
+            if (drawn) hideBehind(canvas, place, index)
             plane.water.forEach { area ->
-                reflect(canvas, place, index, area, time)
+                val end = if (area.bottom >= PlaceScene.OPEN_WATER) PlaceScene.SCENE_HEIGHT + PlaceScene.WATER_BELOW else area.bottom
+                reflect(canvas, place, index, area, end, time)
+                glint(canvas, place, index, area, end, time)
                 drawn = true
             }
         }
         canvas.restoreToCount(layer)
     }
 
-    // The lights are flipped at the shore and squeezed, then cut into strips that drift sideways.
-    private fun reflect(canvas: Canvas, place: Place, plane: Int, area: RectF, time: Float) {
+    // The ground in front fades out towards the bottom, so it only hides as much water as there is of it.
+    private fun hideBehind(canvas: Canvas, place: Place, index: Int) = with(place) {
+        if (top != maskTop || height != maskHeight) {
+            maskFadePaint.shader = LinearGradient(0f, top + height * WATER_FADE_START, 0f, top + height, Color.BLACK, Color.TRANSPARENT, Shader.TileMode.CLAMP)
+            maskTop = top
+            maskHeight = height
+        }
+        val mask = canvas.saveLayer(left, top, left + width, top + height, maskLayerPaint)
+        scene.drawSolid(canvas, index, left, top, width, height, maskPaint, shift, sink)
+        canvas.drawRect(left, top, left + width, top + height, maskFadePaint)
+        canvas.restoreToCount(mask)
+    }
+
+    // The scene is flipped at the shore, then cut into strips that drift sideways.
+    private fun reflect(canvas: Canvas, place: Place, plane: Int, area: RectF, end: Float, time: Float) = with(place) {
         val shore = shores.getValue(area)
-        val depth = maxOf(PlaceScene.SCENE_HEIGHT - shore, 1f)
+        val depth = maxOf(end - shore, 1f)
         val squeeze = minOf(1f, depth / REFLECTED_HEIGHT)
-        val x = place.x(plane)
-        val y = place.y(plane)
-        val line = y + shore * place.scaleY
+        val step = if (EffectQuality.level > 1) RIPPLE_STEP else COARSE_RIPPLE_STEP
+        val x = x(plane)
+        val y = y(plane)
+        val line = y + shore * scaleY
+        val buildings = 0.9f - 0.35f * darkness
         var from = area.top
-        while (from < area.bottom) {
-            val to = minOf(from + RIPPLE_STEP, area.bottom)
+        while (from < end) {
+            val to = minOf(from + step, end)
             val below = from - shore
-            val drift = sin(time / 0.55f + from * 2.3f) * (0.2f + below * 0.06f) * place.scaleX
+            val strength = 1f - below / depth * 0.5f
             canvas.save()
-            canvas.clipRect(x + area.left * place.scaleX, y + from * place.scaleY, x + area.right * place.scaleX, y + to * place.scaleY)
-            canvas.translate(drift, 0f)
+            canvas.clipRect(x + area.left * scaleX, y + from * scaleY, x + area.right * scaleX, y + to * scaleY)
+            canvas.translate(sin(time / 0.55f + from * 1.7f) * (0.2f + below * 0.05f) * scaleX, 0f)
             canvas.scale(1f, -squeeze, 0f, line)
-            imagePaint.alpha = (0.75f * (1f - below / depth * 0.6f) * 255).toInt().coerceIn(0, 255)
-            planes.forEachIndexed { index, source ->
-                source.shown?.let { image ->
-                    place.move(target, index)
-                    canvas.drawBitmap(image.soft, null, target, imagePaint)
+            mirrorPaint.alpha = (buildings * strength * 255).toInt().coerceIn(0, 255)
+            for (index in 0..plane) scene.drawPlane(canvas, index, left, top, width, height, mirrorPaint, shift, sink)
+            if (darkness > 0f) {
+                planes.forEachIndexed { index, source ->
+                    source.shown?.let { image ->
+                        move(target, index)
+                        imagePaint.alpha = (strength * 255).toInt().coerceIn(0, 255)
+                        canvas.drawBitmap(image.glow, null, target, imagePaint)
+                        imagePaint.alpha = (strength * 217).toInt().coerceIn(0, 255)
+                        canvas.drawBitmap(if (squeeze > SHARP_SQUEEZE) image.sharp else image.soft, null, target, imagePaint)
+                    }
                 }
             }
             canvas.restore()
@@ -321,9 +366,31 @@ internal class SceneLights private constructor(private val planes: List<LightPla
         }
     }
 
+    private fun glint(canvas: Canvas, place: Place, plane: Int, area: RectF, end: Float, time: Float) = with(place) {
+        val spread = area.width()
+        val depth = end - area.top - 1f
+        if (depth <= 0f) return@with
+        val x = x(plane)
+        val y = y(plane)
+        glintPaint.color = if (darkness > 0.5f) NIGHT_GLINT else Color.WHITE
+        canvas.save()
+        canvas.clipRect(x + area.left * scaleX, y + area.top * scaleY, x + area.right * scaleX, y + end * scaleY)
+        repeat((spread * depth / GLINT_AREA).roundToInt() + 4) { index ->
+            fun roll(n: Int) = hash(index * 31 + n * 977 + (area.left * 7).roundToInt())
+            val near = roll(1)
+            val pulse = maxOf(0f, sin(time * (0.5f + 0.6f * roll(5)) + roll(6) * 6.28f))
+            val length = (3f + 9f * roll(2)) * (0.5f + near) * scaleX
+            val centre = x + (area.left + spread * roll(3) + sin(time * 0.25f + roll(4) * 6f) * 3f) * scaleX
+            val height = y + (area.top + 1f + depth * near) * scaleY
+            val thickness = 0.45f * scaleY
+            glintPaint.alpha = (pulse * pulse * (0.6f - 0.3f * darkness) * 255).toInt()
+            canvas.drawRoundRect(centre - length / 2f, height, centre + length / 2f, height + thickness, thickness / 2f, thickness / 2f, glintPaint)
+        }
+        canvas.restore()
+    }
+
     companion object {
         private val BEACON_RINGS = listOf(3.2f to 0.12f, 2f to 0.22f, 1f to 1f)
-        private val SUBPATH = Regex("(?=M)")
 
         // Null for a scene without lights. Reads many small paths, so it belongs on a background thread too.
         fun of(place: PlaceScene): SceneLights? {
@@ -336,12 +403,13 @@ internal class SceneLights private constructor(private val planes: List<LightPla
                     from += size
                     LightPlane(
                         layers = layers.map { layer ->
-                            LightLayer(layer.path(), lights(layer.lights, isLamp = false) + lights(layer.lamps, isLamp = true))
+                            LightLayer(layer.path().takeIf { layer.spin == null }, lights(layer.lights, isLamp = false) + lights(layer.lamps, isLamp = true))
                         },
                         beacons = layers.flatMap { layer -> subpaths(layer.beacons).map { (data, path) -> beacon(data, path) } },
                         water = layers.flatMap { layer -> subpaths(layer.water).map { (_, path) -> bounds(path) } },
                     )
                 },
+                hasWater = place.hasWater,
             )
         }
 
@@ -350,7 +418,7 @@ internal class SceneLights private constructor(private val planes: List<LightPla
         }
 
         private fun subpaths(data: String?): List<Pair<String, Path>> =
-            data?.split(SUBPATH)?.map { it.trim() }?.filter { it.isNotEmpty() }?.map { it to addPathNodes(it).toPath().asAndroidPath() }.orEmpty()
+            data?.let(::splitPath)?.map { it to addPathNodes(it).toPath().asAndroidPath() }.orEmpty()
 
         private fun lights(data: String?, isLamp: Boolean) = subpaths(data).map { (key, path) -> SceneLight(path, key.hashCode(), isLamp) }
 

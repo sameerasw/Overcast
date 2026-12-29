@@ -84,6 +84,8 @@ fun WeatherExperimentsUI(modifier: Modifier = Modifier) {
 
     var fireworks by remember { mutableStateOf(settings.getBoolean(SettingsRepository.KEY_DEBUG_SIMULATED_FIREWORKS, false)) }
 
+    var skyTraffic by remember { mutableStateOf(settings.getBoolean(SettingsRepository.KEY_DEBUG_SIMULATED_SKY_TRAFFIC, false)) }
+
     var demoMode by remember { mutableStateOf(settings.getBoolean(SettingsRepository.KEY_DEBUG_DEMO_MODE, false)) }
 
     val testAlerts = AlertKind.entries.map { kind -> TestAlert(kind.label(context), kind.iconRes) { WeatherNotifications.postTestAlert(context, kind) } } +
@@ -134,6 +136,16 @@ fun WeatherExperimentsUI(modifier: Modifier = Modifier) {
                 fireworks = it
                 settings.putBoolean(SettingsRepository.KEY_DEBUG_SIMULATED_FIREWORKS, it)
                 if (it) FireworksTrigger.arm()
+            },
+        )
+        IconToggleItem(
+            iconRes = R.drawable.rounded_air_24,
+            title = stringResource(R.string.dev_simulate_sky_traffic_title),
+            isChecked = skyTraffic,
+            onCheckedChange = {
+                HapticUtil.performVirtualKeyHaptic(view)
+                skyTraffic = it
+                settings.putBoolean(SettingsRepository.KEY_DEBUG_SIMULATED_SKY_TRAFFIC, it)
             },
         )
         ConfigPickerItem(

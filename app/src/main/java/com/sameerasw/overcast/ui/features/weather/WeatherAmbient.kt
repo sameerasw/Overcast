@@ -44,6 +44,7 @@ import com.sameerasw.overcast.weather.scene.PlaceScene
 import com.sameerasw.overcast.weather.scene.SceneCatalog
 import com.sameerasw.overcast.weather.scene.SceneRepository
 import com.sameerasw.overcast.weather.scene.SceneType
+import com.sameerasw.overcast.weather.scene.WATER_FADE_START
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.LinearEasing
@@ -145,6 +146,7 @@ internal fun BoxScope.WeatherSkyBackground(
     val fireworks = rememberFireworksShow(snapshot, collapse, haptics)
     val scene = rememberLocationScene(snapshot)
     val motion = rememberSceneMotion(collapse)
+    SkyTrafficLayer(scene, snapshot, now, palette, collapse, motion)
     fireworks?.let { FireworksSky(it, scene, motion, collapse) }
     LocationScene(scene, snapshot, now, palette, collapse, motion, fireworks)
 }
@@ -163,6 +165,7 @@ private fun LocationScene(
         if (shown == null) return@Crossfade
         Box(Modifier.fillMaxWidth().height(SCENE_AREA_HEIGHT)) {
             val planes = rememberScenePlanes(shown)
+            SpinEffect(planes, motion, snapshot?.windKph ?: 0.0, collapse)
             val paint = remember { Paint(Paint.FILTER_BITMAP_FLAG) }
             Spacer(
                 Modifier
@@ -179,20 +182,23 @@ private fun LocationScene(
                         drawScenePlanes(planes, paint, motion, collapse())
                         fireworks?.run { drawGlow(Size(size.width, SCENE_AREA_HEIGHT.toPx())) }
                         val shownHeight = minOf(size.width * SCENE_ASPECT, size.height)
+                        val fadeStart = if ((shown as? LocationScene.Place)?.place?.hasWater == true) WATER_FADE_START else SCENE_FADE_START
                         drawRect(
-                            Brush.verticalGradient(listOf(Color.Black, Color.Transparent), startY = size.height - shownHeight * 0.55f, endY = size.height),
+                            Brush.verticalGradient(listOf(Color.Black, Color.Transparent), startY = size.height - shownHeight * (1f - fadeStart), endY = size.height),
                             blendMode = BlendMode.DstIn,
                         )
                     },
             )
-            SceneLightsLayer(shown, planes, snapshot, now, collapse, motion)
+            SceneLightsLayer(shown, planes, snapshot, now, palette, collapse, motion)
         }
     }
 }
 
-internal fun Modifier.sceneHeight(): Modifier = layout { measurable, constraints ->
-    val height = ((constraints.maxWidth + 2 * SCENE_REACH.toPx()) * SCENE_ASPECT).roundToInt().coerceAtMost(constraints.maxHeight)
-    val placeable = measurable.measure(Constraints.fixed(constraints.maxWidth, height))
+// What's drawn below the scene, in the scene's own units, hangs out of the layout.
+internal fun Modifier.sceneHeight(below: Float = 0f): Modifier = layout { measurable, constraints ->
+    val width = constraints.maxWidth + 2 * SCENE_REACH.toPx()
+    val height = (width * SCENE_ASPECT).roundToInt().coerceAtMost(constraints.maxHeight)
+    val placeable = measurable.measure(Constraints.fixed(constraints.maxWidth, height + (width * below / PlaceScene.SCENE_WIDTH).roundToInt()))
     layout(placeable.width, height) { placeable.place(0, 0) }
 }
 
@@ -295,6 +301,7 @@ private fun PlaceScene.sceneVector(): ImageVector =
         .build()
 
 private const val SCENE_ALPHA = 0.85f
+internal const val SCENE_FADE_START = 0.45f
 private val SCENE_DROP = 150.dp
 internal val SCENE_AREA_HEIGHT = SKY_HEIGHT + SCENE_DROP
 

@@ -64,7 +64,7 @@ class WeatherPalette(
                 "dawn" -> Phase.DAWN
                 "day" -> Phase.DAY
                 "dusk" -> Phase.DUSK
-                "night" -> Phase.NIGHT
+                "evening", "night" -> Phase.NIGHT
                 else -> phaseFor(snapshot, now)
             }
             return of(phase, snapshot.condition, light)

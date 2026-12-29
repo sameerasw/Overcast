@@ -5,5 +5,6 @@
   "longitude": -99.1332,
   "radiusKm": 22,
   "credit": "",
-  "issue": 190
+  "issue": 190,
+  "reviewed": true
 }

@@ -22,6 +22,7 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import com.sameerasw.overcast.data.repository.SettingsRepository
 import com.sameerasw.overcast.ui.features.globe.SceneGlobeScreen
 import com.sameerasw.overcast.ui.features.onboarding.OnboardingScreen
+import com.sameerasw.overcast.ui.features.weather.FireworksTrigger
 import com.sameerasw.overcast.ui.features.weather.SettingsPageScreen
 import com.sameerasw.overcast.ui.features.weather.WeatherScreen
 import com.sameerasw.overcast.ui.navigation.AppNavDisplay
@@ -46,7 +47,12 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        armFireworks(intent)
         openTarget(intent)
+    }
+
+    private fun armFireworks(intent: Intent) {
+        if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) FireworksTrigger.arm()
     }
 
     private fun openTarget(intent: Intent) {
@@ -79,7 +85,10 @@ class MainActivity : ComponentActivity() {
             layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
         }
         navViewModel.ensureInitialized(onboarding)
-        if (savedInstanceState == null) openTarget(intent)
+        if (savedInstanceState == null) {
+            armFireworks(intent)
+            openTarget(intent)
+        }
 
         setContent {
             val backStack = navViewModel.backStack

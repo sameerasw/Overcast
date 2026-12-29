@@ -12,6 +12,7 @@ package com.sameerasw.overcast.ui.features.weather
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -54,7 +55,8 @@ fun SettingsPageList(developerMode: Boolean, onOpenPage: (SettingsPage) -> Unit,
 
 @Composable
 fun SettingsPageScreen(page: SettingsPage, onBack: () -> Unit) {
-    SettingsScaffold(title = page.titleRes, onBack = onBack) {
+    val scrollState = rememberScrollState()
+    SettingsScaffold(title = page.titleRes, onBack = onBack, scrollState = scrollState) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -65,7 +67,7 @@ fun SettingsPageScreen(page: SettingsPage, onBack: () -> Unit) {
                 SettingsPage.DISPLAY -> DisplaySettingsUI()
                 SettingsPage.SECTIONS -> SectionSettingsUI()
                 SettingsPage.NOTIFICATIONS -> NotificationSettingsUI()
-                SettingsPage.SCREENSAVER -> ScreensaverSettingsUI()
+                SettingsPage.SCREENSAVER -> ScreensaverSettingsUI(scrollState)
                 SettingsPage.AI -> AiSettingsUI()
                 SettingsPage.DEVELOPER -> WeatherExperimentsUI()
             }

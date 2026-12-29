@@ -49,3 +49,5 @@ sentry.properties
 .DS_Store
 
 /app/src/play/assets/early_orders.txt
+
+__pycache__/

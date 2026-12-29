@@ -1,0 +1,108 @@
+package com.sameerasw.overcast.ui.features.weather
+
+import android.os.SystemClock
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.height
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.platform.LocalContext
+import com.sameerasw.overcast.data.repository.SettingsRepository
+import com.sameerasw.overcast.utils.CompatibilityMode
+import com.sameerasw.overcast.weather.WeatherTime
+import com.sameerasw.overcast.weather.effects.FIREWORKS_SHOW_S
+import com.sameerasw.overcast.weather.effects.FIREWORKS_STILL_S
+import com.sameerasw.overcast.weather.effects.FPS_SMOOTH
+import com.sameerasw.overcast.weather.effects.WeatherEffectHaptics
+import com.sameerasw.overcast.weather.effects.ambientTicks
+import com.sameerasw.overcast.weather.effects.drawFireworkGlow
+import com.sameerasw.overcast.weather.effects.drawFireworks
+import com.sameerasw.overcast.weather.effects.emitFireworkHaptics
+import com.sameerasw.overcast.weather.effects.isNewYearsDay
+import com.sameerasw.overcast.weather.model.WeatherSnapshot
+import com.sameerasw.overcast.weather.scene.LocationScene
+import kotlinx.coroutines.delay
+import kotlin.math.abs
+
+private const val MAX_DRIFT_S = 0.25f
+
+internal object FireworksTrigger {
+    var startedAt by mutableLongStateOf(0L)
+        private set
+    var armed by mutableStateOf(false)
+        private set
+
+    val elapsed: Float get() = (SystemClock.elapsedRealtime() - startedAt) / 1000f
+    val isPlaying: Boolean get() = startedAt > 0L && elapsed < FIREWORKS_SHOW_S
+
+    // Stays armed until New Year's Day, so an app left open overnight still starts at midnight.
+    fun arm() {
+        if (!isPlaying) armed = true
+    }
+
+    fun start() {
+        armed = false
+        startedAt = SystemClock.elapsedRealtime()
+    }
+}
+
+internal class FireworksShow {
+    var time by mutableFloatStateOf(FireworksTrigger.elapsed)
+    var finished by mutableStateOf(false)
+
+    fun DrawScope.drawGlow(area: Size) = drawFireworkGlow(time, area, Offset(0f, size.height - area.height))
+}
+
+@Composable
+internal fun rememberFireworksShow(snapshot: WeatherSnapshot?, collapse: () -> Float, haptics: WeatherEffectHaptics?): FireworksShow? {
+    val context = LocalContext.current
+    val settings = remember { SettingsRepository(context) }
+    val settingsVersion = rememberSettingsVersion(settings)
+    val simulated = remember(settingsVersion) { settings.isFireworksSimulated() }
+    val enabled = rememberWeatherMotionAllowed()
+    val minute by rememberMinuteClock()
+    val currentCollapse by rememberUpdatedState(collapse)
+    val currentHaptics by rememberUpdatedState(haptics)
+    val active = enabled && snapshot != null && (simulated || isNewYearsDay(minute, WeatherTime.zoneOf(snapshot)))
+    val armed = FireworksTrigger.armed
+    val startedAt = FireworksTrigger.startedAt
+    LaunchedEffect(active, armed) {
+        if (active && armed) FireworksTrigger.start()
+    }
+    val still = CompatibilityMode.stillEffects || CompatibilityMode.reducedMotion
+    val show = remember(active, startedAt) { if (active && FireworksTrigger.isPlaying) FireworksShow() else null }
+    LaunchedEffect(show) {
+        if (show == null) return@LaunchedEffect
+        delay(((FIREWORKS_SHOW_S - FireworksTrigger.elapsed) * 1000).toLong())
+        show.finished = true
+    }
+    LaunchedEffect(show, still) {
+        if (show == null) return@LaunchedEffect
+        if (still) {
+            show.time = FIREWORKS_STILL_S
+        } else {
+            ambientTicks({ FPS_SMOOTH }, 0f, { sceneVisibility(currentCollapse()) > 0f }) { _, dt, _ ->
+                val previous = show.time
+                val next = previous + dt
+                val elapsed = FireworksTrigger.elapsed
+                show.time = if (abs(elapsed - next) > MAX_DRIFT_S) elapsed else next
+                currentHaptics?.let { emitFireworkHaptics(it, previous, show.time) }
+            }
+        }
+    }
+    return show?.takeUnless { it.finished }
+}
+
+@Composable
+internal fun BoxScope.FireworksSky(show: FireworksShow, scene: LocationScene?, motion: SceneMotion?, collapse: () -> Float) {
+    BehindScene(scene, motion, collapse) { drawFireworks(show.time, fade = sceneVisibility(collapse())) }
+}

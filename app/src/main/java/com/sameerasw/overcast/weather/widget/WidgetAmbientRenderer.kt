@@ -23,6 +23,7 @@ import com.sameerasw.overcast.ui.features.weather.WeatherPalette
 import com.sameerasw.overcast.ui.features.weather.drawMoonPhase
 import com.sameerasw.overcast.ui.features.weather.sceneTint
 import com.sameerasw.overcast.ui.features.weather.skyState
+import com.sameerasw.overcast.ui.features.weather.snowTint
 import com.sameerasw.overcast.weather.effects.LIGHT_EFFECT_INK
 import com.sameerasw.overcast.weather.effects.SunAnchor
 import com.sameerasw.overcast.weather.effects.WeatherEffectSpec
@@ -88,7 +89,9 @@ internal object WidgetAmbientRenderer {
         val body = snapshot?.let { skyState(it, now) }?.let { (t, isSun) -> SkyPlace.at(w, h, t, isSun) }
         if (drawBody) body?.let { drawBody(canvas, w, h, it, snapshot.moonPhaseAt(now), density * scale) }
         scene?.let {
-            canvas.drawBitmap(it.draw(w, palette.glowSecondary.toArgb(), sceneTint(palette).toArgb()), 0f, sceneTop(w.toFloat(), h.toFloat()), null)
+            val top = sceneTop(w.toFloat(), h.toFloat())
+            canvas.drawBitmap(it.draw(w, palette.glowSecondary.toArgb(), sceneTint(palette).toArgb()), 0f, top, null)
+            it.overlay(w, snowTint(palette).toArgb())?.let { overlay -> canvas.drawBitmap(overlay, 0f, top, null) }
         }
 
         val effects = if (light) spec.withoutStars() else spec

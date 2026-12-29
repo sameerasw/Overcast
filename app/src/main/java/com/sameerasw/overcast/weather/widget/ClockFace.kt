@@ -119,15 +119,16 @@ internal fun placeInset(padding: Dp): Dp = maxOf(padding * 0.7f, 10.dp)
 internal fun clockLayout(size: DpSize, padding: Dp, side: Dp, ratio: Float, hasScene: Boolean): ClockLayout? {
     val showsPlace = size.height >= PLACE_MIN_HEIGHT
     val floor = size.height - if (showsPlace) placeInset(padding) + PLACE_HEIGHT else padding * 0.6f
+    val content = (size.height * 0.26f).coerceIn(34.dp, 64.dp)
+    val digitsTop = padding + content + CLOCK_GAP
+    if (floor < digitsTop + MIN_DIGITS) return null
     val bottom = if (hasScene) {
         val scene = size.width * (PlaceScene.SCENE_HEIGHT / PlaceScene.SCENE_WIDTH)
-        minOf(sceneTop(size.width.value, size.height.value).dp + scene * SCENE_DEPTH, floor)
+        (sceneTop(size.width.value, size.height.value).dp + scene * SCENE_DEPTH).coerceIn(digitsTop + MIN_DIGITS, floor)
     } else {
         floor
     }
-    val content = (size.height * 0.26f).coerceIn(34.dp, 64.dp)
-    val room = bottom - padding - content - CLOCK_GAP
-    if (room < MIN_DIGITS) return null
+    val room = bottom - digitsTop
     val digits = minOf((size.width - side * 2) / ratio, room)
     val top = bottom - digits
     return ClockLayout(digits, top, top - CLOCK_GAP - padding, showsPlace)

@@ -64,6 +64,7 @@ import com.sameerasw.overcast.weather.effects.drawFireworkGlow
 import com.sameerasw.overcast.weather.effects.drawFireworks
 import com.sameerasw.overcast.weather.effects.drawSkyTraffic
 import com.sameerasw.overcast.weather.effects.drawStormLight
+import com.sameerasw.overcast.weather.effects.fireworkFlares
 import com.sameerasw.overcast.weather.effects.isBusy
 import com.sameerasw.overcast.weather.effects.isNewYearsDay
 import com.sameerasw.overcast.weather.effects.lightningGlow
@@ -413,7 +414,7 @@ class OvercastWallpaperService : WallpaperService() {
             val sceneTime = if (presentation.animated) t else 0f
             scenePlanes?.let { planes ->
                 drawScene(canvas, planes, palette, width, bottom, intro, showTime, flash)
-                sceneLights?.let { drawLights(canvas, it, planes, width, bottom, intro, sceneTime) }
+                sceneLights?.let { drawLights(canvas, it, planes, width, bottom, intro, sceneTime, showTime) }
             }
             canvas.restore()
 
@@ -481,13 +482,14 @@ class OvercastWallpaperService : WallpaperService() {
             canvas.restoreToCount(layer)
         }
 
-        private fun drawLights(canvas: Canvas, lights: SceneLights, planes: ScenePlanes, width: Float, bottom: Float, intro: Float, time: Float) {
+        private fun drawLights(canvas: Canvas, lights: SceneLights, planes: ScenePlanes, width: Float, bottom: Float, intro: Float, time: Float, showTime: Float?) {
+            val flares = if (showTime != null && place?.hasWater == true) fireworkFlares(showTime, Size(width, bottom)) else emptyList()
             val bleed = width * PARALLAX
             val height = width * SCENE_ASPECT
             val top = bottom - height
             val end = bottom + waterBelow(width)
             val layer = canvas.saveLayer(-bleed, top, width + bleed, end, null)
-            lights.draw(canvas, planes, -bleed, top, width + 2 * bleed, height, sceneShift(width), sceneSink(width, intro), time, planePaint.color)
+            lights.draw(canvas, planes, -bleed, top, width + 2 * bleed, height, sceneShift(width), sceneSink(width, intro), time, planePaint.color, flares)
             canvas.drawRect(-bleed, top, width + bleed, end, lightsFadePaint)
             canvas.restoreToCount(layer)
         }

@@ -8,7 +8,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
+import com.sameerasw.overcast.weather.scene.PlaceScene
+import com.sameerasw.overcast.weather.scene.WaterFlare
 import java.time.Instant
 import java.time.ZoneId
 import kotlin.math.PI
@@ -34,6 +37,8 @@ private const val LAUNCH_FELT_S = 0.15f
 private const val MAX_HAPTIC_STEP_S = 0.25f
 private const val SHELL_GAP_S = 0.8f
 private const val DRAG = 2.6f
+private const val LAUNCH_POOL = 0.12f
+private const val BURST_POOL = 0.27f
 private const val TWO_PI = (2 * PI).toFloat()
 
 private val WILLOW_GOLD = Color(0xFFFFCB6B)
@@ -61,6 +66,8 @@ private class Shell(seed: Int) {
     private val spread = 0.2f + 0.13f * weight
 
     fun center(area: Size) = Offset(area.width * x, area.height * y)
+
+    fun launchX(area: Size) = area.width * (x + 0.08f * (hash(seed + 8) - 0.5f))
 
     fun radius(area: Size) = area.minDimension * spread
 }
@@ -93,18 +100,42 @@ internal fun DrawScope.drawFireworks(t: Float, area: Size = size, fade: Float = 
     }
 }
 
-// Lights up whatever is already drawn. The origin is where the fireworks' area starts in this scope.
+// Lights up what's already drawn around each launch and under each burst. The origin is where the fireworks' area starts in this scope.
 internal fun DrawScope.drawFireworkGlow(t: Float, area: Size, origin: Offset = Offset.Zero) {
+    val sceneHeight = area.width * PlaceScene.SCENE_HEIGHT / PlaceScene.SCENE_WIDTH
+    val skyline = area.height - sceneHeight
     forEachShell(t) { shell, age ->
-        val strength = flash(age - RISE_S)
-        if (strength < 0.01f) return@forEachShell
-        val center = origin + shell.center(area)
-        val brush = Brush.radialGradient(
-            listOf(shell.color.copy(alpha = 0.85f * strength), Color.Transparent),
-            center = center,
-            radius = area.minDimension * 1.4f,
-        )
-        drawRect(brush, blendMode = BlendMode.SrcAtop)
+        val center = shell.center(area)
+        if (age < RISE_S) {
+            val strength = (age / 0.1f).coerceAtMost(1f) * (1f - age / RISE_S)
+            drawPool(WILLOW_GOLD, 0.6f * strength, origin + Offset(shell.launchX(area), skyline + sceneHeight * 0.55f), area.width * LAUNCH_POOL)
+        } else {
+            val closeness = (center.y / skyline).coerceIn(0.4f, 1f)
+            drawPool(shell.color, 0.85f * flash(age - RISE_S) * closeness, origin + Offset(center.x, skyline + sceneHeight * 0.3f), area.width * BURST_POOL)
+        }
+    }
+}
+
+private fun DrawScope.drawPool(color: Color, strength: Float, center: Offset, radius: Float) {
+    if (strength < 0.01f) return
+    val brush = Brush.radialGradient(
+        0f to color.copy(alpha = strength),
+        0.5f to color.copy(alpha = strength * 0.4f),
+        1f to Color.Transparent,
+        center = center,
+        radius = radius,
+    )
+    drawCircle(brush, radius, center, blendMode = BlendMode.SrcAtop)
+}
+
+internal fun fireworkFlares(t: Float, area: Size): List<WaterFlare> = buildList {
+    forEachShell(t) { shell, age ->
+        if (age < RISE_S) {
+            add(WaterFlare(shell.launchX(area), WILLOW_GOLD.toArgb(), 0.3f * (age / 0.1f).coerceAtMost(1f) * (1f - age / RISE_S)))
+        } else {
+            val sinceBurst = age - RISE_S
+            add(WaterFlare(shell.center(area).x, shell.color.toArgb(), maxOf(flash(sinceBurst), 0.4f * (1f - sinceBurst / BURST_S))))
+        }
     }
 }
 
@@ -112,7 +143,7 @@ private fun flash(age: Float): Float = if (age <= 0f) 0f else (age / 0.1f).coerc
 
 private fun DrawScope.drawLaunch(shell: Shell, progress: Float, area: Size, fade: Float) {
     val target = shell.center(area)
-    val from = Offset(target.x + area.width * 0.08f * (hash(shell.seed + 8) - 0.5f), area.height)
+    val from = Offset(shell.launchX(area), area.height)
     fun at(p: Float): Offset {
         val eased = 1f - (1f - p.coerceIn(0f, 1f)).pow(2)
         return from + (target - from) * eased

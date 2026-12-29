@@ -32,6 +32,7 @@ import com.sameerasw.overcast.weather.scene.LocationScene
 import com.sameerasw.overcast.weather.scene.PlaceScene
 import com.sameerasw.overcast.weather.scene.SceneLights
 import com.sameerasw.overcast.weather.scene.ScenePlanes
+import com.sameerasw.overcast.weather.scene.WaterFlare
 import com.sameerasw.overcast.weather.scene.planes
 import kotlin.math.abs
 import kotlin.math.exp
@@ -148,8 +149,8 @@ internal fun DrawScope.drawSceneSnow(planes: ScenePlanes, paint: Paint, motion: 
 internal fun DrawScope.hideBehindScene(planes: ScenePlanes, motion: SceneMotion?, collapse: Float) =
     placeScene(planes, motion, collapse, below = 0f) { canvas, left, top, width, height, shift, sink -> planes.hide(canvas, left, top, width, height, shift, sink) }
 
-internal fun DrawScope.drawSceneLights(lights: SceneLights, planes: ScenePlanes, motion: SceneMotion?, collapse: Float, time: Float, ink: Int, below: Float) =
-    placeScene(planes, motion, collapse, below) { canvas, left, top, width, height, shift, sink -> lights.draw(canvas, planes, left, top, width, height, shift, sink, time, ink) }
+internal fun DrawScope.drawSceneLights(lights: SceneLights, planes: ScenePlanes, motion: SceneMotion?, collapse: Float, time: Float, ink: Int, below: Float, flares: List<WaterFlare>) =
+    placeScene(planes, motion, collapse, below) { canvas, left, top, width, height, shift, sink -> lights.draw(canvas, planes, left, top, width, height, shift, sink, time, ink, flares) }
 
 private inline fun DrawScope.placeScene(
     planes: ScenePlanes,

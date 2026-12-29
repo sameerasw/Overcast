@@ -205,7 +205,7 @@ private fun LocationScene(
                         )
                     },
             )
-            SceneLightsLayer(shown, planes, snapshot, now, palette, collapse, motion, atmosphere)
+            SceneLightsLayer(shown, planes, snapshot, now, palette, collapse, motion, atmosphere, fireworks)
         }
     }
 }

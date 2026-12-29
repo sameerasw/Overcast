@@ -17,6 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -29,6 +30,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.sameerasw.overcast.weather.effects.FPS_CALM
 import com.sameerasw.overcast.weather.effects.ambientTicks
+import com.sameerasw.overcast.weather.effects.fireworkFlares
 import com.sameerasw.overcast.weather.effects.stormShade
 import com.sameerasw.overcast.weather.model.WeatherSnapshot
 import com.sameerasw.overcast.weather.scene.LocationScene
@@ -69,6 +71,7 @@ internal fun BoxScope.SceneLightsLayer(
     collapse: () -> Float,
     motion: SceneMotion?,
     atmosphere: SceneAtmosphere,
+    fireworks: FireworksShow?,
 ) {
     val place = (scene as? LocationScene.Place)?.place ?: return
     val lights by produceState<SceneLights?>(null, place) { value = withContext(Dispatchers.Default) { SceneLights.of(place) } }
@@ -113,8 +116,9 @@ internal fun BoxScope.SceneLightsLayer(
                 state.revision
                 val flash = atmosphere.flash
                 planes.haze = atmosphere.haze * (1f - flash)
+                val flares = if (place.hasWater) fireworks?.let { fireworkFlares(it.time, Size(size.width, SCENE_AREA_HEIGHT.toPx())) }.orEmpty() else emptyList()
                 val belowPx = (size.width + 2 * SCENE_REACH.toPx()) * below / PlaceScene.SCENE_WIDTH
-                drawSceneLights(shown, planes, motion, collapse(), state.time, stormShade(sceneTint(palette), flash).toArgb(), belowPx)
+                drawSceneLights(shown, planes, motion, collapse(), state.time, stormShade(sceneTint(palette), flash).toArgb(), belowPx, flares)
                 val bottom = size.height - belowPx
                 val height = minOf(size.width * SCENE_ASPECT, bottom)
                 drawRect(

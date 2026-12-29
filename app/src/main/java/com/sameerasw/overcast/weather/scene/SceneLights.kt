@@ -39,6 +39,7 @@ private const val REFLECTED_HEIGHT = 60f
 private const val SHARP_SQUEEZE = 0.5f
 private const val GLINT_AREA = 200f
 private const val STILL_BEACON = 0.8f
+private const val SHIMMER_STEP = 1.5f
 private const val SHORE_GAP = 2.5f
 
 // Where the silhouettes start to fade out in a scene with water, as a share of its height.
@@ -79,6 +80,9 @@ private class LightPlane(val layers: List<LightLayer>, val beacons: List<Beacon>
     @Volatile var shown: LightImage? = null
     var spare: LightImage? = null
 }
+
+// Something bright in the sky that shimmers on the water below it. The x is in the canvas' own pixels.
+internal class WaterFlare(val x: Float, val color: Int, val strength: Float)
 
 internal class SceneLights private constructor(private val planes: List<LightPlane>, private val hasWater: Boolean) {
     private val shores = planes.flatMap { it.water }.let { all -> all.associateWith { shoreOf(it, all) } }
@@ -248,12 +252,12 @@ internal class SceneLights private constructor(private val planes: List<LightPla
         }
     }
 
-    fun draw(canvas: Canvas, scene: ScenePlanes, left: Float, top: Float, width: Float, height: Float, shift: Float, sink: Float, time: Float, ink: Int) {
+    fun draw(canvas: Canvas, scene: ScenePlanes, left: Float, top: Float, width: Float, height: Float, shift: Float, sink: Float, time: Float, ink: Int, flares: List<WaterFlare> = emptyList()) {
         this.width = ceil(width).toInt()
         this.height = ceil(height).toInt()
         val place = Place(scene, left, top, width, height, shift, sink)
         if (darkness > 0f) drawLights(canvas, scene, place, time)
-        if (hasWater) drawWater(canvas, place, time, ink)
+        if (hasWater) drawWater(canvas, place, time, ink, flares)
     }
 
     // One moment of the night without motion. The buildings aren't mirrored, since a picture has no room below the shore.
@@ -317,7 +321,7 @@ internal class SceneLights private constructor(private val planes: List<LightPla
         }
     }
 
-    private fun drawWater(canvas: Canvas, place: Place, time: Float, ink: Int?) = with(place) {
+    private fun drawWater(canvas: Canvas, place: Place, time: Float, ink: Int?, flares: List<WaterFlare> = emptyList()) = with(place) {
         val below = PlaceScene.WATER_BELOW * scaleY
         val layer = canvas.saveLayer(left, top, left + width, top + height + below, null)
         var drawn = false
@@ -328,6 +332,7 @@ internal class SceneLights private constructor(private val planes: List<LightPla
                 val end = if (area.bottom >= PlaceScene.OPEN_WATER) PlaceScene.SCENE_HEIGHT + PlaceScene.WATER_BELOW else area.bottom
                 reflect(canvas, place, index, area, end, time, buildings = ink != null)
                 if (ink != null) glint(canvas, place, index, area, end, time)
+                flares.forEach { shimmer(canvas, place, index, area, end, time, it) }
                 drawn = true
             }
         }
@@ -384,6 +389,32 @@ internal class SceneLights private constructor(private val planes: List<LightPla
         }
     }
 
+    // A broken column of light that widens towards the viewer.
+    private fun shimmer(canvas: Canvas, place: Place, plane: Int, area: RectF, end: Float, time: Float, flare: WaterFlare) = with(place) {
+        if (flare.strength < 0.01f) return@with
+        val shore = shores.getValue(area)
+        val depth = maxOf(end - shore, 1f)
+        val x = x(plane)
+        val y = y(plane)
+        glintPaint.color = flare.color
+        canvas.save()
+        canvas.clipRect(x + area.left * scaleX, y + area.top * scaleY, x + area.right * scaleX, y + end * scaleY)
+        var from = area.top
+        while (from < end) {
+            val near = (from - shore) / depth
+            val centre = flare.x + sin(time / 0.4f + from * 1.9f) * (0.6f + 3f * near) * scaleX
+            val half = (5f + 13f * near) * (0.65f + 0.35f * sin(from * 3.1f + time * 3f)) * scaleX
+            val top = y + from * scaleY
+            for ((reach, alpha) in SHIMMER_RINGS) {
+                glintPaint.alpha = (flare.strength * alpha * (1f - 0.75f * near) * 255).toInt().coerceIn(0, 255)
+                val thickness = SHIMMER_STEP * 0.6f * scaleY
+                canvas.drawRoundRect(centre - half * reach, top, centre + half * reach, top + thickness, thickness / 2f, thickness / 2f, glintPaint)
+            }
+            from += SHIMMER_STEP
+        }
+        canvas.restore()
+    }
+
     private fun glint(canvas: Canvas, place: Place, plane: Int, area: RectF, end: Float, time: Float) = with(place) {
         val spread = area.width()
         val depth = end - area.top - 1f
@@ -408,6 +439,7 @@ internal class SceneLights private constructor(private val planes: List<LightPla
     }
 
     companion object {
+        private val SHIMMER_RINGS = listOf(2.4f to 0.18f, 1f to 0.6f)
         private val BEACON_RINGS = listOf(3.2f to 0.12f, 2f to 0.22f, 1f to 1f)
 
         // Null for a scene without lights. Reads many small paths, so it belongs on a background thread too.

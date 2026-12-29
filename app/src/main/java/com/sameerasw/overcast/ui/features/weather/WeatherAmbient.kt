@@ -21,6 +21,8 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
@@ -171,7 +173,9 @@ private fun LocationScene(
     Crossfade(scene, animationSpec = tween(1200), label = "locationScene") { shown ->
         if (shown == null) return@Crossfade
         Box(Modifier.fillMaxWidth().height(SCENE_AREA_HEIGHT)) {
-            val planes = rememberScenePlanes(shown)
+            val planes = rememberScenePlanes(shown) ?: return@Box
+            var widthPx by remember { mutableIntStateOf(0) }
+            val prepared = rememberPreparedPlanes(planes, widthPx)
             SpinEffect(planes, motion, snapshot?.windKph ?: 0.0, collapse)
             val paint = remember { Paint(Paint.FILTER_BITMAP_FLAG) }
             val snowPaint = remember { Paint(Paint.FILTER_BITMAP_FLAG) }
@@ -180,21 +184,28 @@ private fun LocationScene(
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
                     .sceneHeight()
+                    .onSizeChanged { widthPx = it.width }
                     .graphicsLayer {
                         alpha = SCENE_ALPHA * sceneVisibility(collapse())
                         translationY = -collapse() * 30.dp.toPx()
                         compositingStrategy = CompositingStrategy.Offscreen
                     }
                     .drawBehind {
+                        if (prepared == 0) return@drawBehind
                         val flash = atmosphere.flash
+                        val place = scenePlace(motion, collapse())
+                        if (planes.spins) {
+                            planes.bladeTurn = motion?.bladeTurn ?: 0f
+                            planes.wheelTurn = motion?.wheelTurn ?: 0f
+                        }
                         planes.haze = atmosphere.haze * (1f - flash)
                         planes.snow = atmosphere.snow
                         drawStormLight(flash)
                         paint.color = stormShade(sceneTint(palette), flash).toArgb()
-                        drawScenePlanes(planes, paint, motion, collapse())
+                        drawIntoCanvas { planes.draw(it.nativeCanvas, place, paint) }
                         if (planes.snow > 0f) {
                             snowPaint.color = stormShade(snowTint(palette), flash).toArgb()
-                            drawSceneSnow(planes, snowPaint, motion, collapse())
+                            drawIntoCanvas { planes.drawSnow(it.nativeCanvas, place, snowPaint) }
                         }
                         fireworks?.run { drawGlow(Size(size.width, SCENE_AREA_HEIGHT.toPx())) }
                         val shownHeight = minOf(size.width * SCENE_ASPECT, size.height)
@@ -205,7 +216,7 @@ private fun LocationScene(
                         )
                     },
             )
-            SceneLightsLayer(shown, planes, snapshot, now, palette, collapse, motion, atmosphere, fireworks)
+            if (prepared > 0) SceneLightsLayer(shown, planes, snapshot, now, palette, collapse, motion, atmosphere, fireworks)
         }
     }
 }

@@ -21,7 +21,7 @@ import com.sameerasw.overcast.utils.CompatibilityMode
 import com.sameerasw.overcast.weather.WeatherTime
 import com.sameerasw.overcast.weather.effects.FIREWORKS_SHOW_S
 import com.sameerasw.overcast.weather.effects.FIREWORKS_STILL_S
-import com.sameerasw.overcast.weather.effects.FPS_MAX
+import com.sameerasw.overcast.weather.effects.FPS_SMOOTH
 import com.sameerasw.overcast.weather.effects.WeatherEffectHaptics
 import com.sameerasw.overcast.weather.effects.ambientTicks
 import com.sameerasw.overcast.weather.effects.drawFireworkGlow
@@ -90,7 +90,7 @@ internal fun rememberFireworksShow(snapshot: WeatherSnapshot?, collapse: () -> F
         if (still) {
             show.time = FIREWORKS_STILL_S
         } else {
-            ambientTicks({ FPS_MAX }, 0f, { sceneVisibility(currentCollapse()) > 0f }) { _, dt, _ ->
+            ambientTicks({ FPS_SMOOTH }, 0f, { sceneVisibility(currentCollapse()) > 0f }) { _, dt, _ ->
                 val previous = show.time
                 val next = previous + dt
                 val elapsed = FireworksTrigger.elapsed

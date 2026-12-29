@@ -17,7 +17,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.sameerasw.overcast.data.repository.SettingsRepository
@@ -31,6 +33,7 @@ import kotlinx.coroutines.delay
 import kotlin.random.Random
 
 private const val QUIET_SKY_MS = 500L
+private const val BUSY_SKY_MS = 11L
 internal const val TRAFFIC_SESSIONS = 10_000
 
 // Draws in the sky and cuts away whatever the scene stands in front of.
@@ -48,7 +51,7 @@ internal fun BoxScope.BehindScene(scene: LocationScene?, motion: SceneMotion?, c
             },
     ) {
         draw()
-        cover?.let { hideBehindScene(it, motion, collapse()) }
+        cover?.let { planes -> drawIntoCanvas { planes.hide(it.nativeCanvas, scenePlace(motion, collapse())) } }
     }
 }
 
@@ -83,7 +86,7 @@ internal fun BoxScope.SkyTrafficLayer(
         var time = 0f
         var last = withFrameNanos { it }
         while (true) {
-            if (!state.isBusy) delay(QUIET_SKY_MS)
+            delay(if (state.isBusy) BUSY_SKY_MS else QUIET_SKY_MS)
             val frame = withFrameNanos { it }
             time += ((frame - last) / 1_000_000_000f).coerceIn(0f, 1f)
             last = frame

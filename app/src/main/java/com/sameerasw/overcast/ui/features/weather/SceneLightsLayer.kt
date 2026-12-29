@@ -22,16 +22,18 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import com.sameerasw.overcast.weather.effects.EffectQuality
 import com.sameerasw.overcast.weather.effects.FPS_CALM
 import com.sameerasw.overcast.weather.effects.ambientTicks
 import com.sameerasw.overcast.weather.effects.fireworkFlares
-import com.sameerasw.overcast.weather.effects.stormShade
 import com.sameerasw.overcast.weather.model.WeatherSnapshot
 import com.sameerasw.overcast.weather.scene.LocationScene
 import com.sameerasw.overcast.weather.scene.NightMoment
@@ -43,16 +45,12 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 private const val LIGHTS_FADE_START = 0.8f
-private const val LAKE_FADE_START = 0.9f
-private const val OPEN_WATER_FADE_START = 0.92f
-internal const val LIGHTS_FADING_MS = 40L
-internal const val LIGHTS_IDLE_MS = 400L
+private const val SHORE_FADE_START = 0.9f
+internal const val LIGHTS_FADING_MS = 100L
+internal const val LIGHTS_IDLE_MS = 800L
+private const val FPS_BEACONS = 15
 
-internal fun lightsFadeStart(place: PlaceScene): Float = when {
-    place.waterRunsOn -> OPEN_WATER_FADE_START
-    place.hasWater -> LAKE_FADE_START
-    else -> LIGHTS_FADE_START
-}
+internal fun lightsFadeStart(place: PlaceScene): Float = if (place.hasWater) SHORE_FADE_START else LIGHTS_FADE_START
 
 private class LightsState {
     var revision by mutableIntStateOf(0)
@@ -60,7 +58,7 @@ private class LightsState {
     var time by mutableFloatStateOf(0f)
 }
 
-// The silhouettes fade out towards the bottom sooner than the lights do, or the water would hardly show any.
+// The lights sit in one layer that rarely changes, and whatever moves all the time in another that's cheap to draw.
 @Composable
 internal fun BoxScope.SceneLightsLayer(
     scene: LocationScene,
@@ -80,15 +78,16 @@ internal fun BoxScope.SceneLightsLayer(
     val currentSnapshot by rememberUpdatedState(snapshot)
     val currentNow by rememberUpdatedState(now)
     val currentCollapse by rememberUpdatedState(collapse)
+    val currentInk by rememberUpdatedState(sceneTint(palette).toArgb())
     val animate = motion != null
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    LaunchedEffect(shown, animate, lifecycle) {
+    LaunchedEffect(shown, planes, animate, lifecycle, atmosphere) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             while (true) {
                 var fading = false
                 if (sceneVisibility(currentCollapse()) > 0f) {
                     val moment = currentSnapshot?.let { NightMoment.of(it, currentNow()) }
-                    fading = withContext(Dispatchers.Default) { shown.step(moment, SystemClock.uptimeMillis(), animate) }
+                    fading = withContext(Dispatchers.Default) { shown.step(planes, moment, SystemClock.uptimeMillis(), animate, currentInk, atmosphere.haze) }
                     state.isDark = shown.isDark
                     state.revision = shown.revision
                 }
@@ -98,9 +97,33 @@ internal fun BoxScope.SceneLightsLayer(
     }
     LaunchedEffect(shown, animate) {
         if (animate && shown.moves) {
-            ambientTicks({ FPS_CALM }, 0f, { (state.isDark || place.hasWater) && sceneVisibility(currentCollapse()) > 0f }) { time, _, _ -> state.time = time }
+            val fps = if (place.hasWater) FPS_CALM else FPS_BEACONS
+            ambientTicks({ if (EffectQuality.level > 0) fps else FPS_BEACONS }, 0f, { (state.isDark || place.hasWater) && sceneVisibility(currentCollapse()) > 0f }) { time, _, _ -> state.time = time }
         }
     }
+    Spacer(
+        Modifier
+            .align(Alignment.BottomCenter)
+            .fillMaxWidth()
+            .sceneHeight()
+            .graphicsLayer {
+                alpha = sceneVisibility(collapse())
+                translationY = -collapse() * 30.dp.toPx()
+                compositingStrategy = CompositingStrategy.Offscreen
+            }
+            .drawBehind {
+                state.revision
+                if (!state.isDark) return@drawBehind
+                planes.haze = atmosphere.haze * (1f - atmosphere.flash)
+                drawIntoCanvas { shown.draw(it.nativeCanvas, planes, scenePlace(motion, collapse())) }
+                val height = minOf(size.width * SCENE_ASPECT, size.height)
+                drawRect(
+                    Brush.verticalGradient(listOf(Color.Black, Color.Transparent), startY = size.height - height * (1f - lightsFadeStart(place)), endY = size.height),
+                    blendMode = BlendMode.DstIn,
+                )
+            },
+    )
+    if (!shown.moves) return
     val below = if (place.waterRunsOn) PlaceScene.WATER_BELOW else 0f
     Spacer(
         Modifier
@@ -110,21 +133,12 @@ internal fun BoxScope.SceneLightsLayer(
             .graphicsLayer {
                 alpha = sceneVisibility(collapse())
                 translationY = -collapse() * 30.dp.toPx()
-                compositingStrategy = CompositingStrategy.Offscreen
             }
             .drawBehind {
                 state.revision
-                val flash = atmosphere.flash
-                planes.haze = atmosphere.haze * (1f - flash)
-                val flares = if (place.hasWater) fireworks?.let { fireworkFlares(it.time, Size(size.width, SCENE_AREA_HEIGHT.toPx())) }.orEmpty() else emptyList()
                 val belowPx = (size.width + 2 * SCENE_REACH.toPx()) * below / PlaceScene.SCENE_WIDTH
-                drawSceneLights(shown, planes, motion, collapse(), state.time, stormShade(sceneTint(palette), flash).toArgb(), belowPx, flares)
-                val bottom = size.height - belowPx
-                val height = minOf(size.width * SCENE_ASPECT, bottom)
-                drawRect(
-                    Brush.verticalGradient(listOf(Color.Black, Color.Transparent), startY = bottom - height * (1f - lightsFadeStart(place)), endY = size.height),
-                    blendMode = BlendMode.DstIn,
-                )
+                val flares = if (place.hasWater) fireworks?.let { fireworkFlares(it.time, Size(size.width, SCENE_AREA_HEIGHT.toPx())) }.orEmpty() else emptyList()
+                drawIntoCanvas { shown.drawMoving(it.nativeCanvas, planes, scenePlace(motion, collapse(), belowPx), state.time, flares) }
             },
     )
 }

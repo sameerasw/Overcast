@@ -1,8 +1,6 @@
 package com.sameerasw.overcast.ui.features.weather
 
 import android.content.Context
-import android.graphics.Canvas
-import android.graphics.Paint
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
@@ -13,28 +11,33 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
-import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.sameerasw.overcast.data.repository.SettingsRepository
 import com.sameerasw.overcast.utils.CompatibilityMode
 import com.sameerasw.overcast.utils.DeviceUtils
-import com.sameerasw.overcast.weather.effects.FPS_MAX
+import com.sameerasw.overcast.weather.effects.FPS_CALM
+import com.sameerasw.overcast.weather.effects.FPS_SMOOTH
 import com.sameerasw.overcast.weather.effects.ambientTicks
 import com.sameerasw.overcast.weather.scene.LocationScene
 import com.sameerasw.overcast.weather.scene.PlaceScene
-import com.sameerasw.overcast.weather.scene.SceneLights
+import com.sameerasw.overcast.weather.scene.ScenePlace
 import com.sameerasw.overcast.weather.scene.ScenePlanes
-import com.sameerasw.overcast.weather.scene.WaterFlare
+import com.sameerasw.overcast.weather.scene.ScenePlanesStore
 import com.sameerasw.overcast.weather.scene.planes
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlin.math.abs
+import kotlin.math.ceil
 import kotlin.math.exp
 import kotlin.math.tanh
 
@@ -42,13 +45,15 @@ internal const val SCENE_ASPECT = PlaceScene.SCENE_HEIGHT / PlaceScene.SCENE_WID
 internal val SCENE_REACH = 12.dp
 private val SCENE_SINK = 28.dp
 
-private const val SAMPLE_US = 8_000
-private const val STILL_RATE = 0.02f
+private const val SAMPLE_US = 16_000
+private const val STILL_RATE = 0.035f
 private const val FULL_TURN = 0.25f
 private const val MAX_ANGLE = 0.6f
 private const val RECENTRE_S = 2.5f
 private const val SMOOTHING_S = 0.06f
-private const val MIN_CHANGE = 0.0005f
+
+// About half a pixel for the nearest plane. Anything less would redraw the scene for a hand that's merely holding the phone.
+private const val MIN_CHANGE = 0.012f
 private const val WHEEL_DEGREES_S = 5f
 private const val CALM_KPH = 2.0
 private const val BLADE_DEGREES_PER_KPH = 1.6
@@ -72,7 +77,7 @@ internal class SceneMotion {
         val moved = if (abs(rate) < STILL_RATE) 0f else rate * dt
         angle = ((angle + moved) * exp(-dt / RECENTRE_S)).coerceIn(-MAX_ANGLE, MAX_ANGLE)
         smoothed += (tanh(angle / FULL_TURN) - smoothed) * (1f - exp(-dt / SMOOTHING_S))
-        if (abs(smoothed - turn) > MIN_CHANGE) turn = smoothed
+        if (abs(smoothed) < MIN_CHANGE) turn = 0f else if (abs(smoothed - turn) > MIN_CHANGE) turn = smoothed
     }
 
     fun spin(windKph: Double, dt: Float) {
@@ -129,47 +134,48 @@ internal fun SpinEffect(planes: ScenePlanes, motion: SceneMotion?, windKph: Doub
     val currentCollapse by rememberUpdatedState(collapse)
     LaunchedEffect(planes, motion) {
         if (motion == null || !planes.spins) return@LaunchedEffect
-        ambientTicks({ FPS_MAX }, 0f, { sceneVisibility(currentCollapse()) > 0f }) { _, dt, _ -> motion.spin(currentWind, dt) }
+        val fps = if (planes.hasBlades) FPS_SMOOTH else FPS_CALM
+        ambientTicks({ fps }, 0f, { sceneVisibility(currentCollapse()) > 0f }) { _, dt, _ -> motion.spin(currentWind, dt) }
     }
 }
 
+// Null until its shapes are read. Shared by everything on screen that shows the same scene.
 @Composable
-internal fun rememberScenePlanes(scene: LocationScene): ScenePlanes {
-    val context = LocalContext.current
-    return remember(scene) { scene.planes(context) }
+internal fun rememberScenePlanes(scene: LocationScene): ScenePlanes? {
+    val context = LocalContext.current.applicationContext
+    val planes by produceState(ScenePlanesStore.peek(scene), scene) {
+        value = withContext(Dispatchers.Default) { ScenePlanesStore.get(context, scene) }
+    }
+    return planes
+}
+
+// Counts up whenever the planes' pictures for this width are ready.
+@Composable
+internal fun rememberPreparedPlanes(planes: ScenePlanes, widthPx: Int): Int {
+    val reach = with(LocalDensity.current) { SCENE_REACH.toPx() }
+    var version by remember(planes) { mutableIntStateOf(0) }
+    LaunchedEffect(planes, widthPx) {
+        if (widthPx <= 0) return@LaunchedEffect
+        val width = widthPx + 2 * reach
+        withContext(Dispatchers.Default) { planes.prepare(ceil(width).toInt(), ceil(width * SCENE_ASPECT).toInt()) }
+        version++
+    }
+    return version
 }
 
 // Drawn a little wider than the screen, so the edges stay covered when the planes move. A scene taller than its area is centred.
-internal fun DrawScope.drawScenePlanes(planes: ScenePlanes, paint: Paint, motion: SceneMotion?, collapse: Float) =
-    placeScene(planes, motion, collapse, below = 0f) { canvas, left, top, width, height, shift, sink -> planes.draw(canvas, left, top, width, height, paint, shift, sink) }
-
-internal fun DrawScope.drawSceneSnow(planes: ScenePlanes, paint: Paint, motion: SceneMotion?, collapse: Float) =
-    placeScene(planes, motion, collapse, below = 0f) { canvas, left, top, width, height, shift, sink -> planes.drawSnow(canvas, left, top, width, height, paint, shift, sink) }
-
-internal fun DrawScope.hideBehindScene(planes: ScenePlanes, motion: SceneMotion?, collapse: Float) =
-    placeScene(planes, motion, collapse, below = 0f) { canvas, left, top, width, height, shift, sink -> planes.hide(canvas, left, top, width, height, shift, sink) }
-
-internal fun DrawScope.drawSceneLights(lights: SceneLights, planes: ScenePlanes, motion: SceneMotion?, collapse: Float, time: Float, ink: Int, below: Float, flares: List<WaterFlare>) =
-    placeScene(planes, motion, collapse, below) { canvas, left, top, width, height, shift, sink -> lights.draw(canvas, planes, left, top, width, height, shift, sink, time, ink, flares) }
-
-private inline fun DrawScope.placeScene(
-    planes: ScenePlanes,
-    motion: SceneMotion?,
-    collapse: Float,
-    below: Float,
-    draw: (Canvas, Float, Float, Float, Float, Float, Float) -> Unit,
-) {
-    if (planes.spins) {
-        planes.bladeTurn = motion?.bladeTurn ?: 0f
-        planes.wheelTurn = motion?.wheelTurn ?: 0f
-    }
+internal fun DrawScope.scenePlace(motion: SceneMotion?, collapse: Float, below: Float = 0f): ScenePlace {
     val reach = SCENE_REACH.toPx()
     val width = size.width + 2 * reach
     val height = width * SCENE_ASPECT
     val shown = size.height - below
     val bottom = shown + ((size.width * SCENE_ASPECT - shown) / 2f).coerceAtLeast(0f)
-    val sink = if (motion == null) 0f else collapse * SCENE_SINK.toPx()
-    drawIntoCanvas {
-        draw(it.nativeCanvas, -reach, bottom - height, width, height, (motion?.turn ?: 0f) * reach, sink)
-    }
+    return ScenePlace(
+        left = -reach,
+        top = bottom - height,
+        width = width,
+        height = height,
+        shift = (motion?.turn ?: 0f) * reach,
+        sink = if (motion == null) 0f else collapse * SCENE_SINK.toPx(),
+    )
 }

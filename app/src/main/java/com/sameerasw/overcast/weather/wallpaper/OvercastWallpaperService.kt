@@ -75,7 +75,9 @@ import com.sameerasw.overcast.weather.scene.NightMoment
 import com.sameerasw.overcast.weather.scene.PlaceScene
 import com.sameerasw.overcast.weather.scene.SceneCatalog
 import com.sameerasw.overcast.weather.scene.SceneLights
+import com.sameerasw.overcast.weather.scene.ScenePlace
 import com.sameerasw.overcast.weather.scene.ScenePlanes
+import com.sameerasw.overcast.weather.scene.ScenePlanesStore
 import com.sameerasw.overcast.weather.scene.SceneRepository
 import com.sameerasw.overcast.weather.scene.SceneWeather
 import com.sameerasw.overcast.weather.scene.WATER_FADE_START
@@ -90,7 +92,9 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlin.math.ceil
 import kotlin.math.exp
+import kotlin.math.floor
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
 import kotlin.random.Random
@@ -120,6 +124,10 @@ class OvercastWallpaperService : WallpaperService() {
         private var loadedScene: LocationScene? = null
         private var place: PlaceScene? = null
         private var lightsJob: Job? = null
+        private val sceneLayer = CachedLayer("scene")
+        private val lightsLayer = CachedLayer("lights")
+        private var planesVersion = 0
+        private var surfaceWidth = 0
         private val lightsFadePaint = Paint().apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN) }
         private var sceneJob: Job? = null
         private var visible = false
@@ -224,7 +232,7 @@ class OvercastWallpaperService : WallpaperService() {
                 ensureActive()
                 if (scene == loadedScene && scenePlanes != null) return@launch
                 loadedScene = null
-                scenePlanes = scene?.planes(applicationContext)
+                scenePlanes = scene?.let { withContext(Dispatchers.Default) { ScenePlanesStore.get(applicationContext, it) } }
                 place = (scene as? LocationScene.Place)?.place
                 fadeTop = Float.NaN
                 sceneLights = null
@@ -238,9 +246,16 @@ class OvercastWallpaperService : WallpaperService() {
             lightsJob = scope.launch {
                 while (true) {
                     val lights = sceneLights
+                    val planes = scenePlanes
+                    val width = surfaceWidth
                     val presentation = present(System.currentTimeMillis())
-                    val fading = lights != null &&
-                        withContext(Dispatchers.Default) { lights.step(presentation.night, SystemClock.uptimeMillis(), presentation.animated) }
+                    val ink = sceneTint(presentation.palette).toArgb()
+                    val wideHaze = haze
+                    val fading = planes != null && withContext(Dispatchers.Default) {
+                        val sceneWidth = width * (1f + 2f * PARALLAX)
+                        if (planes.prepare(ceil(sceneWidth).toInt(), ceil(width * SCENE_ASPECT).toInt())) planesVersion++
+                        lights?.step(planes, presentation.night, SystemClock.uptimeMillis(), presentation.animated, ink, wideHaze) == true || !planes.isReady
+                    }
                     delay(if (fading) LIGHTS_FADING_MS else LIGHTS_IDLE_MS)
                 }
             }
@@ -347,6 +362,7 @@ class OvercastWallpaperService : WallpaperService() {
         private fun draw(canvas: Canvas) {
             val width = canvas.width.toFloat()
             val height = canvas.height.toFloat()
+            surfaceWidth = canvas.width
             val now = System.currentTimeMillis()
             val nanos = System.nanoTime()
             checkLock(nanos)
@@ -392,7 +408,7 @@ class OvercastWallpaperService : WallpaperService() {
             val flash = presentation.spec.layers.filterIsInstance<WeatherEffectLayer.Lightning>().firstOrNull()?.let { lightningGlow(t) * it.intensity } ?: 0f
             advanceAtmosphere(presentation, dt)
             scenePlanes?.let {
-                it.haze = haze * (1f - flash)
+                it.haze = (haze * HAZE_STEPS).roundToInt() / HAZE_STEPS * (1f - flash)
                 it.snow = (lyingSnow * SNOW_STEPS).roundToInt() / SNOW_STEPS
                 it.bladeTurn = motion.bladeTurn
                 it.wheelTurn = motion.wheelTurn
@@ -404,11 +420,7 @@ class OvercastWallpaperService : WallpaperService() {
                     if (isSkyBusy) drawSkyTraffic(traffic, trafficTime, sceneTint(palette))
                     if (showTime != null) drawFireworks(showTime)
                 }
-                scenePlanes?.let {
-                    val bleed = width * PARALLAX
-                    val sceneHeight = width * SCENE_ASPECT
-                    it.hide(canvas, -bleed, bottom - sceneHeight, width + 2 * bleed, sceneHeight, sceneShift(width), sceneSink(width, intro))
-                }
+                scenePlanes?.hide(canvas, scenePlace(width, bottom, intro))
                 canvas.restoreToCount(sky)
             }
             val sceneTime = if (presentation.animated) t else 0f
@@ -438,60 +450,76 @@ class OvercastWallpaperService : WallpaperService() {
             return SunAnchor(effectsPivot + (onScreen - effectsPivot) / lerp(EFFECTS_START_SCALE, 1f, intro), anchor.strength)
         }
 
-        private fun drawPlanes(canvas: Canvas, planes: ScenePlanes, width: Float, bottom: Float, intro: Float) {
+        // Steps of half a pixel, so a scene that's as good as still isn't drawn again.
+        private fun scenePlace(width: Float, bottom: Float, intro: Float): ScenePlace {
             val bleed = width * PARALLAX
             val height = width * SCENE_ASPECT
-            planes.draw(canvas, -bleed, bottom - height, width + 2 * bleed, height, planePaint, sceneShift(width), sceneSink(width, intro))
+            return ScenePlace(
+                left = -bleed,
+                top = bottom - height,
+                width = width + 2 * bleed,
+                height = height,
+                shift = ((0.5f - offsetX) * 4f * bleed).roundToInt() / 2f,
+                sink = ((1f - intro) * width * SCENE_SINK * 2f).roundToInt() / 2f,
+            )
         }
 
         private fun drawScene(canvas: Canvas, planes: ScenePlanes, palette: WeatherPalette, width: Float, bottom: Float, intro: Float, showTime: Float?, flash: Float) {
-            val top = bottom - width * SCENE_ASPECT
-            val bleed = width * PARALLAX
+            if (!planes.isReady) return
+            val place = scenePlace(width, bottom, intro)
+            val top = place.top
+            val right = place.left + place.width
             planePaint.color = stormShade(sceneTint(palette), flash).toArgb()
-            scenePaint.alpha = (SCENE_ALPHA * 255).toInt()
-            val layer = canvas.saveLayer(-bleed, top, width + bleed, bottom, scenePaint)
-            if (flash > 0f) {
-                canvas.save()
-                canvas.translate(0f, top)
-                drawScope.draw(density, LayoutDirection.Ltr, ComposeCanvas(canvas), Size(width, bottom - top)) { drawStormLight(flash) }
-                canvas.restore()
-            }
-            drawPlanes(canvas, planes, width, bottom, intro)
-            if (planes.snow > 0f) {
-                snowPaint.color = stormShade(snowTint(palette), flash).toArgb()
-                planes.drawSnow(canvas, -bleed, top, width + 2 * bleed, bottom - top, snowPaint, sceneShift(width), sceneSink(width, intro))
-            }
-            if (showTime != null) {
-                drawScope.draw(density, LayoutDirection.Ltr, ComposeCanvas(canvas), Size(width, bottom)) { drawFireworkGlow(showTime, size) }
-            }
+            snowPaint.color = stormShade(snowTint(palette), flash).toArgb()
             if (top != fadeTop || bottom != fadeBottom) {
                 fadePaint.shader = LinearGradient(
                     0f, top, 0f, bottom,
                     intArrayOf(Color.BLACK, Color.BLACK, Color.TRANSPARENT),
-                    floatArrayOf(0f, if (place?.hasWater == true) WATER_FADE_START else SCENE_FADE_START, 1f),
+                    floatArrayOf(0f, if (this.place?.hasWater == true) WATER_FADE_START else SCENE_FADE_START, 1f),
                     Shader.TileMode.CLAMP,
                 )
-                place?.let {
+                this.place?.let {
                     val start = lerp(top, bottom, lightsFadeStart(it))
-                    lightsFadePaint.shader = LinearGradient(0f, start, 0f, bottom + waterBelow(width), Color.BLACK, Color.TRANSPARENT, Shader.TileMode.CLAMP)
+                    lightsFadePaint.shader = LinearGradient(0f, start, 0f, bottom, Color.BLACK, Color.TRANSPARENT, Shader.TileMode.CLAMP)
                 }
                 fadeTop = top
                 fadeBottom = bottom
             }
-            canvas.drawRect(-bleed, top, width + bleed, bottom, fadePaint)
-            canvas.restoreToCount(layer)
+            val key = listOf<Any>(
+                planes, planesVersion, planePaint.color, snowPaint.color, planes.haze, planes.snow, place.shift, place.sink, width, bottom, flash,
+                if (planes.hasBlades) planes.bladeTurn else 0f, if (planes.hasWheels) planes.wheelTurn else 0f, showTime ?: -1f,
+            )
+            sceneLayer.draw(canvas, key, floor(place.left).toInt(), floor(top).toInt(), ceil(right).toInt(), ceil(bottom).toInt()) { layer ->
+                val faint = layer.saveLayer(place.left, top, right, bottom, scenePaint.apply { alpha = (SCENE_ALPHA * 255).toInt() })
+                if (flash > 0f) {
+                    layer.save()
+                    layer.translate(0f, top)
+                    drawScope.draw(density, LayoutDirection.Ltr, ComposeCanvas(layer), Size(width, bottom - top)) { drawStormLight(flash) }
+                    layer.restore()
+                }
+                planes.draw(layer, place, planePaint)
+                if (planes.snow > 0f) planes.drawSnow(layer, place, snowPaint)
+                if (showTime != null) {
+                    drawScope.draw(density, LayoutDirection.Ltr, ComposeCanvas(layer), Size(width, bottom)) { drawFireworkGlow(showTime, size) }
+                }
+                layer.drawRect(place.left, top, right, bottom, fadePaint)
+                layer.restoreToCount(faint)
+            }
         }
 
         private fun drawLights(canvas: Canvas, lights: SceneLights, planes: ScenePlanes, width: Float, bottom: Float, intro: Float, time: Float, showTime: Float?) {
-            val flares = if (showTime != null && place?.hasWater == true) fireworkFlares(showTime, Size(width, bottom)) else emptyList()
-            val bleed = width * PARALLAX
-            val height = width * SCENE_ASPECT
-            val top = bottom - height
-            val end = bottom + waterBelow(width)
-            val layer = canvas.saveLayer(-bleed, top, width + bleed, end, null)
-            lights.draw(canvas, planes, -bleed, top, width + 2 * bleed, height, sceneShift(width), sceneSink(width, intro), time, planePaint.color, flares)
-            canvas.drawRect(-bleed, top, width + bleed, end, lightsFadePaint)
-            canvas.restoreToCount(layer)
+            if (!planes.isReady) return
+            val place = scenePlace(width, bottom, intro)
+            val right = place.left + place.width
+            if (lights.isDark) {
+                val key = listOf<Any>(lights, lights.revision, planes, planesVersion, planes.haze, place.shift, place.sink, width, bottom)
+                lightsLayer.draw(canvas, key, floor(place.left).toInt(), floor(place.top).toInt(), ceil(right).toInt(), ceil(bottom).toInt()) { layer ->
+                    lights.draw(layer, planes, place)
+                    layer.drawRect(place.left, place.top, right, bottom, lightsFadePaint)
+                }
+            }
+            val flares = if (showTime != null && this.place?.hasWater == true) fireworkFlares(showTime, Size(width, bottom)) else emptyList()
+            if (lights.moves) lights.drawMoving(canvas, planes, place, time, flares)
         }
 
         private fun advanceAtmosphere(presentation: Presentation, dt: Float) {
@@ -506,12 +534,6 @@ class OvercastWallpaperService : WallpaperService() {
             }
             sceneWeather = weather
         }
-
-        private fun waterBelow(width: Float) = if (place?.waterRunsOn == true) width * SCENE_ASPECT * PlaceScene.WATER_BELOW / PlaceScene.SCENE_HEIGHT else 0f
-
-        private fun sceneShift(width: Float) = (0.5f - offsetX) * 2f * width * PARALLAX
-
-        private fun sceneSink(width: Float, intro: Float) = (1f - intro) * width * SCENE_SINK
     }
 
     private class Presentation(
@@ -537,6 +559,7 @@ class OvercastWallpaperService : WallpaperService() {
         const val PARALLAX = 0.06f
         const val SCENE_SINK = 0.05f
         const val SNOW_STEPS = 12f
+        const val HAZE_STEPS = 40f
         const val HAZE_S = 1.5f
         const val LOCKED_ZOOM = 0.55f
         const val OVERLAY_DEPTH = 0.6f

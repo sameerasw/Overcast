@@ -29,12 +29,14 @@ internal object SceneStills {
         val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         val planes = scene.planes(context)
+        planes.prepare(width, height)
+        val whole = ScenePlace(0f, 0f, width.toFloat(), height.toFloat())
         if (snow > 0f) {
             planes.snow = snow
             val paint = Paint(Paint.FILTER_BITMAP_FLAG).apply { color = snowColor }
-            planes.drawSnow(canvas, 0f, 0f, width.toFloat(), height.toFloat(), paint, shift = 0f, sink = 0f)
+            planes.drawSnow(canvas, whole, paint)
         }
-        if (night != null && place != null) SceneLights.of(place)?.drawStill(canvas, planes, width, height, night)
+        if (night != null && place != null) SceneLights.of(place, width)?.drawStill(canvas, planes, whole, night)
         cache.put(key, bitmap)
         return bitmap
     }

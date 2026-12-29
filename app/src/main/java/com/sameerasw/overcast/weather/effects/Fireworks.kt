@@ -1,5 +1,7 @@
 package com.sameerasw.overcast.weather.effects
 
+import android.graphics.Canvas
+import android.graphics.Paint
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
@@ -8,6 +10,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import com.sameerasw.overcast.weather.scene.PlaceScene
@@ -25,6 +28,8 @@ import kotlin.math.sqrt
 internal const val FIREWORKS_STILL_S = 2.6f
 
 private const val SHELL_SLOTS = 6
+private const val MAX_SPARKS = 76
+private const val TWINKLES = 3
 private const val LAUNCHES_S = 60f
 private const val PERIOD_S = 4.8f
 private const val RISE_S = 1.1f
@@ -174,6 +179,7 @@ private fun DrawScope.drawBurst(shell: Shell, age: Float, area: Size, fade: Floa
     }
 
     val willow = shell.style == ShellStyle.WILLOW
+    val isRing = shell.style == ShellStyle.RING
     val life = (1f - age / BURST_S).coerceIn(0f, 1f)
     val brightness = fade * life.pow(if (willow) 0.7f else 1f)
     if (brightness <= 0.01f) return
@@ -181,32 +187,77 @@ private fun DrawScope.drawBurst(shell: Shell, age: Float, area: Size, fade: Floa
     val trail = if (willow) 0.6f else 0.3f
     val whiteness = exp(-5f * age)
     val stroke = (1f + 1.2f * life).dp.toPx()
-    val count = ((if (shell.style == ShellStyle.RING) 44 else 76) * EffectQuality.particleScale).toInt()
-    val squash = if (shell.style == ShellStyle.RING) 0.35f + 0.65f * hash(shell.seed + 9) else 1f
+    val count = ((if (isRing) 44 else MAX_SPARKS) * EffectQuality.particleScale).toInt()
+    val squash = if (isRing) 0.35f + 0.65f * hash(shell.seed + 9) else 1f
     val lean = (hash(shell.seed + 10) - 0.5f) * 1.2f
+    val leanX = cos(lean)
+    val leanY = sin(lean)
+    val far = (age - trail).coerceAtLeast(0f)
+    val near = (age - trail * 0.3f).coerceAtLeast(0f)
+    val reach = radius * (1f - exp(-DRAG * age))
+    val nearReach = radius * (1f - exp(-DRAG * near))
+    val farReach = radius * (1f - exp(-DRAG * far))
+    val drop = center.y + gravity * age * age
+    val nearDrop = center.y + gravity * near * near
+    val farDrop = center.y + gravity * far * far
 
     for (i in 0 until count) {
         val roll = hash(shell.seed + 100 + i)
         val isInner = shell.style == ShellStyle.TWO_TONE && i % 3 == 0
         val angle = (i + 0.6f * roll) / count * TWO_PI
         val speed = when {
-            shell.style == ShellStyle.RING -> 0.96f + 0.08f * roll
+            isRing -> 0.96f + 0.08f * roll
             isInner -> 0.4f + 0.1f * roll
             else -> 0.12f + 0.88f * sqrt(hash(shell.seed + 300 + i))
         }
         val across = cos(angle) * speed
         val down = sin(angle) * speed * squash
-        val dx = across * cos(lean) - down * sin(lean)
-        val dy = across * sin(lean) + down * cos(lean)
-        fun at(time: Float): Offset {
-            val reach = radius * (1f - exp(-DRAG * time))
-            return Offset(center.x + dx * reach, center.y + dy * reach + gravity * time * time)
-        }
-        val twinkle = if (life < 0.5f) 0.55f + 0.45f * sin(age * 26f + roll * TWO_PI) else 1f
-        val color = lerp(if (isInner) shell.inner else shell.color, Color.White, whiteness)
-        val alpha = (brightness * twinkle).coerceIn(0f, 1f)
-        val head = at(age)
-        drawLine(color.copy(alpha = alpha * 0.4f), at((age - trail).coerceAtLeast(0f)), head, strokeWidth = stroke * 0.7f, cap = StrokeCap.Round)
-        drawLine(color.copy(alpha = alpha), at((age - trail * 0.3f).coerceAtLeast(0f)), head, strokeWidth = stroke, cap = StrokeCap.Round)
+        val dx = across * leanX - down * leanY
+        val dy = across * leanY + down * leanX
+        val x = center.x + dx * reach
+        val y = drop + dy * reach
+        Sparks.trails[if (isInner) 1 else 0].add(center.x + dx * farReach, farDrop + dy * farReach, x, y)
+        Sparks.heads[if (isInner) TWINKLES else i % TWINKLES].add(center.x + dx * nearReach, nearDrop + dy * nearReach, x, y)
+    }
+
+    val canvas = drawContext.canvas.nativeCanvas
+    val paint = Sparks.paint
+    fun inkOf(inner: Boolean) = lerp(if (inner) shell.inner else shell.color, Color.White, whiteness).toArgb()
+    Sparks.trails.forEachIndexed { index, lines ->
+        paint.strokeWidth = stroke * 0.7f
+        paint.color = inkOf(inner = index == 1)
+        paint.alpha = (brightness * 0.4f * 255).toInt().coerceIn(0, 255)
+        lines.draw(canvas, paint)
+    }
+    Sparks.heads.forEachIndexed { index, lines ->
+        val twinkle = if (life < 0.5f) 0.6f + 0.4f * sin(age * 26f + index * TWO_PI / TWINKLES) else 1f
+        paint.strokeWidth = stroke
+        paint.color = inkOf(inner = index == TWINKLES)
+        paint.alpha = (brightness * twinkle * 255).toInt().coerceIn(0, 255)
+        lines.draw(canvas, paint)
+    }
+}
+
+// Lines of one colour go to the GPU together. Only ever used on the main thread.
+private object Sparks {
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { strokeCap = Paint.Cap.ROUND }
+    val trails = List(2) { LineBatch() }
+    val heads = List(TWINKLES + 1) { LineBatch() }
+}
+
+private class LineBatch {
+    private val points = FloatArray(MAX_SPARKS * 4)
+    private var size = 0
+
+    fun add(fromX: Float, fromY: Float, toX: Float, toY: Float) {
+        points[size++] = fromX
+        points[size++] = fromY
+        points[size++] = toX
+        points[size++] = toY
+    }
+
+    fun draw(canvas: Canvas, paint: Paint) {
+        if (size > 0) canvas.drawLines(points, 0, size, paint)
+        size = 0
     }
 }

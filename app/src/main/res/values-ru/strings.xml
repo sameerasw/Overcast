@@ -293,6 +293,7 @@
     <string name="sky_view_no_sensor">У телефона нет датчика движения</string>
     <string name="sky_view_calibrate">Двигайте телефон в форме восьмёрки для калибровки</string>
     <string name="sky_view_close">Закрыть</string>
+    <string name="sky_view_peak">Пик в %1$s</string>
     <string name="sky_view_camera">Камера</string>
     <string name="sky_view_hide_controls">Скрыть управление</string>
     <string name="sky_view_show_controls">Показать управление</string>
@@ -347,6 +348,7 @@
     <string name="onboarding_perm_background_usage">Необязательно. Обновляет виджеты и\u00a0заставку, когда приложение\u00a0закрыто.</string>
     <string name="onboarding_search_title">Выбрать город</string>
     <string name="onboarding_perm_camera_title">Камера</string>
+    <string name="onboarding_perm_camera_usage">Необязательно, для обзора неба.</string>
     <string name="onboarding_search_usage">Можно указать город\u00a0вручную.</string>
     <string name="onboarding_search_action">Поиск</string>
     <string name="onboarding_allow">Разрешить</string>
@@ -523,7 +525,7 @@
     <string name="alert_air">Низкое качество воздуха</string>
     <string name="alert_level_below">Ниже %1$s</string>
     <string name="alert_level_above">Выше %1$s</string>
-    <string name="alert_value_around">%1$s около %2$s</string>
+    <string name="alert_value_around">%1$s примерно в %2$s</string>
     <string name="notify_rain_alert">Предупреждения о\u00a0дожде</string>
     <string name="notify_channel_summary">Утренняя сводка</string>
     <string name="notify_channel_rain">Предупреждения о\u00a0дожде</string>
@@ -648,6 +650,15 @@
     <string name="simulation_weather_thunderstorm">Гроза</string>
     <string name="simulation_weather_dry_lightning">Сухая гроза</string>
     <string name="simulation_weather_everything">Всё</string>
+    <string name="simulation_alert_minor">Слабо</string>
+    <string name="simulation_alert_moderate">Умеренно</string>
+    <string name="simulation_alert_severe">Сурово</string>
+    <string name="simulation_alert_extreme">Экстремально</string>
+    <string name="simulation_alert_unknown">Неизвестно</string>
+    <string name="simulation_alert_all">Все уровни</string>
+    <string name="simulation_alert_event">%1$s — оповещение о погоде</string>
+    <string name="simulation_alert_headline">В вашем районе сообщается о погоде — %1$s</string>
+    <string name="simulation_alert_description">Имитированное оповещение о событии «%1$s» для проверки отображения.</string>
     <string name="simulation_scene_city">Город</string>
     <string name="simulation_scene_coastal_city">Прибрежный город</string>
     <string name="simulation_scene_coast">Побережье</string>
@@ -751,6 +762,9 @@
     <string name="alert_kind_cold">Холод</string>
     <string name="alert_kind_wind">Ветер</string>
     <string name="alert_kind_other">Другое</string>
+    <string name="simulation_kind_event">Внимание — %1$s</string>
+    <string name="simulation_kind_headline">В вашем районе действует предупреждение — %1$s</string>
+    <string name="simulation_kind_description">Имитированное оповещение об уровне «%1$s» для проверки отображения.</string>
     <string name="simulation_rain_heavy_later">Скоро сильный дождь</string>
     <string name="license_description_alert_server">Собирает официальные погодные оповещения от ведомств по всему миру, размещённые на KDE.</string>
     <string name="license_description_osm">© Участники OpenStreetMap. Находит польский округ, к которому применяются предупреждения IMGW.</string>

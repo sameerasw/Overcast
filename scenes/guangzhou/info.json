@@ -6,5 +6,8 @@
   "radiusKm": 30,
   "credit": "hyyx686",
   "issue": 136,
-  "planes": [13]
+  "planes": [
+    13
+  ],
+  "reviewed": true
 }

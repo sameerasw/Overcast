@@ -11,11 +11,13 @@ SOURCE = ROOT / "scenes"
 OUTPUT = ROOT / "app/src/main/assets/scenes.json"
 SVG = "{http://www.w3.org/2000/svg}"
 PATH_DATA = re.compile(r"[Mm][MmLlHhVvCcSsQqTtAaZz0-9eE+\-.,\s]+")
-PATH_ATTRIBUTES = {"d", "fill", "fill-opacity", "fill-rule"}
-MAX_BYTES = 64 * 1024
+PATH_ATTRIBUTES = {"d", "fill", "fill-opacity", "fill-rule", "data-pivot"}
+MAX_BYTES = 256 * 1024
+MARKS = {"#ffffff": "lights", "#ffbf00": "lamps", "#ff0000": "beacons", "#0000ff": "water"}
+SPIN = "#ff00ff"
 
 
-def layers(file, width, height):
+def layers(file, width, height, marks=False):
     if file.stat().st_size > MAX_BYTES:
         raise ValueError(f"{file.name} is over {MAX_BYTES // 1024} KB")
     root = ET.parse(file).getroot()
@@ -31,12 +33,27 @@ def layers(file, width, height):
         data = " ".join(node.get("d", "").split())
         if not PATH_DATA.fullmatch(data):
             raise ValueError(f"{file.name} has invalid path data")
+        fill = node.get("fill", "").lower()
+        if fill in MARKS or fill == SPIN:
+            if not marks:
+                raise ValueError(f"{file.name} can't use the colour {fill}")
+        if fill in MARKS:
+            if not result:
+                raise ValueError(f"{file.name} needs a layer before {fill}")
+            key = MARKS[fill]
+            result[-1][key] = " ".join(filter(None, (result[-1].get(key), data)))
+            continue
         alpha = float(node.get("fill-opacity", "1"))
         if not 0 < alpha <= 1:
             raise ValueError(f"{file.name} has a fill-opacity outside 0..1")
         layer = {"alpha": alpha, "path": data}
         if node.get("fill-rule") == "evenodd":
             layer["evenOdd"] = True
+        if fill == SPIN:
+            pivot = [float(v) for v in node.get("data-pivot", "").split(",")]
+            if len(pivot) != 2:
+                raise ValueError(f"{file.name} needs data-pivot=\"x,y\" on spinning parts")
+            layer["spin"] = pivot
         result.append(layer)
     if not result:
         raise ValueError(f"{file.name} is empty")
@@ -51,7 +68,7 @@ def load(folder):
         raise ValueError("coordinates are out of range")
     if not 1 <= info["radiusKm"] <= 200:
         raise ValueError("radiusKm must be between 1 and 200")
-    scene = layers(folder / "scene.svg", 360, 140)
+    scene = layers(folder / "scene.svg", 360, 140, marks=True)
     planes = info.get("planes")
     if planes is not None and (any(type(p) is not int or p < 1 for p in planes) or sum(planes) != len(scene)):
         raise ValueError(f"planes must be path counts adding up to {len(scene)}")

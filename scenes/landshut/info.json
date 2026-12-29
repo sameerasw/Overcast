@@ -5,5 +5,6 @@
   "longitude": 12.1522,
   "radiusKm": 25,
   "credit": "Julian Hasreiter",
-  "issue": 137
+  "issue": 137,
+  "reviewed": true
 }

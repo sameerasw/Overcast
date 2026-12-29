@@ -142,6 +142,7 @@
     <string name="weather_sim_time_dawn">Рассвет</string>
     <string name="weather_sim_time_day">День</string>
     <string name="weather_sim_time_dusk">Сумерки</string>
+    <string name="weather_sim_time_evening">Вечер</string>
     <string name="weather_sim_time_night">Ночь</string>
     <string name="weather_icon_style_title">Стиль значков</string>
     <string name="icon_pack_import">Импортировать</string>
@@ -196,7 +197,7 @@
     <string name="widget_config_clock">Показывать часы</string>
     <string name="widget_clock_font_default">Обычный</string>
     <string name="widget_clock_font_wide">Широкий</string>
-    <string name="widget_config_scene">Фон местоположений</string>
+    <string name="widget_config_scene">Сцена местоположений</string>
     <string name="widget_pages_hidden">Скрыто</string>
     <string name="widget_page_summary">Сводка</string>
     <string name="widget_page_simple">Текущая погода</string>
@@ -258,6 +259,20 @@
     <string name="wallpaper_set">Живые обои</string>
     <string name="wallpaper_smooth">Плавные анимации</string>
     <string name="wallpaper_effects">Показывать погодные эффекты</string>
+    <string name="wallpaper_clock_12h">12 часов</string>
+    <string name="wallpaper_clock_24h">24 часа</string>
+    <string name="wallpaper_clock_behind_scene">За сценой</string>
+    <string name="wallpaper_clock_size">Размер</string>
+    <string name="wallpaper_clock_vertical">Вертикальное положение</string>
+    <string name="wallpaper_clock_horizontal">Горизонтальное положение</string>
+    <string name="wallpaper_clock_weight">Толщина</string>
+    <string name="wallpaper_clock_width">Ширина</string>
+    <string name="wallpaper_clock_stretch">Растяжение</string>
+    <string name="wallpaper_clock_letter_spacing">Межбуквенный интервал</string>
+    <string name="wallpaper_clock_round">Скругление</string>
+    <string name="wallpaper_clock_slant">Наклон</string>
+    <string name="wallpaper_clock_grade">Степень</string>
+    <string name="wallpaper_clock_opacity">Прозрачность</string>
     <string name="wallpaper_description">Погода за\u00a0окном на\u00a0живых обоях</string>
     <string name="sky_now">Сейчас</string>
     <string name="sky_events_title">События на\u00a0небе</string>
@@ -317,9 +332,9 @@
     <string name="map_layer_clouds">Облачность</string>
     <string name="map_layer_satellite">Спутник</string>
     <string name="location_visualization_title">Пейзаж по\u00a0местоположению</string>
-    <string name="scene_globe_title">Планета фонов</string>
+    <string name="scene_globe_title">Планета сцен</string>
     <string name="scene_credit">От %1$s</string>
-    <string name="location_has_scene">Имеет свой фон</string>
+    <string name="location_has_scene">Есть своя сцена</string>
     <string name="scene_contribute">Участие</string>
     <string name="contribute_translate">Помогите перевести Overcast</string>
     <string name="contribute_translate_description">Принесите свой язык в приложение</string>
@@ -353,6 +368,8 @@
     <string name="onboarding_search_action">Поиск</string>
     <string name="onboarding_allow">Разрешить</string>
     <string name="onboarding_finish">Готово</string>
+    <string name="dev_simulate_fireworks_title">Имитировать фейерверки</string>
+    <string name="dev_simulate_sky_traffic_title">Имитировать птиц и самолёты</string>
     <string name="dev_freeze_api_title">Заморозить данные API</string>
     <string name="dev_demo_mode_title">Деморежим</string>
     <string name="demo_location_name">Местоположение скрыто %1$d</string>
@@ -360,9 +377,9 @@
     <string name="dev_reset_welcome_done">Приветствие появится при следующем запуске</string>
     <string name="dev_clear_supporter_title">Стереть статус поддержки</string>
     <string name="dev_clear_supporter_done">Статус поддержки стёрт</string>
-    <string name="dev_fetch_scenes_title">Получить фон</string>
-    <string name="dev_fetch_scenes_done">Фонов: %1$d, ревизия %2$d</string>
-    <string name="dev_fetch_scenes_failed">Не удалось получить фоны</string>
+    <string name="dev_fetch_scenes_title">Получить сцену</string>
+    <string name="dev_fetch_scenes_done">Сцен: %1$d, ревизия %2$d</string>
+    <string name="dev_fetch_scenes_failed">Не удалось получить сцены</string>
     <!-- Required by the Yandex Weather terms (point 2.4); keep the wording. -->
     <string name="weather_attribution_yandex">Данные предоставлены сервисом «Яндекс Погода».</string>
     <string name="aqi_title">Качество воздуха</string>
@@ -768,7 +785,7 @@
     <string name="simulation_rain_heavy_later">Скоро сильный дождь</string>
     <string name="license_description_alert_server">Собирает официальные погодные оповещения от ведомств по всему миру, размещённые на KDE.</string>
     <string name="license_description_osm">© Участники OpenStreetMap. Находит польский округ, к которому применяются предупреждения IMGW.</string>
-    <string name="license_description_natural_earth">Нарисованные на планете фонов побережья.</string>
+    <string name="license_description_natural_earth">Нарисованные на планете сцен побережья.</string>
     <string name="sky_constellation_andromeda">Андромеда</string>
     <string name="sky_constellation_antlia">Насос</string>
     <string name="sky_constellation_apus">Райская птица</string>

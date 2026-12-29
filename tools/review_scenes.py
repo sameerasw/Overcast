@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Local page for reviewing lights and moving parts: python3 tools/review_scenes.py [scenes folder]"""
+"""Local page for reviewing lights and moving parts: python3 tools/review_scenes.py [scenes folder]
+
+Add ?scene=<id> to the address to start at one scene.
+"""
 import json
 import sys
 import tempfile
@@ -81,7 +84,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.headers.get("Host") not in HOSTS:
             return self.reply(403, b"{}")
-        if self.path == "/":
+        if self.path.split("?")[0] == "/":
             return self.reply(200, PAGE.read_bytes(), "text/html")
         if self.path == "/scenes":
             return self.reply(200, json.dumps([read(f) for f in folders()], ensure_ascii=False).encode())

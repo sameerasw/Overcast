@@ -15,6 +15,8 @@ PATH_ATTRIBUTES = {"d", "fill", "fill-opacity", "fill-rule", "data-pivot"}
 MAX_BYTES = 256 * 1024
 MARKS = {"#ffffff": "lights", "#ffbf00": "lamps", "#ff0000": "beacons", "#0000ff": "water"}
 SPIN = "#ff00ff"
+ABSOLUTE = re.compile(r"[MLHVCSQTAZ0-9eE+\-.,\s]+")
+CORNERS = re.compile(r"(?:M[0-9\-.,\s]+(?:L[0-9\-.,\s]+)*Z\s*)+")
 
 
 def layers(file, width, height, marks=False):
@@ -41,6 +43,11 @@ def layers(file, width, height, marks=False):
             if not result:
                 raise ValueError(f"{file.name} needs a layer before {fill}")
             key = MARKS[fill]
+            # The app takes these apart at every M, and reads water as corner points.
+            if not data.startswith("M") or "m" in data:
+                raise ValueError(f"{file.name} needs every {key} shape to start with an absolute M")
+            if key == "water" and not CORNERS.fullmatch(data):
+                raise ValueError(f"{file.name} may only draw water with M, L and Z")
             result[-1][key] = " ".join(filter(None, (result[-1].get(key), data)))
             continue
         alpha = float(node.get("fill-opacity", "1"))
@@ -53,6 +60,8 @@ def layers(file, width, height, marks=False):
             pivot = [float(v) for v in node.get("data-pivot", "").split(",")]
             if len(pivot) != 2:
                 raise ValueError(f"{file.name} needs data-pivot=\"x,y\" on spinning parts")
+            if not ABSOLUTE.fullmatch(data):
+                raise ValueError(f"{file.name} may only use absolute commands in spinning parts")
             layer["spin"] = pivot
         result.append(layer)
     if not result:

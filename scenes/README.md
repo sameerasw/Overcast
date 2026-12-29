@@ -12,6 +12,19 @@ SVGs may only contain `<path>` elements with `d`, `fill`, `fill-opacity`, `fill-
 
 The layers move apart for parallax. A path with a higher `fill-opacity` than all before it starts a nearer layer, and a fainter one moves with the layer under it. If an object is drawn across several layers and comes apart, group them in `info.json`: `"planes": [1, 3]` moves the first path on its own and the next three together.
 
+## What the app does with a scene
+
+| Effect | What the drawing needs |
+| --- | --- |
+| Parallax | Each object in one layer, and layers that still look right 12 units apart |
+| Lights, beacons, water, spinning parts | The colours below |
+| Settled snow | Nothing. It lies on every upper edge, except in water and on spinning parts |
+| Haze in fog and rain | A clear step in `fill-opacity` between distance and foreground |
+| Lightning and fireworks | A recognisable skyline with open sky above it |
+| Short widgets | Tall landmarks, since the smallest shows only the upper half of the drawing |
+
+Generic scenes get everything except lights, water and spinning parts.
+
 ## Lights and moving parts
 
 These colours in `scene.svg` have a meaning. Lights and water belong to the layer before them.
@@ -24,13 +37,15 @@ These colours in `scene.svg` have a meaning. Lights and water belong to the laye
 | `#0000ff` | Water that reflects lights |
 | `#ff00ff` | A part that spins around `data-pivot="x,y"` |
 
+Start every shape in them with an absolute `M`. Water is read as rectangles, so draw it with `M`, `L` and `Z` only. Water that reaches y = 135 carries on below the drawing, and anything higher ends where it's drawn. Spinning parts with a shape nearly as wide as the whole, like a rim, turn slowly as wheels, and others turn with the wind as blades. Cabins stay upright if they have a window hole.
+
 Mark them on the review page, which suggests windows from the holes in the buildings. Nothing is saved until you press Save or Approve:
 
 ```bash
 python3 tools/review_scenes.py
 ```
 
-Then open <http://localhost:8765>. Approving sets `"reviewed": true` in `info.json`. Pack the catalogue afterwards.
+Then open <http://localhost:8765>, or add `?scene=kandy` to start at one scene. Approving sets `"reviewed": true` in `info.json`. Pack the catalogue afterwards.
 
 ## Building
 
@@ -41,7 +56,7 @@ python3 tools/preview_scene.py kandy
 python3 tools/build_scenes.py
 ```
 
-The second command checks every folder, writes `app/src/main/assets/scenes.json` and raises its revision.
+The preview shows the scene by day and night, tilted both ways, in snow and fog, and in the shortest widget. The second command checks every folder, writes `app/src/main/assets/scenes.json` and raises its revision.
 
 ## Publishing
 

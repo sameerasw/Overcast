@@ -487,7 +487,9 @@ fetch('/scenes').then(r => r.json()).then(raw => {
     b.onclick = () => open(i)
     $('list').append(b)
   })
-  pick('toggle'); open(Math.max(0, scenes.findIndex(s => !s.reviewed)))
+  pick('toggle')
+  const asked = scenes.findIndex(s => s.id === new URLSearchParams(location.search).get('scene'))
+  open(asked >= 0 ? asked : Math.max(0, scenes.findIndex(s => !s.reviewed)))
 })
 </script>
 </html>

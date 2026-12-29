@@ -5,5 +5,6 @@
   "longitude": 6.1387,
   "radiusKm": 20,
   "credit": "The_Kney",
-  "issue": 196
+  "issue": 196,
+  "reviewed": true
 }

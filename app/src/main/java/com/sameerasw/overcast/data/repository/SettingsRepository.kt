@@ -94,6 +94,9 @@ class SettingsRepository(
         const val KEY_ALERT_HAPTICS = "alert_haptics"
         const val KEY_WALLPAPER_SMOOTH = "wallpaper_smooth"
         const val KEY_WALLPAPER_EFFECTS = "wallpaper_effects"
+        const val KEY_WALLPAPER_CLOCK = "wallpaper_clock"
+        const val KEY_WALLPAPER_CLOCK_24H = "wallpaper_clock_24h"
+        const val KEY_WALLPAPER_CLOCK_BEHIND_SCENE = "wallpaper_clock_behind_scene"
         const val KEY_LAST_RAIN_ALERT = "last_rain_alert"
         const val KEY_DEBUG_SIMULATED_WEATHER = "debug_simulated_weather"
         const val KEY_DEBUG_SIMULATED_ALERT = "debug_simulated_alert"
@@ -151,6 +154,8 @@ class SettingsRepository(
 
     fun getInt(key: String, default: Int = 0): Int = prefs.getInt(key, default)
 
+    fun getFloat(key: String, default: Float): Float = prefs.getFloat(key, default)
+
     fun putBoolean(key: String, value: Boolean) {
         prefs.edit().putBoolean(key, value).apply()
         refreshWidgetsIfSimulation(key)
@@ -166,6 +171,8 @@ class SettingsRepository(
     }
 
     fun putInt(key: String, value: Int) = prefs.edit().putInt(key, value).apply()
+
+    fun putFloat(key: String, value: Float) = prefs.edit().putFloat(key, value).apply()
 
     fun isOnboardingCompleted(): Boolean = prefs.getBoolean(KEY_ONBOARDING_COMPLETED, false)
 
@@ -430,6 +437,12 @@ class SettingsRepository(
 
     fun isWallpaperSmoothEnabled(): Boolean = getBoolean(KEY_WALLPAPER_SMOOTH, false)
     fun setWallpaperSmoothEnabled(enabled: Boolean) = putBoolean(KEY_WALLPAPER_SMOOTH, enabled)
+
+    fun isWallpaperClockEnabled(): Boolean = getBoolean(KEY_WALLPAPER_CLOCK, false)
+    fun setWallpaperClockEnabled(enabled: Boolean) = putBoolean(KEY_WALLPAPER_CLOCK, enabled)
+
+    fun isWallpaperClockBehindScene(): Boolean = getBoolean(KEY_WALLPAPER_CLOCK_BEHIND_SCENE, false)
+    fun setWallpaperClockBehindScene(enabled: Boolean) = putBoolean(KEY_WALLPAPER_CLOCK_BEHIND_SCENE, enabled)
 
     fun isSkyAlertEnabled(): Boolean = getBoolean(KEY_SKY_ALERT, false)
     fun setSkyAlertEnabled(enabled: Boolean) = putBoolean(KEY_SKY_ALERT, enabled)

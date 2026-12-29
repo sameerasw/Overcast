@@ -129,6 +129,9 @@ class OvercastWallpaperService : WallpaperService() {
         private val lightsLayer = CachedLayer("lights")
         private var planesVersion = 0
         private var surfaceWidth = 0
+        private val clock by lazy { WallpaperClock(applicationContext) }
+        private var clockStyle = loadClockStyle()
+        private var clockReveal = 0f
         private val lightsFadePaint = Paint().apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN) }
         private var sceneJob: Job? = null
         private var visible = false
@@ -191,8 +194,11 @@ class OvercastWallpaperService : WallpaperService() {
             zoom += zoomVelocity * dt
         }
 
+        private fun loadClockStyle() = if (settings.isWallpaperClockEnabled()) WallpaperClockStyle.load(applicationContext, settings) else null
+
         private val settingsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
             shown = null
+            clockStyle = loadClockStyle()
             if (key == SettingsRepository.KEY_DEBUG_SIMULATED_FIREWORKS) fireworksArmed = true
             if (key == SettingsRepository.KEY_DEBUG_SIMULATED_SKY_TRAFFIC) trafficTime = 0f
             val nextSmooth = settings.isWallpaperSmoothEnabled()
@@ -293,6 +299,7 @@ class OvercastWallpaperService : WallpaperService() {
             stopFrames()
             lightsJob?.cancel()
             if (visible) {
+                clockStyle = loadClockStyle()
                 runLights()
                 lastFrame = 0L
                 lockCheckedAt = 0L
@@ -300,6 +307,7 @@ class OvercastWallpaperService : WallpaperService() {
             } else if (power?.isInteractive == false) {
                 zoom = 0f
                 zoomVelocity = 0f
+                clockReveal = 0f
             }
         }
 
@@ -433,6 +441,13 @@ class OvercastWallpaperService : WallpaperService() {
                 drawScene(canvas, planes, palette, width, bottom, intro, showTime, flash)
                 sceneLights?.let { drawLights(canvas, it, planes, width, bottom, intro, sceneTime, showTime) }
             }
+            // The lock screen already shows one.
+            clockReveal = if (locked) 0f else (clockReveal + dt / CLOCK_ENTER_S).coerceAtMost(1f)
+            clockStyle?.let { style ->
+                val place = scenePlace(width, bottom, intro)
+                val planes = scenePlanes.takeIf { style.behindScene }
+                clock.draw(canvas, style, width, height, density.density, now, clockReveal, place.top, planes?.let { { layer: Canvas -> it.hide(layer, place) } })
+            }
             canvas.restore()
 
             renderer.update(presentation.spec)
@@ -558,10 +573,7 @@ class OvercastWallpaperService : WallpaperService() {
         const val FRAME_MS = 33L
         const val LOCK_CHECK_NS = 150_000_000L
         const val EFFECT_STRENGTH = 1.7f
-        const val SKY_FRACTION = 0.42f
-        const val SCENE_BOTTOM = 0.62f
-        const val SCENE_ALPHA = 0.85f
-        const val PARALLAX = 0.06f
+        const val CLOCK_ENTER_S = 0.9f
         const val SCENE_SINK = 0.05f
         const val SNOW_STEPS = 12f
         const val HAZE_STEPS = 40f

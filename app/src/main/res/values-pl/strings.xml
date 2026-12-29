@@ -191,7 +191,14 @@
     <string name="widget_config_animate">Animacje</string>
     <string name="widget_config_pages">Strony</string>
     <string name="widget_config_section_clock">Zegar</string>
+    <string name="widget_config_clock">Pokaż zegar</string>
+    <string name="widget_clock_font_default">Domyślny</string>
     <string name="widget_clock_font_wide">Szeroki</string>
+    <string name="widget_pages_hidden">Ukryty</string>
+    <string name="widget_page_summary">Podsumowanie</string>
+    <string name="widget_page_simple">Aktualna pogoda</string>
+    <string name="widget_page_show">Pokaż</string>
+    <string name="widget_page_hide">Ukryj</string>
     <string name="widget_forecast_off">Wyłączona</string>
     <string name="widget_forecast_hourly">Godzinowo</string>
     <string name="widget_forecast_daily">Dzienna</string>
@@ -847,11 +854,16 @@
     <string name="sky_constellation_virgo">Panna</string>
     <string name="sky_constellation_volans">Latający</string>
     <string name="sky_constellation_vulpecula">Mały Lisek</string>
+    <string name="ai_about_chatgpt">Użyj swojego planu ChatGPT do pogody AI.</string>
     <string name="provider_needs_subscription">Konto</string>
     <string name="ai_chatgpt_account">Konto</string>
     <string name="ai_chatgpt_manage_account">Zarządzaj kontem</string>
     <string name="ai_chatgpt_sign_in_required">Zaloguj się \"wymagane\"</string>
+    <string name="ai_chatgpt_continue">Kontynuuj z ChatGPT</string>
     <string name="ai_chatgpt_add_account">Dodaj kolejne konto</string>
     <string name="ai_chatgpt_sign_out">Wyloguj się</string>
     <string name="ai_chatgpt_select_account">Wybierz konto</string>
+    <string name="ai_chatgpt_using_plan">Używanie planu ChatGPT</string>
+    <string name="ai_chatgpt_load_models">Odśwież dostępne modele</string>
+    <string name="ai_chatgpt_browser_wait">Dokończ logowanie ChatGPT w twojej przeglądarce.</string>
 </resources>

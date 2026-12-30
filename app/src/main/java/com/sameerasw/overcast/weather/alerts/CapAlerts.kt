@@ -177,8 +177,7 @@ internal object CapAlerts {
     private fun parseCircle(text: String): CapCircle? {
         val (center, radius) = text.trim().split(WHITESPACE).takeIf { it.size == 2 } ?: return null
         val (latitude, longitude) = parsePoint(center) ?: return null
-        val radiusKm = radius.toDoubleOrNull()?.takeIf { it >= 0.0 && it.isFinite() } ?: return null
-        return CapCircle(latitude, longitude, radiusKm)
+        return CapCircle(latitude, longitude, radius.toDoubleOrNull() ?: return null)
     }
 
     private fun parsePoint(text: String): Pair<Double, Double>? {

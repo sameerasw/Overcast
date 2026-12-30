@@ -15,7 +15,9 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
+import org.json.JSONException
 import org.json.JSONObject
+import java.io.ByteArrayOutputStream
 import java.io.IOException
 
 object SettingsBackup {
@@ -24,6 +26,7 @@ object SettingsBackup {
 
     private const val APP = "overcast"
     private const val VERSION = 1
+    private const val MAX_BACKUP_BYTES = 2 * 1024 * 1024
 
     suspend fun export(context: Context, uri: Uri) = withContext(Dispatchers.IO) {
         val settings = JSONObject()
@@ -39,12 +42,17 @@ object SettingsBackup {
         val app = context.applicationContext
         withContext(Dispatchers.IO) {
             val stream = app.contentResolver.openInputStream(uri) ?: throw IOException("Can't open backup file")
-            val root = JSONObject(stream.bufferedReader().use { it.readText() })
-            if (root.optString("app") != APP || root.optInt("version") !in 1..VERSION) throw IOException("Not an Overcast backup")
-            val settings = root.getJSONObject("settings")
-            val restored = settings.keys().asSequence()
-                .filter(::isPortable)
-                .associateWith { decode(settings.getJSONObject(it)) }
+            val raw = stream.use { input -> readLimited(input) }
+            val restored = try {
+                val root = JSONObject(raw)
+                if (root.optString("app") != APP || root.optInt("version") !in 1..VERSION) throw IOException("Not an Overcast backup")
+                val settings = root.getJSONObject("settings")
+                settings.keys().asSequence()
+                    .filter(::isPortable)
+                    .associateWith { decode(settings.getJSONObject(it)) }
+            } catch (e: JSONException) {
+                throw IOException("Invalid backup file", e)
+            }
 
             val prefs = prefs(app)
             val editor = prefs.edit()
@@ -66,6 +74,20 @@ object SettingsBackup {
     }
 
     private fun prefs(context: Context) = context.getSharedPreferences(SettingsRepository.PREFS_NAME, Context.MODE_PRIVATE)
+
+    private fun readLimited(input: java.io.InputStream): String {
+        val output = ByteArrayOutputStream()
+        val buffer = ByteArray(16 * 1024)
+        var total = 0
+        while (true) {
+            val read = input.read(buffer)
+            if (read < 0) break
+            total += read
+            if (total > MAX_BACKUP_BYTES) throw IOException("Backup file is too large")
+            output.write(buffer, 0, read)
+        }
+        return output.toString(Charsets.UTF_8.name())
+    }
 
     private fun isPortable(key: String): Boolean =
         !key.contains("api_key", ignoreCase = true) &&

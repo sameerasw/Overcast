@@ -42,8 +42,8 @@ object WeatherIslandPayload {
 
     private const val PRIORITY = 58
     private const val PRIORITY_ALERT = 48
-    private const val HEIGHT_DP = 304
-    private const val HEIGHT_ALERT_DP = 378
+    private const val HEIGHT_DP = 340
+    private const val HEIGHT_ALERT_DP = 390
 
     fun severeAlert(snapshot: WeatherSnapshot): WeatherAlert? =
         snapshot.activeAlerts().filter { it.isUrgent }.maxByOrNull { it.level }

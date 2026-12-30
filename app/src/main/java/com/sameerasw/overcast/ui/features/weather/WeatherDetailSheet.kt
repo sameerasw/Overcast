@@ -1702,11 +1702,12 @@ internal fun SkyBody(snapshot: WeatherSnapshot, now: () -> Long, collapse: () ->
     }
 }
 
+// Rises on the left and sets on the right, the way the hours run.
 // The ceiling is the highest the middle of the sun or moon may climb, to stay clear of what is shown above it.
 internal fun skyPoint(size: Size, shown: Float, ceiling: Float = 0f): Offset {
     val horizon = size.height * 0.66f
     val climb = minOf(size.height * 0.4f, horizon - ceiling).coerceAtLeast(0f)
-    return Offset(size.width * (0.9f - 0.8f * shown), horizon - climb * kotlin.math.sin(Math.PI.toFloat() * shown))
+    return Offset(size.width * (0.1f + 0.8f * shown), horizon - climb * kotlin.math.sin(Math.PI.toFloat() * shown))
 }
 
 internal fun DrawScope.skySunAnchor(

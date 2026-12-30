@@ -242,7 +242,7 @@ object AnimatedWeatherWidget {
             val radius = it.width / 2f / AMBIENT_SCALE
             save()
             translate(
-                floatExpression(remaining, width * 0.3f, Rc.FloatExpression.MUL),
+                floatExpression(remaining, width * -0.3f, Rc.FloatExpression.MUL),
                 floatExpression(remaining, remaining, Rc.FloatExpression.MUL, height * 0.7f, Rc.FloatExpression.MUL),
             )
             rcPaint.setAlpha(progress).commit()

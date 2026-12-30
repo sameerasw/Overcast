@@ -16,6 +16,12 @@ class SkyPointTest {
     }
 
     @Test
+    fun laterIsFurtherRight() {
+        steps.zipWithNext().forEach { (earlier, later) -> assertTrue(skyPoint(sky, earlier).x < skyPoint(sky, later).x) }
+        assertEquals(sky.width / 2f, skyPoint(sky, 0.5f).x, 0.1f)
+    }
+
+    @Test
     fun arcStartsAndEndsWhereItAlwaysDid() {
         listOf(0f, 1f).forEach { assertEquals(skyPoint(sky, it).y, skyPoint(sky, it, ceiling = 155f).y, 0.1f) }
         steps.forEach { assertEquals(skyPoint(sky, it).x, skyPoint(sky, it, ceiling = 155f).x, 0f) }

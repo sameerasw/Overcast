@@ -150,7 +150,7 @@ internal object WidgetAmbientRenderer {
     private class SkyPlace(val x: Float, val y: Float, val fade: Float, val isSun: Boolean) {
         companion object {
             fun at(w: Int, h: Int, t: Float, isSun: Boolean) = SkyPlace(
-                x = w * (0.9f - 0.8f * t),
+                x = w * (0.1f + 0.8f * t),
                 y = h * (0.66f - 0.4f * sin(PI.toFloat() * t)),
                 fade = (min(t, 1f - t) / 0.1f).coerceIn(0f, 1f),
                 isSun = isSun,

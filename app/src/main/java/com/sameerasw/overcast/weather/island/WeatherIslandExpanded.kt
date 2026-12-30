@@ -60,6 +60,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.inset
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
@@ -99,6 +100,7 @@ import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlin.math.roundToInt
 
 private val body get() = TextStyle(color = Color.White.copy(alpha = 0.7f), fontSize = 13.sp, fontFamily = AppFontFamily)
 private val title get() = TextStyle(color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, fontFamily = AppFontFamily)
@@ -134,8 +136,8 @@ fun WeatherIslandExpanded(
     val now = weather?.now?.takeIf { timeOverride != null } ?: clock
     val scene = rememberLocationScene(snapshot)
     val alert = snapshot?.let { WeatherIslandPayload.severeAlert(it) }
-    var cardsTop by remember { mutableFloatStateOf(0f) }
-    var cardsBottom by remember { mutableFloatStateOf(0f) }
+    var openTop by remember { mutableFloatStateOf(0f) }
+    var openBottom by remember { mutableFloatStateOf(0f) }
     Box(
         Modifier
             .fillMaxWidth()
@@ -146,16 +148,26 @@ fun WeatherIslandExpanded(
             .background(Color.Black)
             .clickable(onClick = onOpenApp),
     ) {
-        snapshot?.let { IslandSky(it, scene, now, timeOverride, clearTop, { cardsBottom }, Modifier.matchParentSize()) }
+        snapshot?.let { IslandSky(it, scene, now, timeOverride, clearTop, { openTop }, { openBottom }, Modifier.matchParentSize()) }
         WeatherEffects(
             spec = effectSpec,
-            modifier = Modifier.matchParentSize(),
-            // Comes out from behind the cards, so nothing falls across the text above them.
-            clearTop = maxOf(clearTop, with(density) { cardsTop.toDp() }),
+            modifier = Modifier
+                .matchParentSize()
+                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                .drawWithContent {
+                    drawContent()
+                    // Gone by the lower edge of the hourly strip, which keeps the last row clear.
+                    if (openBottom > 0f) {
+                        val fade = Brush.verticalGradient(0f to Color.Black, 1f to Color.Transparent, startY = openBottom, endY = openBottom + EFFECTS_FADE.toPx())
+                        drawRect(fade, blendMode = BlendMode.DstIn)
+                    }
+                },
+            // Starts under the summary and the alert, so nothing falls across them.
+            clearTop = maxOf(clearTop, with(density) { openTop.toDp() }),
             haptics = haptics,
             sunAnchor = {
                 snapshot?.takeIf { scene != null }?.let {
-                    skySunAnchor(it, now, Size(size.width, (size.height - cardsBottom).coerceAtLeast(0f)), offsetY = cardsBottom)
+                    skySunAnchor(it, now, Size(size.width, (openBottom - openTop).coerceAtLeast(0f)), offsetY = openTop)
                 }
             },
         )
@@ -195,40 +207,33 @@ fun WeatherIslandExpanded(
                 } else {
                     Summary(snapshot, units)
                     alert?.let { AlertChip(it, now) }
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .onPlaced {
-                                cardsTop = it.positionInRoot().y
-                                cardsBottom = cardsTop + it.size.height
-                            },
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        HourlyStrip(snapshot, units, iconStyle)
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            DetailChip(R.drawable.rounded_water_drop_24, snapshot.humidity?.let { "$it%".localized() } ?: "–", Modifier.weight(1f))
-                            DetailChip(R.drawable.rounded_air_24, WeatherFormat.wind(snapshot.windKph, units.wind, LocalContext.current), Modifier.weight(1f))
-                            DetailChip(R.drawable.rounded_rainy_24, snapshot.chanceOfRain?.let { "$it%".localized() } ?: "–", Modifier.weight(1f))
-                        }
+                    if (scene != null) {
+                        Spacer(
+                            Modifier
+                                .fillMaxWidth()
+                                .aspectRatio(SCENE_ROOM)
+                                .onPlaced {
+                                    openTop = it.positionInRoot().y
+                                    openBottom = openTop + it.size.height
+                                },
+                        )
                     }
+                    HourlyStrip(snapshot, units, iconStyle)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        DetailChip(R.drawable.rounded_water_drop_24, snapshot.humidity?.let { "$it%".localized() } ?: "–", Modifier.weight(1f))
+                        DetailChip(R.drawable.rounded_air_24, WeatherFormat.wind(snapshot.windKph, units.wind, LocalContext.current), Modifier.weight(1f))
+                        DetailChip(R.drawable.rounded_rainy_24, snapshot.chanceOfRain?.let { "$it%".localized() } ?: "–", Modifier.weight(1f))
+                    }
+                    UpdatedRow(snapshot, state.loading, state.error, onKeepAlive, onRefresh)
                 }
             }
-            if (snapshot != null) {
-                val room = if (scene == null) Modifier.padding(top = 10.dp) else Modifier.aspectRatio(SCENE_ROOM)
-                Box(Modifier.fillMaxWidth().then(room), contentAlignment = Alignment.BottomCenter) {
-                    Box(Modifier.padding(start = sidePadding, end = sidePadding, bottom = FOOTER_GAP + outset)) {
-                        UpdatedRow(snapshot, state.loading, state.error, onKeepAlive, onRefresh)
-                    }
-                }
-            } else {
-                Spacer(Modifier.height(12.dp + outset))
-            }
+            Spacer(Modifier.height(12.dp + outset))
         }
     }
 }
 
 @Composable
-private fun IslandSky(snapshot: WeatherSnapshot, scene: LocationScene?, now: Long, timeOverride: String?, clearTop: Dp, openFrom: () -> Float, modifier: Modifier) {
+private fun IslandSky(snapshot: WeatherSnapshot, scene: LocationScene?, now: Long, timeOverride: String?, clearTop: Dp, openTop: () -> Float, openBottom: () -> Float, modifier: Modifier) {
     val palette = remember(snapshot, now / 60_000L, timeOverride) { WeatherPalette.from(snapshot, now, timeOverride) }
     Box(modifier) {
         Box(
@@ -258,10 +263,11 @@ private fun IslandSky(snapshot: WeatherSnapshot, scene: LocationScene?, now: Lon
             }
         }
         if (scene != null) {
-            // The sun and moon only cross the open part below the cards.
+            // The sun and moon only cross the open part.
             Canvas(Modifier.matchParentSize()) {
-                val top = openFrom().coerceIn(0f, size.height)
-                inset(left = 0f, top = top, right = 0f, bottom = 0f) { drawSkyBody(snapshot, now) }
+                val top = openTop().coerceIn(0f, size.height)
+                val bottom = openBottom().coerceIn(top, size.height)
+                if (bottom > top) inset(left = 0f, top = top, right = 0f, bottom = size.height - bottom) { drawSkyBody(snapshot, now) }
             }
             val overlay = rememberSceneOverlay(scene, snapshot, now, palette)
             Image(
@@ -270,15 +276,23 @@ private fun IslandSky(snapshot: WeatherSnapshot, scene: LocationScene?, now: Lon
                 contentScale = ContentScale.FillWidth,
                 colorFilter = ColorFilter.tint(sceneTint(palette)),
                 modifier = Modifier
-                    .align(Alignment.BottomCenter)
+                    .align(Alignment.TopCenter)
                     .fillMaxWidth()
+                    // Stands on the hourly strip, with the bare ground tucked in behind it.
+                    .layout { measurable, constraints ->
+                        val placeable = measurable.measure(constraints)
+                        val bottom = openBottom()
+                        layout(placeable.width, placeable.height) {
+                            if (bottom > 0f) placeable.place(0, (bottom + placeable.height * GROUND_SHARE - placeable.height).roundToInt())
+                        }
+                    }
                     .graphicsLayer {
                         alpha = 0.9f
                         compositingStrategy = CompositingStrategy.Offscreen
                     }
                     .drawWithContent {
                         drawContent()
-                        drawRect(Brush.verticalGradient(0.75f to Color.Black, 1f to Color.Transparent), blendMode = BlendMode.DstIn)
+                        drawRect(Brush.verticalGradient(0.88f to Color.Black, 1f to Color.Transparent), blendMode = BlendMode.DstIn)
                     }
                     .sceneOverlay(overlay),
             )
@@ -286,11 +300,12 @@ private fun IslandSky(snapshot: WeatherSnapshot, scene: LocationScene?, now: Lon
     }
 }
 
-private val SKY_TOP_FADE = 140.dp
-private val FOOTER_GAP = 6.dp
+private val SKY_TOP_FADE = 90.dp
+private val EFFECTS_FADE = 64.dp
+private const val GROUND_SHARE = 0.1f
 
-// Width to height of the space left for the scene. A little less than all of it, so only the tallest tips tuck in behind the cards.
-private const val SCENE_ROOM = 2.85f
+// Width to height of the space left for the scene, which is all of it above the ground.
+private const val SCENE_ROOM = 2.6f
 
 private val cardColor @Composable get() = MaterialTheme.colorScheme.surfaceContainerHigh
 

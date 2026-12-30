@@ -525,7 +525,7 @@
     <string name="change_high">今日の最高気温の予想が%1$sに変わりました（変更前：%2$s）</string>
     <string name="places_title">登録した地点</string>
     <string name="notify_section">通知</string>
-    <string name="notify_morning_summary">朝の要約</string>
+    <string name="notify_morning_summary">朝の天気予報</string>
     <string name="notify_summary_time">通知する時刻</string>
     <string name="notify_severe_alert">気象警報</string>
     <string name="notify_other_alert">その他の気象情報</string>

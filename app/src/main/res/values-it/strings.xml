@@ -24,7 +24,7 @@
     <string name="timeline_now">Ora</string>
     <string name="timeline_tomorrow">Domani</string>
     <string name="timeline_back_to_now">Fino a ora</string>
-    <string name="condition_clear">Chiaro</string>
+    <string name="condition_clear">Sereno</string>
     <string name="condition_partly_cloudy">Parzialmente nuvoloso</string>
     <string name="condition_cloudy">Nuvoloso</string>
     <string name="condition_fog">Nebbia</string>
@@ -79,6 +79,7 @@
     <string name="spoken_high_low">Alto %1$s, basso %2$s</string>
     <string name="spoken_map_play">Riproduci</string>
     <string name="spoken_map_pause">Pausa</string>
+    <string name="weather_high_low">Max:%1$s Min:%2$s</string>
     <string name="weather_interval_hours">%1$d ore</string>
     <string name="weather_interval_minutes">%1$d minuti</string>
     <string name="weather_location_device">Posizione corrente</string>
@@ -116,13 +117,16 @@
     <string name="weather_units_precipitation">Precipitazioni</string>
     <string name="weather_updated_at">Aggiornati a %1$s</string>
     <string name="settings_page_location">Posizione e fonti</string>
+    <string name="action_clear">Sereno</string>
     <string name="share_rain">Pioggia</string>
     <string name="map_layer_rain">Pioggia</string>
     <string name="map_layer_temperature">Temperatura</string>
+    <string name="map_layer_clouds">Nuvole</string>
     <string name="contribute_translate">Aiuta a tradurre Overcast</string>
     <!-- Required by the Yandex Weather terms (point 2.4); keep the wording. -->
     <string name="aqi_title">Qualità aria</string>
     <string name="weather_detail_feels_like">Percepita</string>
+    <string name="weather_detail_rain_hours">Ore di pioggia</string>
     <string name="weather_detail_sunshine">Ore di sole</string>
     <string name="weather_detail_daylight">Ore di luce</string>
     <string name="insight_vs_usual">Oggi vs norma</string>
@@ -131,6 +135,10 @@
     <string name="day_trend_title">Storico e previsioni</string>
     <string name="day_trend_upcoming">Previsioni</string>
     <string name="day_trend_history">Storico</string>
+    <plurals name="day_trend_days">
+        <item quantity="one">%1$d giorno</item>
+        <item quantity="other">%1$d giorni</item>
+    </plurals>
     <string name="history_actual">Massima giornaliera</string>
     <string name="history_usual">Media abituale</string>
     <string name="history_low">Minima giornaliera</string>
@@ -143,6 +151,7 @@
     <!-- Settings, simulation labels and built-in credits. -->
     <string name="simulation_weather_rain">Pioggia</string>
     <!-- Additional built-in weather descriptions and localized diagnostics. -->
+    <string name="detail_chart_daily">Prossimi giorni</string>
     <string name="detail_about_vs_usual">Confronto tra la giornata di oggi e ciò che è normale qui in questo periodo dell\'anno.</string>
     <string name="detail_about_precipitation">Acqua caduta di recente sotto forma di pioggia o neve sciolta. L\'intervallo di tempo coperto dipende dal fornitore dei dati meteo.</string>
     <string name="detail_about_dew_point">La temperatura alla quale l\'aria deve raffreddarsi affinché si formi la rugiada. Più è alta, maggiore è la sensazione di afa.</string>

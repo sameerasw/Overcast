@@ -6,6 +6,7 @@ import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PorterDuff
+import android.graphics.PorterDuffColorFilter
 import android.graphics.PorterDuffXfermode
 import android.graphics.RadialGradient
 import android.graphics.RectF
@@ -108,6 +109,20 @@ internal object WidgetAmbientRenderer {
                 drawWeatherEffectsStill(effects, EFFECT_STRENGTH, areaScale, sun, ink = if (light) LIGHT_EFFECT_INK else Color.White)
             }
         }
+        return bitmap
+    }
+
+    // Only the scene, for a Material surface to show through. White unless it can't be tinted where it's shown.
+    fun silhouette(scene: SolidScene, widthPx: Int, heightPx: Int, cornerPx: Float, tint: Int? = null): Bitmap {
+        val scale = min(1f, MAX_SIDE_PX.toFloat() / maxOf(widthPx, heightPx, 1))
+        val w = (widthPx * scale).toInt().coerceAtLeast(1)
+        val h = (heightPx * scale).toInt().coerceAtLeast(1)
+        val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        val radius = cornerPx * scale
+        canvas.clipPath(Path().apply { addRoundRect(RectF(0f, 0f, w.toFloat(), h.toFloat()), radius, radius, Path.Direction.CW) })
+        val paint = tint?.let { Paint().apply { colorFilter = PorterDuffColorFilter(it, PorterDuff.Mode.SRC_IN) } }
+        canvas.drawBitmap(scene.silhouette(w), 0f, sceneTop(w.toFloat(), h.toFloat()), paint)
         return bitmap
     }
 

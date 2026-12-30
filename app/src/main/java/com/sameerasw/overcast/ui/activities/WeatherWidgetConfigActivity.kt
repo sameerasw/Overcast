@@ -94,7 +94,7 @@ class WeatherWidgetConfigActivity : ComponentActivity() {
             var showsSeveral by remember { mutableStateOf(places.isNotEmpty()) }
             var editingPlaces by remember { mutableStateOf(false) }
             var animate by remember { mutableStateOf(store.animate(appWidgetId)) }
-            var showsScene by remember { mutableStateOf(store.showsScene(appWidgetId)) }
+            var showsScene by remember(selected) { mutableStateOf(store.showsScene(appWidgetId, selected)) }
             var pages by remember { mutableStateOf(store.pages(appWidgetId)) }
             var showsClock by remember { mutableStateOf(store.showsClock(appWidgetId)) }
             var clockFont by remember { mutableStateOf(store.clockFont(appWidgetId)) }
@@ -119,7 +119,7 @@ class WeatherWidgetConfigActivity : ComponentActivity() {
                                 store.setShowsClock(appWidgetId, showsClock)
                                 store.setClockFont(appWidgetId, clockFont)
                             }
-                            if (showsScene != store.showsScene(appWidgetId)) store.setShowsScene(appWidgetId, showsScene)
+                            if (showsScene != store.showsScene(appWidgetId, selected)) store.setShowsScene(appWidgetId, selected, showsScene)
                             WeatherWidgetUpdater.applyConfiguration(context, appWidgetId)
                             setResult(Activity.RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId))
                             finish()
@@ -253,7 +253,7 @@ class WeatherWidgetConfigActivity : ComponentActivity() {
                                 labelProvider = { context.getString(it.labelRes) },
                                 modifier = Modifier.fillMaxWidth(),
                             )
-                            if (selected == WidgetBackground.AMBIENT) {
+                            if (selected.canShowScene) {
                                 IconToggleItem(
                                     iconRes = R.drawable.rounded_landscape_24,
                                     title = stringResource(R.string.widget_config_scene),

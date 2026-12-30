@@ -121,7 +121,7 @@ private fun rememberWidgetWeathers(): List<WidgetWeather> {
         val store = WidgetConfigStore(context)
         val id = GlanceAppWidgetManager(context).getAppWidgetId(glanceId)
         val locations = store.locations(id)
-        val showsScene = store.showsScene(id)
+        val showsScene = showsScene(context, id)
         locations.mapNotNull { weather[it.key] }
             .map { if (showsScene) it else it.withScene(null) }
             .map { if (locations.size > 1) it.withPlaceName() else it }

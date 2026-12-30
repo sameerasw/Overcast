@@ -1,0 +1,10 @@
+{
+  "name": "Almaty",
+  "country": "Kazakhstan",
+  "latitude": 43.2525,
+  "longitude": 76.9115,
+  "radiusKm": 30,
+  "credit": "hamondev",
+  "issue": 203,
+  "reviewed": true
+}

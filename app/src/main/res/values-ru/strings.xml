@@ -349,8 +349,8 @@
     <string name="precise_location_on">Точное</string>
     <string name="precise_location_off">Примерное</string>
     <string name="precise_location_info">Overcast работает с\u00a0приблизительным местоположением. Если разрешить доступ к\u00a0точному местоположению, оно используется только для\u00a0прогноза погоды, радара и\u00a0ветра именно там, где вы находитесь. Это полезно, например, если город охватывает несколько областей прогноза.\n\nМестоположение определяется только при обновлении погоды. Координаты передаются выбранным вами сервисам погоды и\u00a0радара, а\u00a0также однократно для\u00a0каждого места в\u00a0Open-Meteo, чтобы подобрать пейзаж на\u00a0фоне неба. Overcast не\u00a0хранит координаты на\u00a0собственном сервере, не\u00a0передаёт их кому-либо ещё и\u00a0не\u00a0использует для\u00a0рекламы.\n\nВернуться к\u00a0приблизительному местоположению можно в\u00a0любое время в\u00a0системных настройках приложения.</string>
-    <string name="support_banner_title">Поддержать Overcast</string>
-    <string name="support_banner_text">Установите приложение из\u00a0Google Play, чтобы поддержать разработку</string>
+    <string name="support_banner_title">Overcast теперь бесплатный в Google Play!</string>
+    <string name="support_banner_text">Вы всё ещё можете поддержать разработку внутренней покупкой, открывающей значки приложения.</string>
     <string name="onboarding_thanks">Спасибо за\u00a0поддержку &lt;3</string>
     <string name="welcome_title">Добро пожаловать в\u00a0Overcast</string>
     <string name="welcome_developer_attribution">Автор\u00a0— sameerasw</string>
@@ -438,7 +438,7 @@
     <string name="pollen_level_very_high">Очень высокий</string>
     <string name="weather_detail_feels_like">Ощущается как</string>
     <string name="weather_detail_snowfall">Снегопад</string>
-    <string name="weather_detail_snow_depth">Высота снега</string>
+    <string name="weather_detail_snow_depth">Глубина снега</string>
     <string name="weather_detail_freezing_level">Высота нулевой изотермы</string>
     <string name="weather_detail_storm_risk">Риск грозы</string>
     <string name="weather_detail_rain_hours">Длительность дождя</string>

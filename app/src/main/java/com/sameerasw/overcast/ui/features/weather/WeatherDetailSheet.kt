@@ -281,6 +281,9 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import com.sameerasw.overcast.weather.effects.WeatherEffectLayer
 import com.sameerasw.overcast.weather.sky.MoonPasses
 import com.sameerasw.overcast.weather.withoutIsolates
@@ -406,6 +409,8 @@ fun WeatherScreen(
     var showAsk by remember { mutableStateOf(false) }
     val openAsk: (() -> Unit)? = if (rememberAiAvailable()) ({ showAsk = true }) else null
     val visibleSections = rememberVisibleSections()
+    val locationVersion = rememberSettingsVersion(settings)
+    val onDevice = remember(locationVersion) { settings.getWeatherLocationMode() != "manual" }
     fun selectPlace(place: WeatherPlace) {
         settings.setWeatherManualLocation(place.latitude, place.longitude, place.name)
         settings.setWeatherLocationMode("manual")
@@ -414,6 +419,9 @@ fun WeatherScreen(
             WeatherRepository.refresh(context, force = true)
         }
     }
+    // By spot rather than by name, which the current location can share with a saved place.
+    fun isShowing(place: WeatherPlace): Boolean = settings.getWeatherLocationMode() == "manual" &&
+        settings.getWeatherManualLocation()?.let { (latitude, longitude) -> place.sameSpotAs(latitude, longitude) } == true
     fun refreshNow() {
         scope.launch { WeatherRepository.refresh(context, force = true) }
         SceneCatalog.refreshNow(context)
@@ -423,7 +431,17 @@ fun WeatherScreen(
     val rightFixedBottom = remember { mutableIntStateOf(0) }
 
     val requestLocation = rememberLocationPermissionRequest { granted ->
-        if (granted) scope.launch { WeatherRepository.refresh(context, force = true) }
+        if (granted) scope.launch { WeatherRepository.refresh(context, force = true, pickedCurrent = true) }
+    }
+    fun selectCurrent() {
+        val switching = settings.getWeatherLocationMode() == "manual"
+        settings.setWeatherLocationMode("device")
+        val permitted = DeviceLocationSource.hasPermission(context)
+        scope.launch {
+            if (switching) WeatherRepository.clear(context)
+            if (permitted) WeatherRepository.refresh(context, force = true, pickedCurrent = true)
+        }
+        if (!permitted) requestLocation()
     }
     var showLocations by rememberSaveable { mutableStateOf(false) }
     val sheetTop = remember { mutableFloatStateOf(Float.NaN) }
@@ -445,16 +463,23 @@ fun WeatherScreen(
     val contentAlpha by animateFloatAsState(if (hasSnapshot) 1f else 0f, if (compatibility) snap() else tween(CONTENT_FADE_MS), label = "contentAlpha")
     val effectRamp by animateFloatAsState(if (effectsGo) 1f else 0f, if (compatibility) snap() else tween(EFFECTS_FADE_MS, easing = LinearOutSlowInEasing), label = "effectRamp")
 
-    LaunchedEffect(Unit) {
-        WeatherRepository.ensureLoaded(context)
-        if (WeatherRepository.state.value.snapshot != null) delay(REFRESH_DELAY_MS)
-        val needsLocation = settings.getWeatherLocationMode() != "manual" && !DeviceLocationSource.hasPermission(context)
-        if (needsLocation) {
-            requestLocation()
-        } else {
-            val stale = WeatherRepository.isStale(context)
-            val moved = !stale && WeatherRepository.hasMoved(context)
-            if (stale || moved) WeatherRepository.refresh(context, force = moved)
+    // Each time the app is opened, since it can stay in memory while the phone travels.
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(lifecycle) {
+        var askedForLocation = false
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            WeatherRepository.ensureLoaded(context)
+            if (WeatherRepository.state.value.snapshot != null) delay(REFRESH_DELAY_MS)
+            val needsLocation = settings.getWeatherLocationMode() != "manual" && !DeviceLocationSource.hasPermission(context)
+            if (needsLocation) {
+                if (!askedForLocation) requestLocation()
+                askedForLocation = true
+            } else {
+                val stale = WeatherRepository.isStale(context)
+                val moved = !stale && WeatherRepository.hasMoved(context)
+                // On its own, so leaving the app halfway doesn't cancel it.
+                if (stale || moved) scope.launch { WeatherRepository.refresh(context, force = moved) }
+            }
         }
     }
 
@@ -842,9 +867,12 @@ fun WeatherScreen(
                     },
                     onSelectPlace = { place ->
                         settleDrawer(0f)
-                        if (snapshot?.locationName != place.name) {
-                            selectPlace(place)
-                        }
+                        if (!isShowing(place)) selectPlace(place)
+                    },
+                    onDevice = onDevice,
+                    onSelectCurrent = {
+                        settleDrawer(0f)
+                        selectCurrent()
                     },
                 )
             }
@@ -1640,7 +1668,7 @@ fun WeatherScreen(
                 units = units,
                 onOpenLocations = { showLocations = true },
                 onSelectPlace = { place ->
-                    if (snapshot?.locationName != place.name) selectPlace(place)
+                    if (!isShowing(place)) selectPlace(place)
                 },
                 onOpenSettings = onOpenSettings,
             )

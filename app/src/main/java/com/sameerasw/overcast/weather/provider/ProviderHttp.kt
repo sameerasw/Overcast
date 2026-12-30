@@ -1,6 +1,8 @@
 package com.sameerasw.overcast.weather.provider
 
 import com.sameerasw.overcast.weather.model.CityResult
+import com.sameerasw.overcast.OvercastApp
+import com.sameerasw.overcast.weather.location.DeviceLocationSource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONException
@@ -93,13 +95,25 @@ internal object ProviderHttp {
 
     // Best effort; providers without their own geocoder fall back to an empty name when this fails.
     suspend fun reverseGeocode(latitude: Double, longitude: Double): Pair<String, String>? = try {
-        val json = JSONObject(
-            get("https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=$latitude&longitude=$longitude&localityLanguage=${encode(language())}"),
-        )
-        val name = json.optString("city").ifBlank { json.optString("locality") }
+        val json = lookUp(latitude, longitude)
+        val name = placeName(json.optString("city"), json.optString("locality"), DeviceLocationSource.hasPrecisePermission(OvercastApp.context))
         val region = json.optString("principalSubdivision").ifBlank { json.optString("countryName") }
         if (name.isBlank()) null else name to region
     } catch (_: Exception) {
         null
     }
+
+    suspend fun cityAt(latitude: Double, longitude: Double): String? = try {
+        lookUp(latitude, longitude).optString("city").ifBlank { null }
+    } catch (_: Exception) {
+        null
+    }
+
+    private suspend fun lookUp(latitude: Double, longitude: Double) = JSONObject(
+        get("https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=$latitude&longitude=$longitude&localityLanguage=${encode(language())}"),
+    )
+
+    // The city can be a large one nearby, so the locality is truer. A rough location could be in the wrong one, though.
+    internal fun placeName(city: String, locality: String, precise: Boolean): String =
+        if (precise) locality.ifBlank { city } else city.ifBlank { locality }
 }

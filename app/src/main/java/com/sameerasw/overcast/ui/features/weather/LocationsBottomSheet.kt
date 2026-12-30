@@ -78,7 +78,7 @@ fun LocationPickerSheet(
     val context = LocalContext.current
     val settings = remember { SettingsRepository(context) }
     val requestLocation = rememberLocationPermissionRequest { granted ->
-        if (granted) scope.launch { WeatherRepository.refresh(context, force = true) }
+        if (granted) scope.launch { WeatherRepository.refresh(context, force = true, pickedCurrent = true) }
     }
     LocationsBottomSheet(
         onDismissRequest = onDismissRequest,
@@ -87,7 +87,7 @@ fun LocationPickerSheet(
             val permitted = DeviceLocationSource.hasPermission(context)
             scope.launch {
                 WeatherRepository.clear(context)
-                if (permitted) WeatherRepository.refresh(context, force = true)
+                if (permitted) WeatherRepository.refresh(context, force = true, pickedCurrent = true)
             }
             if (!permitted) requestLocation()
         },
@@ -476,11 +476,11 @@ private fun PlaceRow(
 }
 
 @Composable
-private fun SelectedMark() {
+internal fun SelectedMark(tint: Color = MaterialTheme.colorScheme.primary) {
     Icon(
         painter = painterResource(R.drawable.rounded_check_24),
         contentDescription = null,
-        tint = MaterialTheme.colorScheme.primary,
+        tint = tint,
         modifier = Modifier.size(24.dp),
     )
 }

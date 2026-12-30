@@ -104,7 +104,11 @@ object SceneRepository {
     }
 
     private suspend fun population(lat: Double, lon: Double, placeName: String): Long {
-        if (placeName.isBlank()) return 0L
+        // A district is as built up as the city it's part of.
+        return listOfNotNull(placeName, ProviderHttp.cityAt(lat, lon)).filter { it.isNotBlank() }.distinct().maxOfOrNull { populationOf(lat, lon, it) } ?: 0L
+    }
+
+    private suspend fun populationOf(lat: Double, lon: Double, placeName: String): Long {
         val json = JSONObject(ProviderHttp.get("https://geocoding-api.open-meteo.com/v1/search?count=10&name=${ProviderHttp.encode(placeName)}"))
         val results = json.optJSONArray("results") ?: return 0L
         val scale = cos(Math.toRadians(lat))

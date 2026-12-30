@@ -9,6 +9,7 @@
     <string name="weather_alert_until">До %1$s</string>
     <string name="weather_api_key_title">API-ключ</string>
     <string name="weather_detail_cloud_cover">Облачность</string>
+    <string name="weather_detail_altitude">Высота</string>
     <string name="weather_detail_dew_point">Точка росы</string>
     <string name="weather_detail_gusts">Порывы</string>
     <string name="weather_detail_direction">Направление</string>
@@ -64,6 +65,8 @@
     <string name="weather_detail_visibility">Видимость</string>
     <string name="weather_detail_wind">Ветер</string>
     <string name="weather_effects_title">Погодные эффекты</string>
+    <string name="weather_login_email">Электронная почта</string>
+    <string name="weather_login_password">Пароль</string>
     <string name="weather_error_invalid_key">API-ключ отклонён</string>
     <string name="weather_error_location_permission">Для\u00a0определения текущего местоположения разрешите доступ к\u00a0нему</string>
     <string name="weather_error_missing_key">Добавьте API-ключ в\u00a0настройках погоды</string>
@@ -95,6 +98,8 @@
     <string name="provider_about_metno">Национальный погодный сервис Норвегии, источник данных для Yr.</string>
     <string name="provider_about_nws">Официальный прогноз и оповещения США.</string>
     <string name="provider_about_imgw">Национальный погодный сервис Польши. Показания и официальные оповещения в реальном времени на польском языке с прогнозом из Open-Meteo.</string>
+    <string name="provider_about_aemet">Национальный погодный сервис Испании. Семидневный прогноз для каждого муниципалитета, почасовой на первые два дня.</string>
+    <string name="provider_about_imd">Национальный погодный сервис Индии. Семидневные станционные прогнозы с почасовыми подробностями от Open-Meteo. Требуется аккаунт IMD, а также IMD может принимать ключи только с одобренных IP-адресов.</string>
     <string name="provider_about_pirateweather">Замена Dark Sky с использованием открытых погодных моделей.</string>
     <string name="provider_about_tomorrowio">Коммерческий сервис прогнозов.</string>
     <string name="provider_about_visualcrossing">Коммерческий сервис, совмещающий станции и модели прогнозов.</string>
@@ -113,6 +118,8 @@
     <string name="provider_worldwide">По всему миру</string>
     <string name="provider_only_us">Только США</string>
     <string name="provider_only_poland">Только Польша</string>
+    <string name="provider_only_spain">Только Испания</string>
+    <string name="provider_only_india">Только Индия</string>
     <string name="provider_no_key">Без API-ключа</string>
     <string name="provider_needs_key">Требует API-ключ</string>
     <string name="provider_daily_forecast">Ежедневный прогноз</string>
@@ -257,6 +264,7 @@
     <string name="weather_choose_location">Выбрать место</string>
     <string name="share_action">Поделиться</string>
     <string name="wallpaper_set">Живые обои</string>
+    <string name="wallpaper_apply">Установить обои</string>
     <string name="wallpaper_smooth">Плавные анимации</string>
     <string name="wallpaper_effects">Показывать погодные эффекты</string>
     <string name="wallpaper_clock_12h">12 часов</string>
@@ -381,6 +389,7 @@
     <string name="dev_fetch_scenes_done">Пейзажей: %1$d, версия %2$d</string>
     <string name="dev_fetch_scenes_failed">Не удалось получить сцены</string>
     <!-- Required by the Yandex Weather terms (point 2.4); keep the wording. -->
+    <string name="weather_attribution_aemet">© AEMET, Agencia Estatal de Meteorología</string>
     <string name="weather_attribution_yandex">Данные предоставлены сервисом «Яндекс Погода».</string>
     <string name="aqi_title">Качество воздуха</string>
     <string name="aqi_provider_title">Источник качества воздуха</string>
@@ -605,6 +614,7 @@
     <string name="weather_unit_in">д</string>
     <string name="weather_unit_cm">см</string>
     <string name="weather_unit_m">м</string>
+    <string name="weather_unit_ft">фт</string>
     <string name="weather_unit_s">с</string>
     <string name="weather_unit_h">ч</string>
     <string name="weather_unit_flow">м³/с</string>
@@ -688,6 +698,9 @@
     <string name="condition_clear_sky">Ясно</string>
     <string name="condition_mainly_clear">Скорее ясно</string>
     <string name="condition_violent_rain_showers">Сильный ливень</string>
+    <string name="weather_error_aemet_region">АЕМЕТ охватывает только Испанию</string>
+    <string name="weather_error_imd_region">IMD охватывает только Индию</string>
+    <string name="weather_error_imd_no_forecast">У IMD нет прогнозов для этого места</string>
     <string name="weather_error_nws_region">NWS охватывает только США</string>
     <string name="widget_preview_city">Нью-Йорк, шт. Нью-Йорк</string>
     <string name="widget_preview_rain">Дождь начнётся примерно через 15 мин</string>
@@ -742,6 +755,7 @@
     <string name="detail_about_vs_usual">Сегодняшний день в сравнении с нормой для времени года.</string>
     <string name="detail_about_rain_chance">Вероятность дождя в целом. Сила и продолжительность не уточняются.</string>
     <string name="detail_about_uv">Сила ультрафиолетовых лучей Солнца. При 3 и выше защищайте кожу и глаза.</string>
+    <string name="detail_about_wind">Скорость движения воздуха и направление, откуда дует ветер.</string>
     <string name="detail_about_precipitation">Вода, недавно выпавшая как дождь или талый снег. Период зависит от источника погоды.</string>
     <string name="detail_about_pressure">Вес столба воздуха над вами. Падение давления часто приводит к непогоде, а повышение\u00a0— к спокойной погоде.</string>
     <string name="detail_about_visibility">Дальность видимости. Туман, дымка, дождь и дым снижают её.</string>
@@ -751,6 +765,7 @@
     <string name="detail_about_daylight">Сегодняшнее время от восхода до заката.</string>
     <string name="detail_about_uv_protection">Часы, когда сила ультрафиолета требует защиты от солнца.</string>
     <string name="detail_about_snow_depth">Глубина снежного покрова.</string>
+    <string name="detail_about_altitude">Высота земли над уровнем моря. Выше поднимаетесь — разрежённее и, как правило, холоднее воздух.</string>
     <string name="detail_about_freezing_level">Высота, выше которой температура воздуха ниже нуля. Ниже высота\u00a0— снегу легче дойти до земли.</string>
     <string name="detail_about_storm_risk">Насколько воздух готов формировать грозу. На диаграмме показана CAPE\u00a0— доступная энергия в Дж/кг.</string>
     <string name="activity_factor_temperature">Температура</string>
@@ -784,7 +799,8 @@
     <string name="simulation_kind_description">Тестовое предупреждение для\u00a0проверки отображения — %1$s</string>
     <string name="simulation_rain_heavy_later">Скоро сильный дождь</string>
     <string name="license_description_alert_server">Собирает официальные погодные оповещения от ведомств по всему миру, размещённые на KDE.</string>
-    <string name="license_description_osm">© Участники OpenStreetMap. Находит польский округ, к которому применяются предупреждения IMGW.</string>
+    <string name="license_description_imd">Станционные прогнозы и наблюдения для Индии.</string>
+    <string name="license_description_osm">© Участники OpenStreetMap. Находит польский округ, к которому применяются предупреждения IMGW, и испанский муниципалитет для AEMET.</string>
     <string name="license_description_natural_earth">Нарисованные на планете сцен побережья.</string>
     <string name="sky_constellation_andromeda">Андромеда</string>
     <string name="sky_constellation_antlia">Насос</string>

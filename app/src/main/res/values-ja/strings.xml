@@ -142,6 +142,7 @@
     <string name="weather_sim_time_dawn">夜明け</string>
     <string name="weather_sim_time_day">日中</string>
     <string name="weather_sim_time_dusk">夕暮れ</string>
+    <string name="weather_sim_time_evening">宵</string>
     <string name="weather_sim_time_night">夜</string>
     <string name="weather_icon_style_title">アイコンスタイル</string>
     <string name="icon_pack_import">アイコンをインポート</string>
@@ -256,11 +257,15 @@
     <string name="weather_choose_location">場所を選択</string>
     <string name="share_action">共有</string>
     <string name="wallpaper_set">ライブ壁紙</string>
+    <string name="wallpaper_apply">壁紙を設定</string>
     <string name="wallpaper_smooth">滑らかなアニメーション</string>
     <string name="wallpaper_effects">天候エフェクトを表示</string>
+    <string name="wallpaper_clock_12h">12時間表示</string>
+    <string name="wallpaper_clock_24h">24時間表示</string>
+    <string name="wallpaper_clock_behind_scene">グラフィックの後ろに表示</string>
     <string name="wallpaper_clock_size">サイズ</string>
-    <string name="wallpaper_clock_vertical">垂直位置</string>
-    <string name="wallpaper_clock_horizontal">水平位置</string>
+    <string name="wallpaper_clock_vertical">縦の位置</string>
+    <string name="wallpaper_clock_horizontal">横の位置</string>
     <string name="wallpaper_clock_weight">高さ</string>
     <string name="wallpaper_clock_width">幅</string>
     <string name="wallpaper_clock_stretch">伸縮</string>
@@ -364,6 +369,8 @@
     <string name="onboarding_search_action">検索</string>
     <string name="onboarding_allow">許可</string>
     <string name="onboarding_finish">完了</string>
+    <string name="dev_simulate_fireworks_title">花火をテスト</string>
+    <string name="dev_simulate_sky_traffic_title">鳥・飛行機をテスト</string>
     <string name="dev_freeze_api_title">API データを一時停止する</string>
     <string name="dev_demo_mode_title">デモモード</string>
     <string name="demo_location_name">非表示の場所 %1$d</string>

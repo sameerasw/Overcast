@@ -9,6 +9,7 @@
     <string name="weather_alert_until">%1$sまで</string>
     <string name="weather_api_key_title">API キー</string>
     <string name="weather_detail_cloud_cover">雲量</string>
+    <string name="weather_detail_altitude">標高</string>
     <string name="weather_detail_dew_point">露点</string>
     <string name="weather_detail_gusts">瞬間風速</string>
     <string name="weather_detail_direction">向き</string>
@@ -64,6 +65,8 @@
     <string name="weather_detail_visibility">視程</string>
     <string name="weather_detail_wind">風</string>
     <string name="weather_effects_title">天候エフェクト</string>
+    <string name="weather_login_email">メール</string>
+    <string name="weather_login_password">パスワード</string>
     <string name="weather_error_invalid_key">API キーが拒否されました</string>
     <string name="weather_error_location_permission">現在地を取得するには 位置情報の許可が必要です</string>
     <string name="weather_error_missing_key">天気オプションにAPIキーを追加</string>
@@ -95,6 +98,8 @@
     <string name="provider_about_metno">ノルウェーの公的気象機関。「Yr」のデータ提供元</string>
     <string name="provider_about_nws">米国の公式な予報と警報。</string>
     <string name="provider_about_imgw">ポーランドの国立気象局。Open-Metro の予報に基づき、ポーランド語でのリアルタイムの観測データと公式警報を提供します。</string>
+    <string name="provider_about_aemet">スペインの公的気象機関。市町村ごとに7日間の予報を提供し、最初の2日間は1時間ごとに確認できます。</string>
+    <string name="provider_about_imd">インドの公的気象機関。観測所ごとの7日間の予報を提供し、1時間ごとの詳細はOpen-Meteoのデータを使用します。IMDのアカウントが必要で、承認済みのIPアドレスからのAPIキーしか受け付けない場合があります。</string>
     <string name="provider_about_pirateweather">公的な気象モデルを使用した、「Dark Sky」の代替サービスです。</string>
     <string name="provider_about_tomorrowio">民間の気象予報サービス。</string>
     <string name="provider_about_visualcrossing">観測所のデータと予報モデルを組み合わせた、民間の気象サービスです。</string>
@@ -106,13 +111,15 @@
     <string name="ai_about_ondevice">デバイス上で動作するGemini Nanoです。</string>
     <string name="ai_about_gemini">GoogleのGeminiモデル。</string>
     <string name="ai_about_openai">OpenAIのモデル、または互換性のあるAPIを持つ他のサーバー。</string>
-    <string name="ai_about_openrouter">一つのキー複数の企業のモデルを利用できます。</string>
+    <string name="ai_about_openrouter">各社のAIモデルを、1つのAPIキーで利用できます。</string>
     <string name="aqi_about_openmeteo">大気質指数と汚染物質。花粉情報はヨーロッパでのみ利用可能です。</string>
     <string name="radar_about_rainviewer">気象レーダーが届く範囲の最近の降雨を示すアニメーションレーダー。</string>
     <string name="radar_about_openweathermap">現在の降雨を示す静止地図。気象プロバイダーから取得した OpenWeatherMap のキーを使用します。</string>
     <string name="provider_worldwide">全世界</string>
     <string name="provider_only_us">米国のみ</string>
     <string name="provider_only_poland">ポーランドのみ</string>
+    <string name="provider_only_spain">スペインのみ</string>
+    <string name="provider_only_india">インドのみ</string>
     <string name="provider_no_key">APIキー不要</string>
     <string name="provider_needs_key">APIキー必要</string>
     <string name="provider_daily_forecast">日ごとの予報</string>
@@ -139,9 +146,10 @@
     <string name="permission_read_weather">Overcastから天気情報を読み取る</string>
     <string name="permission_read_weather_description">Overcastに表示される天気、予報、警報の読み取りをアプリに許可します。これには地点名も含まれます。</string>
     <string name="weather_sim_time_auto">自動</string>
-    <string name="weather_sim_time_dawn">夜明け</string>
+    <string name="weather_sim_time_dawn">早朝</string>
     <string name="weather_sim_time_day">日中</string>
-    <string name="weather_sim_time_dusk">夕暮れ</string>
+    <string name="weather_sim_time_dusk">夕方</string>
+    <string name="weather_sim_time_evening">宵</string>
     <string name="weather_sim_time_night">夜</string>
     <string name="weather_icon_style_title">アイコンスタイル</string>
     <string name="icon_pack_import">アイコンをインポート</string>
@@ -211,7 +219,7 @@
     <string name="widget_bg_blur">ブラー</string>
     <string name="widget_weather_empty">Overcast を開く</string>
     <string name="compatibility_mode_title">互換モード</string>
-    <string name="compatibility_info">アニメーションやぼかしを無効にします。 \nローエンドデバイスに適しています。</string>
+    <string name="compatibility_info">アニメーションとぼかしを無効にします。\n動作が重いデバイスにおすすめです。</string>
     <string name="weather_units_system">システム</string>
     <string name="weather_units_temperature">温度</string>
     <string name="weather_units_wind">風速</string>
@@ -256,11 +264,15 @@
     <string name="weather_choose_location">場所を選択</string>
     <string name="share_action">共有</string>
     <string name="wallpaper_set">ライブ壁紙</string>
+    <string name="wallpaper_apply">壁紙を設定</string>
     <string name="wallpaper_smooth">滑らかなアニメーション</string>
-    <string name="wallpaper_effects">天候エフェクトを表示</string>
+    <string name="wallpaper_effects">天候エフェクト</string>
+    <string name="wallpaper_clock_12h">12時間表示</string>
+    <string name="wallpaper_clock_24h">24時間表示</string>
+    <string name="wallpaper_clock_behind_scene">グラフィックの後ろに表示</string>
     <string name="wallpaper_clock_size">サイズ</string>
-    <string name="wallpaper_clock_vertical">垂直位置</string>
-    <string name="wallpaper_clock_horizontal">水平位置</string>
+    <string name="wallpaper_clock_vertical">縦の位置</string>
+    <string name="wallpaper_clock_horizontal">横の位置</string>
     <string name="wallpaper_clock_weight">高さ</string>
     <string name="wallpaper_clock_width">幅</string>
     <string name="wallpaper_clock_stretch">伸縮</string>
@@ -364,6 +376,8 @@
     <string name="onboarding_search_action">検索</string>
     <string name="onboarding_allow">許可</string>
     <string name="onboarding_finish">完了</string>
+    <string name="dev_simulate_fireworks_title">花火をテスト</string>
+    <string name="dev_simulate_sky_traffic_title">鳥・飛行機をテスト</string>
     <string name="dev_freeze_api_title">API データを一時停止する</string>
     <string name="dev_demo_mode_title">デモモード</string>
     <string name="demo_location_name">非表示の場所 %1$d</string>
@@ -375,10 +389,11 @@
     <string name="dev_fetch_scenes_done">シーン: %1$d、リビジョン %2$d</string>
     <string name="dev_fetch_scenes_failed">シーンを取得できませんでした</string>
     <!-- Required by the Yandex Weather terms (point 2.4); keep the wording. -->
+    <string name="weather_attribution_aemet">© AEMET, Agencia Estatal de Meteorología</string>
     <string name="weather_attribution_yandex">データはYandex Weatherによって提供されています。</string>
     <string name="aqi_title">大気質</string>
     <string name="aqi_provider_title">大気質プロバイダ</string>
-    <string name="radar_provider_title">雨雲レーダプロバイダ</string>
+    <string name="radar_provider_title">雨雲レーダープロバイダ</string>
     <string name="radar_error_no_location">雨雲レーダーに表示する地点を取得できませんでした</string>
     <string name="radar_error_missing_key">OpenWeatherMapの雨雲レーダーを使用するには、気象データ提供元の設定でAPIキーを追加してください</string>
     <string name="radar_error_invalid_key">OpenWeatherMapのAPIキーが認証されませんでした。新しいキーは、有効になるまで数時間かかる場合があります</string>
@@ -518,7 +533,7 @@
     <string name="change_high">今日の最高気温の予想が%1$sに変わりました（変更前：%2$s）</string>
     <string name="places_title">登録した地点</string>
     <string name="notify_section">通知</string>
-    <string name="notify_morning_summary">朝の要約</string>
+    <string name="notify_morning_summary">朝の天気予報</string>
     <string name="notify_summary_time">通知する時刻</string>
     <string name="notify_severe_alert">気象警報</string>
     <string name="notify_other_alert">その他の気象情報</string>
@@ -593,6 +608,7 @@
     <string name="weather_unit_in">in</string>
     <string name="weather_unit_cm">cm</string>
     <string name="weather_unit_m">m</string>
+    <string name="weather_unit_ft">ft</string>
     <string name="weather_unit_s">秒</string>
     <string name="weather_unit_h">時間</string>
     <string name="weather_unit_flow">m³/s</string>
@@ -662,8 +678,8 @@
     <string name="simulation_alert_unknown">不明</string>
     <string name="simulation_alert_all">すべての重要度</string>
     <string name="simulation_alert_event">気象警報（%1$s）</string>
-    <string name="simulation_alert_headline">%1$sの気象警報があなたの地域に発表されています</string>
-    <string name="simulation_alert_description">これは「%1$s」の警報のテストです。実際に発表されたものではありません。</string>
+    <string name="simulation_alert_headline">%1$sな気象警報があなたの地域に発表されています</string>
+    <string name="simulation_alert_description">これは「気象警報（%1$s）」の表示テストです。実際に発表されたものではありません。</string>
     <string name="simulation_scene_city">都市</string>
     <string name="simulation_scene_coastal_city">海辺の都市</string>
     <string name="simulation_scene_coast">海岸</string>
@@ -676,6 +692,9 @@
     <string name="condition_clear_sky">快晴</string>
     <string name="condition_mainly_clear">おおむね晴れ</string>
     <string name="condition_violent_rain_showers">激しいにわか雨</string>
+    <string name="weather_error_aemet_region">AEMETはスペイン国内のみに対応しています</string>
+    <string name="weather_error_imd_region">IMDはインド国内のみに対応しています</string>
+    <string name="weather_error_imd_no_forecast">この地点のIMDの予報はありません</string>
     <string name="weather_error_nws_region">NWSは米国内のみに対応しています</string>
     <string name="widget_preview_city">ニューヨーク</string>
     <string name="widget_preview_rain">約15分後に雨が降り始めます</string>
@@ -696,7 +715,7 @@
     <string name="nowcast_until">%2$sまで%1$sの雨が続きます</string>
     <string name="nowcast_past">%1$sの雨が%2$s以降も続きます</string>
     <string name="dev_simulate_rain_title">雨の予報をシミュレーション</string>
-    <string name="shaped_details_title">天気の詳細を「Material You」の図形で表示</string>
+    <string name="shaped_details_title">天気の詳細をMaterial Youデザインで表示</string>
     <string name="tab_weather">天気</string>
     <string name="tab_sky">スカイ</string>
     <string name="activity_rain_chance">降水確率 %1$d%%</string>
@@ -730,6 +749,7 @@
     <string name="detail_about_vs_usual">今日の天気を、この地点のこの時期の平年と比較したものです。</string>
     <string name="detail_about_rain_chance">雨が降る可能性の高さです。雨の強さや降る時間の長さを表すものではありません。</string>
     <string name="detail_about_uv">太陽の紫外線の強さです。3以上の場合は、肌と目を保護してください。</string>
+    <string name="detail_about_wind">風の速さと、風が吹いてくる方向です。</string>
     <string name="detail_about_precipitation">最近降った雨や、雪を溶かして水に換算した量です。対象となる時間は、天気プロバイダによって異なります。</string>
     <string name="detail_about_pressure">上空にある空気の重さによる圧力です。気圧が下がると天気が崩れやすく、上がると天気が安定しやすくなります。</string>
     <string name="detail_about_visibility">はっきりと見通せる距離です。霧、かすみ、雨、煙などがあると短くなります。</string>
@@ -739,6 +759,7 @@
     <string name="detail_about_daylight">今日の日の出から日の入りまでの時間の長さです。</string>
     <string name="detail_about_uv_protection">紫外線が強く、日焼け対策が必要な時間帯です。</string>
     <string name="detail_about_snow_depth">地面に積もっている雪の深さです。</string>
+    <string name="detail_about_altitude">海面から測った、この地点の土地の高さです。高い場所ほど空気は薄くなり、気温は低くなる傾向があります。</string>
     <string name="detail_about_freezing_level">これより上空では気温が0℃を下回る高さです。低いほど、雪が溶けずに地上まで届きやすくなります。</string>
     <string name="detail_about_storm_risk">大気の状態が、どのくらい雷雨の発生しやすい状態かを表します。グラフは、雷雨の発達に使われるエネルギー量であるCAPEをJ/kg単位で示しています。</string>
     <string name="activity_factor_temperature">気温</string>
@@ -772,6 +793,7 @@
     <string name="simulation_kind_description">これは「%1$s」の警報のテストです。実際に発表されたものではありません。</string>
     <string name="simulation_rain_heavy_later">後に大雨</string>
     <string name="license_description_alert_server">世界各地の気象機関が発表する公式の気象警報を収集するサービスです。KDEが運営しています。</string>
+    <string name="license_description_imd">インド国内の観測所ごとの予報と、観測データです。</string>
     <string name="license_description_osm">© OpenStreetMap contributors. 地点がポーランドのどの郡にあるかを調べ、該当するIMGWの警報を表示するために使用しています。</string>
     <string name="license_description_natural_earth">シーングローブに描かれる海岸線のデータです。</string>
     <string name="sky_constellation_andromeda">アンドロメダ座</string>

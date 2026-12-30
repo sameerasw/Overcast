@@ -4,7 +4,6 @@ import com.sameerasw.overcast.weather.DemoMode
 import com.sameerasw.overcast.weather.WeatherTime
 import android.content.Context
 import android.graphics.Bitmap
-import android.text.format.DateFormat
 import android.text.format.DateUtils
 import androidx.compose.foundation.background
 import androidx.compose.foundation.Canvas
@@ -390,6 +389,5 @@ private fun UpdatedRow(
 }
 
 private fun formatHour(context: Context, millis: Long): String {
-    val pattern = if (DateFormat.is24HourFormat(context)) "HH" else "ha"
-    return WeatherTime.formatter(pattern).format(Date(millis)).lowercase(Locale.getDefault())
+    return WeatherTime.formatter(WeatherTime.hourPattern(context, whole = "HH")).format(Date(millis)).lowercase(Locale.getDefault())
 }

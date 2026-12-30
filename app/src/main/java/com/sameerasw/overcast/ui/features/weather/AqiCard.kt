@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LoadingIndicator
@@ -277,7 +278,7 @@ private fun AqiForecastStrip(forecast: List<AqiHour>, palette: WeatherPalette) {
                     style = MaterialTheme.typography.labelSmall,
                     maxLines = 1,
                     softWrap = false,
-                    modifier = Modifier.padding(top = 4.dp),
+                    modifier = Modifier.padding(top = 4.dp).wrapContentWidth(unbounded = true),
                 )
             }
         }

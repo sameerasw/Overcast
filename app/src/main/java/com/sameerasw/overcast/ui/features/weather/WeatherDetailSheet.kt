@@ -2635,13 +2635,11 @@ private fun hourCardLabel(context: Context, millis: Long, now: Long = System.cur
 internal fun dayName(millis: Long): String = WeatherTime.formatter("EEE").format(Date(millis))
 
 internal fun formatTime(context: Context, millis: Long): String {
-    val pattern = if (DateFormat.is24HourFormat(context)) "HH:mm" else "h:mm a"
-    return WeatherTime.formatter(pattern).format(Date(millis))
+    return WeatherTime.formatter(WeatherTime.timePattern(context)).format(Date(millis))
 }
 
 internal fun formatHour(context: Context, millis: Long, zone: ZoneId = WeatherTime.zone): String {
-    val pattern = if (DateFormat.is24HourFormat(context)) "HH:mm" else "ha"
-    return WeatherTime.formatter(pattern, zone).format(Date(millis)).lowercase(Locale.getDefault())
+    return WeatherTime.formatter(WeatherTime.hourPattern(context), zone).format(Date(millis)).lowercase(Locale.getDefault())
 }
 
 @Composable
@@ -2732,6 +2730,8 @@ internal fun AmbientClock(
     var previous by remember { mutableLongStateOf(shown) }
     val forward = shown >= previous
     SideEffect { previous = shown }
+    val meridiem = remember(shown, WeatherTime.zone, is24Hour) { if (is24Hour) null else WeatherTime.formatter("a").format(Date(shown)) }
+    val meridiemLeads = remember(is24Hour) { WeatherTime.meridiemLeads() }
     val clockStyle = TextStyle(fontFamily = temperatureFont(70, 200), fontSize = 40.sp)
     Column(
         modifier = modifier
@@ -2746,7 +2746,10 @@ internal fun AmbientClock(
     ) {
         if (timeMillis != null) {
             val dayLabel = if (atNow) context.getString(R.string.timeline_now) else timelineDayLabel(context, shown, now)
-            CounterText(dayLabel, palette.onBaseMuted, MaterialTheme.typography.titleMedium, forward = forward)
+            CounterText(
+                if (meridiem != null && meridiemLeads) "$dayLabel $meridiem" else dayLabel,
+                palette.onBaseMuted, MaterialTheme.typography.titleMedium, forward = forward,
+            )
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
         if (timeMillis != null) {
@@ -2768,8 +2771,7 @@ internal fun AmbientClock(
         RollingClock(text, palette.onBase, forward, clockStyle)
         if (timeMillis != null) {
             Box(Modifier.width(TIMELINE_RETURN_SIZE).align(Alignment.Bottom).padding(start = 4.dp, bottom = 8.dp)) {
-                if (!is24Hour) {
-                    val meridiem = remember(shown, WeatherTime.zone) { WeatherTime.formatter("a").format(Date(shown)) }
+                if (meridiem != null && !meridiemLeads) {
                     CounterText(meridiem, palette.onBase, TextStyle(fontFamily = temperatureFont(70, 200), fontSize = 16.sp), forward = forward)
                 }
             }

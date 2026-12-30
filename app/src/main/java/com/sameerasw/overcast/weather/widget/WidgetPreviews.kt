@@ -1,7 +1,6 @@
 package com.sameerasw.overcast.weather.widget
 
 import android.content.Context
-import android.text.format.DateFormat
 import com.sameerasw.overcast.R
 import com.sameerasw.overcast.data.repository.SettingsRepository
 import com.sameerasw.overcast.ui.features.weather.atSkyTime
@@ -78,7 +77,7 @@ internal class WidgetSample(private val context: Context, condition: WeatherCond
     fun temperature(celsius: Double): String = WeatherFormat.temperature(celsius, weather.units.temperature)
 
     fun hours(vararg hours: Pair<Double, WeatherCondition>): List<ForecastItem> {
-        val format = WeatherTime.formatter(if (DateFormat.is24HourFormat(context)) "HH:mm" else "ha")
+        val format = WeatherTime.formatter(WeatherTime.hourPattern(context))
         val first = weather.now - (weather.now - midnight) % HOUR_MS
         return hours.mapIndexed { index, (celsius, condition) ->
             val time = first + index * HOUR_MS

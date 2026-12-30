@@ -39,7 +39,31 @@ object WeatherTime {
 
     // Takes the parts to show, such as "EEEdMMM", and puts them in the order the language uses.
     fun dateFormatter(parts: String, zone: ZoneId = this.zone): SimpleDateFormat =
-        formatter(DateFormat.getBestDateTimePattern(Locale.getDefault(), parts), zone)
+        formatter(ownPattern(parts, Locale.getDefault()), zone)
+
+    fun timePattern(context: Context, locale: Locale = Locale.getDefault()): String =
+        if (DateFormat.is24HourFormat(context)) "HH:mm" else twelveHour("h:mm a", "hmm", locale)
+
+    fun secondsPattern(context: Context): String =
+        if (DateFormat.is24HourFormat(context)) "HH:mm:ss" else twelveHour("h:mm:ss a", "hmmss", Locale.getDefault())
+
+    fun hourPattern(context: Context, locale: Locale = Locale.getDefault(), whole: String = "HH:mm"): String =
+        if (DateFormat.is24HourFormat(context)) whole else twelveHour("ha", "h", locale)
+
+    fun meridiemLeads(locale: Locale = Locale.getDefault()): Boolean =
+        meridiemLeads(ownPattern("hmm", locale))
+
+    // Languages such as Korean and Japanese put AM or PM first. The rest keep the shorter pattern.
+    private fun twelveHour(pattern: String, parts: String, locale: Locale): String =
+        ownPattern(parts, locale).takeIf { meridiemLeads(it) } ?: pattern
+
+    private fun meridiemLeads(pattern: String): Boolean = pattern.startsWith('a')
+
+    // Some languages use finer parts of the day (B), which SimpleDateFormat can't read on every version.
+    private fun ownPattern(parts: String, locale: Locale): String {
+        val pattern = DateFormat.getBestDateTimePattern(locale, parts)
+        return if ('h' in parts) pattern.replace('B', 'a').replace('b', 'a') else pattern
+    }
 
     fun calendar(millis: Long, zone: ZoneId = this.zone): Calendar =
         Calendar.getInstance(TimeZone.getTimeZone(zone)).apply { timeInMillis = millis }

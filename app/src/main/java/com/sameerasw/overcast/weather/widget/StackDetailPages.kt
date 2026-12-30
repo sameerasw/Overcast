@@ -3,7 +3,6 @@ package com.sameerasw.overcast.weather.widget
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Matrix
-import android.text.format.DateFormat
 import androidx.annotation.DrawableRes
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialShapes
@@ -309,8 +308,7 @@ private fun IconLines(badge: Bitmap, badgeSize: Dp, title: String, detail: Strin
 private class SkyCell(@param:DrawableRes val icon: Int?, val value: String, val label: String)
 
 internal fun clockTime(context: Context, millis: Long, weather: WidgetWeather): String {
-    val pattern = if (DateFormat.is24HourFormat(context)) "HH:mm" else "h:mm a"
-    return WeatherTime.formatter(pattern, WeatherTime.zoneOf(weather.snapshot)).format(Date(millis))
+    return WeatherTime.formatter(WeatherTime.timePattern(context), WeatherTime.zoneOf(weather.snapshot)).format(Date(millis))
 }
 
 @Composable

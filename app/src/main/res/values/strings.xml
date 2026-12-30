@@ -273,6 +273,7 @@
     <string name="weather_choose_location">Choose a location</string>
     <string name="share_action">Share</string>
     <string name="wallpaper_set">Live wallpaper</string>
+    <string name="wallpaper_apply">Set wallpaper</string>
     <string name="wallpaper_smooth">Smooth animations</string>
     <string name="wallpaper_effects">Show weather effects</string>
     <string name="wallpaper_clock_12h">12-hour</string>

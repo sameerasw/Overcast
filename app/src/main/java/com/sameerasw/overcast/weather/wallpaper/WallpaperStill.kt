@@ -38,20 +38,20 @@ internal const val SCENE_ALPHA = 0.85f
 internal const val PARALLAX = 0.06f
 
 // The wallpaper at rest, for the settings preview. The mask is opaque wherever the scene leaves the sky open, for a clock behind it.
-internal class WallpaperStill(val image: Bitmap, val mask: Bitmap?) {
+internal class WallpaperStill(val image: Bitmap, val mask: Bitmap?, val ink: Int) {
     companion object {
         // Slow, so it belongs on a background thread.
-        fun render(context: Context, snapshot: WeatherSnapshot?, now: Long, timeOverride: String?, scene: LocationScene?, width: Int, height: Int, density: Float): WallpaperStill {
+        fun render(context: Context, snapshot: WeatherSnapshot?, now: Long, timeOverride: String?, scene: LocationScene?, width: Int, height: Int, density: Float, light: Boolean): WallpaperStill {
             val image = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
             val canvas = Canvas(image)
-            val palette = WeatherPalette.from(snapshot, now, timeOverride)
+            val palette = WeatherPalette.from(snapshot, now, timeOverride, light)
             val colors = intArrayOf(palette.glow.toArgb(), palette.glowSecondary.toArgb(), palette.base.toArgb(), palette.base.toArgb())
             val sky = Paint().apply { shader = LinearGradient(0f, 0f, 0f, height.toFloat(), colors, floatArrayOf(0f, 0.4f, 0.8f, 1f), Shader.TileMode.CLAMP) }
             canvas.drawPaint(sky)
             if (snapshot != null) {
                 CanvasDrawScope().draw(Density(density), LayoutDirection.Ltr, ComposeCanvas(canvas), Size(width.toFloat(), height * SKY_FRACTION)) { drawSkyBody(snapshot, now) }
             }
-            if (scene == null) return WallpaperStill(image, null)
+            if (scene == null) return WallpaperStill(image, null, palette.onBase.toArgb())
 
             val bleed = width * PARALLAX
             val bottom = height * SCENE_BOTTOM
@@ -76,7 +76,7 @@ internal class WallpaperStill(val image: Bitmap, val mask: Bitmap?) {
 
             val mask = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.BLACK) }
             planes.hide(Canvas(mask), place)
-            return WallpaperStill(image, mask)
+            return WallpaperStill(image, mask, palette.onBase.toArgb())
         }
     }
 }

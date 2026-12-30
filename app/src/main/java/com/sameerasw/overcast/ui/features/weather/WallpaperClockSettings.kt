@@ -6,9 +6,11 @@ import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
 import android.graphics.RectF
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.ScrollState
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,13 +32,14 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
@@ -46,7 +49,6 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.zIndex
 import com.sameerasw.overcast.R
 import com.sameerasw.overcast.data.repository.SettingsRepository
 import com.sameerasw.overcast.ui.core.cards.IconToggleItem
@@ -60,61 +62,46 @@ import com.sameerasw.overcast.weather.wallpaper.WallpaperClock
 import com.sameerasw.overcast.weather.wallpaper.WallpaperClockControl
 import com.sameerasw.overcast.weather.wallpaper.WallpaperClockStyle
 import com.sameerasw.overcast.weather.wallpaper.WallpaperStill
+import com.sameerasw.overcast.weather.widget.usesLightSky
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 
 private val PREVIEW_MAX_HEIGHT = 280.dp
-private val PIN_MIN_WINDOW = 600.dp
 private const val PREVIEW_WINDOW_SHARE = 0.36f
 private const val SLIDER_TICKS = 40
 private const val MINUTE_MS = 60_000L
 private const val DIGIT_CHANGE_MS = 1_000L
 
-// The preview stays in view while the section scrolls under it, unless the window is too short for both.
 @Composable
-internal fun WallpaperSection(scrollState: ScrollState, preview: @Composable () -> Unit, content: @Composable () -> Unit) {
-    var sectionHeight by remember { mutableIntStateOf(0) }
-    var previewHeight by remember { mutableIntStateOf(0) }
-    val isPinned = LocalWindowInfo.current.containerSize.height >= with(LocalDensity.current) { PIN_MIN_WINDOW.toPx() }
-    Column(Modifier.fillMaxWidth().onSizeChanged { sectionHeight = it.height }, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Box(
-            Modifier
-                .zIndex(1f)
-                .fillMaxWidth()
-                .onSizeChanged { previewHeight = it.height }
-                .graphicsLayer {
-                    translationY = if (isPinned) scrollState.value.coerceAtMost((sectionHeight - previewHeight).coerceAtLeast(0)).toFloat() else 0f
-                }
-                .background(MaterialTheme.colorScheme.surfaceContainer)
-                .padding(bottom = 12.dp),
-            contentAlignment = Alignment.Center,
-        ) { preview() }
-        content()
-    }
-}
-
-@Composable
-internal fun WallpaperPreview(style: WallpaperClockStyle?) {
+internal fun WallpaperPreview(style: WallpaperClockStyle?, theme: String) {
     val context = LocalContext.current
     val density = LocalDensity.current
     val settings = remember { SettingsRepository(context) }
     val window = LocalWindowInfo.current.containerSize
     if (window.width <= 0 || window.height <= 0) return
-    val height = with(density) { minOf(PREVIEW_MAX_HEIGHT, (window.height * PREVIEW_WINDOW_SHARE).toDp()) }
-    val heightPx = with(density) { height.toPx() }.roundToInt()
-    val widthPx = (heightPx.toFloat() * window.width / window.height).roundToInt()
+    val aspect = window.width.toFloat() / window.height
+    var filled by rememberSaveable { mutableStateOf(false) }
+    var fillWidthPx by remember { mutableIntStateOf(0) }
+    val smallHeight = with(density) { minOf(PREVIEW_MAX_HEIGHT, (window.height * PREVIEW_WINDOW_SHARE).toDp()) }
+    val fillHeight = with(density) { (fillWidthPx / aspect).toDp() }
+    val height by animateDpAsState(if (filled && fillWidthPx > 0) fillHeight else smallHeight, label = "wallpaperPreviewHeight")
+    // Rendered once at the filled size, so zooming only scales it.
+    val widthPx = fillWidthPx
+    val heightPx = (fillWidthPx / aspect).roundToInt()
     val scale = density.density * widthPx / window.width
 
     val state by WeatherRepository.state.collectAsState()
     val real = state.snapshot
-    val still by produceState<WallpaperStill?>(null, real, widthPx, heightPx) {
+    val light = usesLightSky(fullLight = true, themeMode = theme, systemDark = isSystemInDarkTheme())
+    val still by produceState<WallpaperStill?>(null, real, widthPx, heightPx, light) {
+        if (widthPx <= 0 || heightPx <= 0) return@produceState
         value = withContext(Dispatchers.Default) {
             val timeOverride = settings.getSimulatedTimeOfDay()
             val time = WeatherSimulation.timeFor(real, timeOverride, System.currentTimeMillis())
             val scene = real?.let { runCatching { SceneRepository.current(context, it.locationName) }.getOrNull() }
-            WallpaperStill.render(context, real?.atSkyTime(time), time, timeOverride, scene, widthPx, heightPx, scale)
+            WallpaperStill.render(context, real?.atSkyTime(time), time, timeOverride, scene, widthPx, heightPx, scale, light)
         }
     }
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -128,19 +115,27 @@ internal fun WallpaperPreview(style: WallpaperClockStyle?) {
     val clock = remember { WallpaperClock(context) }
     val imagePaint = remember { Paint(Paint.FILTER_BITMAP_FLAG) }
     val maskPaint = remember { Paint(Paint.FILTER_BITMAP_FLAG).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN) } }
-    Canvas(
-        Modifier
-            .size(with(density) { widthPx.toDp() }, height)
-            .clip(RoundedCornerShape(20.dp))
-            .background(MaterialTheme.colorScheme.surfaceBright),
-    ) {
-        val shown = still ?: return@Canvas
-        val area = RectF(0f, 0f, size.width, size.height)
-        drawIntoCanvas { canvas ->
-            canvas.nativeCanvas.drawBitmap(shown.image, null, area, imagePaint)
-            if (style != null) {
-                val mask = shown.mask.takeIf { style.behindScene }
-                clock.draw(canvas.nativeCanvas, style, size.width, size.height, scale, now, hide = mask?.let { { layer: NativeCanvas -> layer.drawBitmap(it, null, area, maskPaint) } })
+    val view = LocalView.current
+    Box(Modifier.fillMaxWidth().onSizeChanged { fillWidthPx = it.width }, contentAlignment = Alignment.Center) {
+        Canvas(
+            Modifier
+                .size(height * aspect, height)
+                .clip(RoundedCornerShape(20.dp))
+                .background(MaterialTheme.colorScheme.surfaceBright)
+                .clickable {
+                    HapticUtil.performUIHaptic(view)
+                    filled = !filled
+                },
+        ) {
+            val shown = still ?: return@Canvas
+            val area = RectF(0f, 0f, size.width, size.height)
+            val drawnScale = density.density * size.width / window.width
+            drawIntoCanvas { canvas ->
+                canvas.nativeCanvas.drawBitmap(shown.image, null, area, imagePaint)
+                if (style != null) {
+                    val mask = shown.mask.takeIf { style.behindScene }
+                    clock.draw(canvas.nativeCanvas, style, size.width, size.height, drawnScale, now, ink = shown.ink, hide = mask?.let { { layer: NativeCanvas -> layer.drawBitmap(it, null, area, maskPaint) } })
+                }
             }
         }
     }

@@ -6,7 +6,7 @@
     <string name="action_search">Поиск</string>
     <string name="dev_simulate_weather_title">Имитация погоды</string>
     <string name="shorten_paste_button">Вставить</string>
-    <string name="weather_alert_until">До %1$s</string>
+    <string name="weather_alert_until">До\u00a0%1$s</string>
     <string name="weather_api_key_title">API-ключ</string>
     <string name="weather_detail_cloud_cover">Облачность</string>
     <string name="weather_detail_altitude">Высота</string>

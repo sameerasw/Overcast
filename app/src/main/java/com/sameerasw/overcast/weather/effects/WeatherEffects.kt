@@ -324,9 +324,16 @@ class WeatherEffectsRenderer {
     private val states = mutableListOf<LayerState>()
     private val snowState = SnowState()
     private var spec: WeatherEffectSpec? = null
+    private var ink = Color.White
     private var clock = 0f
 
-    fun update(next: WeatherEffectSpec) {
+    fun update(next: WeatherEffectSpec, ink: Color = Color.White) {
+        if (ink != this.ink) {
+            // The layers keep brushes in the old ink.
+            this.ink = ink
+            states.clear()
+            spec = null
+        }
         if (next == spec) return
         reconcile(states, next, animateIn = spec != null, now = clock)
         spec = next
@@ -334,7 +341,7 @@ class WeatherEffectsRenderer {
 
     fun draw(scope: DrawScope, t: Float, dt: Float, strength: Float, anchor: SunAnchor? = null) {
         clock = t
-        precipitationInk = Color.White
+        precipitationInk = ink
         advance(states, dt)
         with(scope) {
             states.forEach { state ->

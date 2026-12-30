@@ -31,6 +31,7 @@ enum class SettingsPage(@StringRes val titleRes: Int, @DrawableRes val iconRes: 
     DISPLAY(R.string.settings_page_display, R.drawable.rounded_tune_24),
     SECTIONS(R.string.what_to_show_title, R.drawable.rounded_visibility_24),
     NOTIFICATIONS(R.string.settings_page_notifications, R.drawable.rounded_notifications_24),
+    WALLPAPER(R.string.wallpaper_set, R.drawable.rounded_landscape_24),
     SCREENSAVER(R.string.weather_section_screensaver, R.drawable.rounded_tv_24),
     AI(R.string.settings_page_ai, R.drawable.rounded_auto_awesome_24),
     DEVELOPER(R.string.developer_options_title, R.drawable.rounded_code_24),
@@ -67,7 +68,8 @@ fun SettingsPageScreen(page: SettingsPage, onBack: () -> Unit) {
                 SettingsPage.DISPLAY -> DisplaySettingsUI()
                 SettingsPage.SECTIONS -> SectionSettingsUI()
                 SettingsPage.NOTIFICATIONS -> NotificationSettingsUI()
-                SettingsPage.SCREENSAVER -> ScreensaverSettingsUI(scrollState)
+                SettingsPage.WALLPAPER -> WallpaperSettingsUI()
+                SettingsPage.SCREENSAVER -> ScreensaverSettingsUI()
                 SettingsPage.AI -> AiSettingsUI()
                 SettingsPage.DEVELOPER -> WeatherExperimentsUI()
             }

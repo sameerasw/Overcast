@@ -92,6 +92,7 @@ class SettingsRepository(
         const val KEY_SEVERE_ALERT = "severe_alert"
         const val KEY_OTHER_ALERT = "other_alert"
         const val KEY_ALERT_HAPTICS = "alert_haptics"
+        const val KEY_WALLPAPER_THEME = "wallpaper_theme"
         const val KEY_WALLPAPER_SMOOTH = "wallpaper_smooth"
         const val KEY_WALLPAPER_EFFECTS = "wallpaper_effects"
         const val KEY_WALLPAPER_CLOCK = "wallpaper_clock"
@@ -432,6 +433,9 @@ class SettingsRepository(
     fun setEveningSummaryHour(hour: Int) = putInt(KEY_EVENING_SUMMARY_HOUR, hour)
     fun isRainAlertEnabled(): Boolean = getBoolean(KEY_RAIN_ALERT, false)
     fun setRainAlertEnabled(enabled: Boolean) = putBoolean(KEY_RAIN_ALERT, enabled)
+    fun getWallpaperTheme(): String = getString(KEY_WALLPAPER_THEME, THEME_DARK) ?: THEME_DARK
+    fun setWallpaperTheme(mode: String) = putString(KEY_WALLPAPER_THEME, mode)
+
     fun isWallpaperEffectsEnabled(): Boolean = getBoolean(KEY_WALLPAPER_EFFECTS, true)
     fun setWallpaperEffectsEnabled(enabled: Boolean) = putBoolean(KEY_WALLPAPER_EFFECTS, enabled)
 

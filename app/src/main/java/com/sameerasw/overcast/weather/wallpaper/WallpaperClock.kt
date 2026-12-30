@@ -89,9 +89,11 @@ internal class WallpaperClock(context: Context) {
         now: Long,
         reveal: Float = 1f,
         coverTop: Float = 0f,
+        ink: Int = Color.WHITE,
         hide: ((Canvas) -> Unit)? = null,
     ) {
         if (reveal <= 0f) return
+        inkPaint.color = ink
         updateText(now, style.is24h)
         val size = style[WallpaperClockControl.SIZE] * scale
         val key = listOf(text, style, width, height, scale)
@@ -140,7 +142,6 @@ internal class WallpaperClock(context: Context) {
     }
 
     private fun drawPath(canvas: Canvas, path: Path, dy: Float, alpha: Float) {
-        inkPaint.color = Color.WHITE
         inkPaint.alpha = (alpha * 255).toInt().coerceIn(0, 255)
         if (dy == 0f) return canvas.drawPath(path, inkPaint)
         path.offset(0f, dy, moved)

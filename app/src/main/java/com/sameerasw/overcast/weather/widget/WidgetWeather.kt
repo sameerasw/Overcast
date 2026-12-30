@@ -57,7 +57,7 @@ internal fun usesLightSky(fullLight: Boolean, themeMode: String, systemDark: Boo
     else -> !systemDark
 }
 
-private fun Context.isSystemDark(): Boolean =
+internal fun Context.isSystemDark(): Boolean =
     resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
 
 internal suspend fun loadWidgetWeather(context: Context, location: WidgetLocation = WidgetLocation.App, showsScene: Boolean = false): WidgetWeather {

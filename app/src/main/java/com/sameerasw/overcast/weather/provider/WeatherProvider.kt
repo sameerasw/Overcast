@@ -38,6 +38,7 @@ object WeatherProviders {
         MetNorwayProvider(),
         NwsProvider(),
         ImgwProvider(),
+        AemetProvider(),
         ImdProvider(),
         PirateWeatherProvider(),
         TomorrowIoProvider(),

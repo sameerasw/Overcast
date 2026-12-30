@@ -112,6 +112,14 @@ fun LicensesBottomSheet(onDismissRequest: () -> Unit) {
                 links = listOf(context.getString(R.string.action_website) to "https://danepubliczne.imgw.pl"),
             ),
             LicenseSection(
+                title = "AEMET",
+                iconRes = R.drawable.rounded_cloud_24,
+                description = context.getString(R.string.weather_attribution_aemet),
+                licenseType = "AEMET terms",
+                licenseColor = getLicenseColor("AEMET terms"),
+                links = listOf(context.getString(R.string.action_website) to "https://www.aemet.es/es/nota_legal"),
+            ),
+            LicenseSection(
                 title = "India Meteorological Department",
                 iconRes = R.drawable.rounded_cloud_24,
                 description = context.getString(R.string.license_description_imd),

@@ -98,6 +98,7 @@
     <string name="provider_about_metno">Norway\'s national weather service, the source behind Yr.</string>
     <string name="provider_about_nws">The official US forecast and warnings.</string>
     <string name="provider_about_imgw">Poland\'s national weather service. Live station readings and official warnings in Polish, with the forecast from Open-Meteo.</string>
+    <string name="provider_about_aemet">Spain\'s national weather service. A 7-day forecast for each municipality, hour by hour for the first two days.</string>
     <string name="provider_about_imd">India\'s national weather service. 7-day station forecasts, with hourly details from Open-Meteo. Needs an IMD account, and IMD may only accept keys from approved IP addresses.</string>
     <string name="provider_about_pirateweather">Built as a replacement for Dark Sky, using public weather models.</string>
     <string name="provider_about_tomorrowio">Commercial forecast service.</string>
@@ -117,6 +118,7 @@
     <string name="provider_worldwide">Worldwide</string>
     <string name="provider_only_us">United States only</string>
     <string name="provider_only_poland">Poland only</string>
+    <string name="provider_only_spain">Spain only</string>
     <string name="provider_only_india">India only</string>
     <string name="provider_no_key">No API key</string>
     <string name="provider_needs_key">Needs API key</string>
@@ -403,6 +405,7 @@
     <string name="dev_fetch_scenes_done">Scenes: %1$d, revision %2$d</string>
     <string name="dev_fetch_scenes_failed">Couldn\'t fetch scenes</string>
     <!-- Required by the Yandex Weather terms (point 2.4); keep the wording. -->
+    <string name="weather_attribution_aemet">© AEMET, Agencia Estatal de Meteorología</string>
     <string name="weather_attribution_yandex">The data is provided by the Yandex Weather service.</string>
     <string name="aqi_title">Air quality</string>
     <string name="aqi_provider_title">Air quality provider</string>
@@ -708,6 +711,7 @@
     <string name="condition_clear_sky">Clear sky</string>
     <string name="condition_mainly_clear">Mainly clear</string>
     <string name="condition_violent_rain_showers">Violent rain showers</string>
+    <string name="weather_error_aemet_region">AEMET only covers Spain</string>
     <string name="weather_error_imd_region">IMD only covers India</string>
     <string name="weather_error_imd_no_forecast">IMD has no forecast for this place</string>
     <string name="weather_error_nws_region">NWS only covers the United States</string>
@@ -809,7 +813,7 @@
     <string name="simulation_rain_heavy_later">Heavy rain later</string>
     <string name="license_description_alert_server">Collects official weather warnings from issuing offices worldwide, hosted by KDE.</string>
     <string name="license_description_imd">Station forecasts and observations for India.</string>
-    <string name="license_description_osm">© OpenStreetMap contributors. Finds the Polish county that IMGW warnings apply to.</string>
+    <string name="license_description_osm">© OpenStreetMap contributors. Finds the Polish county that IMGW warnings apply to and the Spanish municipality for AEMET.</string>
     <string name="license_description_natural_earth">Coastlines drawn on the scene globe.</string>
     <string name="sky_constellation_andromeda">Andromeda</string>
     <string name="sky_constellation_antlia">Antlia</string>

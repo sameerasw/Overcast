@@ -17,22 +17,9 @@ internal object IndiaArea {
     )
 
     fun contains(latitude: Double, longitude: Double): Boolean =
-        isAndamanNicobar(latitude, longitude) || isLakshadweep(latitude, longitude) || isMainland(latitude, longitude)
+        isAndamanNicobar(latitude, longitude) || isLakshadweep(latitude, longitude) || MAINLAND.encloses(latitude, longitude)
 
     private fun isAndamanNicobar(latitude: Double, longitude: Double) = latitude in 6.5..14.0 && longitude in 92.0..94.5
 
     private fun isLakshadweep(latitude: Double, longitude: Double) = latitude in 8.0..12.5 && longitude in 71.5..74.2
-
-    private fun isMainland(latitude: Double, longitude: Double): Boolean {
-        var inside = false
-        var previous = MAINLAND.last()
-        for (point in MAINLAND) {
-            val crosses = (point.first > latitude) != (previous.first > latitude)
-            if (crosses && longitude < (previous.second - point.second) * (latitude - point.first) / (previous.first - point.first) + point.second) {
-                inside = !inside
-            }
-            previous = point
-        }
-        return inside
-    }
 }

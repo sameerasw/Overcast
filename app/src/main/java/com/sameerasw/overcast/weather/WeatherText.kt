@@ -5,6 +5,7 @@ import androidx.annotation.StringRes
 import com.sameerasw.overcast.R
 import com.sameerasw.overcast.weather.model.WeatherCondition
 import com.sameerasw.overcast.weather.model.WeatherSnapshot
+import com.sameerasw.overcast.weather.provider.AemetProvider
 import com.sameerasw.overcast.weather.provider.ImdProvider
 
 @StringRes
@@ -73,6 +74,7 @@ internal fun localizedConditionText(context: Context, condition: WeatherConditio
 internal fun localizedWeatherErrorDetail(context: Context, detail: String): String =
     when (detail) {
         "NWS only covers the United States" -> context.getString(R.string.weather_error_nws_region)
+        AemetProvider.OUTSIDE_SPAIN -> context.getString(R.string.weather_error_aemet_region)
         ImdProvider.OUTSIDE_INDIA -> context.getString(R.string.weather_error_imd_region)
         ImdProvider.NO_FORECAST -> context.getString(R.string.weather_error_imd_no_forecast)
         else -> detail

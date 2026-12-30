@@ -292,7 +292,7 @@ class OvercastWallpaperService : WallpaperService() {
         private fun currentColors(): ReportedColors? {
             val presentation = present(System.currentTimeMillis())
             if (presentation.snapshot == null) return null
-            return with(presentation.palette) { ReportedColors(glow.toArgb(), glowSecondary.toArgb(), accent.toArgb(), isLight) }
+            return with(presentation.palette) { ReportedColors(accent.toArgb(), glow.toArgb(), glowSecondary.toArgb(), isLight) }
         }
 
         private fun reportColors() {

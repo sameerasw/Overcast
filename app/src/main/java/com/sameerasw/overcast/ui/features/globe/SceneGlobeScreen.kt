@@ -254,94 +254,110 @@ private fun Globe(
         }
     }
 
-    Canvas(
-        modifier
-            .onSizeChanged { state.size = it }
-            .semantics {
-                contentDescription = title
-                customActions = markers.map { marker ->
-                    CustomAccessibilityAction(marker.scene.name) {
-                        select(marker)
-                        true
-                    }
-                }
-            }
-            .pointerInput(state) {
-                awaitEachGesture {
-                    val down = awaitFirstDown()
-                    grab()
-                    state.hold()
-                    try {
-                        val tracker = VelocityTracker()
-                        tracker.addPosition(down.uptimeMillis, down.position)
-                        var travelled = Offset.Zero
-                        var dragging = false
-                        var pinched = false
-                        do {
-                            val event = awaitPointerEvent()
-                            val pan = event.calculatePan()
-                            if (event.changes.count { it.pressed } > 1) pinched = true
-                            travelled += pan
-                            if (pinched || travelled.getDistance() > viewConfiguration.touchSlop) dragging = true
-                            if (dragging) {
-                                state.zoomBy(event.calculateZoom())
-                                state.pan(pan)
-                                event.changes.forEach { if (it.positionChanged()) it.consume() }
+    Box(modifier) {
+        Canvas(
+            Modifier
+                .fillMaxSize()
+                .onSizeChanged { state.size = it }
+                .pointerInput(state) {
+                    awaitEachGesture {
+                        val down = awaitFirstDown()
+                        grab()
+                        state.hold()
+                        try {
+                            val tracker = VelocityTracker()
+                            tracker.addPosition(down.uptimeMillis, down.position)
+                            var travelled = Offset.Zero
+                            var dragging = false
+                            var pinched = false
+                            do {
+                                val event = awaitPointerEvent()
+                                val pan = event.calculatePan()
+                                if (event.changes.count { it.pressed } > 1) pinched = true
+                                travelled += pan
+                                if (pinched || travelled.getDistance() > viewConfiguration.touchSlop) dragging = true
+                                if (dragging) {
+                                    state.zoomBy(event.calculateZoom())
+                                    state.pan(pan)
+                                    event.changes.forEach { if (it.positionChanged()) it.consume() }
+                                }
+                                event.changes.firstOrNull { it.id == down.id }?.let { tracker.addPosition(it.uptimeMillis, it.position) }
+                            } while (event.changes.any { it.pressed })
+                            if (!dragging) {
+                                select(state.markerAt(down.position, currentMarkers, density))
+                            } else if (!pinched) {
+                                val velocity = tracker.calculateVelocity()
+                                state.fling(velocity.x, velocity.y)
                             }
-                            event.changes.firstOrNull { it.id == down.id }?.let { tracker.addPosition(it.uptimeMillis, it.position) }
-                        } while (event.changes.any { it.pressed })
-                        if (!dragging) {
-                            select(state.markerAt(down.position, currentMarkers, density))
-                        } else if (!pinched) {
-                            val velocity = tracker.calculateVelocity()
-                            state.fling(velocity.x, velocity.y)
+                        } finally {
+                            state.release()
                         }
-                    } finally {
-                        state.release()
                     }
-                }
-            },
-    ) {
-        if (state.frame == 0L) return@Canvas
-        val projection = GlobeProjection(state.latitude, state.longitude)
-        val center = state.center
-        val radius = state.radius
-        if (showStars) stars?.let { starField.draw(this, it, projection, center, colors.onSurface) }
+                },
+        ) {
+            if (state.frame == 0L) return@Canvas
+            val projection = GlobeProjection(state.latitude, state.longitude)
+            val center = state.center
+            val radius = state.radius
+            if (showStars) stars?.let { starField.draw(this, it, projection, center, colors.onSurface) }
 
-        drawCircle(
-            Brush.radialGradient(
-                0.84f to colors.primary.copy(alpha = 0.38f),
-                0.92f to colors.primary.copy(alpha = 0.12f),
-                1f to Color.Transparent,
-                center = center,
-                radius = radius * 1.18f,
-            ),
-            radius * 1.18f,
-            center,
-        )
-        drawCircle(colors.surfaceContainerLowest, radius, center)
-        drawCircle(
-            Brush.radialGradient(
-                0f to colors.primaryContainer.copy(alpha = 0.75f),
-                1f to colors.primaryContainer.copy(alpha = 0.25f),
-                center = center + Offset(-0.35f, -0.45f) * radius,
-                radius = radius * 1.7f,
-            ),
-            radius,
-            center,
-        )
-        drawPath(outline.trace(land, projection, state.latitude, state.longitude, center, radius), colors.secondary.copy(alpha = 0.55f))
-        drawCircle(
-            Brush.radialGradient(
-                0.72f to Color.Transparent,
-                1f to colors.surfaceContainerLowest.copy(alpha = 0.55f),
-                center = center,
-                radius = radius,
-            ),
-            radius,
-            center,
-        )
-        markers.sortedBy { it.depth }.forEach { drawMarker(it, it === selected, colors.primary, colors.surfaceContainerLowest) }
+            drawCircle(
+                Brush.radialGradient(
+                    0.84f to colors.primary.copy(alpha = 0.38f),
+                    0.92f to colors.primary.copy(alpha = 0.12f),
+                    1f to Color.Transparent,
+                    center = center,
+                    radius = radius * 1.18f,
+                ),
+                radius * 1.18f,
+                center,
+            )
+            drawCircle(colors.surfaceContainerLowest, radius, center)
+            drawCircle(
+                Brush.radialGradient(
+                    0f to colors.primaryContainer.copy(alpha = 0.75f),
+                    1f to colors.primaryContainer.copy(alpha = 0.25f),
+                    center = center + Offset(-0.35f, -0.45f) * radius,
+                    radius = radius * 1.7f,
+                ),
+                radius,
+                center,
+            )
+            drawPath(outline.trace(land, projection, state.latitude, state.longitude, center, radius), colors.secondary.copy(alpha = 0.55f))
+            drawCircle(
+                Brush.radialGradient(
+                    0.72f to Color.Transparent,
+                    1f to colors.surfaceContainerLowest.copy(alpha = 0.55f),
+                    center = center,
+                    radius = radius,
+                ),
+                radius,
+                center,
+            )
+            markers.sortedBy { it.depth }.forEach { drawMarker(it, it === selected, colors.primary, colors.surfaceContainerLowest) }
+        }
+        SceneActions(markers, title, { select(it) }, Modifier.matchParentSize())
+    }
+}
+
+// Compose crashes when one element has 32 or more actions, so the scenes are shared out between strips of the globe.
+@Composable
+private fun SceneActions(markers: List<GlobeMarker>, title: String, onSelect: (GlobeMarker) -> Unit, modifier: Modifier) {
+    val groups = remember(markers) { markers.sortedBy { it.scene.name }.chunked(MAX_ACTIONS) }
+    Column(modifier) {
+        groups.forEach { group ->
+            Box(
+                Modifier.weight(1f).fillMaxWidth().semantics {
+                    contentDescription = "$title, ${group.first().scene.name} – ${group.last().scene.name}"
+                    customActions = group.map { marker ->
+                        CustomAccessibilityAction(marker.scene.name) {
+                            onSelect(marker)
+                            true
+                        }
+                    }
+                },
+            )
+        }
     }
 }
 
@@ -510,6 +526,7 @@ private suspend fun loadLand(context: Context): List<LandRing> = withContext(Dis
 }
 
 private const val SCENE_GLOBE_URL = "https://sameerasw.com/overcast/globe"
+private const val MAX_ACTIONS = 31
 private const val STARS = 700
 private const val BRIGHT_STARS = 90
 private const val LANDMARK_BASE = 62f

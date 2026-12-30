@@ -215,7 +215,7 @@ enum class WeatherIconStyle(
 
     override fun art(slot: WeatherIconSlot): WeatherIconArt = WeatherIconArt.Resource(icons.getValue(slot), tintable)
 
-    override fun art(slot: WeatherDetailSlot): WeatherIconArt = WeatherIconArt.Resource(detailIcon(slot), tintable)
+    override fun art(slot: WeatherDetailSlot): WeatherIconArt = WeatherIconArt.Resource(detailIcon(slot), tintable || slot == WeatherDetailSlot.ALTITUDE)
 
     companion object {
         val Default = METEOCONS
@@ -236,6 +236,7 @@ enum class WeatherDetailSlot {
     VISIBILITY,
     DEW_POINT,
     CLOUD_COVER,
+    ALTITUDE,
     TEMPERATURE,
 }
 
@@ -253,6 +254,7 @@ private fun WeatherIconStyle.detailIcon(slot: WeatherDetailSlot): Int = when (th
             WeatherDetailSlot.VISIBILITY -> R.drawable.rounded_visibility_24
             WeatherDetailSlot.DEW_POINT -> R.drawable.rounded_water_drop_24
             WeatherDetailSlot.CLOUD_COVER -> R.drawable.rounded_cloud_24
+            WeatherDetailSlot.ALTITUDE -> R.drawable.rounded_landscape_24
         }
         WeatherIconStyle.FILLED -> when (slot) {
             WeatherDetailSlot.HUMIDITY -> R.drawable.filled_water_drop_24
@@ -266,6 +268,7 @@ private fun WeatherIconStyle.detailIcon(slot: WeatherDetailSlot): Int = when (th
             WeatherDetailSlot.VISIBILITY -> R.drawable.filled_visibility_24
             WeatherDetailSlot.DEW_POINT -> R.drawable.filled_water_drop_24
             WeatherDetailSlot.CLOUD_COVER -> R.drawable.filled_cloud_24
+            WeatherDetailSlot.ALTITUDE -> R.drawable.rounded_landscape_24
         }
         WeatherIconStyle.METEOCONS -> when (slot) {
             WeatherDetailSlot.HUMIDITY -> R.drawable.meteocons_d_humidity
@@ -279,6 +282,7 @@ private fun WeatherIconStyle.detailIcon(slot: WeatherDetailSlot): Int = when (th
             WeatherDetailSlot.VISIBILITY -> R.drawable.meteocons_d_visibility
             WeatherDetailSlot.DEW_POINT -> R.drawable.meteocons_d_dew_point
             WeatherDetailSlot.CLOUD_COVER -> R.drawable.meteocons_cloudy
+            WeatherDetailSlot.ALTITUDE -> R.drawable.rounded_landscape_24
         }
         WeatherIconStyle.WEATHER_ICONS -> when (slot) {
             WeatherDetailSlot.HUMIDITY -> R.drawable.wi_d_humidity
@@ -292,6 +296,7 @@ private fun WeatherIconStyle.detailIcon(slot: WeatherDetailSlot): Int = when (th
             WeatherDetailSlot.VISIBILITY -> R.drawable.wi_d_visibility
             WeatherDetailSlot.DEW_POINT -> R.drawable.wi_d_dew_point
             WeatherDetailSlot.CLOUD_COVER -> R.drawable.wi_d_cloud_cover
+            WeatherDetailSlot.ALTITUDE -> R.drawable.rounded_landscape_24
         }
         WeatherIconStyle.FLUENT_3D -> when (slot) {
             WeatherDetailSlot.HUMIDITY -> R.drawable.fluent3d_d_humidity
@@ -305,6 +310,7 @@ private fun WeatherIconStyle.detailIcon(slot: WeatherDetailSlot): Int = when (th
             WeatherDetailSlot.VISIBILITY -> R.drawable.fluent3d_d_visibility
             WeatherDetailSlot.DEW_POINT -> R.drawable.fluent3d_d_dew_point
             WeatherDetailSlot.CLOUD_COVER -> R.drawable.fluent3d_cloudy
+            WeatherDetailSlot.ALTITUDE -> R.drawable.rounded_landscape_24
         }
         WeatherIconStyle.NOTO_3D -> when (slot) {
             WeatherDetailSlot.HUMIDITY -> R.drawable.noto3d_d_humidity
@@ -318,6 +324,7 @@ private fun WeatherIconStyle.detailIcon(slot: WeatherDetailSlot): Int = when (th
             WeatherDetailSlot.VISIBILITY -> R.drawable.noto3d_d_visibility
             WeatherDetailSlot.DEW_POINT -> R.drawable.noto3d_d_dew_point
             WeatherDetailSlot.CLOUD_COVER -> R.drawable.noto3d_cloudy
+            WeatherDetailSlot.ALTITUDE -> R.drawable.rounded_landscape_24
         }
         WeatherIconStyle.PHOSPHOR -> when (slot) {
             WeatherDetailSlot.HUMIDITY -> R.drawable.ph_d_humidity
@@ -331,6 +338,7 @@ private fun WeatherIconStyle.detailIcon(slot: WeatherDetailSlot): Int = when (th
             WeatherDetailSlot.VISIBILITY -> R.drawable.ph_d_visibility
             WeatherDetailSlot.DEW_POINT -> R.drawable.ph_d_dew_point
             WeatherDetailSlot.CLOUD_COVER -> R.drawable.ph_cloudy
+            WeatherDetailSlot.ALTITUDE -> R.drawable.rounded_landscape_24
         }
         WeatherIconStyle.TABLER -> when (slot) {
             WeatherDetailSlot.HUMIDITY -> R.drawable.tb_d_humidity
@@ -344,5 +352,6 @@ private fun WeatherIconStyle.detailIcon(slot: WeatherDetailSlot): Int = when (th
             WeatherDetailSlot.VISIBILITY -> R.drawable.tb_d_visibility
             WeatherDetailSlot.DEW_POINT -> R.drawable.tb_d_dew_point
             WeatherDetailSlot.CLOUD_COVER -> R.drawable.tb_cloudy
+            WeatherDetailSlot.ALTITUDE -> R.drawable.rounded_landscape_24
         }
 }

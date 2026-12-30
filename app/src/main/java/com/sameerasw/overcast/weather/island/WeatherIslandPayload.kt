@@ -5,7 +5,6 @@ import com.sameerasw.overcast.weather.WeatherDetailSlot
 import com.sameerasw.overcast.weather.WeatherTime
 import android.content.Context
 import android.graphics.Bitmap
-import android.text.format.DateFormat
 import com.sameerasw.overcast.R
 import com.sameerasw.overcast.data.repository.SettingsRepository
 import com.sameerasw.overcast.weather.localizedConditionText
@@ -179,7 +178,6 @@ object WeatherIslandPayload {
     private const val RAIN_ICON = "rain"
 
     fun formatTime(context: Context, millis: Long): String {
-        val pattern = if (DateFormat.is24HourFormat(context)) "HH:mm" else "h:mm a"
-        return WeatherTime.formatter(pattern).format(Date(millis))
+        return WeatherTime.formatter(WeatherTime.timePattern(context)).format(Date(millis))
     }
 }

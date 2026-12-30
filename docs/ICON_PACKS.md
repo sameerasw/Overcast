@@ -80,6 +80,7 @@ Optional. These are the small icons next to values such as humidity and wind.
 | `visibility` | Visibility | `fog` |
 | `dew_point` | Dew point, freezing level | `humidity` |
 | `cloud_cover` | Cloud cover | `cloudy` |
+| `altitude` | Altitude | Built-in icon |
 
 If none of the replacements are in the pack either, Overcast uses a built-in icon.
 

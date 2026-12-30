@@ -79,6 +79,7 @@ import com.sameerasw.overcast.weather.work.WeatherScheduler
 import kotlinx.coroutines.launch
 
 private val REFRESH_OPTIONS = listOf(30, 60, 120, 180, 360)
+private val EMPTY_LOGIN = "" to ""
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -96,6 +97,9 @@ internal fun LocationSettingsUI() {
     var savedKey by remember { mutableStateOf(settings.getWeatherApiKey(providerId).orEmpty()) }
     var keyInput by remember { mutableStateOf(savedKey) }
     var keyVisible by remember { mutableStateOf(false) }
+    var savedLogin by remember { mutableStateOf(settings.getWeatherLogin(providerId) ?: EMPTY_LOGIN) }
+    var emailInput by remember { mutableStateOf(savedLogin.first) }
+    var passwordInput by remember { mutableStateOf(savedLogin.second) }
 
     fun refreshNow() {
         scope.launch { WeatherRepository.refresh(context, force = true) }
@@ -210,6 +214,9 @@ internal fun LocationSettingsUI() {
                 providerId = id
                 savedKey = settings.getWeatherApiKey(id).orEmpty()
                 keyInput = savedKey
+                savedLogin = settings.getWeatherLogin(id) ?: EMPTY_LOGIN
+                emailInput = savedLogin.first
+                passwordInput = savedLogin.second
                 scope.launch {
                     WeatherRepository.clear(context)
                     WeatherRepository.refresh(context, force = true)
@@ -248,6 +255,37 @@ internal fun LocationSettingsUI() {
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (provider.requiresLogin) {
+                        OutlinedTextField(
+                            value = emailInput,
+                            onValueChange = { emailInput = it.trim() },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
+                            label = { Text(stringResource(R.string.weather_login_email)) },
+                            leadingIcon = { Icon(painterResource(R.drawable.rounded_mail_24), contentDescription = null) },
+                            keyboardOptions = KeyboardOptions(
+                                keyboardType = KeyboardType.Email,
+                                autoCorrectEnabled = false,
+                                imeAction = ImeAction.Next,
+                            ),
+                            shape = RoundedCornerShape(16.dp),
+                        )
+                        OutlinedTextField(
+                            value = passwordInput,
+                            onValueChange = { passwordInput = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
+                            label = { Text(stringResource(R.string.weather_login_password)) },
+                            leadingIcon = { Icon(painterResource(R.drawable.rounded_key_24), contentDescription = null) },
+                            visualTransformation = if (keyVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                            keyboardOptions = KeyboardOptions(
+                                keyboardType = KeyboardType.Password,
+                                autoCorrectEnabled = false,
+                                imeAction = ImeAction.Next,
+                            ),
+                            shape = RoundedCornerShape(16.dp),
+                        )
+                    }
                     OutlinedTextField(
                         value = keyInput,
                         onValueChange = { keyInput = it.trim() },
@@ -295,11 +333,20 @@ internal fun LocationSettingsUI() {
                         Button(
                             onClick = {
                                 HapticUtil.performVirtualKeyHaptic(view)
+                                if (provider.requiresLogin) {
+                                    settings.setWeatherLogin(providerId, emailInput, passwordInput)
+                                    savedLogin = emailInput to passwordInput
+                                }
                                 settings.setWeatherApiKey(providerId, keyInput)
                                 savedKey = keyInput
                                 refreshNow()
                             },
-                            enabled = keyInput != savedKey,
+                            enabled = if (provider.requiresLogin) {
+                                val fields = listOf(emailInput, passwordInput, keyInput)
+                                fields != listOf(savedLogin.first, savedLogin.second, savedKey) && fields.map { it.isEmpty() }.distinct().size == 1
+                            } else {
+                                keyInput != savedKey
+                            },
                         ) {
                             Text(stringResource(R.string.action_save))
                         }

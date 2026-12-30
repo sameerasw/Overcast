@@ -2,7 +2,7 @@ package com.sameerasw.overcast.weather.widget
 
 import android.content.Context
 import android.graphics.Bitmap
-import android.text.format.DateFormat
+import android.graphics.Matrix
 import androidx.annotation.DrawableRes
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialShapes
@@ -32,6 +32,8 @@ import androidx.glance.layout.height
 import androidx.glance.layout.padding
 import androidx.glance.layout.size
 import androidx.glance.layout.width
+import androidx.graphics.shapes.RoundedPolygon
+import androidx.graphics.shapes.transformed
 import com.sameerasw.overcast.R
 import com.sameerasw.overcast.ui.features.weather.Guidance
 import com.sameerasw.overcast.ui.features.weather.aqiColor
@@ -49,7 +51,6 @@ import com.sameerasw.overcast.weather.localized
 import com.sameerasw.overcast.weather.moonPhaseAt
 import com.sameerasw.overcast.weather.sky.SkyEvents
 import java.util.Date
-import java.util.Locale
 import kotlin.math.roundToInt
 
 private const val EVENT_BADGE = 0xFFC9D4FF.toInt()
@@ -107,6 +108,11 @@ internal fun tileGrid(width: Dp, height: Dp, count: Int): TileGrid {
         .maxWithOrNull(compareBy<TileGrid>({ it.width * it.height }, { it.size })) ?: TileGrid(1, 1, minOf(width, height))
 }
 
+// Widgets can't follow the compass, so north is up.
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+private fun downwindArrow(directionDeg: Float): RoundedPolygon =
+    MaterialShapes.Arrow.transformed(Matrix().apply { setRotate(directionDeg + 180f, 0.5f, 0.5f) })
+
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 private fun stackTiles(context: Context, weather: WidgetWeather): List<StackTile> {
     val snapshot = weather.snapshot ?: return emptyList()
@@ -121,7 +127,11 @@ private fun stackTiles(context: Context, weather: WidgetWeather): List<StackTile
             unit = unit,
             outline = if (detail.label == R.string.weather_detail_uv) MaterialShapes.Cookie9Sided else null,
             isSquare = detail.label == R.string.weather_detail_humidity || detail.label == R.string.weather_detail_precipitation,
-            inner = innerPolygon(detail.label),
+            inner = if (detail.label == R.string.weather_detail_wind) {
+                snapshot.extras?.windDirectionDeg?.let { downwindArrow(it.toFloat()) }
+            } else {
+                innerPolygon(detail.label)
+            },
             gauge = when (detail.label) {
                 R.string.weather_detail_rain_chance -> (snapshot.chanceOfRain ?: 0) / 100f
                 R.string.weather_detail_pressure -> snapshot.extras?.pressureHpa?.let { ((it - PRESSURE_MIN_HPA) / PRESSURE_SPAN_HPA).toFloat() }
@@ -298,8 +308,7 @@ private fun IconLines(badge: Bitmap, badgeSize: Dp, title: String, detail: Strin
 private class SkyCell(@param:DrawableRes val icon: Int?, val value: String, val label: String)
 
 internal fun clockTime(context: Context, millis: Long, weather: WidgetWeather): String {
-    val pattern = if (DateFormat.is24HourFormat(context)) "HH:mm" else "h:mm a"
-    return WeatherTime.formatter(pattern, WeatherTime.zoneOf(weather.snapshot)).format(Date(millis))
+    return WeatherTime.formatter(WeatherTime.timePattern(context), WeatherTime.zoneOf(weather.snapshot)).format(Date(millis))
 }
 
 @Composable
@@ -346,8 +355,7 @@ internal fun AstroPage(weather: WidgetWeather, mode: WidgetBackground, spacing: 
             cells.forEach { cell -> SkyCellView(cell, phase, cellWidth, cellHeight, mode) }
         }
         if (event != null && showsEvent) {
-            val pattern = DateFormat.getBestDateTimePattern(Locale.getDefault(), "EEEdMMM")
-            val date = WeatherTime.formatter(pattern, WeatherTime.zoneOf(snapshot)).format(Date(event.timeMillis))
+            val date = WeatherTime.dateFormatter("EEEdMMM", WeatherTime.zoneOf(snapshot)).format(Date(event.timeMillis))
             val title = event.name?.let { context.getString(event.titleRes, it) } ?: context.getString(event.titleRes)
             val badgeSize = 28.dp
             Box(modifier = GlanceModifier.fillMaxWidth().height(EVENT_ROW), contentAlignment = Alignment.CenterStart) {

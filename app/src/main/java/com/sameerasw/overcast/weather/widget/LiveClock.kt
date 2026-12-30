@@ -24,6 +24,7 @@ internal class ClockSpec(val face: ClockFace, val is24Hour: Boolean, val widthPx
 
 // Glance has no clock for snap scrolling. A placeholder image stands in for it, and the writer Glance uses
 // draws digits there that follow the launcher's own time, so nothing has to wake up each minute.
+// The same writer keeps every snapping widget's pictures within the system's limit.
 internal object LiveClock {
     private val specs = Collections.synchronizedMap(WeakHashMap<Bitmap, ClockSpec>())
 
@@ -36,20 +37,20 @@ internal object LiveClock {
     private fun install(): Boolean = runCatching {
         val factory = Profile::class.java.declaredFields.first { it.type == RemoteComposeWriterFactory::class.java }
         factory.isAccessible = true
-        factory.set(RcPlatformProfiles.WIDGETS_V7, RemoteComposeWriterFactory { info, profile, _ -> ClockWriter(info, profile) })
+        factory.set(RcPlatformProfiles.WIDGETS_V7, RemoteComposeWriterFactory { info, profile, _ -> WidgetWriter(info, profile) })
     }.onFailure { Log.w(TAG, "No live clock in this version", it) }.isSuccess
 }
 
-private class ClockWriter(info: CreationDisplayInfo, profile: Profile) : RemoteComposeWriterAndroid(info, null, profile) {
+private class WidgetWriter(info: CreationDisplayInfo, profile: Profile) : RemoteComposeWriterAndroid(info, null, profile) {
     private val clocks = HashMap<Int, ClockSpec>()
+    private val pictures = FittedPictures()
 
     override fun addBitmap(image: Any): Int {
+        val spec = LiveClock.spec(image) ?: return super.addBitmap(if (image is Bitmap) pictures.of(image) else image)
         val id = super.addBitmap(image)
-        LiveClock.spec(image)?.let {
-            super.addBitmap(it.face.strip)
-            super.addBitmap(it.face.colon)
-            clocks[id] = it
-        }
+        super.addBitmap(pictures.of(spec.face.strip))
+        super.addBitmap(pictures.of(spec.face.colon))
+        clocks[id] = spec
         return id
     }
 
@@ -88,7 +89,7 @@ private class ClockWriter(info: CreationDisplayInfo, profile: Profile) : RemoteC
         digit(face, second, floatExpression(hour, 10f, Rc.FloatExpression.MOD))
         save()
         translate(floatExpression(second, face.cell, Rc.FloatExpression.ADD), 0f)
-        drawBitmap(face.colon, 0f, 0f, face.colonWidth, face.row, "")
+        drawBitmap(pictures.of(face.colon), 0f, 0f, face.colonWidth, face.row, "")
         restore()
         digit(
             face,
@@ -107,7 +108,7 @@ private class ClockWriter(info: CreationDisplayInfo, profile: Profile) : RemoteC
         translate(x, 0f)
         clipRect(0f, 0f, face.cell, face.row)
         translate(0f, floatExpression(value, -face.row, Rc.FloatExpression.MUL))
-        drawBitmap(face.strip, 0f, 0f, face.cell, face.row * 10, "")
+        drawBitmap(pictures.of(face.strip), 0f, 0f, face.cell, face.row * 10, "")
         restore()
     }
 }

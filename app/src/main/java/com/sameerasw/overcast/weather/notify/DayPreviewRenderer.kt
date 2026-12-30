@@ -19,6 +19,7 @@ import com.sameerasw.overcast.weather.localizedConditionText
 import com.sameerasw.overcast.weather.WeatherFormat
 import com.sameerasw.overcast.weather.icons.WeatherIconPacks
 import com.sameerasw.overcast.weather.WeatherUnits
+import com.sameerasw.overcast.weather.forCanvas
 import com.sameerasw.overcast.weather.model.WeatherSnapshot
 import com.sameerasw.overcast.weather.widget.WidgetTemperatureRenderer
 import java.text.DateFormat
@@ -58,7 +59,7 @@ object DayPreviewRenderer {
         text.textSize = 34f
         text.color = ColorUtils.setAlphaComponent(Color.WHITE, 200)
         val range = "${WeatherFormat.temperature(snapshot.todayHighC(now), units.temperature)} / ${WeatherFormat.temperature(snapshot.todayLowC(now), units.temperature)} · ${localizedConditionText(context, snapshot)}"
-        canvas.drawText(range, 56f, 132f, text)
+        canvas.drawText(range.forCanvas(), 56f, 132f, text)
 
         val left = 80f
         val right = WIDTH - 80f
@@ -107,7 +108,7 @@ object DayPreviewRenderer {
             text.color = Color.WHITE
             text.typeface = bold
             text.textSize = 32f
-            canvas.drawText(WeatherFormat.temperature(hour.tempC, units.temperature), cx, cy - 22f, text)
+            canvas.drawText(WeatherFormat.temperature(hour.tempC, units.temperature).forCanvas(), cx, cy - 22f, text)
             val art = iconStyle.art(hour.condition, hour.isDay)
             WeatherIconPacks.drawable(context, art)?.let { icon ->
                 if (art.tintable) icon.setTint(Color.WHITE)

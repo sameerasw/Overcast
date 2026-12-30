@@ -12,7 +12,6 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
-import android.text.format.DateFormat
 import android.text.format.DateUtils
 import android.view.Surface as DisplaySurface
 import androidx.activity.BackEventCompat
@@ -418,7 +417,7 @@ internal fun SkyViewScreen(
             Box(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                 HeaderTitle(
                     title = if (pick == SkyPick.All) stringResource(R.string.sky_viewfinder) else title,
-                    date = WeatherTime.formatter("EEE d MMM").format(Date(moment)),
+                    date = WeatherTime.dateFormatter("EEEdMMM").format(Date(moment)),
                     visible = !controlsHidden,
                 )
             }
@@ -635,8 +634,7 @@ private fun formatDegrees(value: Double, precise: Boolean): String =
     if (precise) "%.2f°".format(value).localized() else "${value.roundToInt()}°".localized()
 
 private fun formatSeconds(context: Context, millis: Long): String {
-    val pattern = if (DateFormat.is24HourFormat(context)) "HH:mm:ss" else "h:mm:ss a"
-    return WeatherTime.formatter(pattern).format(Date(millis))
+    return WeatherTime.formatter(WeatherTime.secondsPattern(context)).format(Date(millis))
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

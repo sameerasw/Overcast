@@ -46,6 +46,8 @@ Overcast reads from the source you choose in settings. API keys are kept on the 
 | MET Norway (Yr) | No | |
 | US National Weather Service | No | United States only. |
 | IMGW-PIB | No | Poland only. Station measurements and official warnings (in Polish) from IMGW, on top of the Open-Meteo forecast. |
+| AEMET | No | Spain only. 7-day municipality forecasts, hourly for the first two days. |
+| IMD | Yes | India only. 7-day station forecasts and current readings from the India Meteorological Department, on top of the Open-Meteo forecast. Needs an IMD account login as well as a key, and IMD may only accept keys from approved IP addresses. |
 | Pirate Weather | Yes | |
 | Tomorrow.io | Yes | |
 | Visual Crossing | Yes | |

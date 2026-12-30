@@ -478,7 +478,7 @@ private fun ShareCardContent(moment: ShareMoment, units: WeatherUnits, scene: Lo
                 maxLines = 1,
             )
             Text(
-                WeatherTime.formatter("EEEE, d MMMM").format(Date(moment.timeMillis)) +
+                WeatherTime.dateFormatter("EEEEdMMMM").format(Date(moment.timeMillis)) +
                     if (moment.timeMillis > System.currentTimeMillis() + 30 * 60_000L) " · ${formatHour(context, moment.timeMillis)}" else "",
                 color = palette.onBaseMuted,
                 style = MaterialTheme.typography.bodyLarge,

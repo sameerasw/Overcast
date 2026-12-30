@@ -282,6 +282,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import com.sameerasw.overcast.weather.effects.WeatherEffectLayer
+import com.sameerasw.overcast.weather.withoutIsolates
 import java.util.concurrent.ConcurrentHashMap
 
 internal class WeatherPresentation(
@@ -1861,7 +1862,7 @@ internal fun temperatureFont(widthAxis: Int, weightAxis: Int): FontFamily {
 internal fun Header(snapshot: WeatherSnapshot, unit: TemperatureUnit, palette: WeatherPalette, progressOf: () -> Float, ambientOf: () -> Float, modifier: Modifier) {
     val progress = progressOf()
     val ambient = ambientOf()
-    val signedNumber = WeatherFormat.temperature(snapshot.tempC, unit).removeSuffix("°").filterNot { it == '\u2066' || it == '\u2069' }
+    val signedNumber = WeatherFormat.temperature(snapshot.tempC, unit).withoutIsolates().removeSuffix("°")
     val negative = (signedNumber.toIntOrNull() ?: 0) < 0
     val number = if (negative) signedNumber.removePrefix("-") else signedNumber
     var previousNumber by remember { mutableStateOf(signedNumber) }
@@ -2336,6 +2337,8 @@ internal fun snapshotDetails(
         (snapshot.upcomingHours(now).firstOrNull()?.uvIndex ?: extras?.uvIndex)?.let {
             add(Detail(WeatherDetailSlot.UV, R.string.weather_detail_uv, uvText(context, it)))
         }
+        val direction = extras?.windDirectionDeg?.let { " ${compass(it, context)}" }.orEmpty()
+        add(Detail(WeatherDetailSlot.WIND, R.string.weather_detail_wind, WeatherFormat.wind(snapshot.windKph, units.wind, context) + direction))
         extras?.precipitationMm?.let {
             add(Detail(WeatherDetailSlot.PRECIPITATION, R.string.weather_detail_precipitation, WeatherFormat.precipitation(it, units.precipitation, context)))
         }
@@ -2353,6 +2356,7 @@ internal fun snapshotDetails(
         uvProtectionWindow(snapshot, now, zone)?.let { (start, end) ->
             add(Detail(WeatherDetailSlot.UV, R.string.uv_protection, "${formatHour(context, start, zone)}–${formatHour(context, end, zone)}"))
         }
+        extras?.elevationM?.let { add(Detail(WeatherDetailSlot.ALTITUDE, R.string.weather_detail_altitude, WeatherFormat.altitude(it, units.distance, context))) }
         extras?.snowDepthCm?.takeIf { it >= 1 }?.let { add(Detail(WeatherDetailSlot.PRECIPITATION, R.string.weather_detail_snow_depth, WeatherFormat.snow(it, units.precipitation, context))) }
         extras?.freezingLevelM?.takeIf { it < 3000 }?.let { add(Detail(WeatherDetailSlot.DEW_POINT, R.string.weather_detail_freezing_level, "${it.roundToInt()} ${WeatherFormat.unit(context, "m")}".localized())) }
         snapshot.hourly.firstOrNull()?.let { stormRisk(it.cape, it.lightningPotential) }?.takeIf { it != StormRisk.LOW }?.let {
@@ -2505,12 +2509,15 @@ private fun SkyEventRow(event: SkyEvent, palette: WeatherPalette, now: Long, onS
     val view = LocalView.current
     val title = skyEventTitle(event)
     val past = event.timeMillis < now - 60 * 60_000L
-    val day = WeatherTime.formatter("EEE d MMM").format(Date(event.timeMillis))
-    val relative = if (abs(event.timeMillis - now) < 60 * 60_000L) {
-        stringResource(R.string.sky_now)
-    } else {
-        DateUtils.getRelativeTimeSpanString(event.timeMillis, now, DateUtils.DAY_IN_MILLIS).toString()
+    val distance = abs(event.timeMillis - now)
+    // From a week away the relative time is a full date itself.
+    val relative = when {
+        distance < 60 * 60_000L -> stringResource(R.string.sky_now)
+        distance < DateUtils.WEEK_IN_MILLIS -> DateUtils.getRelativeTimeSpanString(event.timeMillis, now, DateUtils.DAY_IN_MILLIS).toString()
+        else -> null
     }
+    val sameYear = WeatherTime.calendar(event.timeMillis).get(Calendar.YEAR) == WeatherTime.calendar(now).get(Calendar.YEAR)
+    val day = WeatherTime.dateFormatter(if (relative != null || sameYear) "EEEdMMM" else "yMMMEEEd").format(Date(event.timeMillis))
     val detail = listOfNotNull(event.detailRes?.let { context.getString(it) }, event.detail).takeIf { !past }.orEmpty()
     Surface(color = palette.card, shape = MaterialTheme.shapes.extraSmall, modifier = Modifier.fillMaxWidth()) {
         Row(
@@ -2536,7 +2543,7 @@ private fun SkyEventRow(event: SkyEvent, palette: WeatherPalette, now: Long, onS
             Column(Modifier.weight(1f)) {
                 Text(title, color = palette.onBase, style = MaterialTheme.typography.titleSmall)
                 Text(
-                    (listOf("$relative · $day") + detail).joinToString(" · "),
+                    (listOfNotNull(relative, day) + detail).joinToString(" · "),
                     color = palette.onBaseMuted,
                     style = MaterialTheme.typography.bodySmall,
                 )
@@ -2628,13 +2635,11 @@ private fun hourCardLabel(context: Context, millis: Long, now: Long = System.cur
 internal fun dayName(millis: Long): String = WeatherTime.formatter("EEE").format(Date(millis))
 
 internal fun formatTime(context: Context, millis: Long): String {
-    val pattern = if (DateFormat.is24HourFormat(context)) "HH:mm" else "h:mm a"
-    return WeatherTime.formatter(pattern).format(Date(millis))
+    return WeatherTime.formatter(WeatherTime.timePattern(context)).format(Date(millis))
 }
 
 internal fun formatHour(context: Context, millis: Long, zone: ZoneId = WeatherTime.zone): String {
-    val pattern = if (DateFormat.is24HourFormat(context)) "HH:mm" else "ha"
-    return WeatherTime.formatter(pattern, zone).format(Date(millis)).lowercase(Locale.getDefault())
+    return WeatherTime.formatter(WeatherTime.hourPattern(context), zone).format(Date(millis)).lowercase(Locale.getDefault())
 }
 
 @Composable
@@ -2725,6 +2730,8 @@ internal fun AmbientClock(
     var previous by remember { mutableLongStateOf(shown) }
     val forward = shown >= previous
     SideEffect { previous = shown }
+    val meridiem = remember(shown, WeatherTime.zone, is24Hour) { if (is24Hour) null else WeatherTime.formatter("a").format(Date(shown)) }
+    val meridiemLeads = remember(is24Hour) { WeatherTime.meridiemLeads() }
     val clockStyle = TextStyle(fontFamily = temperatureFont(70, 200), fontSize = 40.sp)
     Column(
         modifier = modifier
@@ -2739,7 +2746,10 @@ internal fun AmbientClock(
     ) {
         if (timeMillis != null) {
             val dayLabel = if (atNow) context.getString(R.string.timeline_now) else timelineDayLabel(context, shown, now)
-            CounterText(dayLabel, palette.onBaseMuted, MaterialTheme.typography.titleMedium, forward = forward)
+            CounterText(
+                if (meridiem != null && meridiemLeads) "$dayLabel $meridiem" else dayLabel,
+                palette.onBaseMuted, MaterialTheme.typography.titleMedium, forward = forward,
+            )
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
         if (timeMillis != null) {
@@ -2761,8 +2771,7 @@ internal fun AmbientClock(
         RollingClock(text, palette.onBase, forward, clockStyle)
         if (timeMillis != null) {
             Box(Modifier.width(TIMELINE_RETURN_SIZE).align(Alignment.Bottom).padding(start = 4.dp, bottom = 8.dp)) {
-                if (!is24Hour) {
-                    val meridiem = remember(shown, WeatherTime.zone) { WeatherTime.formatter("a").format(Date(shown)) }
+                if (meridiem != null && !meridiemLeads) {
                     CounterText(meridiem, palette.onBase, TextStyle(fontFamily = temperatureFont(70, 200), fontSize = 16.sp), forward = forward)
                 }
             }

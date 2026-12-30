@@ -7,6 +7,7 @@ import com.sameerasw.overcast.weather.model.HourlyForecast
 import com.sameerasw.overcast.weather.model.WeatherExtras
 import com.sameerasw.overcast.weather.model.WeatherLocation
 import com.sameerasw.overcast.weather.model.WeatherSnapshot
+import com.sameerasw.overcast.weather.provider.ImdProvider
 import com.sameerasw.overcast.weather.provider.OpenMeteoModels
 import com.sameerasw.overcast.weather.provider.OpenMeteoProvider
 import com.sameerasw.overcast.weather.provider.WeatherProviders
@@ -23,7 +24,7 @@ object ForecastGaps {
     private const val SOURCE_TIMEOUT_MS = 4_000L
     private const val TOTAL_TIMEOUT_MS = 10_000L
     private const val HOUR_MS = 60 * 60_000L
-    private const val IMGW_ID = "imgw"
+    private val OPEN_METEO_BASED = setOf("imgw", ImdProvider.ID)
 
     private val openMeteo = OpenMeteoProvider()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -34,9 +35,9 @@ object ForecastGaps {
         val spot = location.copy(name = "")
         val automatic: (suspend () -> WeatherSnapshot)? =
             if (snapshot.providerId == openMeteo.id && OpenMeteoModels.selected() == null) null else ({ openMeteo.fetchModel(spot, null) })
-        // Free sources go before the user's own keys. IMGW's forecast is Open-Meteo's, and sources with a tight daily limit are spared.
+        // Free sources go before the user's own keys. IMGW and IMD fill theirs from Open-Meteo, and sources with a tight daily limit are spared.
         val backups = WeatherProviders.all
-            .filter { it.id != snapshot.providerId && it.id != openMeteo.id && it.id != IMGW_ID && it.minRefreshMinutes == 0 && it.covers(location) }
+            .filter { it.id != snapshot.providerId && it.id != openMeteo.id && it.id !in OPEN_METEO_BASED && it.minRefreshMinutes == 0 && it.covers(location) }
             .sortedBy { it.requiresApiKey }
             .mapNotNull { provider ->
                 val key = settings.getWeatherApiKey(provider.id)
@@ -139,6 +140,7 @@ object ForecastGaps {
             moonPhase = extras.moonPhase ?: other.moonPhase,
             snowDepthCm = extras.snowDepthCm ?: other.snowDepthCm,
             freezingLevelM = extras.freezingLevelM ?: other.freezingLevelM,
+            elevationM = extras.elevationM ?: other.elevationM,
         )
     }
 

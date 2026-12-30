@@ -40,8 +40,7 @@ internal class ForecastItem(val label: String, val icon: WeatherIconArt, val pri
 
 internal fun hourFormat(context: Context, weather: WidgetWeather): (Long) -> String {
     val locale = context.resources.configuration.locales[0]
-    val pattern = if (DateFormat.is24HourFormat(context)) "HH:mm" else "ha"
-    val format = SimpleDateFormat(pattern, locale).apply { timeZone = java.util.TimeZone.getTimeZone(WeatherTime.zoneOf(weather.snapshot)) }
+    val format = SimpleDateFormat(WeatherTime.hourPattern(context, locale), locale).apply { timeZone = java.util.TimeZone.getTimeZone(WeatherTime.zoneOf(weather.snapshot)) }
     return { millis -> format.format(Date(millis)).lowercase(locale) }
 }
 

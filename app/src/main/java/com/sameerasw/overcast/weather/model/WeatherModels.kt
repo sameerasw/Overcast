@@ -115,6 +115,7 @@ data class WeatherExtras(
     val moonPhase: Double? = null,
     val snowDepthCm: Double? = null,
     val freezingLevelM: Double? = null,
+    val elevationM: Double? = null,
     val minutely: List<MinutelyPrecipitation>? = null,
 )
 

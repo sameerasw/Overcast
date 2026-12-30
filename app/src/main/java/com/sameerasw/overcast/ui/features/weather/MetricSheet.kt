@@ -126,6 +126,7 @@ internal fun charts(context: Context, label: Int, snapshot: WeatherSnapshot, uni
     val percent = { value: Double -> "${value.roundToInt()}%".localized() }
     val rain = { value: Double -> WeatherFormat.precipitation(value, units.precipitation, context) }
     val snow = { value: Double -> WeatherFormat.snow(value, units.precipitation, context) }
+    val wind = { value: Double -> WeatherFormat.wind(value, units.wind, context) }
     val temperature = { value: Double -> WeatherFormat.temperature(value, units.temperature) }
     val whole = { value: Double -> "${value.roundToInt()}".localized() }
     val duration = { value: Double -> formatDuration(context, value) }
@@ -139,6 +140,7 @@ internal fun charts(context: Context, label: Int, snapshot: WeatherSnapshot, uni
                 hourly(100.0, { it.chanceOfRain.toDouble() }, percent),
                 daily(100.0, { it.chanceOfRain.toDouble() }, percent),
             )
+            R.string.weather_detail_wind -> arrayOf(hourly(value = { it.windKph }, text = wind), daily(value = { it.windMaxKph }, text = wind))
             R.string.weather_detail_humidity -> arrayOf(hourly(100.0, { it.humidity?.toDouble() }, percent))
             R.string.weather_detail_cloud_cover -> arrayOf(hourly(100.0, { it.cloudCover?.toDouble() }, percent))
             R.string.weather_detail_uv, R.string.uv_protection -> arrayOf(
@@ -163,6 +165,7 @@ private fun explanation(label: Int): Int? = when (label) {
     R.string.insight_vs_usual -> R.string.detail_about_vs_usual
     R.string.weather_detail_rain_chance -> R.string.detail_about_rain_chance
     R.string.weather_detail_uv -> R.string.detail_about_uv
+    R.string.weather_detail_wind -> R.string.detail_about_wind
     R.string.weather_detail_precipitation -> R.string.detail_about_precipitation
     R.string.weather_detail_pressure -> R.string.detail_about_pressure
     R.string.weather_detail_visibility -> R.string.detail_about_visibility
@@ -171,6 +174,7 @@ private fun explanation(label: Int): Int? = when (label) {
     R.string.weather_detail_sunshine -> R.string.detail_about_sunshine
     R.string.weather_detail_daylight -> R.string.detail_about_daylight
     R.string.uv_protection -> R.string.detail_about_uv_protection
+    R.string.weather_detail_altitude -> R.string.detail_about_altitude
     R.string.weather_detail_snow_depth -> R.string.detail_about_snow_depth
     R.string.weather_detail_freezing_level -> R.string.detail_about_freezing_level
     R.string.weather_detail_storm_risk -> R.string.detail_about_storm_risk

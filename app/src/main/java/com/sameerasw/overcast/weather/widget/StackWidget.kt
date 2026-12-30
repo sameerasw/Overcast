@@ -45,8 +45,6 @@ private val COMPACT_SUMMARY_HEIGHT = 110.dp
 internal val SUMMARY_ART_MIN_WIDTH = 120.dp
 private const val AQI_TIMEOUT_MS = 5_000L
 private const val PREVIEW_TIME = "9:30"
-// Pages drawn as pictures about as large as the widget.
-private val PICTURE_PAGES = setOf(StackPage.TREND, StackPage.TILES, StackPage.RADAR)
 private val LIFTED_PAGES = setOf(StackPage.HOURLY, StackPage.BRIEF, StackPage.AIR_QUALITY)
 
 internal val STACK_DEFAULT_BACKGROUND = WidgetBackground.AMBIENT
@@ -135,16 +133,17 @@ private fun StackRoot(loadedFor: WidgetLocation, loaded: AqiData?, loadedRadar: 
     val pages = remember(current, chosen, aqi, radar) { stackPages(current, chosen, aqi, radar) }
     val size = LocalSize.current
     val snaps = Build.VERSION.SDK_INT >= 37 && pages.size > 1 && mode != WidgetBackground.BLUR
+    val clock = remember(revision, snaps) {
+        val ready = !snaps || LiveClock.isReady
+        val store = WidgetConfigStore(context)
+        store.clockFont(appWidgetId).takeIf { store.showsClock(appWidgetId) && ready }
+    }
     val metrics = context.resources.displayMetrics
     val pagePixels = size.width.value * size.height.value * metrics.density * metrics.density
     val scale = if (snaps) {
-        snapBitmapScale(pagePixels, pages.count { it in PICTURE_PAGES } + if (StackPage.TILES in pages) 2 else 1)
+        snapBitmapScale(pagePixels, fullPictures(pages, size.height), hasClock = clock != null && StackPage.SIMPLE in pages)
     } else {
         pageBitmapScale(metrics.widthPixels.toFloat() * metrics.heightPixels, pagePixels, pages.size)
-    }
-    val clock = remember(revision, snaps) {
-        val store = WidgetConfigStore(context)
-        store.clockFont(appWidgetId).takeIf { store.showsClock(appWidgetId) && (!snaps || LiveClock.isReady) }
     }
     CompositionLocalProvider(LocalSnapScroll provides snaps, LocalPageScale provides scale) {
         WidgetSurface(mode, current, opensApp = false) {

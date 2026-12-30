@@ -12,6 +12,7 @@ interface WeatherProvider {
     val id: String
     val displayName: String
     val requiresApiKey: Boolean
+    val requiresLogin: Boolean get() = false
     val signupUrl: String?
     val minRefreshMinutes: Int get() = 0
     @get:StringRes val attributionRes: Int? get() = null
@@ -37,6 +38,8 @@ object WeatherProviders {
         MetNorwayProvider(),
         NwsProvider(),
         ImgwProvider(),
+        AemetProvider(),
+        ImdProvider(),
         PirateWeatherProvider(),
         TomorrowIoProvider(),
         VisualCrossingProvider(),

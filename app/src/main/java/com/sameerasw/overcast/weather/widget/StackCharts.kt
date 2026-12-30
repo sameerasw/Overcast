@@ -10,6 +10,7 @@ import androidx.core.graphics.ColorUtils
 import androidx.core.graphics.createBitmap
 import com.sameerasw.overcast.weather.WeatherFormat
 import com.sameerasw.overcast.weather.WeatherUnits
+import com.sameerasw.overcast.weather.forCanvas
 import com.sameerasw.overcast.weather.isRtlLocale
 import com.sameerasw.overcast.weather.model.HourlyForecast
 import kotlin.math.max
@@ -62,7 +63,7 @@ internal fun dailyRanges(
 
     fun text(value: String, paint: Paint, x: Float, centre: Float, fromEnd: Boolean) {
         paint.textAlign = if (fromEnd != rtl) Paint.Align.RIGHT else Paint.Align.LEFT
-        canvas.drawText(value, if (rtl) width - x else x, paint.baseline(centre), paint)
+        canvas.drawText(value.forCanvas(), if (rtl) width - x else x, paint.baseline(centre), paint)
     }
 
     fun bar(from: Float, to: Float, centre: Float, paint: Paint) {
@@ -127,7 +128,7 @@ internal fun trendChart(
     fun y(temp: Double): Float = (bottom - (temp - lowest) / span * (bottom - top)).toFloat()
     fun text(value: String, paint: Paint, centreX: Float, centreY: Float) {
         val textWidth = paint.measureText(value)
-        canvas.drawText(value, (centreX - textWidth / 2).coerceIn(0f, (width - textWidth).coerceAtLeast(0f)), paint.baseline(centreY), paint)
+        canvas.drawText(value.forCanvas(), (centreX - textWidth / 2).coerceIn(0f, (width - textWidth).coerceAtLeast(0f)), paint.baseline(centreY), paint)
     }
 
     if (rainBand > 0f) {

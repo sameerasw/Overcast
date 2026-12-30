@@ -12,8 +12,10 @@ import android.text.TextUtils
 import com.sameerasw.overcast.R
 import com.sameerasw.overcast.ui.theme.SystemFontState
 import com.sameerasw.overcast.ui.theme.systemTypeface
+import com.sameerasw.overcast.weather.forCanvas
 import com.sameerasw.overcast.weather.isRtlLocale
 import com.sameerasw.overcast.weather.usesNativeDigits
+import com.sameerasw.overcast.weather.withoutIsolates
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.ceil
@@ -73,8 +75,9 @@ object WidgetTemperatureRenderer {
         val maxW = maxWidthPx.coerceIn(1, MAX_SIDE_PX)
         val maxH = maxHeightPx.coerceIn(1, MAX_SIDE_PX)
         val face = typeface(context, widthAxis, weightAxis)
-        val hasDegree = temperature.endsWith(DEGREE)
-        val digits = temperature.removeSuffix(DEGREE)
+        val plain = temperature.withoutIsolates()
+        val hasDegree = plain.endsWith(DEGREE)
+        val digits = plain.removeSuffix(DEGREE)
 
         fun measure(size: Float): Triple<Rect, Rect, Float> {
             val digitBounds = Rect()
@@ -167,7 +170,7 @@ object WidgetTemperatureRenderer {
         val width = ceil(paint.measureText(text)).toInt() + pad * 2
         val height = ceil(metrics.descent - metrics.ascent).toInt() + pad * 2
         val bitmap = Bitmap.createBitmap(width.coerceAtLeast(1), height.coerceAtLeast(1), Bitmap.Config.ARGB_8888)
-        Canvas(bitmap).drawText(text, pad.toFloat(), pad - metrics.ascent, paint)
+        Canvas(bitmap).drawText(text.forCanvas(), pad.toFloat(), pad - metrics.ascent, paint)
         return bitmap
     }
 }

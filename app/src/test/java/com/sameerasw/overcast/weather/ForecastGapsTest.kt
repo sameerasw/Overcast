@@ -96,4 +96,11 @@ class ForecastGapsTest {
         ForecastGaps.fillFrom(snapshot(null, uv = null), { complete }, listOf({ asked++; complete }))
         assertEquals(0, asked)
     }
+
+    @Test
+    fun altitudeIsFilledInButNeverReplaced() {
+        val high = snapshot(WeatherExtras(elevationM = 518.0), uv = null)
+        assertEquals(518.0, ForecastGaps.merge(snapshot(null, uv = null), high).extras!!.elevationM!!, 0.0)
+        assertEquals(-427.0, ForecastGaps.merge(snapshot(WeatherExtras(elevationM = -427.0), uv = null), high).extras!!.elevationM!!, 0.0)
+    }
 }

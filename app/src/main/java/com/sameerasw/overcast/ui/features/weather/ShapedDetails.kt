@@ -35,23 +35,27 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
@@ -67,6 +71,8 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
 import androidx.graphics.shapes.RoundedPolygon
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.sameerasw.overcast.R
 import com.sameerasw.overcast.data.repository.SettingsRepository
 import com.sameerasw.overcast.ui.components.WeatherDetailIcon
@@ -78,6 +84,7 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import kotlin.math.sqrt
 
 private const val INNER_ALPHA = 0.2f
 private const val PRESSURE_MIN_HPA = 960.0
@@ -89,6 +96,13 @@ private val TILE_CORNER = 40.dp
 private val TILE_GAP = 12.dp
 private val ROUND_CORNER = 500.dp
 private const val RISE_MILLIS = 1100
+private const val HIGHEST_TOWN_M = 5000.0
+private const val SUMMIT_ROUNDING = 0.25f
+private const val ARROW_EASING = 0.12f
+
+// Across the tile, and up from its bottom edge as a share of the tallest summit.
+private val FAR_RIDGE = listOf(-0.1f to 0.45f, 0.1f to 0.7f, 0.24f to 0.5f, 0.44f to 1f, 0.62f to 0.6f, 0.8f to 0.85f, 1.1f to 0.4f)
+private val NEAR_RIDGE = listOf(-0.1f to 0.3f, 0.22f to 0.6f, 0.42f to 0.3f, 0.68f to 0.65f, 0.86f to 0.35f, 1.1f to 0.5f)
 private const val STACKED_TITLE_SHARE = 0.85f
 
 // A fixed line height doesn't shrink with the text, so two lines would never fit the space they get.
@@ -113,6 +127,7 @@ private val DETAIL_KEYS = linkedMapOf(
     R.string.insight_vs_usual to "vs_usual",
     R.string.weather_detail_rain_chance to "rain_chance",
     R.string.weather_detail_uv to "uv",
+    R.string.weather_detail_wind to "wind",
     R.string.weather_detail_precipitation to "precipitation",
     R.string.weather_detail_pressure to "pressure",
     R.string.weather_detail_visibility to "visibility",
@@ -121,6 +136,7 @@ private val DETAIL_KEYS = linkedMapOf(
     R.string.weather_detail_sunshine to "sunshine",
     R.string.weather_detail_daylight to "daylight",
     R.string.uv_protection to "uv_protection",
+    R.string.weather_detail_altitude to "altitude",
     R.string.weather_detail_snow_depth to "snow_depth",
     R.string.weather_detail_freezing_level to "freezing_level",
     R.string.weather_detail_storm_risk to "storm_risk",
@@ -135,7 +151,8 @@ private fun SettingsRepository.detailOrder(): List<String> {
 // A translated comparison is a complete sentence, so keep its word order intact.
 internal fun Detail.numberAndUnit(): Pair<String, String> {
     val split = label == R.string.weather_detail_precipitation || label == R.string.weather_detail_pressure ||
-        label == R.string.weather_detail_visibility || label == R.string.weather_detail_uv
+        label == R.string.weather_detail_visibility || label == R.string.weather_detail_uv || label == R.string.weather_detail_altitude ||
+        label == R.string.weather_detail_wind
     if (!split) return value to ""
     val parts = value.replace("·", "").split(Regex("[\\s\u00a0\u202f]+")).filter { it.isNotBlank() }
     return parts.first() to parts.drop(1).joinToString(" ")
@@ -237,6 +254,7 @@ private fun tileShape(label: Int): Shape = when (label) {
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 internal fun innerPolygon(label: Int): RoundedPolygon? = when (label) {
     R.string.weather_detail_visibility -> MaterialShapes.Cookie12Sided
+    R.string.weather_detail_wind -> MaterialShapes.Arrow
     R.string.weather_detail_cloud_cover -> MaterialShapes.Clover4Leaf
     R.string.weather_detail_sunshine, R.string.weather_detail_daylight -> MaterialShapes.Sunny
     R.string.uv_protection -> MaterialShapes.VerySunny
@@ -267,20 +285,23 @@ private fun ShapedTile(detail: Detail, dewPoint: Detail?, snapshot: WeatherSnaps
     ) {
         val fill = palette.accent.copy(alpha = INNER_ALPHA)
         val entrance = popIn()
-        if (inner != null) InnerShape(label, inner, fill, entrance)
+        val windDirection = snapshot.extras?.windDirectionDeg?.toFloat()
+        if (inner != null && (windDirection != null || label != R.string.weather_detail_wind)) InnerShape(label, inner, fill, windDirection ?: 0f, entrance)
         when (label) {
             R.string.weather_detail_humidity -> WaveFill((snapshot.humidity ?: 0) / 100f, fill)
             R.string.weather_detail_precipitation -> RainStreaks(fill)
             R.string.weather_detail_pressure -> snapshot.extras?.pressureHpa?.let {
                 Gauge(((it - PRESSURE_MIN_HPA) / PRESSURE_SPAN_HPA).toFloat(), palette.accent, fill)
             }
+            R.string.weather_detail_altitude -> Mountains(snapshot.extras?.elevationM ?: 0.0, fill)
             R.string.weather_detail_rain_chance -> Gauge((snapshot.chanceOfRain ?: 0) / 100f, palette.accent, fill)
         }
         if (uv != null) Box(Modifier.fillMaxSize().graphicsLayer { entrance() }) { UvDots(uv) }
 
         val comparison = label == R.string.insight_vs_usual
         val (number, rest) = detail.numberAndUnit()
-        val inline = label == R.string.weather_detail_precipitation || label == R.string.weather_detail_visibility
+        val inline = label == R.string.weather_detail_precipitation || label == R.string.weather_detail_visibility ||
+            label == R.string.weather_detail_altitude
 
         Column(
             Modifier.graphicsLayer { entrance() }.fillMaxWidth().padding(horizontal = if (round) 26.dp else 18.dp),
@@ -394,10 +415,11 @@ private fun rise(target: Float): State<Float> {
 }
 
 @Composable
-private fun InnerShape(label: Int, shape: Shape, color: Color, entrance: GraphicsLayerScope.() -> Unit) {
+private fun InnerShape(label: Int, shape: Shape, color: Color, windDirection: Float, entrance: GraphicsLayerScope.() -> Unit) {
     val motion = when (label) {
         R.string.insight_vs_usual -> spin(24_000)
         R.string.weather_detail_visibility -> spin(40_000)
+        R.string.weather_detail_wind -> pointDownwind(windDirection)
         R.string.weather_detail_sunshine, R.string.weather_detail_daylight -> spin(30_000)
         R.string.uv_protection -> spin(36_000, clockwise = false)
         R.string.weather_detail_cloud_cover -> sway(8f, 5_000)
@@ -405,13 +427,29 @@ private fun InnerShape(label: Int, shape: Shape, color: Color, entrance: Graphic
         R.string.weather_detail_storm_risk -> popIn()
         else -> breathe(0.93f, 1.04f, 3_500)
     }
-    Box(Modifier.fillMaxSize().graphicsLayer { entrance() }.padding(14.dp).graphicsLayer { motion() }.clip(shape).background(color))
+    Box(Modifier.fillMaxSize().graphicsLayer { entrance() }.padding(if (label == R.string.weather_detail_wind) 28.dp else 14.dp).graphicsLayer { motion() }.clip(shape).background(color))
 }
 
 @Composable
 private fun spin(durationMillis: Int, clockwise: Boolean = true): GraphicsLayerScope.() -> Unit {
     val phase = loop(durationMillis)
     return { rotationZ = phase.value * if (clockwise) 360f else -360f }
+}
+
+// Wind directions name where it comes from, so the arrow turns half way round to point where it's going.
+@Composable
+private fun pointDownwind(directionDeg: Float): GraphicsLayerScope.() -> Unit {
+    val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsState()
+    val heading = rememberFacingHeading(lifecycle.isAtLeast(Lifecycle.State.RESUMED))
+    val rotation = remember { mutableFloatStateOf(directionDeg + 180f) }
+    LaunchedEffect(heading, directionDeg) {
+        while (true) withFrameNanos {
+            // The short way round, so passing north doesn't spin the arrow a full turn.
+            val delta = (directionDeg - heading.value - rotation.floatValue).mod(360f) - 180f
+            rotation.floatValue += delta * ARROW_EASING
+        }
+    }
+    return { rotationZ = rotation.floatValue }
 }
 
 @Composable
@@ -462,6 +500,35 @@ private fun WaveFill(fraction: Float, color: Color) {
             close()
         }
         drawPath(path, color)
+    }
+}
+
+@Composable
+private fun Mountains(elevationM: Double, color: Color) {
+    val height = rise(0.25f + 0.4f * sqrt((elevationM / HIGHEST_TOWN_M).coerceIn(0.0, 1.0)).toFloat())
+    val drift = loop(7_000, reverse = true)
+    Canvas(Modifier.fillMaxSize()) {
+        val shift = lerp(-0.04f, 0.04f, drift.value) * size.width
+        drawPath(ridge(FAR_RIDGE, height.value, shift), color)
+        drawPath(ridge(NEAR_RIDGE, height.value, -shift), color)
+    }
+}
+
+private fun DrawScope.ridge(points: List<Pair<Float, Float>>, height: Float, shift: Float): Path {
+    val peaks = points.map { (x, y) -> Offset(x * size.width + shift, size.height * (1f - y * height)) }
+    return Path().apply {
+        moveTo(peaks.first().x, size.height)
+        lineTo(peaks.first().x, peaks.first().y)
+        // Stops short of each point on both sides, which rounds the summits and valleys.
+        peaks.windowed(3).forEach { (before, peak, next) ->
+            val from = lerp(peak, before, SUMMIT_ROUNDING)
+            val to = lerp(peak, next, SUMMIT_ROUNDING)
+            lineTo(from.x, from.y)
+            quadraticTo(peak.x, peak.y, to.x, to.y)
+        }
+        lineTo(peaks.last().x, peaks.last().y)
+        lineTo(peaks.last().x, size.height)
+        close()
     }
 }
 

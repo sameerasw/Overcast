@@ -862,6 +862,17 @@ fun WeatherScreen(
                     RoundedCornerShape(28.dp)
                 }
             }
+            val statusBars = WindowInsets.statusBars
+            val locationHeightPx = remember(density) { mutableIntStateOf(with(density) { LOCATION_HEIGHT.roundToPx() }) }
+            // Eases back up as the location fades out in ambient mode.
+            val skyCeiling = {
+                if (locationAtTop) {
+                    val clearance = with(density) { (LOCATION_TOP_GAP + LOCATION_SKY_GAP + SKY_BODY_RADIUS).toPx() }
+                    (statusBars.getTop(density) + locationHeightPx.intValue + clearance) * (1f - ambient.floatValue)
+                } else {
+                    0f
+                }
+            }
             Box(
                 Modifier
                     .fillMaxSize()
@@ -878,7 +889,7 @@ fun WeatherScreen(
                     }
                     .then(if (mapHost.active || forecastSheetTarget != null) Modifier.unspoken() else Modifier)
                     .background(palette.base)
-                    .weatherGlass(effectSpec, snapshot, presentation.clock, { collapse.floatValue }, effectRamp, !sheetOpen && !mapHost.active),
+                    .weatherGlass(effectSpec, snapshot, presentation.clock, { collapse.floatValue }, effectRamp, !sheetOpen && !mapHost.active, ceiling = skyCeiling),
             ) {
                 val expandedFadePx = with(density) { 36.dp.toPx() }
                 val collapsedFadeExtraPx = with(density) { 16.dp.toPx() }
@@ -910,6 +921,7 @@ fun WeatherScreen(
                         collapse = { collapse.floatValue },
                         haptics = effectHaptics.takeIf { effectRamp > 0.6f },
                         lightning = lightning,
+                        ceiling = skyCeiling,
                     )
                     if (effectRamp > 0f) {
                         val surfaceBuffer = remember { ArrayList<RainSurface>(24) }
@@ -928,6 +940,7 @@ fun WeatherScreen(
                                         (1f - collapse.floatValue * 1.6f).coerceIn(0f, 1f),
                                         1f,
                                         -collapse.floatValue * 60.dp.toPx(),
+                                        skyCeiling(),
                                     )
                                 }
                             },
@@ -1471,14 +1484,14 @@ fun WeatherScreen(
                                 ) {
                                     Spacer(
                                         Modifier.layout { measurable, constraints ->
-                                            val height = lerp(14.dp.toPx(), 0f, collapse.floatValue).roundToInt()
+                                            val height = lerp(LOCATION_TOP_GAP.toPx(), 0f, collapse.floatValue).roundToInt()
                                             val placeable = measurable.measure(constraints.copy(minHeight = height, maxHeight = height))
                                             layout(placeable.width, height) { placeable.place(0, 0) }
                                         },
                                     )
                                     if (locationAtTop) {
                                         Box(Modifier.foldAway { maxOf(((collapse.floatValue - 0.25f) / 0.5f).coerceIn(0f, 1f), ambient.floatValue) }) {
-                                            LocationChip(snapshot, skyPalette, backdrop, { overlayOrigin }, Modifier.padding(horizontal = SIDE_PADDING), onClick = { showLocations = true })
+                                            LocationChip(snapshot, skyPalette, backdrop, { overlayOrigin }, Modifier.padding(horizontal = SIDE_PADDING).onSizeChanged { locationHeightPx.intValue = it.height }, onClick = { showLocations = true })
                                         }
                                     }
                                     val menuLabel = stringResource(R.string.action_menu)
@@ -1669,9 +1682,13 @@ internal fun WeatherSnapshot.atSkyTime(time: Long): WeatherSnapshot =
     skyState(this, time)?.let { (_, isSun) -> copy(isDay = isSun) } ?: this
 
 internal val SKY_HEIGHT = 360.dp
+private val SKY_BODY_RADIUS = 20.dp
+private val LOCATION_TOP_GAP = 14.dp
+private val LOCATION_HEIGHT = 52.dp
+private val LOCATION_SKY_GAP = 12.dp
 
 @Composable
-internal fun SkyBody(snapshot: WeatherSnapshot, now: () -> Long, collapse: () -> Float, rise: () -> Float = { 1f }) {
+internal fun SkyBody(snapshot: WeatherSnapshot, now: () -> Long, collapse: () -> Float, rise: () -> Float = { 1f }, ceiling: () -> Float = { 0f }) {
     val currentCollapse by rememberUpdatedState(collapse)
     val hidden by remember { derivedStateOf { currentCollapse() * 1.6f >= 1f } }
     if (hidden) return
@@ -1681,14 +1698,16 @@ internal fun SkyBody(snapshot: WeatherSnapshot, now: () -> Long, collapse: () ->
             .height(SKY_HEIGHT)
             .graphicsLayer { translationY = -collapse() * 60.dp.toPx() },
     ) {
-        drawSkyBody(snapshot, now(), (1f - collapse() * 1.6f).coerceIn(0f, 1f), rise())
+        drawSkyBody(snapshot, now(), (1f - collapse() * 1.6f).coerceIn(0f, 1f), rise(), ceiling())
     }
 }
 
-private fun skyPoint(size: Size, shown: Float) = Offset(
-    size.width * (0.9f - 0.8f * shown),
-    size.height * 0.66f - size.height * 0.4f * kotlin.math.sin(Math.PI.toFloat() * shown),
-)
+// The ceiling is the highest the middle of the sun or moon may climb, to stay clear of what is shown above it.
+internal fun skyPoint(size: Size, shown: Float, ceiling: Float = 0f): Offset {
+    val horizon = size.height * 0.66f
+    val climb = minOf(size.height * 0.4f, horizon - ceiling).coerceAtLeast(0f)
+    return Offset(size.width * (0.9f - 0.8f * shown), horizon - climb * kotlin.math.sin(Math.PI.toFloat() * shown))
+}
 
 internal fun DrawScope.skySunAnchor(
     snapshot: WeatherSnapshot,
@@ -1697,22 +1716,23 @@ internal fun DrawScope.skySunAnchor(
     hide: Float = 1f,
     rise: Float = 1f,
     offsetY: Float = 0f,
+    ceiling: Float = 0f,
 ): SunAnchor? {
     val (t, isSun) = skyState(snapshot, time) ?: return null
     if (!isSun) return null
     val shown = t * rise
     val horizonFade = (minOf(shown, 1f - shown) / 0.1f).coerceIn(0f, 1f)
-    val point = skyPoint(skySize, shown)
+    val point = skyPoint(skySize, shown, ceiling)
     return SunAnchor(Offset(point.x, point.y + offsetY), hide * horizonFade)
 }
 
-internal fun DrawScope.drawSkyBody(snapshot: WeatherSnapshot, time: Long, hide: Float = 1f, rise: Float = 1f) {
+internal fun DrawScope.drawSkyBody(snapshot: WeatherSnapshot, time: Long, hide: Float = 1f, rise: Float = 1f, ceiling: Float = 0f) {
     val (t, isSun) = skyState(snapshot, time) ?: return
     val color = if (isSun) Color(0xFFFFE2A8) else Color(0xFFE6ECFF)
     val moonPhase = snapshot.moonPhaseAt(time)
     val shown = t * rise
     val horizonFade = (minOf(shown, 1f - shown) / 0.1f).coerceIn(0f, 1f)
-    val (x, y) = skyPoint(size, shown)
+    val (x, y) = skyPoint(size, shown, ceiling)
     val alpha = 0.5f * hide * horizonFade
     val glowRadius = 110.dp.toPx()
     drawCircle(
@@ -1725,9 +1745,9 @@ internal fun DrawScope.drawSkyBody(snapshot: WeatherSnapshot, time: Long, hide: 
         center = Offset(x, y),
     )
     if (isSun) {
-        drawCircle(color.copy(alpha = alpha * 0.7f), radius = 20.dp.toPx(), center = Offset(x, y))
+        drawCircle(color.copy(alpha = alpha * 0.7f), radius = SKY_BODY_RADIUS.toPx(), center = Offset(x, y))
     } else {
-        drawMoonPhase(Offset(x, y), 20.dp.toPx(), moonPhase, color, litAlpha = alpha * 0.8f, darkAlpha = alpha * 0.16f)
+        drawMoonPhase(Offset(x, y), SKY_BODY_RADIUS.toPx(), moonPhase, color, litAlpha = alpha * 0.8f, darkAlpha = alpha * 0.16f)
     }
 }
 

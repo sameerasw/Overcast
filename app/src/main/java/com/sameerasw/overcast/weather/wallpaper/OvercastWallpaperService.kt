@@ -265,11 +265,15 @@ class OvercastWallpaperService : WallpaperService() {
                 while (true) {
                     val lights = sceneLights
                     val planes = scenePlanes
+                    if (planes == null) {
+                        delay(LIGHTS_IDLE_MS)
+                        continue
+                    }
                     val width = surfaceWidth
                     val presentation = present(System.currentTimeMillis())
                     val ink = sceneTint(presentation.palette).toArgb()
                     val wideHaze = haze
-                    val fading = planes != null && withContext(Dispatchers.Default) {
+                    val fading = withContext(Dispatchers.Default) {
                         val sceneWidth = width * (1f + 2f * PARALLAX)
                         if (planes.prepare(ceil(sceneWidth).toInt(), ceil(width * SCENE_ASPECT).toInt())) planesVersion++
                         lights?.step(planes, presentation.night, SystemClock.uptimeMillis(), presentation.animated, ink, wideHaze) == true || !planes.isReady
@@ -325,7 +329,7 @@ class OvercastWallpaperService : WallpaperService() {
 
         override fun onZoomChanged(zoom: Float) {
             systemZoom = zoom.coerceIn(0f, 1f)
-            if (!visible) drawFrame()
+            if (!visible && surfaceHolder.surface?.isValid == true) drawFrame()
         }
 
         override fun onOffsetsChanged(xOffset: Float, yOffset: Float, xOffsetStep: Float, yOffsetStep: Float, xPixelOffset: Int, yPixelOffset: Int) {

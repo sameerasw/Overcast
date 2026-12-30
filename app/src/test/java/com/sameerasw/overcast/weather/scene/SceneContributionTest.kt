@@ -23,7 +23,7 @@ class SceneContributionTest {
 
     @Test fun fieldsExistInTheIssueForm() {
         val name = ".github/ISSUE_TEMPLATE/scene_contribution.yml"
-        val form = listOf(name, "../$name").map(::File).first { it.exists() }.readText()
+        val form = listOf(name, "../$name").map(::File).first { it.exists() }.readText().replace("\r\n", "\n")
         (fields(CityResult("Kandy", "", "Sri Lanka", 7.29, 80.63)).keys - setOf("template", "title")).forEach {
             assertTrue(it, form.contains("id: $it\n"))
         }

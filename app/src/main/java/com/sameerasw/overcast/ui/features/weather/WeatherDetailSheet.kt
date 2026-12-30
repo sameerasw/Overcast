@@ -1682,7 +1682,7 @@ fun WeatherScreen(
                 AskSheet(snapshot, units, onDismiss = { showAsk = false })
             }
             if (showShare && snapshot != null) {
-                ShareSheet(snapshot, units, WeatherPalette.from(snapshot, now), effectSpec, onDismiss = { showShare = false })
+                ShareSheet(snapshot, units, now, skyPalette.isLight, effectSpec, onDismiss = { showShare = false })
             }
         }
         }

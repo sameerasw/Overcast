@@ -55,6 +55,7 @@ internal fun WidgetPages(mode: WidgetBackground, named: Boolean = false, page: @
     val snaps = Build.VERSION.SDK_INT >= 37 && mode != WidgetBackground.BLUR
     val metrics = context.resources.displayMetrics
     val pagePixels = (size.width.value * size.height.value * metrics.density * metrics.density).coerceAtMost(MAX_PAGE_PIXELS)
+    remember(snaps) { snaps && LiveClock.isReady }
     val scale = if (snaps) {
         snapBitmapScale(pagePixels, weathers.size)
     } else {

@@ -282,6 +282,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import com.sameerasw.overcast.weather.effects.WeatherEffectLayer
+import com.sameerasw.overcast.weather.sky.MoonPasses
 import com.sameerasw.overcast.weather.withoutIsolates
 import java.util.concurrent.ConcurrentHashMap
 
@@ -1677,6 +1678,20 @@ internal fun skyState(snapshot: WeatherSnapshot, now: Long): Pair<Float, Boolean
     return t to isSun
 }
 
+internal class BodyInSky(val progress: Float, val isSun: Boolean, val fade: Float)
+
+// The sun by day. By night the moon, but only while it's really up.
+internal fun bodyInSky(snapshot: WeatherSnapshot, now: Long): BodyInSky? {
+    val (t, isSun) = skyState(snapshot, now) ?: return null
+    // Forecasts saved before places were kept with them.
+    if (isSun || snapshot.latitude == null || snapshot.longitude == null) return BodyInSky(t, isSun, 1f)
+    val progress = MoonPasses.progress(now, snapshot.latitude, snapshot.longitude) ?: return null
+    // It can already be high up when the sun sets, so it comes and goes with the dark.
+    return BodyInSky(progress, isSun = false, fade = (minOf(t, 1f - t) / DUSK_SHARE).coerceIn(0f, 1f))
+}
+
+private const val DUSK_SHARE = 0.05f
+
 // A cached snapshot keeps the day flag from when it was fetched, which can disagree with the body being drawn.
 internal fun WeatherSnapshot.atSkyTime(time: Long): WeatherSnapshot =
     skyState(this, time)?.let { (_, isSun) -> copy(isDay = isSun) } ?: this
@@ -1728,11 +1743,12 @@ internal fun DrawScope.skySunAnchor(
 }
 
 internal fun DrawScope.drawSkyBody(snapshot: WeatherSnapshot, time: Long, hide: Float = 1f, rise: Float = 1f, ceiling: Float = 0f) {
-    val (t, isSun) = skyState(snapshot, time) ?: return
+    val body = bodyInSky(snapshot, time) ?: return
+    val isSun = body.isSun
     val color = if (isSun) Color(0xFFFFE2A8) else Color(0xFFE6ECFF)
     val moonPhase = snapshot.moonPhaseAt(time)
-    val shown = t * rise
-    val horizonFade = (minOf(shown, 1f - shown) / 0.1f).coerceIn(0f, 1f)
+    val shown = body.progress * rise
+    val horizonFade = (minOf(shown, 1f - shown) / 0.1f).coerceIn(0f, 1f) * body.fade
     val (x, y) = skyPoint(size, shown, ceiling)
     val alpha = 0.5f * hide * horizonFade
     val glowRadius = 110.dp.toPx()

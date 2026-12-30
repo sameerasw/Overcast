@@ -167,6 +167,8 @@ object WeatherRepository {
                 val snapshot = fetched.copy(
                     zoneId = fetched.zoneId ?: TimeZoneResolver.resolve(app, location),
                     alerts = knownAlerts ?: fetched.alerts,
+                    latitude = location.latitude,
+                    longitude = location.longitude,
                 )
                 cache = cache.copy(snapshot = snapshot, lastFetchKey = fetchKey, lastFetchLocation = location)
                 persist(app)

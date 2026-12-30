@@ -371,11 +371,11 @@ internal fun Modifier.weatherGlass(
     val collapseShiftPx = with(density) { 60.dp.toPx() }
     val fallbackYPx = with(density) { 150.dp.toPx() }
     return rainOnGlass((rain?.intensity ?: 0f) * intensityScale, rain?.slant ?: 0f) {
-        val sky = snapshot?.let { skyState(it, now()) }
+        val sky = snapshot?.let { bodyInSky(it, now()) }
         if (sky == null) {
             Offset(0.5f, fallbackYPx - collapse() * collapseShiftPx)
         } else {
-            skyPoint(Size(1f, skyHeightPx), sky.first * rise(), ceiling()) - Offset(0f, collapse() * collapseShiftPx)
+            skyPoint(Size(1f, skyHeightPx), sky.progress * rise(), ceiling()) - Offset(0f, collapse() * collapseShiftPx)
         }
     }
 }

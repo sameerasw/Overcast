@@ -9,6 +9,7 @@
     <string name="weather_alert_until">Jusqu\'à %1$s</string>
     <string name="weather_api_key_title">Clé API</string>
     <string name="weather_detail_cloud_cover">Couverture nuageuse</string>
+    <string name="weather_detail_altitude">Altitude</string>
     <string name="weather_detail_dew_point">Point de rosée</string>
     <string name="weather_detail_gusts">Rafales</string>
     <string name="weather_detail_direction">Direction</string>
@@ -64,6 +65,8 @@
     <string name="weather_detail_visibility">Visibilité</string>
     <string name="weather_detail_wind">Vent</string>
     <string name="weather_effects_title">Effets de météo</string>
+    <string name="weather_login_email">E-mail</string>
+    <string name="weather_login_password">Mot de passe</string>
     <string name="weather_error_invalid_key">La clé API a été refusée</string>
     <string name="weather_error_location_permission">L\'autorisation de localisation est nécessaire pour la localisation actuelle</string>
     <string name="weather_error_missing_key">Ajouter une clé d\'API dans les options météo</string>
@@ -88,17 +91,27 @@
     <string name="provider_about_metno">Le service météorologique national de la Norvège, la source derrière Yr.</string>
     <string name="provider_about_nws">Les prévisions et avertissements officiels des États-Unis.</string>
     <string name="provider_about_imgw">Le service de météo national de la Pologne. Les stations en direct et les avertissements officiels en polonais, avec les prévisions de Open-Meteo.</string>
+    <string name="provider_about_imd">La météo nationale indienne, les prévisions de la station de 7 jours, avec les détails horaires de Open-Meteo. A besoin d\'un compte IMD, et le DMI ne peut accepter que les clés provenant d\'adresses IP approuvées.</string>
     <string name="provider_about_pirateweather">Construit pour remplacer Dark Sky, en utilisant des modèles météorologiques publics.</string>
     <string name="provider_about_tomorrowio">Service de prévision commercial.</string>
     <string name="provider_about_visualcrossing">Service commercial qui combine les stations et les modèles de prévisions.</string>
     <string name="provider_about_openweathermap">Service commercial, la même clé fonctionne aussi pour son radar de pluie.</string>
+    <string name="provider_about_weatherapi">Service commercial avec une prévision de 3 jours.</string>
+    <string name="provider_about_accuweather">Service commercial avec une prévision de 5 jours.</string>
+    <string name="provider_about_twc">Prévisions de 5 jours. Les clés gratuites sont fournies avec la possession d\'une station météo personnelle et ne peuvent couvrir que les prévisions quotidiennes.</string>
+    <string name="provider_about_yandex">Aujourd\'hui et demain seulement, rafraichis toutes les 50 minutes, les clés gratuites sont à usage personnel.</string>
     <string name="ai_about_ondevice">Gemini Nano, qui fonctionne sur votre appareil.</string>
     <string name="ai_about_gemini">Modèles Gemini de Google.</string>
     <string name="ai_about_openai">Les modèles d\'OpenAI, ou tout autre serveur avec une API compatible.</string>
+    <string name="ai_about_openrouter">Modèles de nombreuses entreprises derrière une clé.</string>
+    <string name="aqi_about_openmeteo">L\'indice de qualité de l\'air et les polluants sont disponibles en Europe.</string>
     <string name="radar_about_rainviewer">Aperçu visuel des pluies récentes a portée des radars météorologiques.</string>
     <string name="radar_about_openweathermap">Une carte des pluies actuelles. Utilise votre clé OpenWeatherMap de votre fournisseur météo.</string>
+    <string name="provider_worldwide">Mondiale</string>
     <string name="provider_only_us">États-Unis uniquement</string>
     <string name="provider_only_poland">Pologne uniquement</string>
+    <string name="provider_only_spain">Espagne seulement</string>
+    <string name="provider_only_india">Inde seulement</string>
     <string name="provider_no_key">Aucune clé API</string>
     <string name="provider_needs_key">Nécessite une clé API</string>
     <string name="provider_daily_forecast">Prévisions quotidiennes</string>
@@ -110,6 +123,7 @@
     <string name="weather_search_no_results">Aucune ville trouvée</string>
     <string name="weather_section_display">Affichage</string>
     <string name="island_provider_label">Météo</string>
+    <string name="island_provider_description">Overcast veut montrer la météo en direct, les alertes et les prévisions sur votre île.</string>
     <string name="weather_section_screensaver">Économiseur d\'écran</string>
     <string name="screensaver_description">Afficher la météo actuelle</string>
     <string name="island_show_icon">Afficher l\'icône</string>
@@ -121,10 +135,13 @@
     <string name="weather_section_units">Unités</string>
     <string name="weather_section_source">Source</string>
     <string name="weather_section_share">Envoyer la météo à</string>
+    <string name="permission_read_weather">lire la météo depuis Overcast</string>
+    <string name="permission_read_weather_description">Permet à l\'application de lire la météo, les prévisions et les avertissements affichés dans Overcast, y compris le nom de votre lieu.</string>
     <string name="weather_sim_time_auto">Automatique</string>
     <string name="weather_sim_time_dawn">Aube</string>
     <string name="weather_sim_time_day">Jour</string>
     <string name="weather_sim_time_dusk">Crépuscule</string>
+    <string name="weather_sim_time_evening">Soirée</string>
     <string name="weather_sim_time_night">Nuit</string>
     <string name="weather_icon_style_title">Style des icônes</string>
     <string name="icon_pack_import">Importer un pack d\'icônes</string>
@@ -138,6 +155,20 @@
     <string name="icon_pack_error_size">Le pack d\'icônes est trop volumineux</string>
     <string name="icon_pack_error_no_icons">Aucune icône météo trouvée. Vérifiez les noms de fichiers dans le zip.</string>
     <string name="icon_pack_error_manifest">pack.json ne peut pas être lu</string>
+    <string name="icon_pack_error_missing">%1$s est listé dans pack.json mais n\'est pas dans le zip</string>
+    <string name="icon_pack_error_type">%1$s n\'est pas un fichier PNG, WebP ou SVG</string>
+    <string name="icon_pack_error_image">%1$s ne peut pas être lu en tant qu\'image</string>
+    <string name="weather_icon_style_rounded">Arrondi</string>
+    <string name="weather_icon_style_filled">Rempli</string>
+    <string name="widget_weather_description">Température et conditions, sans arrière-plan</string>
+    <string name="widget_hourly_label">Overcast par heure</string>
+    <string name="widget_hourly_description">Prévision horaire qui montre plus d\'heures au fur et à mesure que vous l\'élargissez</string>
+    <string name="widget_hourly_now">Actuel</string>
+    <string name="widget_daily_label">Overcast quotidien</string>
+    <string name="widget_daily_description">Prévision horaire qui montre plus de jour au fur et à mesure que vous l\'élargissez</string>
+    <string name="widget_card_label">Carte Overcast</string>
+    <string name="widget_card_description">Météo actuelle avec prévision horaire</string>
+    <string name="widget_details_label">Détail de l\'overcast</string>
     <!-- Required by the Yandex Weather terms (point 2.4); keep the wording. -->
     <!-- Localized display units, directions and sky-event names. -->
     <!-- Settings, simulation labels and built-in credits. -->

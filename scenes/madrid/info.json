@@ -1,0 +1,10 @@
+{
+  "name": "Madrid",
+  "country": "Spain",
+  "latitude": 40.4168,
+  "longitude": -3.7038,
+  "radiusKm": 35,
+  "credit": "GP",
+  "issue": 231,
+  "reviewed": true
+}

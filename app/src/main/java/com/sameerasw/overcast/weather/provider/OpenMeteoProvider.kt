@@ -162,8 +162,8 @@ class OpenMeteoProvider : WeatherProvider {
             humidity = current.optInt("relative_humidity_2m"),
             windKph = current.optDouble("wind_speed_10m"),
             chanceOfRain = daily.optJSONArray("precipitation_probability_max")?.optInt(0) ?: 0,
-            highC = dailyList.firstOrNull()?.highC ?: dailyNumber("temperature_2m_max", 0) ?: temp,
-            lowC = dailyList.firstOrNull()?.lowC ?: dailyNumber("temperature_2m_min", 0) ?: temp,
+            highC = todayValue(daily, "temperature_2m_max", temp),
+            lowC = todayValue(daily, "temperature_2m_min", temp),
             hourly = hourly,
             alerts = emptyList(),
             updatedAt = now,
@@ -189,6 +189,9 @@ class OpenMeteoProvider : WeatherProvider {
             zoneId = json.optString("timezone").takeIf { it.isNotBlank() },
         )
     }
+
+    internal fun todayValue(daily: JSONObject, name: String, fallback: Double): Double =
+        daily.optJSONArray(name)?.takeIf { !it.isNull(0) }?.getDouble(0) ?: fallback
 
     // https://open-meteo.com/en/docs (WMO weather interpretation codes)
     internal fun conditionFor(code: Int): WeatherCondition = when (code) {

@@ -28,7 +28,9 @@ import androidx.core.graphics.drawable.toBitmap
 import androidx.graphics.shapes.RoundedPolygon
 import androidx.graphics.shapes.toPath
 import com.sameerasw.overcast.ui.features.weather.drawMoonPhase
+import com.sameerasw.overcast.weather.forCanvas
 import com.sameerasw.overcast.weather.icons.WeatherIconArt
+import com.sameerasw.overcast.weather.isRtlLocale
 import com.sameerasw.overcast.weather.rtlSign
 import kotlin.math.PI
 import kotlin.math.cos
@@ -114,8 +116,9 @@ internal fun tileFace(context: Context, tile: StackTile, sizePx: Int, labelled: 
     val total = numberWidth + gap * fit + unit.measureText(tile.unit)
     val baseline = number.baseline(size * if (labelled) 0.53f else 0.62f)
     val start = (size - total) / 2
-    canvas.drawText(tile.number, start, baseline, number)
-    canvas.drawText(tile.unit, start + numberWidth + gap * fit, baseline, unit)
+    val rtl = isRtlLocale()
+    canvas.drawText(tile.number.forCanvas(), if (rtl) size - start - numberWidth else start, baseline, number)
+    canvas.drawText(tile.unit.forCanvas(), if (rtl) start else start + numberWidth + gap * fit, baseline, unit)
     if (labelled) {
         val label = tileLabel(context, tile.label, size, size * if (tile.isSquare) 0.8f else if (tile.gauge != null) 0.52f else 0.62f)
         canvas.translate((size - label.width) / 2, size * 0.655f)

@@ -98,7 +98,7 @@ object WeatherFormat {
             "h" -> R.string.weather_unit_h
             "m³/s" -> R.string.weather_unit_flow
             "µg/m³" -> R.string.weather_unit_concentration
-            else -> return symbol
+            else -> return localizedSymbol(symbol)
         }
         return context.getString(resource)
     }

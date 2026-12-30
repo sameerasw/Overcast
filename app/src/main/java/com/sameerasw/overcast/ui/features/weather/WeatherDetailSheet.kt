@@ -282,6 +282,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import com.sameerasw.overcast.weather.effects.WeatherEffectLayer
+import com.sameerasw.overcast.weather.withoutIsolates
 import java.util.concurrent.ConcurrentHashMap
 
 internal class WeatherPresentation(
@@ -1861,7 +1862,7 @@ internal fun temperatureFont(widthAxis: Int, weightAxis: Int): FontFamily {
 internal fun Header(snapshot: WeatherSnapshot, unit: TemperatureUnit, palette: WeatherPalette, progressOf: () -> Float, ambientOf: () -> Float, modifier: Modifier) {
     val progress = progressOf()
     val ambient = ambientOf()
-    val signedNumber = WeatherFormat.temperature(snapshot.tempC, unit).removeSuffix("°").filterNot { it == '\u2066' || it == '\u2069' }
+    val signedNumber = WeatherFormat.temperature(snapshot.tempC, unit).withoutIsolates().removeSuffix("°")
     val negative = (signedNumber.toIntOrNull() ?: 0) < 0
     val number = if (negative) signedNumber.removePrefix("-") else signedNumber
     var previousNumber by remember { mutableStateOf(signedNumber) }

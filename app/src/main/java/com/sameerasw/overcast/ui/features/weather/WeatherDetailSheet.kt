@@ -2336,6 +2336,8 @@ internal fun snapshotDetails(
         (snapshot.upcomingHours(now).firstOrNull()?.uvIndex ?: extras?.uvIndex)?.let {
             add(Detail(WeatherDetailSlot.UV, R.string.weather_detail_uv, uvText(context, it)))
         }
+        val direction = extras?.windDirectionDeg?.let { " ${compass(it, context)}" }.orEmpty()
+        add(Detail(WeatherDetailSlot.WIND, R.string.weather_detail_wind, WeatherFormat.wind(snapshot.windKph, units.wind, context) + direction))
         extras?.precipitationMm?.let {
             add(Detail(WeatherDetailSlot.PRECIPITATION, R.string.weather_detail_precipitation, WeatherFormat.precipitation(it, units.precipitation, context)))
         }

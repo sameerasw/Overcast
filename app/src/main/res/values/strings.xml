@@ -764,6 +764,7 @@
     <string name="detail_about_vs_usual">How today compares with what is normal here for this time of year.</string>
     <string name="detail_about_rain_chance">How likely it is to rain at all. It says nothing about how hard or how long it will rain.</string>
     <string name="detail_about_uv">The strength of the sun\'s ultraviolet rays. From 3 upwards, protect your skin and eyes.</string>
+    <string name="detail_about_wind">How fast the air is moving, and the direction it is blowing from.</string>
     <string name="detail_about_precipitation">Water that has fallen recently as rain, or as melted snow. The time it covers depends on your weather source.</string>
     <string name="detail_about_pressure">The weight of the air above you. Falling pressure often brings unsettled weather, and rising pressure calmer skies.</string>
     <string name="detail_about_visibility">How far away you can clearly see. Fog, haze, rain and smoke reduce it.</string>

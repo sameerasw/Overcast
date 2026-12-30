@@ -258,6 +258,17 @@
     <string name="wallpaper_set">ライブ壁紙</string>
     <string name="wallpaper_smooth">滑らかなアニメーション</string>
     <string name="wallpaper_effects">天候エフェクトを表示</string>
+    <string name="wallpaper_clock_size">サイズ</string>
+    <string name="wallpaper_clock_vertical">垂直位置</string>
+    <string name="wallpaper_clock_horizontal">水平位置</string>
+    <string name="wallpaper_clock_weight">高さ</string>
+    <string name="wallpaper_clock_width">幅</string>
+    <string name="wallpaper_clock_stretch">伸縮</string>
+    <string name="wallpaper_clock_letter_spacing">文字間隔</string>
+    <string name="wallpaper_clock_round">丸み</string>
+    <string name="wallpaper_clock_slant">傾き</string>
+    <string name="wallpaper_clock_grade">太さ</string>
+    <string name="wallpaper_clock_opacity">不透明度</string>
     <string name="wallpaper_description">あなたがいる場所のライブ天気</string>
     <string name="sky_now">現在</string>
     <string name="sky_events_title">天文現象</string>

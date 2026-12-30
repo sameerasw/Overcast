@@ -58,14 +58,14 @@ internal object Spoken {
     }
 
     fun dayRange(context: Context, days: List<HistoryDay>, unit: TemperatureUnit): String {
-        val date = WeatherTime.formatter("d MMMM")
+        val date = WeatherTime.dateFormatter("dMMMM")
         fun entry(label: Int, day: HistoryDay) =
             "${context.getString(label)} ${WeatherFormat.temperature(day.highC, unit)}, ${date.format(Date(day.dayMillis))}"
         return listOf(entry(R.string.history_warmest, days.maxBy { it.highC }), entry(R.string.history_coolest, days.minBy { it.highC })).joinToString(". ")
     }
 
     fun historyDay(context: Context, day: HistoryDay, units: WeatherUnits): String = listOfNotNull(
-        WeatherTime.formatter("EEEE, d MMMM").format(Date(day.dayMillis)),
+        WeatherTime.dateFormatter("EEEEdMMMM").format(Date(day.dayMillis)),
         "${context.getString(R.string.history_actual)} ${WeatherFormat.temperature(day.highC, units.temperature)}",
         day.lowC?.let { "${context.getString(R.string.history_low)} ${WeatherFormat.temperature(it, units.temperature)}" },
         day.normalHighC?.let { "${context.getString(R.string.history_usual)} ${WeatherFormat.temperature(it, units.temperature)}" },

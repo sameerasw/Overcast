@@ -2509,12 +2509,15 @@ private fun SkyEventRow(event: SkyEvent, palette: WeatherPalette, now: Long, onS
     val view = LocalView.current
     val title = skyEventTitle(event)
     val past = event.timeMillis < now - 60 * 60_000L
-    val day = WeatherTime.formatter("EEE d MMM").format(Date(event.timeMillis))
-    val relative = if (abs(event.timeMillis - now) < 60 * 60_000L) {
-        stringResource(R.string.sky_now)
-    } else {
-        DateUtils.getRelativeTimeSpanString(event.timeMillis, now, DateUtils.DAY_IN_MILLIS).toString()
+    val distance = abs(event.timeMillis - now)
+    // From a week away the relative time is a full date itself.
+    val relative = when {
+        distance < 60 * 60_000L -> stringResource(R.string.sky_now)
+        distance < DateUtils.WEEK_IN_MILLIS -> DateUtils.getRelativeTimeSpanString(event.timeMillis, now, DateUtils.DAY_IN_MILLIS).toString()
+        else -> null
     }
+    val sameYear = WeatherTime.calendar(event.timeMillis).get(Calendar.YEAR) == WeatherTime.calendar(now).get(Calendar.YEAR)
+    val day = WeatherTime.dateFormatter(if (relative != null || sameYear) "EEEdMMM" else "yMMMEEEd").format(Date(event.timeMillis))
     val detail = listOfNotNull(event.detailRes?.let { context.getString(it) }, event.detail).takeIf { !past }.orEmpty()
     Surface(color = palette.card, shape = MaterialTheme.shapes.extraSmall, modifier = Modifier.fillMaxWidth()) {
         Row(
@@ -2540,7 +2543,7 @@ private fun SkyEventRow(event: SkyEvent, palette: WeatherPalette, now: Long, onS
             Column(Modifier.weight(1f)) {
                 Text(title, color = palette.onBase, style = MaterialTheme.typography.titleSmall)
                 Text(
-                    (listOf("$relative · $day") + detail).joinToString(" · "),
+                    (listOfNotNull(relative, day) + detail).joinToString(" · "),
                     color = palette.onBaseMuted,
                     style = MaterialTheme.typography.bodySmall,
                 )

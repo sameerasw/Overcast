@@ -1,6 +1,7 @@
 package com.sameerasw.overcast.weather
 
 import android.content.Context
+import android.text.format.DateFormat
 import com.sameerasw.overcast.weather.model.WeatherLocation
 import com.sameerasw.overcast.weather.model.WeatherSnapshot
 import com.sameerasw.overcast.weather.provider.ProviderHttp
@@ -35,6 +36,10 @@ object WeatherTime {
                 numberFormat = DecimalFormat("#", DecimalFormatSymbols(Locale.getDefault()).apply { zeroDigit = nativeZeroDigit() })
             }
         }
+
+    // Takes the parts to show, such as "EEEdMMM", and puts them in the order the language uses.
+    fun dateFormatter(parts: String, zone: ZoneId = this.zone): SimpleDateFormat =
+        formatter(DateFormat.getBestDateTimePattern(Locale.getDefault(), parts), zone)
 
     fun calendar(millis: Long, zone: ZoneId = this.zone): Calendar =
         Calendar.getInstance(TimeZone.getTimeZone(zone)).apply { timeInMillis = millis }

@@ -52,7 +52,6 @@ import com.sameerasw.overcast.weather.localized
 import com.sameerasw.overcast.weather.moonPhaseAt
 import com.sameerasw.overcast.weather.sky.SkyEvents
 import java.util.Date
-import java.util.Locale
 import kotlin.math.roundToInt
 
 private const val EVENT_BADGE = 0xFFC9D4FF.toInt()
@@ -358,8 +357,7 @@ internal fun AstroPage(weather: WidgetWeather, mode: WidgetBackground, spacing: 
             cells.forEach { cell -> SkyCellView(cell, phase, cellWidth, cellHeight, mode) }
         }
         if (event != null && showsEvent) {
-            val pattern = DateFormat.getBestDateTimePattern(Locale.getDefault(), "EEEdMMM")
-            val date = WeatherTime.formatter(pattern, WeatherTime.zoneOf(snapshot)).format(Date(event.timeMillis))
+            val date = WeatherTime.dateFormatter("EEEdMMM", WeatherTime.zoneOf(snapshot)).format(Date(event.timeMillis))
             val title = event.name?.let { context.getString(event.titleRes, it) } ?: context.getString(event.titleRes)
             val badgeSize = 28.dp
             Box(modifier = GlanceModifier.fillMaxWidth().height(EVENT_ROW), contentAlignment = Alignment.CenterStart) {

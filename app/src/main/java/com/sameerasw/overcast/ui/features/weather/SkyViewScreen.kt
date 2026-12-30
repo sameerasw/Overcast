@@ -418,7 +418,7 @@ internal fun SkyViewScreen(
             Box(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                 HeaderTitle(
                     title = if (pick == SkyPick.All) stringResource(R.string.sky_viewfinder) else title,
-                    date = WeatherTime.formatter("EEE d MMM").format(Date(moment)),
+                    date = WeatherTime.dateFormatter("EEEdMMM").format(Date(moment)),
                     visible = !controlsHidden,
                 )
             }

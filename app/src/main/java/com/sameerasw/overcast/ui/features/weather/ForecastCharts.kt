@@ -387,8 +387,8 @@ private fun DayTrendCardGraph(data: DayTrendData, selectedView: DayTrendView, pa
     val temps = remember(data) { days.map { it.highC } + days.mapNotNull { it.normalHighC } }
     val low = remember(temps) { temps.min() }
     val span = remember(temps) { (temps.max() - low).coerceAtLeast(1.0) }
-    val firstLabel = remember(data) { WeatherTime.formatter("d MMM").format(Date(days.first().dayMillis)) }
-    val lastLabel = remember(data) { WeatherTime.formatter("d MMM").format(Date(days.last().dayMillis)) }
+    val firstLabel = remember(data) { WeatherTime.dateFormatter("dMMM").format(Date(days.first().dayMillis)) }
+    val lastLabel = remember(data) { WeatherTime.dateFormatter("dMMM").format(Date(days.last().dayMillis)) }
 
     Canvas(modifier) {
         val top = 6.dp.toPx()
@@ -673,7 +673,7 @@ private fun HistoryLegendRow(palette: WeatherPalette, modifier: Modifier = Modif
 @Composable
 private fun HistorySelectedDayCard(selectedDay: HistoryDay, units: WeatherUnits, palette: WeatherPalette) {
     val context = LocalContext.current
-    val dateLabel = remember(selectedDay.dayMillis) { WeatherTime.formatter("EEEE, d MMM").format(Date(selectedDay.dayMillis)) }
+    val dateLabel = remember(selectedDay.dayMillis) { WeatherTime.dateFormatter("EEEEdMMM").format(Date(selectedDay.dayMillis)) }
     val dayAnomaly = selectedDay.normalHighC?.let { selectedDay.highC - it }
     RoundedCardContainer(spacing = 2.dp, cornerRadius = 24.dp) {
         Surface(color = palette.card, shape = MaterialTheme.shapes.extraSmall, modifier = Modifier.fillMaxWidth()) {
@@ -739,7 +739,7 @@ private fun HistorySummaryCard(
                         style = MaterialTheme.typography.titleLarge,
                     )
                     warmest?.let {
-                        Text(WeatherTime.formatter("d MMM").format(Date(it.dayMillis)), color = palette.onBaseMuted, style = MaterialTheme.typography.labelSmall)
+                        Text(WeatherTime.dateFormatter("dMMM").format(Date(it.dayMillis)), color = palette.onBaseMuted, style = MaterialTheme.typography.labelSmall)
                     }
                 }
             }
@@ -752,7 +752,7 @@ private fun HistorySummaryCard(
                         style = MaterialTheme.typography.titleLarge,
                     )
                     coolest?.let {
-                        Text(WeatherTime.formatter("d MMM").format(Date(it.dayMillis)), color = palette.onBaseMuted, style = MaterialTheme.typography.labelSmall)
+                        Text(WeatherTime.dateFormatter("dMMM").format(Date(it.dayMillis)), color = palette.onBaseMuted, style = MaterialTheme.typography.labelSmall)
                     }
                 }
             }

@@ -52,7 +52,9 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import com.sameerasw.overcast.weather.isRtlLocale
 import com.sameerasw.overcast.weather.localized
 import com.sameerasw.overcast.weather.rtlSign
+import com.sameerasw.overcast.weather.share.date
 import com.sameerasw.overcast.weather.usesNativeDigits
+import java.time.Instant
 import java.time.ZoneId
 import java.util.Calendar
 import com.sameerasw.overcast.weather.sky.AuroraForecast
@@ -2415,7 +2417,8 @@ internal fun snapshotDetails(
         }
         extras?.dewPointC?.let { add(Detail(WeatherDetailSlot.DEW_POINT, R.string.weather_detail_dew_point, WeatherFormat.temperature(it, units.temperature))) }
         extras?.cloudCover?.let { add(Detail(WeatherDetailSlot.CLOUD_COVER, R.string.weather_detail_cloud_cover, "$it%".localized())) }
-        val today = snapshot.daily?.firstOrNull()
+        val todayDate = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
+        val today = snapshot.daily?.firstOrNull { it.date(zone) == todayDate }
         today?.sunshineSeconds?.let { add(Detail(WeatherDetailSlot.UV, R.string.weather_detail_sunshine, formatDuration(context, it))) }
         today?.daylightSeconds?.let { add(Detail(WeatherDetailSlot.UV, R.string.weather_detail_daylight, formatDuration(context, it))) }
         uvProtectionWindow(snapshot, now, zone)?.let { (start, end) ->

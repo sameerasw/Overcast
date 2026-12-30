@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Scene review</title>
+<style>
+  :root { --bg:#0b111b; --panel:#131c2a; --line:#24324a; --text:#e4ecf8; --muted:#8fa2bf; --accent:#ffce7a; }
+  * { box-sizing:border-box; }
+  body { margin:0; height:100vh; display:grid; grid-template-columns:220px 1fr; background:var(--bg); color:var(--text); font:14px/1.4 system-ui,sans-serif; }
+  aside { border-right:1px solid var(--line); display:flex; flex-direction:column; min-height:0; }
+  #progress { padding:14px 16px; color:var(--muted); border-bottom:1px solid var(--line); }
+  #list { overflow:auto; padding:8px; }
+  #list button { display:flex; justify-content:space-between; width:100%; text-align:left; background:none; border:0; padding:7px 10px; }
+  #list button.on { background:var(--panel); }
+  #list .done { color:var(--accent); }
+  main { display:flex; flex-direction:column; min-width:0; padding:16px 20px; gap:12px; overflow:auto; }
+  .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  h1 { font-size:20px; margin:0 auto 0 0; }
+  button { font:inherit; color:var(--text); background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:7px 12px; cursor:pointer; }
+  button:focus-visible, input:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+  button[aria-pressed=true] { background:var(--accent); border-color:var(--accent); color:#201500; }
+  button.main { background:#e4ecf8; border-color:#e4ecf8; color:#0b111b; font-weight:600; }
+  kbd { font:11px ui-monospace,monospace; opacity:.6; margin-left:5px; }
+  canvas { width:100%; aspect-ratio:360/150; border-radius:10px; cursor:crosshair; display:block; touch-action:none; }
+  #time { flex:1; min-width:200px; accent-color:var(--accent); }
+  #clock { font-variant-numeric:tabular-nums; width:48px; }
+  #hint, #count { color:var(--muted); }
+  #status { min-height:20px; color:var(--accent); }
+</style>
+<aside><div id="progress"></div><div id="list"></div></aside>
+<main>
+  <div class="row"><h1 id="name"></h1><span id="count"></span>
+    <button id="undo">Undo<kbd>Z</kbd></button><button id="save">Save<kbd>S</kbd></button><button id="approve" class="main">Approve and next<kbd>A</kbd></button></div>
+  <div class="row" id="tools"></div>
+  <div id="hint"></div>
+  <canvas id="view"></canvas>
+  <div class="row"><button id="play">Play the night<kbd>Space</kbd></button><button id="edit">Show editing marks<kbd>E</kbd></button>
+    <span id="clock"></span><input id="time" type="range" min="17" max="31" step="0.02" value="21" aria-label="Time of night"></div>
+  <div id="status" role="status"></div>
+</main>
+<script>
+const $ = id => document.getElementById(id)
+const COLORS = { window:'#ffffff', lamp:'#ffbf00', beacon:'#ff0000', water:'#0000ff', spin:'#ff00ff' }
+const KINDS = Object.fromEntries(Object.entries(COLORS).map(([k, v]) => [v, k]))
+const TOOLS = {
+  toggle: ['Lights on or off', 'Click a light, or drag over many. Hold Shift to only turn off, Alt to only turn on.'],
+  window: ['Add window', 'Drag the size of one window. A click adds a small one.'],
+  grid: ['Fill with windows', 'Drag over a building. Windows are added only where the building is solid.'],
+  lamp: ['Lamp', 'Always on at night. Click a spot, or an existing light to turn it into a lamp.'],
+  beacon: ['Beacon', 'Blinks red. Click the top of a tower, or an existing light.'],
+  water: ['Water', 'Drag over water that should reflect lights. Click an area to remove it.'],
+  spin: ['Spinning part', 'Drag around the parts that turn, then drag the dot to the centre. Click a marked part to undo it.'],
+}
+const SUNSET = 18.5, SUNRISE = 30.25
+let scenes = [], current = 0, tool = 'toggle', marks = true, playing = false, history = [], drag = null, hover = null, clock = 21
+const paths = new Map(), boxes = new Map()
+const view = $('view'), ctx = view.getContext('2d')
+const probe = document.createElement('canvas').getContext('2d')
+const measure = document.body.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'svg'))
+measure.style.cssText = 'position:absolute;width:0;height:0;visibility:hidden'
+const shape = measure.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'path'))
+
+const path = d => paths.get(d) || (paths.set(d, new Path2D(d)), paths.get(d))
+const pieces = d => d.match(/M[^M]*/g).map(p => p.trim())
+const rule = l => l.evenOdd ? 'evenodd' : 'nonzero'
+const filled = (l, x, y) => probe.isPointInPath(path(l.d), x, y, rule(l))
+const round = v => +v.toFixed(2)
+const rect = (x, y, w, h) => `M${round(x)},${round(y)} L${round(x + w)},${round(y)} L${round(x + w)},${round(y + h)} L${round(x)},${round(y + h)} Z`
+const dot = (x, y, r) => 'M' + Array.from({ length:10 }, (_, i) => `${round(x + r * Math.cos(i * Math.PI / 5))},${round(y + r * Math.sin(i * Math.PI / 5))}`).join(' L') + ' Z'
+function box(d) {
+  if (boxes.has(d)) return boxes.get(d)
+  let b
+  if (/^[MLZ\d\s.,-]+$/.test(d)) {
+    const n = d.match(/-?\d*\.?\d+/g).map(Number)
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, area = 0
+    for (let i = 0; i < n.length; i += 2) {
+      const x = n[i], y = n[i + 1], j = (i + 2) % n.length
+      x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y)
+      area += x * n[j + 1] - n[j] * y
+    }
+    b = { x:x0, y:y0, w:x1 - x0, h:y1 - y0, area:Math.abs(area / 2), corners:n.length / 2 }
+  } else {
+    shape.setAttribute('d', d)
+    const r = shape.getBBox()
+    b = { x:r.x, y:r.y, w:r.width, h:r.height, area:r.width * r.height, corners:4 }
+  }
+  boxes.set(d, b)
+  return b
+}
+const inside = (d, r) => { const b = box(d); return b.x >= r.x && b.y >= r.y && b.x + b.w <= r.x + r.w && b.y + b.h <= r.y + r.h }
+const touches = (d, r) => { const b = box(d), x = b.x + b.w / 2, y = b.y + b.h / 2; return x >= r.x && y >= r.y && x <= r.x + r.w && y <= r.y + r.h }
+const at = (d, x, y, pad = .6) => { const b = box(d); return x >= b.x - pad && y >= b.y - pad && x <= b.x + b.w + pad && y <= b.y + b.h + pad }
+
+function innerPoint(d) {
+  const b = box(d), p = path(d)
+  for (const [u, v] of [[.5, .5], [.5, .7], [.5, .3], [.3, .5], [.7, .5], [.3, .7], [.7, .3]]) {
+    const x = b.x + b.w * u, y = b.y + b.h * v
+    if (probe.isPointInPath(p, x, y)) return [x, y]
+  }
+}
+
+function suggest(layers) {
+  layers.forEach((l, index) => {
+    if (l.kind) return
+    const known = new Set(l.lights.map(i => i.d)), holes = []
+    for (const d of pieces(l.d)) {
+      const b = box(d)
+      if (l.lights.some(i => ['x', 'y', 'w', 'h'].every(k => Math.abs(box(i.d)[k] - b[k]) < .15))) continue
+      if (known.has(d) || b.w < .4 || b.h < .4 || b.w > 14 || b.h > 14) continue
+      const p = innerPoint(d)
+      if (!p || filled(l, ...p) || layers.slice(index + 1).some(n => +n.alpha > .5 && filled(n, ...p))) continue
+      holes.push({ d, b })
+    }
+    for (const { d, b } of holes) {
+      const like = holes.filter(o => o.d !== d && Math.abs(o.b.w - b.w) < .3 + b.w * .2 && Math.abs(o.b.h - b.h) < .3 + b.h * .2)
+      const row = like.some(o => Math.abs(o.b.y - b.y) < .5 && Math.abs(o.b.x - b.x) < 25)
+      const column = like.some(o => Math.abs(o.b.x - b.x) < .5 && Math.abs(o.b.y - b.y) < 25)
+      const upright = b.area / (b.w * b.h) > .8 && b.w / b.h < 3 && b.h / b.w < 4
+      l.lights.push({ d, type:'window', on:upright && b.w <= 7 && b.h <= 9 && (row || column) })
+    }
+  })
+}
+
+function load(raw) {
+  const layers = []
+  for (const p of raw.paths) {
+    const kind = KINDS[p.fill], last = layers.at(-1)
+    if (kind === 'water') last.water.push(...pieces(p.d))
+    else if (kind && kind !== 'spin') last.lights.push(...pieces(p.d).map(d => ({ d, type:kind, on:true })))
+    else layers.push({ d:p.d, alpha:p.alpha, evenOdd:p.evenOdd, fill:kind ? null : p.fill, kind:kind || null, pivot:p.pivot ? p.pivot.split(',').map(Number) : null, lights:[], water:[] })
+  }
+  const touched = raw.reviewed || layers.some(l => l.lights.length)
+  suggest(layers)
+  if (touched) for (const l of layers) for (const i of l.lights) if (!raw.paths.some(p => KINDS[p.fill] && p.d.includes(i.d))) i.on = false
+  return { id:raw.id, name:raw.name, reviewed:raw.reviewed, planes:raw.planes, layers, dirty:false }
+}
+
+function dump(scene) {
+  const out = []
+  for (const l of scene.layers) {
+    out.push({ d:l.d, alpha:l.alpha, evenOdd:l.evenOdd, fill:l.kind ? COLORS[l.kind] : l.fill, pivot:l.pivot && l.pivot.map(round).join(',') })
+    for (const type of ['window', 'lamp', 'beacon']) {
+      const on = l.lights.filter(i => i.on && i.type === type)
+      if (on.length) out.push({ d:on.map(i => i.d).join(' '), fill:COLORS[type] })
+    }
+    if (l.water.length) out.push({ d:l.water.join(' '), fill:COLORS.water })
+  }
+  return { paths:out, planes:scene.planes, reviewed:scene.reviewed }
+}
+
+function hash(text) {
+  let h = 2166136261
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619)
+  h ^= h >>> 15; h = Math.imul(h, 2246822507); h ^= h >>> 13; h = Math.imul(h, 3266489909); h ^= h >>> 16
+  return (h >>> 0) / 4294967296
+}
+
+// Hours run past 24 into the next morning.
+function windowLevel(d, hour) {
+  const r = n => hash(d + n)
+  if (r('used') > .8) return 0
+  const fade = (from, to) => Math.min(1, Math.max(0, (hour - from) / .03)) * Math.min(1, Math.max(0, (to - hour) / .03))
+  const on = SUNSET - .3 + 2.5 * Math.pow(r('on'), 1.3)
+  const owl = r('owl') < .06
+  const off = owl ? SUNRISE - .7 * r('off') : 21.8 + 1.5 * (r('off') + r('off2'))
+  const early = r('early') < .12 ? fade(SUNRISE - 1.5 + r('rise'), SUNRISE - .1 * r('off')) : 0
+  return Math.max(fade(on, off), early)
+}
+const dusk = hour => Math.min(1, Math.max(0, (hour - SUNSET + .7) / .9)) * Math.min(1, Math.max(0, (SUNRISE + .4 - hour) / .9))
+const mix = (a, b, t) => 'rgb(' + a.map((v, i) => Math.round(v + (b[i] - v) * t)) + ')'
+
+function transform(l, time, c) {
+  if (!l.kind || !playing) return
+  c.translate(...l.pivot); c.rotate(time / 6000); c.translate(-l.pivot[0], -l.pivot[1])
+}
+
+// Cabins with windows go round with a wheel but stay upright.
+const wheels = new Map()
+function wheel(l) {
+  if (wheels.has(l.d)) return wheels.get(l.d)
+  const all = pieces(l.d), whole = box(l.d), cabins = [], used = new Set()
+  for (const d of all) {
+    const b = box(d), x = b.x + b.w / 2, y = b.y + b.h / 2
+    if (b.w > whole.w * .25 || Math.hypot(x - l.pivot[0], y - l.pivot[1]) < whole.w * .3) continue
+    const holes = all.filter(o => o !== d && inside(o, b) && box(o).w > b.w * .3)
+    if (holes.length) { cabins.push({ d:[d, ...holes].join(' '), x, y }); used.add(d); holes.forEach(o => used.add(o)) }
+  }
+  const parts = { turning:all.filter(d => !used.has(d)).join(' '), cabins }
+  wheels.set(l.d, parts)
+  return parts
+}
+
+function fillLayer(l, time, c) {
+  c.save()
+  if (l.kind !== 'spin' || !playing) c.fill(path(l.d), rule(l))
+  else {
+    const parts = wheel(l), turn = time / 6000
+    c.save(); transform(l, time, c); c.fill(path(parts.turning), rule(l)); c.restore()
+    for (const i of parts.cabins) {
+      const dx = i.x - l.pivot[0], dy = i.y - l.pivot[1]
+      c.save()
+      c.translate(l.pivot[0] + dx * Math.cos(turn) - dy * Math.sin(turn) - i.x, l.pivot[1] + dx * Math.sin(turn) + dy * Math.cos(turn) - i.y)
+      c.fill(path(i.d), rule(l)); c.restore()
+    }
+  }
+  c.restore()
+}
+
+// Areas drawn one below the other share the shore of the top one.
+function shore(scene, d) {
+  const all = scene.layers.flatMap(l => l.water).map(box), b = box(d)
+  let y = b.y
+  for (let o; o = all.find(o => o.y < y && o.y + o.h >= y - 2.5 && o.x < b.x + b.w && o.x + o.w > b.x);) y = o.y
+  return y
+}
+
+function drawWater(scene, glow, time, k) {
+  const pool = drawWater.pool ||= document.createElement('canvas')
+  pool.width = glow.width; pool.height = glow.height
+  const c = pool.getContext('2d'), w = pool.width, step = .5
+  for (const l of scene.layers) {
+    c.setTransform(k, 0, 0, k, 0, 10 * k); c.globalAlpha = 1
+    c.globalCompositeOperation = 'destination-out'; fillLayer(l, time, c); c.globalCompositeOperation = 'source-over'
+    for (const d of l.water) {
+      const b = box(d), line = shore(scene, d), depth = 140 - line, reach = Math.max(1, 48 / depth)
+      c.save(); c.clip(path(d)); c.setTransform(1, 0, 0, 1, 0, 0)
+      for (let y = b.y; y < b.y + b.h; y += step) {
+        const below = y - line, from = (line + 10 - (below + step) * reach) * k
+        if (from < 0) break
+        const drift = Math.sin(time / 550 + y * 2.3) * (.2 + below * .06) * k
+        c.globalAlpha = .75 * (1 - below / depth * .6)
+        c.drawImage(glow, 0, from, w, step * reach * k, drift, (y + 10) * k, w, step * k + 1)
+      }
+      c.restore()
+    }
+  }
+  ctx.filter = `blur(${.35 * k}px)`; ctx.drawImage(pool, 0, 0); ctx.filter = 'none'
+}
+
+function draw(time = performance.now()) {
+  const scene = scenes[current]
+  if (!scene) return
+  const w = Math.round(view.clientWidth * devicePixelRatio), h = Math.round(w * 150 / 360)
+  if (view.width !== w || view.height !== h) { view.width = w; view.height = h }
+  const k = w / 360, night = dusk(clock)
+  ctx.setTransform(1, 0, 0, 1, 0, 0)
+  const sky = ctx.createLinearGradient(0, 0, 0, h)
+  sky.addColorStop(0, mix([112, 150, 205], [13, 22, 38], night)); sky.addColorStop(1, mix([240, 190, 160], [28, 49, 82], night))
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, w, h)
+  ctx.setTransform(k, 0, 0, k, 0, 10 * k)
+  const ink = mix([60, 92, 145], [58, 88, 138], night)
+  for (const l of scene.layers) {
+    ctx.globalAlpha = +l.alpha; ctx.fillStyle = ink; fillLayer(l, time, ctx)
+  }
+  const glow = draw.glow ||= document.createElement('canvas')
+  glow.width = w; glow.height = h
+  const g = glow.getContext('2d')
+  g.setTransform(k, 0, 0, k, 0, 10 * k)
+  let lit = 0
+  for (const l of scene.layers) {
+    g.globalCompositeOperation = 'destination-out'; fillLayer(l, time, g); g.globalCompositeOperation = 'source-over'
+    g.save(); transform(l, time, g)
+    for (const i of l.lights) if (i.on) {
+      const level = i.type === 'window' ? windowLevel(i.d, clock) : i.type === 'lamp' ? night : night * (.25 + .75 * Math.pow(Math.max(0, Math.sin(time / 700 + hash(i.d) * 6)), 2))
+      if (level <= 0) continue
+      if (i.type === 'window') lit++
+      const warmth = hash(i.d + 'tone')
+      g.globalAlpha = level * (i.type === 'window' ? .7 + .3 * hash(i.d + 'dim') : 1)
+      g.fillStyle = i.type === 'beacon' ? '#ff5a4f' : i.type === 'lamp' ? '#ffbf5c' : warmth < .1 ? '#dfeaff' : warmth < .5 ? '#ffd48a' : '#ffc271'
+      g.fill(path(i.d))
+      g.globalAlpha = 1
+    }
+    g.restore()
+  }
+  ctx.setTransform(1, 0, 0, 1, 0, 0)
+  ctx.filter = `blur(${1.6 * k}px)`; ctx.globalAlpha = .7; ctx.drawImage(glow, 0, 0)
+  ctx.filter = 'none'; ctx.globalAlpha = 1; ctx.drawImage(glow, 0, 0)
+  if (scene.layers.some(l => l.water.length)) drawWater(scene, glow, time, k)
+  ctx.setTransform(k, 0, 0, k, 0, 10 * k)
+  if (marks && !playing) drawMarks(scene)
+  const all = scene.layers.flatMap(l => l.lights).filter(i => i.on && i.type === 'window').length
+  $('count').textContent = `${all} windows, ${lit} lit now`
+  const minutes = Math.round((clock % 24) * 60)
+  $('clock').textContent = `${String(Math.floor(minutes / 60) % 24).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`
+}
+
+function drawMarks(scene) {
+  ctx.lineWidth = .35
+  for (const l of scene.layers) {
+    if (l.kind) {
+      ctx.fillStyle = 'rgba(255,110,255,.45)'; ctx.fill(path(l.d), rule(l))
+      if (l.pivot) { ctx.fillStyle = '#ff6eff'; ctx.beginPath(); ctx.arc(...l.pivot, 1.3, 0, 7); ctx.fill() }
+    }
+    ctx.strokeStyle = 'rgba(100,170,255,.8)'
+    for (const d of l.water) ctx.stroke(path(d))
+    for (const i of l.lights) {
+      ctx.strokeStyle = !i.on ? 'rgba(150,175,215,.55)' : i.type === 'beacon' ? '#ff5a4f' : i.type === 'lamp' ? '#ffbf00' : '#ffe9bd'
+      ctx.stroke(path(i.d))
+    }
+  }
+  if (drag && !drag.pivot) { const r = dragRect(); ctx.strokeStyle = '#fff'; ctx.setLineDash([1.5, 1]); ctx.strokeRect(r.x, r.y, r.w, r.h); ctx.setLineDash([]) }
+}
+
+const dragRect = () => ({ x:Math.min(drag.x0, drag.x), y:Math.min(drag.y0, drag.y), w:Math.abs(drag.x - drag.x0), h:Math.abs(drag.y - drag.y0) })
+const say = text => { $('status').textContent = text }
+const keep = scene => { history.push(JSON.stringify({ layers:scene.layers, planes:scene.planes })); if (history.length > 100) history.shift() }
+const changed = scene => { scene.dirty = true; sidebar(); draw() }
+function layerAt(scene, x, y) {
+  const solid = scene.layers.filter(l => !l.kind)
+  for (const reach of [0, 1, 2.5]) for (const l of [...solid].reverse())
+    if ([[0, 0], [reach, 0], [-reach, 0], [0, reach]].some(([a, b]) => filled(l, x + a, y + b))) return l
+  return solid.at(-1)
+}
+
+function resize(scene, index, by) {
+  if (!scene.planes) return
+  let end = 0
+  const plane = scene.planes.findIndex(n => (end += n) > index)
+  scene.planes[plane] += by
+}
+
+function detach(scene, r, kind) {
+  const spread = taken => {
+    const b = taken.map(box)
+    return (Math.max(...b.map(i => i.x + i.w)) - Math.min(...b.map(i => i.x))) * (Math.max(...b.map(i => i.y + i.h)) - Math.min(...b.map(i => i.y)))
+  }
+  const found = scene.layers.filter(l => !l.kind).map(l => ({ l, all:pieces(l.d) })).map(o => ({ ...o, taken:o.all.filter(d => inside(d, r)) }))
+    .filter(o => o.taken.some(d => { const p = innerPoint(d); return p && filled(o.l, ...p) }))
+    .sort((a, b) => spread(b.taken) - spread(a.taken))[0]
+  if (found) {
+    const { l, all, taken } = found
+    if (taken.length === all.length) return say('That is the whole layer. Leave some of it still.')
+    const index = scene.layers.indexOf(l), d = taken.join(' ')
+    const part = scene.layers.find(o => o.kind && o.alpha === l.alpha && touches(o.d, r))
+    const lights = l.lights.filter(i => inside(i.d, r))
+    l.lights = l.lights.filter(i => !lights.includes(i))
+    l.d = all.filter(p => !taken.includes(p)).join(' ')
+    if (part) {
+      part.d += ' ' + d; part.lights.push(...lights)
+      return say('Added to the spinning part.')
+    }
+    shape.setAttribute('d', d)
+    const b = shape.getBBox()
+    scene.layers.splice(index + 1, 0, { d, alpha:l.alpha, evenOdd:l.evenOdd, fill:null, kind, pivot:[b.x + b.width / 2, b.y + b.height / 2], lights, water:[] })
+    resize(scene, index, 1)
+    return say('Part marked. Drag the dot to its centre.')
+  }
+  say('No separate shape there. It may be part of a bigger one.')
+}
+
+function attach(scene, l) {
+  const index = scene.layers.indexOf(l)
+  const base = scene.layers.slice(0, index).reverse().find(o => !o.kind)
+  base.d += ' ' + l.d; base.lights.push(...l.lights)
+  resize(scene, index, -1)
+  scene.layers.splice(index, 1)
+}
+
+function apply(event) {
+  const scene = scenes[current], r = dragRect(), { x, y } = drag, click = r.w < .8 && r.h < .8
+  keep(scene)
+  const lights = scene.layers.flatMap(l => l.lights)
+  const under = scene.layers.toReversed().flatMap(l => l.lights).filter(i => at(i.d, x, y)).sort((a, b) => box(a.d).w * box(a.d).h - box(b.d).w * box(b.d).h)[0]
+  if (tool === 'toggle') {
+    const hit = click ? (under ? [under] : []) : lights.filter(i => touches(i.d, r))
+    const on = event.altKey ? true : event.shiftKey ? false : hit.filter(i => i.on).length * 2 < hit.length
+    hit.forEach(i => { i.on = on })
+    say(hit.length > 1 ? `${hit.length} lights turned ${on ? 'on' : 'off'}.` : '')
+  } else if (tool === 'window') {
+    layerAt(scene, x, y).lights.push({ d:click ? rect(x - .6, y - .9, 1.2, 1.8) : rect(r.x, r.y, r.w, r.h), type:'window', on:true })
+  } else if (tool === 'grid') {
+    const l = layerAt(scene, r.x + r.w / 2, r.y + r.h / 2), before = l.lights.length
+    for (let a = r.x + .6; a + 1.2 <= r.x + r.w; a += 2.7) for (let b = r.y + .6; b + 1.7 <= r.y + r.h; b += 3.6)
+      if ([[-.5, -.5], [1.7, -.5], [-.5, 2.2], [1.7, 2.2], [.6, .85]].every(([u, v]) => filled(l, a + u, b + v))) l.lights.push({ d:rect(a, b, 1.2, 1.7), type:'window', on:true })
+    say(`${l.lights.length - before} windows added.`)
+  } else if (tool === 'lamp' || tool === 'beacon') {
+    if (under) { under.type = under.on && under.type === tool ? 'window' : tool; under.on = true }
+    else layerAt(scene, x, y).lights.push({ d:dot(x, y, tool === 'lamp' ? .9 : .7), type:tool, on:true })
+  } else if (tool === 'water') {
+    if (click) scene.layers.forEach(l => { l.water = l.water.filter(d => !at(d, x, y, 0)) })
+    else layerAt(scene, r.x + r.w / 2, r.y + r.h / 2).water.push(rect(r.x, r.y, r.w, r.h))
+  } else if (click) {
+    const l = scene.layers.toReversed().find(o => o.kind === tool && at(o.d, x, y, 0) && filled(o, x, y))
+    if (l) attach(scene, l)
+  } else detach(scene, r, tool)
+  changed(scene)
+}
+
+function point(event) {
+  const r = view.getBoundingClientRect()
+  return { x:(event.clientX - r.left) / r.width * 360, y:(event.clientY - r.top) / r.height * 150 - 10 }
+}
+view.onpointerdown = event => {
+  if (playing) stop()
+  const p = point(event)
+  view.setPointerCapture(event.pointerId)
+  const pivot = scenes[current].layers.find(l => l.pivot && Math.hypot(l.pivot[0] - p.x, l.pivot[1] - p.y) < 2.5)
+  if (pivot) keep(scenes[current])
+  drag = { x0:p.x, y0:p.y, ...p, pivot }
+}
+view.onpointermove = event => {
+  if (!drag) return
+  Object.assign(drag, point(event))
+  if (drag.pivot) drag.pivot.pivot = [drag.x, drag.y]
+  draw()
+}
+view.onpointerup = event => {
+  if (!drag) return
+  if (drag.pivot) changed(scenes[current]); else apply(event)
+  drag = null; draw()
+}
+
+async function save(approve) {
+  const scene = scenes[current], before = scene.reviewed
+  if (approve) scene.reviewed = true
+  const reply = await fetch('/scenes/' + scene.id, { method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify(dump(scene)) }).catch(() => null)
+  if (!reply?.ok) { scene.reviewed = before; return say('Not saved. ' + ((await reply?.json().catch(() => ({})))?.error || 'Is the server still running?')) }
+  scene.dirty = false
+  if (approve) {
+    const next = scenes.findIndex((s, i) => !s.reviewed && i > current), any = scenes.findIndex(s => !s.reviewed)
+    if (next >= 0 || any >= 0) open(next >= 0 ? next : any)
+  }
+  say(scene.name + ' saved.'); sidebar()
+}
+function undo() {
+  if (!history.length) return
+  Object.assign(scenes[current], JSON.parse(history.pop())); changed(scenes[current])
+}
+function sidebar() {
+  $('progress').textContent = `${scenes.filter(s => s.reviewed).length} of ${scenes.length} approved`
+  scenes.forEach((s, i) => {
+    const b = $('list').children[i]
+    b.className = i === current ? 'on' : ''
+    b.lastChild.textContent = s.dirty ? 'unsaved' : s.reviewed ? '✓' : ''
+  })
+}
+function open(index) {
+  current = index; history = []; say('')
+  $('name').textContent = scenes[index].name
+  sidebar(); $('list').children[index].scrollIntoView({ block:'nearest' }); draw()
+}
+function pick(name) {
+  tool = name; $('hint').textContent = TOOLS[name][1]
+  for (const b of $('tools').children) b.setAttribute('aria-pressed', b.dataset.tool === name)
+}
+function stop() { playing = false; $('play').firstChild.textContent = 'Play the night'; draw() }
+function play() {
+  if (playing) return stop()
+  playing = true; $('play').firstChild.textContent = 'Stop'
+  if (clock > 30.8) clock = 17.5
+  let last = performance.now()
+  requestAnimationFrame(function frame(now) {
+    if (!playing) return
+    clock += (now - last) / 1000 * .45; last = now
+    if (clock >= 31) { clock = 31; return stop() }
+    $('time').value = clock; draw(now); requestAnimationFrame(frame)
+  })
+}
+const toggleMarks = () => { marks = !marks; $('edit').setAttribute('aria-pressed', marks); draw() }
+
+Object.entries(TOOLS).forEach(([name, [label]], i) => {
+  const b = document.createElement('button')
+  b.dataset.tool = name; b.innerHTML = `${label}<kbd>${i + 1}</kbd>`; b.onclick = () => pick(name)
+  $('tools').append(b)
+})
+$('undo').onclick = undo; $('save').onclick = () => save(false); $('approve').onclick = () => save(true)
+$('play').onclick = play; $('edit').onclick = toggleMarks; $('edit').setAttribute('aria-pressed', true)
+$('time').oninput = () => { if (playing) stop(); clock = +$('time').value; draw() }
+onkeydown = event => {
+  const key = event.key.toLowerCase(), command = event.metaKey || event.ctrlKey
+  if (command && key !== 'z' && key !== 's') return
+  const names = Object.keys(TOOLS)
+  if (key === 'z') undo()
+  else if (key === 's') save(false)
+  else if (key === 'a') save(true)
+  else if (key === 'e') toggleMarks()
+  else if (key === ' ') play()
+  else if (names[key - 1]) pick(names[key - 1])
+  else return
+  event.preventDefault()
+}
+onresize = () => draw()
+onbeforeunload = event => { if (scenes.some(s => s.dirty)) event.preventDefault() }
+fetch('/scenes').then(r => r.json()).then(raw => {
+  scenes = raw.map(load)
+  scenes.forEach((s, i) => {
+    const b = document.createElement('button')
+    b.append(Object.assign(document.createElement('span'), { textContent:s.name }), Object.assign(document.createElement('span'), { className:'done' }))
+    b.onclick = () => open(i)
+    $('list').append(b)
+  })
+  pick('toggle')
+  const asked = scenes.findIndex(s => s.id === new URLSearchParams(location.search).get('scene'))
+  open(asked >= 0 ? asked : Math.max(0, scenes.findIndex(s => !s.reviewed)))
+})
+</script>
+</html>

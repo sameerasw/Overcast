@@ -85,13 +85,17 @@ import androidx.compose.ui.util.lerp
 import com.sameerasw.overcast.R
 import com.sameerasw.overcast.ui.components.ReusableTopAppBar
 import com.sameerasw.overcast.ui.features.weather.openUrl
+import com.sameerasw.overcast.ui.features.weather.WIDE_OVERLAY_PX
+import com.sameerasw.overcast.ui.features.weather.rememberSceneOverlay
 import com.sameerasw.overcast.ui.features.weather.rememberScenePainter
+import com.sameerasw.overcast.ui.features.weather.sceneOverlay
 import com.sameerasw.overcast.ui.theme.OvercastTheme
 import com.sameerasw.overcast.utils.CompatibilityMode
 import com.sameerasw.overcast.utils.HapticUtil
 import com.sameerasw.overcast.weather.WeatherRepository
 import com.sameerasw.overcast.weather.model.CityResult
 import com.sameerasw.overcast.weather.scene.LocationScene
+import com.sameerasw.overcast.weather.scene.NightMoment
 import com.sameerasw.overcast.weather.scene.PlaceScene
 import com.sameerasw.overcast.weather.scene.SceneCatalog
 import com.sameerasw.overcast.weather.scene.SceneContribution
@@ -440,6 +444,9 @@ private fun SelectedScene(scene: PlaceScene?, onClose: () -> Unit, modifier: Mod
 @Composable
 private fun SceneCard(scene: PlaceScene, onClose: () -> Unit) {
     val colors = MaterialTheme.colorScheme
+    val place = remember(scene) { LocationScene.Place(scene) }
+    val moment = remember(scene) { NightMoment.at(scene.latitude, scene.longitude, System.currentTimeMillis()) }
+    val overlay = rememberSceneOverlay(place, moment, snow = 0f, snowColor = 0, width = WIDE_OVERLAY_PX)
     Surface(
         shape = RoundedCornerShape(28.dp),
         color = colors.surfaceContainerHigh,
@@ -457,7 +464,7 @@ private fun SceneCard(scene: PlaceScene, onClose: () -> Unit) {
                     .background(Brush.verticalGradient(listOf(colors.primaryContainer, colors.surfaceContainerHigh))),
             ) {
                 Image(
-                    painter = rememberScenePainter(LocationScene.Place(scene)),
+                    painter = rememberScenePainter(place),
                     contentDescription = null,
                     contentScale = ContentScale.FillWidth,
                     colorFilter = ColorFilter.tint(colors.primary),
@@ -468,7 +475,8 @@ private fun SceneCard(scene: PlaceScene, onClose: () -> Unit) {
                         .drawWithContent {
                             drawContent()
                             drawRect(Brush.verticalGradient(0.6f to Color.Black, 1f to Color.Transparent), blendMode = BlendMode.DstIn)
-                        },
+                        }
+                        .sceneOverlay(overlay),
                 )
             }
             Row(

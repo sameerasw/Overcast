@@ -145,7 +145,7 @@ internal fun WidgetSurface(
                 (size.height.value * density).toInt(),
                 WIDGET_CORNER.value * density,
                 density,
-                scene = weather?.scene?.solid(context),
+                scene = weather?.solidScene(context),
                 light = weather?.light == true,
             )
         }

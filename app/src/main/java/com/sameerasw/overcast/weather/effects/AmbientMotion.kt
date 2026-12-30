@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 
 internal const val FPS_MAX = Int.MAX_VALUE
+internal const val FPS_SMOOTH = 60
 internal const val FPS_CALM = 30
 internal const val FPS_SKY = 20
 

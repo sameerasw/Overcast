@@ -21,6 +21,7 @@ import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.sameerasw.overcast.data.repository.SettingsRepository
 import com.sameerasw.overcast.ui.features.weather.AmbientWeatherScene
+import com.sameerasw.overcast.ui.features.weather.FireworksTrigger
 import com.sameerasw.overcast.ui.features.weather.WeatherTimeline
 import com.sameerasw.overcast.ui.features.weather.rememberWeatherPresentation
 import com.sameerasw.overcast.ui.theme.OvercastTheme
@@ -44,6 +45,7 @@ class OvercastDreamService : DreamService(), LifecycleOwner, SavedStateRegistryO
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
+        FireworksTrigger.arm()
         isInteractive = true
         isFullscreen = true
         isScreenBright = true

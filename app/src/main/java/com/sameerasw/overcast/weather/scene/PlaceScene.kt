@@ -9,9 +9,33 @@ import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
 
-data class SceneLayer(val alpha: Float, val path: String, val evenOdd: Boolean = false) {
+data class SceneLayer(
+    val alpha: Float,
+    val path: String,
+    val evenOdd: Boolean = false,
+    val lights: String? = null,
+    val lamps: String? = null,
+    val beacons: String? = null,
+    val water: String? = null,
+    val spin: List<Float>? = null,
+) {
     val nodes: List<PathNode> by lazy { addPathNodes(path) }
+    // Each as left, top, right and bottom.
+    val waterAreas: List<List<Float>> by lazy {
+        water?.let(::splitPath)?.map { area ->
+            val numbers = NUMBER.findAll(area).map { it.value.toFloat() }.toList()
+            val across = numbers.filterIndexed { index, _ -> index % 2 == 0 }
+            val down = numbers.filterIndexed { index, _ -> index % 2 == 1 }
+            listOf(across.min(), down.min(), across.max(), down.max())
+        }.orEmpty()
+    }
+    val hasMarks: Boolean get() = lights != null || lamps != null || beacons != null || water != null
 }
+
+private val NUMBER = Regex("-?\\d*\\.?\\d+")
+private val SUBPATH = Regex("(?=M)")
+
+internal fun splitPath(data: String): List<String> = data.split(SUBPATH).map { it.trim() }.filter { it.isNotEmpty() }
 
 data class PlaceScene(
     val id: String,
@@ -23,11 +47,19 @@ data class PlaceScene(
     val credit: String,
     val scene: List<SceneLayer>,
     val landmark: List<SceneLayer>,
+    val planes: List<Int>? = null,
 ) {
+    val hasWater: Boolean get() = scene.any { it.water != null }
+
+    // Water that reaches the end of the drawing carries on below it.
+    val waterRunsOn: Boolean by lazy { scene.any { layer -> layer.waterAreas.any { (_, _, _, bottom) -> bottom >= OPEN_WATER } } }
+
     companion object {
         const val SCENE_WIDTH = 360f
         const val SCENE_HEIGHT = 140f
         const val LANDMARK_SIZE = 64f
+        const val WATER_BELOW = 36f
+        internal const val OPEN_WATER = 135f
     }
 }
 
@@ -68,6 +100,7 @@ class SceneCatalogData(val revision: Int, val scenes: List<PlaceScene>, val pack
             val longitude = o["longitude"].asDouble
             val radiusKm = o["radiusKm"].asDouble
             require(latitude in -90.0..90.0 && longitude in -180.0..180.0 && radiusKm > 0)
+            val scene = layers(o, "scene")
             return PlaceScene(
                 id = o["id"].asString,
                 name = o["name"].asString,
@@ -76,15 +109,28 @@ class SceneCatalogData(val revision: Int, val scenes: List<PlaceScene>, val pack
                 longitude = longitude,
                 radiusKm = radiusKm,
                 credit = o["credit"]?.asString.orEmpty(),
-                scene = layers(o, "scene"),
+                scene = scene,
                 landmark = layers(o, "landmark"),
+                planes = planes(o, scene.size),
             )
         }
 
+        private fun planes(o: JsonObject, layers: Int): List<Int>? =
+            runCatching { o["planes"]?.asJsonArray?.map { it.asInt } }.getOrNull()
+                ?.takeIf { sizes -> sizes.all { it > 0 } && sizes.sum() == layers }
+
         private fun layers(o: JsonObject, key: String): List<SceneLayer> = o[key].asJsonArray.map { element ->
             val layer = element.asJsonObject
-            SceneLayer(layer["alpha"].asFloat.coerceIn(0f, 1f), layer["path"].asString, layer["evenOdd"]?.asBoolean == true)
-                .also { require(it.nodes.isNotEmpty()) }
+            SceneLayer(
+                alpha = layer["alpha"].asFloat.coerceIn(0f, 1f),
+                path = layer["path"].asString,
+                evenOdd = layer["evenOdd"]?.asBoolean == true,
+                lights = layer["lights"]?.asString,
+                lamps = layer["lamps"]?.asString,
+                beacons = layer["beacons"]?.asString,
+                water = layer["water"]?.asString,
+                spin = layer["spin"]?.asJsonArray?.map { it.asFloat }?.takeIf { it.size == 2 },
+            ).also { require(it.nodes.isNotEmpty()) }
         }.also { require(it.isNotEmpty()) }
     }
 }

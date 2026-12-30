@@ -319,6 +319,66 @@ object HapticUtil {
 
     private val THUNDER_TAIL = floatArrayOf(0.3f, 0.22f, 0.16f, 0.12f, 0.4f, 0.2f, 0.12f, 0.07f, 0.04f)
 
+    fun performFireworkLaunch(
+        context: Context,
+        strength: Float,
+    ) {
+        if (!isAppHapticsEnabled.value) return
+        val vibrator = getVibrator(context)
+        if (!vibrator.hasVibrator()) return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
+            vibrator.areAllPrimitivesSupported(VibrationEffect.Composition.PRIMITIVE_QUICK_RISE)
+        ) {
+            try {
+                val effect = VibrationEffect.startComposition()
+                    .addPrimitive(VibrationEffect.Composition.PRIMITIVE_QUICK_RISE, boost(0.3f * strength))
+                    .composeBoosted(vibrator)
+                vibrateWithTouchAttributes(vibrator, effect)
+                return
+            } catch (_: Exception) {}
+        }
+        performCustomHaptic(context, 0.25f * strength)
+    }
+
+    fun performFireworkBurst(
+        context: Context,
+        strength: Float,
+        crackle: Boolean,
+    ) {
+        if (!isAppHapticsEnabled.value) return
+        val vibrator = getVibrator(context)
+        if (!vibrator.hasVibrator()) return
+        val scale = strength.coerceIn(0.1f, 1f)
+        val tail = if (crackle) FIREWORK_CRACKLE else FIREWORK_FADE
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
+            vibrator.areAllPrimitivesSupported(VibrationEffect.Composition.PRIMITIVE_CLICK, VibrationEffect.Composition.PRIMITIVE_LOW_TICK)
+        ) {
+            try {
+                val boom = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                    vibrator.areAllPrimitivesSupported(VibrationEffect.Composition.PRIMITIVE_THUD)
+                ) {
+                    VibrationEffect.Composition.PRIMITIVE_THUD
+                } else {
+                    VibrationEffect.Composition.PRIMITIVE_CLICK
+                }
+                val composition = VibrationEffect.startComposition().addPrimitive(boom, boost(0.7f * scale))
+                tail.forEachIndexed { index, level ->
+                    composition.addPrimitive(VibrationEffect.Composition.PRIMITIVE_LOW_TICK, boost(level * scale), if (index % 2 == 0) 25 else 45)
+                }
+                vibrateWithTouchAttributes(vibrator, composition.composeBoosted(vibrator))
+                return
+            } catch (_: Exception) {}
+        }
+
+        val timings = longArrayOf(0, 45, 50, 20, 40, 20)
+        val amplitudes = intArrayOf(0, (170 * scale).toInt(), 0, (60 * scale).toInt(), 0, (30 * scale).toInt())
+        vibrateWithTouchAttributes(vibrator, VibrationEffect.createWaveform(timings, amplitudes, -1))
+    }
+
+    private val FIREWORK_FADE = floatArrayOf(0.3f, 0.18f, 0.08f)
+    private val FIREWORK_CRACKLE = floatArrayOf(0.4f, 0.25f, 0.35f, 0.2f, 0.25f, 0.12f, 0.08f)
+
     fun performStrongDoubleHaptic(context: Context) {
         if (!isAppHapticsEnabled.value) return
         val vibrator = getVibrator(context)

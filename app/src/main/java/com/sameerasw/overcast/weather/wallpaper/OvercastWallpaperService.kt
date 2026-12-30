@@ -14,11 +14,11 @@ import android.graphics.Paint
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
 import android.graphics.Shader
-import android.graphics.drawable.Drawable
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
+import android.os.SystemClock
 import android.service.wallpaper.WallpaperService
 import android.view.Choreographer
 import android.view.SurfaceHolder
@@ -26,6 +26,7 @@ import androidx.annotation.RequiresApi
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Canvas as ComposeCanvas
+import androidx.compose.ui.graphics.Color as ComposeColor
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.toArgb
@@ -34,32 +35,75 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.util.lerp
 import androidx.core.content.ContextCompat
 import com.sameerasw.overcast.data.repository.SettingsRepository
+import com.sameerasw.overcast.ui.features.weather.LIGHTS_FADING_MS
+import com.sameerasw.overcast.ui.features.weather.LIGHTS_IDLE_MS
+import com.sameerasw.overcast.ui.features.weather.SCENE_ASPECT
+import com.sameerasw.overcast.ui.features.weather.SCENE_FADE_START
+import com.sameerasw.overcast.ui.features.weather.SNOW_BUILD_S
+import com.sameerasw.overcast.ui.features.weather.SNOW_HEAD_START
+import com.sameerasw.overcast.ui.features.weather.SceneMotion
+import com.sameerasw.overcast.ui.features.weather.TRAFFIC_SESSIONS
 import com.sameerasw.overcast.ui.features.weather.WeatherPalette
 import com.sameerasw.overcast.ui.features.weather.atSkyTime
 import com.sameerasw.overcast.ui.features.weather.drawSkyBody
-import com.sameerasw.overcast.ui.features.weather.drawableRes
+import com.sameerasw.overcast.ui.features.weather.lightsFadeStart
 import com.sameerasw.overcast.ui.features.weather.sceneTint
 import com.sameerasw.overcast.ui.features.weather.skySunAnchor
+import com.sameerasw.overcast.ui.features.weather.snowTint
 import com.sameerasw.overcast.utils.DeviceUtils
 import com.sameerasw.overcast.weather.WeatherFormat
 import com.sameerasw.overcast.weather.WeatherRepository
+import com.sameerasw.overcast.weather.WeatherTime
+import com.sameerasw.overcast.weather.effects.FIREWORK_VOLLEYS
+import com.sameerasw.overcast.weather.effects.FIREWORK_VOLLEY_S
+import com.sameerasw.overcast.weather.effects.LIGHT_EFFECT_INK
+import com.sameerasw.overcast.weather.effects.SkyTraffic
 import com.sameerasw.overcast.weather.effects.SunAnchor
+import com.sameerasw.overcast.weather.effects.WeatherEffectLayer
 import com.sameerasw.overcast.weather.effects.WeatherEffectSpec
 import com.sameerasw.overcast.weather.effects.WeatherEffectsRenderer
 import com.sameerasw.overcast.weather.effects.WeatherSimulation
+import com.sameerasw.overcast.weather.effects.drawFireworkGlow
+import com.sameerasw.overcast.weather.effects.drawFireworks
+import com.sameerasw.overcast.weather.effects.drawSkyTraffic
+import com.sameerasw.overcast.weather.effects.drawStormLight
+import com.sameerasw.overcast.weather.effects.fireworkFlares
+import com.sameerasw.overcast.weather.effects.isBusy
+import com.sameerasw.overcast.weather.effects.isNewYearsDay
+import com.sameerasw.overcast.weather.effects.lightningGlow
+import com.sameerasw.overcast.weather.effects.stormShade
+import com.sameerasw.overcast.weather.effects.withoutStars
 import com.sameerasw.overcast.weather.model.WeatherSnapshot
 import com.sameerasw.overcast.weather.scene.LocationScene
+import com.sameerasw.overcast.weather.scene.NightMoment
+import com.sameerasw.overcast.weather.scene.PlaceScene
 import com.sameerasw.overcast.weather.scene.SceneCatalog
-import com.sameerasw.overcast.weather.scene.SceneDrawable
+import com.sameerasw.overcast.weather.scene.SceneLights
+import com.sameerasw.overcast.weather.scene.ScenePlace
+import com.sameerasw.overcast.weather.scene.ScenePlanes
+import com.sameerasw.overcast.weather.scene.ScenePlanesStore
 import com.sameerasw.overcast.weather.scene.SceneRepository
+import com.sameerasw.overcast.weather.scene.SceneWeather
+import com.sameerasw.overcast.weather.scene.WATER_FADE_START
+import com.sameerasw.overcast.weather.scene.planes
+import com.sameerasw.overcast.weather.widget.isSystemDark
+import com.sameerasw.overcast.weather.widget.usesLightSky
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlin.math.ceil
+import kotlin.math.exp
+import kotlin.math.floor
+import kotlin.math.roundToInt
 import kotlin.math.sqrt
+import kotlin.random.Random
 
 class OvercastWallpaperService : WallpaperService() {
     override fun onCreateEngine(): Engine = WeatherEngine()
@@ -76,12 +120,36 @@ class OvercastWallpaperService : WallpaperService() {
         private val fadePaint = Paint().apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN) }
         private var realSnapshot: WeatherSnapshot? = null
         private var shown: Presentation? = null
-        private var sceneDrawable: Drawable? = null
+        private val planePaint = Paint(Paint.FILTER_BITMAP_FLAG)
+        private val snowPaint = Paint(Paint.FILTER_BITMAP_FLAG)
+        private var sceneWeather: SceneWeather? = null
+        private var haze = 0f
+        private var lyingSnow = 0f
+        private var scenePlanes: ScenePlanes? = null
+        private var sceneLights: SceneLights? = null
+        private var loadedScene: LocationScene? = null
+        private var place: PlaceScene? = null
+        private var lightsJob: Job? = null
+        private val sceneLayer = CachedLayer("scene")
+        private val lightsLayer = CachedLayer("lights")
+        private var planesVersion = 0
+        private var surfaceWidth = 0
+        private val clock by lazy { WallpaperClock(applicationContext) }
+        private var clockStyle = loadClockStyle()
+        private var clockReveal = 0f
+        private val lightsFadePaint = Paint().apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN) }
         private var sceneJob: Job? = null
         private var visible = false
         private var offsetX = 0.5f
         private val start = System.nanoTime()
         private var lastFrame = 0L
+        private var fireworksStart = 0L
+        private var fireworksArmed = true
+        private var fireworksVolley = 0
+        private var traffic = SkyTraffic.None
+        private var trafficTime = 0f
+        private val trafficSession = Random.nextInt(TRAFFIC_SESSIONS)
+        private val motion = SceneMotion()
         private var zoom = 1f
         private var zoomVelocity = 0f
         private var systemZoom = 0f
@@ -90,9 +158,10 @@ class OvercastWallpaperService : WallpaperService() {
         private var locked = false
         private val power = getSystemService(PowerManager::class.java)
         private var lockCheckedAt = 0L
+        private var theme = settings.getWallpaperTheme()
         private var smooth = settings.isWallpaperSmoothEnabled()
         private var skyKey: List<Any>? = null
-        private var reportedColors: List<Int>? = null
+        private var reportedColors: ReportedColors? = null
         private var fadeTop = Float.NaN
         private var fadeBottom = Float.NaN
 
@@ -131,8 +200,14 @@ class OvercastWallpaperService : WallpaperService() {
             zoom += zoomVelocity * dt
         }
 
-        private val settingsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
+        private fun loadClockStyle() = if (settings.isWallpaperClockEnabled()) WallpaperClockStyle.load(applicationContext, settings) else null
+
+        private val settingsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
             shown = null
+            clockStyle = loadClockStyle()
+            theme = settings.getWallpaperTheme()
+            if (key == SettingsRepository.KEY_DEBUG_SIMULATED_FIREWORKS) fireworksArmed = true
+            if (key == SettingsRepository.KEY_DEBUG_SIMULATED_SKY_TRAFFIC) trafficTime = 0f
             val nextSmooth = settings.isWallpaperSmoothEnabled()
             if (nextSmooth != smooth) {
                 smooth = nextSmooth
@@ -143,7 +218,10 @@ class OvercastWallpaperService : WallpaperService() {
         }
 
         private val screenOffReceiver = object : BroadcastReceiver() {
-            override fun onReceive(context: Context, intent: Intent) = reportColors()
+            override fun onReceive(context: Context, intent: Intent) {
+                fireworksArmed = true
+                reportColors()
+            }
         }
 
         override fun onCreate(surfaceHolder: SurfaceHolder) {
@@ -158,7 +236,7 @@ class OvercastWallpaperService : WallpaperService() {
                     val placeChanged = state.snapshot?.locationName != realSnapshot?.locationName
                     realSnapshot = state.snapshot
                     shown = null
-                    if (placeChanged || sceneDrawable == null) loadScene()
+                    if (placeChanged || scenePlanes == null) loadScene()
                     reportColors()
                 }
             }
@@ -169,10 +247,34 @@ class OvercastWallpaperService : WallpaperService() {
             sceneJob?.cancel()
             sceneJob = scope.launch {
                 val scene = runCatching { SceneRepository.current(applicationContext, current.locationName) }.getOrNull()
-                sceneDrawable = when (scene) {
-                    is LocationScene.Generic -> ContextCompat.getDrawable(applicationContext, scene.type.drawableRes)?.mutate()
-                    is LocationScene.Place -> SceneDrawable(scene.place.scene)
-                    null -> null
+                ensureActive()
+                if (scene == loadedScene && scenePlanes != null) return@launch
+                loadedScene = null
+                scenePlanes = scene?.let { withContext(Dispatchers.Default) { ScenePlanesStore.get(applicationContext, it) } }
+                place = (scene as? LocationScene.Place)?.place
+                fadeTop = Float.NaN
+                sceneLights = null
+                sceneLights = (scene as? LocationScene.Place)?.let { withContext(Dispatchers.Default) { SceneLights.of(it.place) } }
+                loadedScene = scene
+            }
+        }
+
+        private fun runLights() {
+            lightsJob?.cancel()
+            lightsJob = scope.launch {
+                while (true) {
+                    val lights = sceneLights
+                    val planes = scenePlanes
+                    val width = surfaceWidth
+                    val presentation = present(System.currentTimeMillis())
+                    val ink = sceneTint(presentation.palette).toArgb()
+                    val wideHaze = haze
+                    val fading = planes != null && withContext(Dispatchers.Default) {
+                        val sceneWidth = width * (1f + 2f * PARALLAX)
+                        if (planes.prepare(ceil(sceneWidth).toInt(), ceil(width * SCENE_ASPECT).toInt())) planesVersion++
+                        lights?.step(planes, presentation.night, SystemClock.uptimeMillis(), presentation.animated, ink, wideHaze) == true || !planes.isReady
+                    }
+                    delay(if (fading) LIGHTS_FADING_MS else LIGHTS_IDLE_MS)
                 }
             }
         }
@@ -180,19 +282,24 @@ class OvercastWallpaperService : WallpaperService() {
         @RequiresApi(Build.VERSION_CODES.O_MR1)
         override fun onComputeColors(): WallpaperColors? {
             val colors = reportedColors ?: currentColors()?.also { reportedColors = it } ?: return null
-            val (primary, secondary, tertiary) = colors
-            return WallpaperColors(Color.valueOf(primary), Color.valueOf(secondary), Color.valueOf(tertiary))
+            val primary = Color.valueOf(colors.primary)
+            val secondary = Color.valueOf(colors.secondary)
+            val tertiary = Color.valueOf(colors.tertiary)
+            if (!colors.isLight || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return WallpaperColors(primary, secondary, tertiary)
+            return WallpaperColors(primary, secondary, tertiary, WallpaperColors.HINT_SUPPORTS_DARK_TEXT)
         }
 
-        private fun currentColors(): List<Int>? {
+        private fun currentColors(): ReportedColors? {
             val presentation = present(System.currentTimeMillis())
             if (presentation.snapshot == null) return null
-            return with(presentation.palette) { listOf(glow.toArgb(), glowSecondary.toArgb(), accent.toArgb()) }
+            return with(presentation.palette) { ReportedColors(accent.toArgb(), glow.toArgb(), glowSecondary.toArgb(), isLight) }
         }
 
         private fun reportColors() {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O_MR1) return
-            if (reportedColors != null && power?.isInteractive != false) return
+            val reported = reportedColors
+            val themeChanged = reported != null && reported.isLight != isLightSky()
+            if (reported != null && !themeChanged && power?.isInteractive != false) return
             val colors = currentColors() ?: return
             if (colors == reportedColors) return
             reportedColors = colors
@@ -202,13 +309,17 @@ class OvercastWallpaperService : WallpaperService() {
         override fun onVisibilityChanged(visible: Boolean) {
             this.visible = visible
             stopFrames()
+            lightsJob?.cancel()
             if (visible) {
+                clockStyle = loadClockStyle()
+                runLights()
                 lastFrame = 0L
                 lockCheckedAt = 0L
                 handler.post(frame)
             } else if (power?.isInteractive == false) {
                 zoom = 0f
                 zoomVelocity = 0f
+                clockReveal = 0f
             }
         }
 
@@ -240,8 +351,11 @@ class OvercastWallpaperService : WallpaperService() {
             super.onDestroy()
         }
 
+        private fun isLightSky() = usesLightSky(fullLight = true, themeMode = theme, systemDark = isSystemDark())
+
         private fun present(now: Long): Presentation {
-            shown?.takeIf { now / 60_000L == it.minute }?.let { return it }
+            val light = isLightSky()
+            shown?.takeIf { now / 60_000L == it.minute && it.palette.isLight == light }?.let { return it }
             val simulation = settings.getSimulatedWeather()
             val timeOverride = settings.getSimulatedTimeOfDay()
             val tempOverride = settings.getSimulatedTempC()
@@ -255,8 +369,12 @@ class OvercastWallpaperService : WallpaperService() {
             val clock = WeatherSimulation.timeFor(fetched, timeOverride, now)
             val snapshot = fetched?.atSkyTime(clock)
             val effects = snapshot != null && settings.isWallpaperEffectsEnabled() && settings.isWeatherEffectsEnabled() && !DeviceUtils.isPowerSaveMode(applicationContext)
-            val spec = if (effects && snapshot != null) simulation?.spec ?: WeatherEffectSpec.from(snapshot) else WeatherEffectSpec.None
-            return Presentation(snapshot, WeatherPalette.from(snapshot, clock, timeOverride), spec, clock, now / 60_000L).also { shown = it }
+            val spec = (if (effects && snapshot != null) simulation?.spec ?: WeatherEffectSpec.from(snapshot) else WeatherEffectSpec.None)
+                .let { if (light) it.withoutStars() else it }
+            val fireworks = effects && snapshot != null && (settings.isFireworksSimulated() || isNewYearsDay(now, WeatherTime.zoneOf(snapshot)))
+            val night = snapshot?.let { NightMoment.of(it, clock) }
+            val traffic = snapshot?.let { SkyTraffic.of(night, it.condition, trafficSession, settings.isSkyTrafficSimulated()) } ?: SkyTraffic.None
+            return Presentation(snapshot, WeatherPalette.from(snapshot, clock, timeOverride, light), spec, clock, now / 60_000L, fireworks, night, effects, traffic, snapshot?.let { SceneWeather.of(it) } ?: SceneWeather.Clear).also { shown = it }
         }
 
         private fun drawFrame() {
@@ -267,11 +385,13 @@ class OvercastWallpaperService : WallpaperService() {
             } finally {
                 runCatching { holder.unlockCanvasAndPost(canvas) }
             }
+            if (reportedColors?.isLight == !isLightSky()) reportColors()
         }
 
         private fun draw(canvas: Canvas) {
             val width = canvas.width.toFloat()
             val height = canvas.height.toFloat()
+            surfaceWidth = canvas.width
             val now = System.currentTimeMillis()
             val nanos = System.nanoTime()
             checkLock(nanos)
@@ -299,16 +419,55 @@ class OvercastWallpaperService : WallpaperService() {
                 canvas.restore()
             }
 
-            sceneDrawable?.let { drawable ->
-                val bottom = height * SCENE_BOTTOM
-                canvas.save()
-                lerp(SCENE_START_SCALE, 1f, intro).let { canvas.scale(it, it, width / 2f, bottom) }
-                drawScene(canvas, drawable, palette, width, bottom)
-                canvas.restore()
+            if (presentation.fireworks && fireworksArmed && visible && !locked && power?.isInteractive != false) {
+                fireworksVolley = Random.nextInt(FIREWORK_VOLLEYS)
+                fireworksArmed = false
+                fireworksStart = nanos
             }
-
+            val showTime = ((nanos - fireworksStart) / 1_000_000_000f)
+                .takeIf { presentation.fireworks && fireworksStart != 0L && it < FIREWORK_VOLLEY_S }
+            val bottom = height * SCENE_BOTTOM
+            canvas.save()
+            lerp(SCENE_START_SCALE, 1f, intro).let { canvas.scale(it, it, width / 2f, bottom) }
+            if (presentation.animated && presentation.snapshot != null) {
+                motion.spin(presentation.snapshot.windKph, dt)
+                trafficTime += dt
+                if (!traffic.isBusy(trafficTime)) traffic = presentation.traffic
+            }
             val t = (nanos - start) / 1_000_000_000f
-            renderer.update(presentation.spec)
+            val flash = presentation.spec.layers.filterIsInstance<WeatherEffectLayer.Lightning>().firstOrNull()?.let { lightningGlow(t) * it.intensity } ?: 0f
+            advanceAtmosphere(presentation, dt)
+            scenePlanes?.let {
+                it.haze = (haze * HAZE_STEPS).roundToInt() / HAZE_STEPS * (1f - flash)
+                it.snow = (lyingSnow * SNOW_STEPS).roundToInt() / SNOW_STEPS
+                it.bladeTurn = motion.bladeTurn
+                it.wheelTurn = motion.wheelTurn
+            }
+            val isSkyBusy = presentation.animated && traffic.isBusy(trafficTime)
+            if (showTime != null || isSkyBusy) {
+                val sky = canvas.saveLayer(0f, 0f, width, bottom, null)
+                drawScope.draw(density, LayoutDirection.Ltr, composeCanvas, Size(width, bottom)) {
+                    if (isSkyBusy) drawSkyTraffic(traffic, trafficTime, sceneTint(palette))
+                    if (showTime != null) drawFireworks(showTime, volley = fireworksVolley)
+                }
+                scenePlanes?.hide(canvas, scenePlace(width, bottom, intro))
+                canvas.restoreToCount(sky)
+            }
+            val sceneTime = if (presentation.animated) t else 0f
+            scenePlanes?.let { planes ->
+                drawScene(canvas, planes, palette, width, bottom, intro, showTime, flash)
+                sceneLights?.let { drawLights(canvas, it, planes, width, bottom, intro, sceneTime, showTime) }
+            }
+            // The lock screen already shows one.
+            clockReveal = if (locked) 0f else (clockReveal + dt / CLOCK_ENTER_S).coerceAtMost(1f)
+            clockStyle?.let { style ->
+                val place = scenePlace(width, bottom, intro)
+                val planes = scenePlanes.takeIf { style.behindScene }
+                clock.draw(canvas, style, width, height, density.density, now, clockReveal, place.top, palette.onBase.toArgb(), planes?.let { { layer: Canvas -> it.hide(layer, place) } })
+            }
+            canvas.restore()
+
+            renderer.update(presentation.spec, if (palette.isLight) LIGHT_EFFECT_INK else ComposeColor.White)
             canvas.save()
             lerp(EFFECTS_START_SCALE, 1f, intro).let { canvas.scale(it, it, width / 2f, height / 2f) }
             drawScope.draw(density, LayoutDirection.Ltr, composeCanvas, Size(width, height)) {
@@ -328,29 +487,93 @@ class OvercastWallpaperService : WallpaperService() {
             return SunAnchor(effectsPivot + (onScreen - effectsPivot) / lerp(EFFECTS_START_SCALE, 1f, intro), anchor.strength)
         }
 
-        private fun drawScene(canvas: Canvas, drawable: Drawable, palette: WeatherPalette, width: Float, bottom: Float) {
-            val top = bottom - width * SCENE_ASPECT
-            val shift = (offsetX - 0.5f) * -width * PARALLAX
+        // Steps of half a pixel, so a scene that's as good as still isn't drawn again.
+        private fun scenePlace(width: Float, bottom: Float, intro: Float): ScenePlace {
             val bleed = width * PARALLAX
-            drawable.setTint(sceneTint(palette).toArgb())
-            drawable.setBounds((-bleed + shift).toInt(), top.toInt(), (width + bleed + shift).toInt(), bottom.toInt())
-            scenePaint.alpha = (SCENE_ALPHA * 255).toInt()
-            val layer = canvas.saveLayer(-bleed, top, width + bleed, bottom, scenePaint)
-            drawable.draw(canvas)
+            val height = width * SCENE_ASPECT
+            return ScenePlace(
+                left = -bleed,
+                top = bottom - height,
+                width = width + 2 * bleed,
+                height = height,
+                shift = ((0.5f - offsetX) * 4f * bleed).roundToInt() / 2f,
+                sink = ((1f - intro) * width * SCENE_SINK * 2f).roundToInt() / 2f,
+            )
+        }
+
+        private fun drawScene(canvas: Canvas, planes: ScenePlanes, palette: WeatherPalette, width: Float, bottom: Float, intro: Float, showTime: Float?, flash: Float) {
+            if (!planes.isReady) return
+            val place = scenePlace(width, bottom, intro)
+            val top = place.top
+            val right = place.left + place.width
+            planePaint.color = stormShade(sceneTint(palette), flash).toArgb()
+            snowPaint.color = stormShade(snowTint(palette), flash).toArgb()
             if (top != fadeTop || bottom != fadeBottom) {
                 fadePaint.shader = LinearGradient(
                     0f, top, 0f, bottom,
                     intArrayOf(Color.BLACK, Color.BLACK, Color.TRANSPARENT),
-                    floatArrayOf(0f, 0.45f, 1f),
+                    floatArrayOf(0f, if (this.place?.hasWater == true) WATER_FADE_START else SCENE_FADE_START, 1f),
                     Shader.TileMode.CLAMP,
                 )
+                this.place?.let {
+                    val start = lerp(top, bottom, lightsFadeStart(it))
+                    lightsFadePaint.shader = LinearGradient(0f, start, 0f, bottom, Color.BLACK, Color.TRANSPARENT, Shader.TileMode.CLAMP)
+                }
                 fadeTop = top
                 fadeBottom = bottom
             }
-            canvas.drawRect(-bleed, top, width + bleed, bottom, fadePaint)
-            canvas.restoreToCount(layer)
+            val key = listOf<Any>(
+                planes, planesVersion, planePaint.color, snowPaint.color, planes.haze, planes.snow, place.shift, place.sink, width, bottom, flash,
+                if (planes.hasBlades) planes.bladeTurn else 0f, if (planes.hasWheels) planes.wheelTurn else 0f, showTime ?: -1f,
+            )
+            sceneLayer.draw(canvas, key, floor(place.left).toInt(), floor(top).toInt(), ceil(right).toInt(), ceil(bottom).toInt()) { layer ->
+                val faint = layer.saveLayer(place.left, top, right, bottom, scenePaint.apply { alpha = (SCENE_ALPHA * 255).toInt() })
+                if (flash > 0f) {
+                    layer.save()
+                    layer.translate(0f, top)
+                    drawScope.draw(density, LayoutDirection.Ltr, ComposeCanvas(layer), Size(width, bottom - top)) { drawStormLight(flash) }
+                    layer.restore()
+                }
+                planes.draw(layer, place, planePaint)
+                if (planes.snow > 0f) planes.drawSnow(layer, place, snowPaint)
+                if (showTime != null) {
+                    drawScope.draw(density, LayoutDirection.Ltr, ComposeCanvas(layer), Size(width, bottom)) { drawFireworkGlow(showTime, size, volley = fireworksVolley) }
+                }
+                layer.drawRect(place.left, top, right, bottom, fadePaint)
+                layer.restoreToCount(faint)
+            }
+        }
+
+        private fun drawLights(canvas: Canvas, lights: SceneLights, planes: ScenePlanes, width: Float, bottom: Float, intro: Float, time: Float, showTime: Float?) {
+            if (!planes.isReady) return
+            val place = scenePlace(width, bottom, intro)
+            val right = place.left + place.width
+            if (lights.isDark) {
+                val key = listOf<Any>(lights, lights.revision, planes, planesVersion, planes.haze, place.shift, place.sink, width, bottom)
+                lightsLayer.draw(canvas, key, floor(place.left).toInt(), floor(place.top).toInt(), ceil(right).toInt(), ceil(bottom).toInt()) { layer ->
+                    lights.draw(layer, planes, place)
+                    layer.drawRect(place.left, place.top, right, bottom, lightsFadePaint)
+                }
+            }
+            val flares = if (showTime != null && this.place?.hasWater == true) fireworkFlares(showTime, Size(width, bottom), fireworksVolley) else emptyList()
+            if (lights.moves) lights.drawMoving(canvas, planes, place, time, flares)
+        }
+
+        private fun advanceAtmosphere(presentation: Presentation, dt: Float) {
+            if (presentation.snapshot == null) return
+            val weather = presentation.weather
+            if (sceneWeather == null || !presentation.animated) {
+                haze = weather.haze
+                lyingSnow = if (presentation.animated) weather.snow * SNOW_HEAD_START else weather.snow
+            } else {
+                haze += (weather.haze - haze) * (1f - exp(-dt / HAZE_S))
+                lyingSnow += (weather.snow - lyingSnow).coerceIn(-dt / SNOW_BUILD_S, dt / SNOW_BUILD_S)
+            }
+            sceneWeather = weather
         }
     }
+
+    private data class ReportedColors(val primary: Int, val secondary: Int, val tertiary: Int, val isLight: Boolean)
 
     private class Presentation(
         val snapshot: WeatherSnapshot?,
@@ -358,17 +581,22 @@ class OvercastWallpaperService : WallpaperService() {
         val spec: WeatherEffectSpec,
         val clock: Long,
         val minute: Long,
+        val fireworks: Boolean,
+        val night: NightMoment?,
+        val animated: Boolean,
+        val traffic: SkyTraffic,
+        val weather: SceneWeather,
     )
 
     private companion object {
         const val FRAME_MS = 33L
         const val LOCK_CHECK_NS = 150_000_000L
         const val EFFECT_STRENGTH = 1.7f
-        const val SKY_FRACTION = 0.42f
-        const val SCENE_ASPECT = 140f / 360f
-        const val SCENE_BOTTOM = 0.62f
-        const val SCENE_ALPHA = 0.85f
-        const val PARALLAX = 0.06f
+        const val CLOCK_ENTER_S = 0.9f
+        const val SCENE_SINK = 0.05f
+        const val SNOW_STEPS = 12f
+        const val HAZE_STEPS = 40f
+        const val HAZE_S = 1.5f
         const val LOCKED_ZOOM = 0.55f
         const val OVERLAY_DEPTH = 0.6f
         const val ZOOM_STIFFNESS = 22f

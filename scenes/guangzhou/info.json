@@ -5,5 +5,9 @@
   "longitude": 113.2644,
   "radiusKm": 30,
   "credit": "hyyx686",
-  "issue": 136
+  "issue": 136,
+  "planes": [
+    13
+  ],
+  "reviewed": true
 }

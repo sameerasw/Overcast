@@ -4,5 +4,6 @@
   "latitude": 25.2073,
   "longitude": 55.2694,
   "radiusKm": 35,
-  "credit": "sameerasw"
+  "credit": "sameerasw",
+  "reviewed": true
 }

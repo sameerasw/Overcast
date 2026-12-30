@@ -213,7 +213,7 @@ object AnimatedWeatherWidget {
             sky = render(emptyList(), sky = true),
             glow = glow.takeIf { it.isNotEmpty() }?.let { render(it, sky = false) },
             body = body?.first,
-            scene = weather.scene?.solid(context)?.let { render(emptyList(), sky = false, scene = it) },
+            scene = weather.solidScene(context)?.let { render(emptyList(), sky = false, scene = it) },
             weather = others.takeIf { it.isNotEmpty() }?.let { render(it, sky = false) },
             bodyX = (body?.second?.x ?: 0f) / AMBIENT_SCALE,
             bodyY = (body?.second?.y ?: 0f) / AMBIENT_SCALE,

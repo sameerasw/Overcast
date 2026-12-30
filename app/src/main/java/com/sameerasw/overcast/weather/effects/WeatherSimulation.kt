@@ -50,6 +50,7 @@ fun AlertKind.label(context: Context): String = context.getString(
 
 object WeatherSimulation {
     const val OFF = "off"
+    private const val EVENING_MS = 150 * 60_000L
 
     val alertPresets = listOf(
         AlertSimulationPreset(OFF, "Off", emptyList()),
@@ -140,7 +141,7 @@ object WeatherSimulation {
         )
 
     fun withTimeOfDay(snapshot: WeatherSnapshot, override: String?): WeatherSnapshot =
-        if (override == null) snapshot else snapshot.copy(isDay = override != "night")
+        if (override == null) snapshot else snapshot.copy(isDay = override != "night" && override != "evening")
 
     fun timeFor(snapshot: WeatherSnapshot?, override: String?, clock: Long): Long {
         val rise = snapshot?.extras?.sunriseMillis
@@ -154,6 +155,7 @@ object WeatherSimulation {
             "dawn" -> r
             "day" -> (r + s) / 2
             "dusk" -> s
+            "evening" -> s + EVENING_MS
             else -> (s + r + day) / 2
         }
     }

@@ -12,6 +12,7 @@ package com.sameerasw.overcast.ui.features.weather
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -30,6 +31,7 @@ enum class SettingsPage(@StringRes val titleRes: Int, @DrawableRes val iconRes: 
     DISPLAY(R.string.settings_page_display, R.drawable.rounded_tune_24),
     SECTIONS(R.string.what_to_show_title, R.drawable.rounded_visibility_24),
     NOTIFICATIONS(R.string.settings_page_notifications, R.drawable.rounded_notifications_24),
+    WALLPAPER(R.string.wallpaper_set, R.drawable.rounded_landscape_24),
     SCREENSAVER(R.string.weather_section_screensaver, R.drawable.rounded_tv_24),
     AI(R.string.settings_page_ai, R.drawable.rounded_auto_awesome_24),
     DEVELOPER(R.string.developer_options_title, R.drawable.rounded_code_24),
@@ -54,7 +56,8 @@ fun SettingsPageList(developerMode: Boolean, onOpenPage: (SettingsPage) -> Unit,
 
 @Composable
 fun SettingsPageScreen(page: SettingsPage, onBack: () -> Unit) {
-    SettingsScaffold(title = page.titleRes, onBack = onBack) {
+    val scrollState = rememberScrollState()
+    SettingsScaffold(title = page.titleRes, onBack = onBack, scrollState = scrollState) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -65,6 +68,7 @@ fun SettingsPageScreen(page: SettingsPage, onBack: () -> Unit) {
                 SettingsPage.DISPLAY -> DisplaySettingsUI()
                 SettingsPage.SECTIONS -> SectionSettingsUI()
                 SettingsPage.NOTIFICATIONS -> NotificationSettingsUI()
+                SettingsPage.WALLPAPER -> WallpaperSettingsUI()
                 SettingsPage.SCREENSAVER -> ScreensaverSettingsUI()
                 SettingsPage.AI -> AiSettingsUI()
                 SettingsPage.DEVELOPER -> WeatherExperimentsUI()

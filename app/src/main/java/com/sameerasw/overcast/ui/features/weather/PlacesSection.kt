@@ -76,6 +76,8 @@ import com.sameerasw.overcast.weather.model.WeatherError
 import com.sameerasw.overcast.weather.model.WeatherSnapshot
 import com.sameerasw.overcast.weather.provider.OpenMeteoModels
 import com.sameerasw.overcast.weather.provider.WeatherProviders
+import com.sameerasw.overcast.weather.scene.NightMoment
+import com.sameerasw.overcast.weather.scene.SceneWeather
 import kotlinx.coroutines.delay
 
 private val DRAWER_APP_ICON_SIZE = 44.dp
@@ -646,7 +648,12 @@ private fun LocationsCarousel(
                                 }
                                 .fillMaxSize(),
                         ) {
-                            if (itemPalette != null) PlaceCardBackground(itemPalette, scenes?.get(item.place.id))
+                            if (itemPalette != null) {
+                                val moment = remember(item) {
+                                    if (item.isDay) null else NightMoment.at(item.place.latitude, item.place.longitude, System.currentTimeMillis())
+                                }
+                                PlaceCardBackground(itemPalette, scenes?.get(item.place.id), moment, SceneWeather.of(item.condition, humidity = null).snow)
+                            }
                             Row(
                                 modifier = Modifier.padding(horizontal = 16.dp),
                                 verticalAlignment = Alignment.CenterVertically,

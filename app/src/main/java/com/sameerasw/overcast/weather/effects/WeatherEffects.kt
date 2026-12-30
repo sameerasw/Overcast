@@ -3,6 +3,7 @@ package com.sameerasw.overcast.weather.effects
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableFloatState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -49,6 +50,8 @@ interface WeatherEffectHaptics {
     fun onDrop(intensity: Float, weight: Float)
     fun onHail(intensity: Float, weight: Float)
     fun onStrike(intensity: Float)
+    fun onLaunch(weight: Float)
+    fun onBurst(weight: Float, crackle: Boolean)
 }
 
 object EffectQuality {
@@ -181,6 +184,7 @@ fun WeatherEffects(
     surfaces: () -> List<RainSurface> = { emptyList() },
     scrollTick: () -> Int = { 0 },
     ink: Color = Color.White,
+    lightning: MutableFloatState? = null,
 ) {
     if (CompatibilityMode.stillEffects) {
         if (!spec.isEmpty) StillWeatherEffects(spec, modifier, strength, clearTop, sunAnchor)
@@ -241,6 +245,7 @@ fun WeatherEffects(
             val before = states.size
             advance(states, dt)
             if (states.size != before) layerTick++
+            lightning?.floatValue = states.firstOrNull { it.layer is WeatherEffectLayer.Lightning }?.let { lightningGlow(now) * it.intensity * it.level } ?: 0f
             time.floatValue = now
             clock[0] = now
             val h = canvasSize.height.toFloat()
@@ -319,9 +324,16 @@ class WeatherEffectsRenderer {
     private val states = mutableListOf<LayerState>()
     private val snowState = SnowState()
     private var spec: WeatherEffectSpec? = null
+    private var ink = Color.White
     private var clock = 0f
 
-    fun update(next: WeatherEffectSpec) {
+    fun update(next: WeatherEffectSpec, ink: Color = Color.White) {
+        if (ink != this.ink) {
+            // The layers keep brushes in the old ink.
+            this.ink = ink
+            states.clear()
+            spec = null
+        }
         if (next == spec) return
         reconcile(states, next, animateIn = spec != null, now = clock)
         spec = next
@@ -329,7 +341,7 @@ class WeatherEffectsRenderer {
 
     fun draw(scope: DrawScope, t: Float, dt: Float, strength: Float, anchor: SunAnchor? = null) {
         clock = t
-        precipitationInk = Color.White
+        precipitationInk = ink
         advance(states, dt)
         with(scope) {
             states.forEach { state ->
@@ -1082,14 +1094,19 @@ private fun DrawScope.drawShootingStar(t: Float, fade: Float, w: Float, h: Float
     )
 }
 
-private fun DrawScope.drawLightning(t: Float, intensity: Float, strength: Float) {
+// How bright the sky is at a moment of the lightning's own clock, from 0 to 1.
+internal fun lightningGlow(t: Float): Float {
     val cycle = floor(t / LIGHTNING_CYCLE_S).toInt()
     val local = t - lightningStrike(cycle)
-    if (local !in 0f..0.45f) return
+    if (local !in 0f..0.45f) return 0f
     // Two quick pulses, the second softer, like a real strike.
     val first = (1f - abs(local - 0.05f) / 0.07f).coerceAtLeast(0f)
     val second = (1f - abs(local - 0.25f) / 0.1f).coerceAtLeast(0f) * 0.6f
-    val flash = maxOf(first, second)
+    return maxOf(first, second)
+}
+
+private fun DrawScope.drawLightning(t: Float, intensity: Float, strength: Float) {
+    val flash = lightningGlow(t)
     if (flash <= 0f) return
     drawRect(Color.White.copy(alpha = 0.28f * flash * intensity * strength))
 }
@@ -1138,7 +1155,7 @@ private fun DrawScope.drawLightningBolt(t: Float, intensity: Float, strength: Fl
 
 private fun wrap(value: Float, max: Float): Float = ((value % max) + max) % max
 
-private fun hash(n: Int): Float {
+internal fun hash(n: Int): Float {
     var x = n * 374761393 + 668265263
     x = (x xor (x ushr 13)) * 1274126177
     return ((x xor (x ushr 16)) and 0x7fffffff) / Int.MAX_VALUE.toFloat()

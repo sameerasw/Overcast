@@ -82,6 +82,10 @@ fun WeatherExperimentsUI(modifier: Modifier = Modifier) {
 
     var apiFrozen by remember { mutableStateOf(settings.getBoolean(SettingsRepository.KEY_DEBUG_FREEZE_API, false)) }
 
+    var fireworks by remember { mutableStateOf(settings.getBoolean(SettingsRepository.KEY_DEBUG_SIMULATED_FIREWORKS, false)) }
+
+    var skyTraffic by remember { mutableStateOf(settings.getBoolean(SettingsRepository.KEY_DEBUG_SIMULATED_SKY_TRAFFIC, false)) }
+
     var demoMode by remember { mutableStateOf(settings.getBoolean(SettingsRepository.KEY_DEBUG_DEMO_MODE, false)) }
 
     val testAlerts = AlertKind.entries.map { kind -> TestAlert(kind.label(context), kind.iconRes) { WeatherNotifications.postTestAlert(context, kind) } } +
@@ -121,6 +125,27 @@ fun WeatherExperimentsUI(modifier: Modifier = Modifier) {
                 HapticUtil.performVirtualKeyHaptic(view)
                 apiFrozen = it
                 settings.putBoolean(SettingsRepository.KEY_DEBUG_FREEZE_API, it)
+            },
+        )
+        IconToggleItem(
+            iconRes = R.drawable.rounded_auto_awesome_24,
+            title = stringResource(R.string.dev_simulate_fireworks_title),
+            isChecked = fireworks,
+            onCheckedChange = {
+                HapticUtil.performVirtualKeyHaptic(view)
+                fireworks = it
+                settings.putBoolean(SettingsRepository.KEY_DEBUG_SIMULATED_FIREWORKS, it)
+                if (it) FireworksTrigger.arm()
+            },
+        )
+        IconToggleItem(
+            iconRes = R.drawable.rounded_air_24,
+            title = stringResource(R.string.dev_simulate_sky_traffic_title),
+            isChecked = skyTraffic,
+            onCheckedChange = {
+                HapticUtil.performVirtualKeyHaptic(view)
+                skyTraffic = it
+                settings.putBoolean(SettingsRepository.KEY_DEBUG_SIMULATED_SKY_TRAFFIC, it)
             },
         )
         ConfigPickerItem(
@@ -197,7 +222,7 @@ fun WeatherExperimentsUI(modifier: Modifier = Modifier) {
             }
         }
         SegmentedPicker(
-            items = listOf("auto", "dawn", "day", "dusk", "night"),
+            items = listOf("auto", "dawn", "day", "dusk", "evening", "night"),
             selectedItem = simulatedTime,
             onItemSelected = {
                 simulatedTime = it
@@ -209,6 +234,7 @@ fun WeatherExperimentsUI(modifier: Modifier = Modifier) {
                         "dawn" -> R.string.weather_sim_time_dawn
                         "day" -> R.string.weather_sim_time_day
                         "dusk" -> R.string.weather_sim_time_dusk
+                        "evening" -> R.string.weather_sim_time_evening
                         "night" -> R.string.weather_sim_time_night
                         else -> R.string.weather_sim_time_auto
                     },

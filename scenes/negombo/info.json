@@ -1,0 +1,10 @@
+{
+  "name": "Negombo",
+  "country": "Sri Lanka",
+  "latitude": 7.2083,
+  "longitude": 79.8358,
+  "radiusKm": 20,
+  "credit": "Sachin Jayasuriya",
+  "issue": 222,
+  "reviewed": true
+}

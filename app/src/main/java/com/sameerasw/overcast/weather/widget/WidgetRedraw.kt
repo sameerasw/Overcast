@@ -37,10 +37,14 @@ internal object WidgetRedraw {
 
     @Volatile private var drawnAt: Long? = null
     @Volatile private var nightMode: Int? = null
+    @Volatile private var receiverRegistered = false
 
     fun start(context: Context) {
         nightMode = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
-        ContextCompat.registerReceiver(context, WidgetRedrawReceiver(), IntentFilter(Intent.ACTION_USER_PRESENT), ContextCompat.RECEIVER_NOT_EXPORTED)
+        if (!receiverRegistered) {
+            receiverRegistered = true
+            ContextCompat.registerReceiver(context.applicationContext, WidgetRedrawReceiver(), IntentFilter(Intent.ACTION_USER_PRESENT), ContextCompat.RECEIVER_NOT_EXPORTED)
+        }
         schedule(context)
     }
 
@@ -99,7 +103,9 @@ class WidgetRedrawReceiver : BroadcastReceiver() {
             try {
                 if (intent?.action == WidgetRedraw.ACTION_REFRESH) {
                     val id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
-                    refreshWidgetWeather(app, WidgetConfigStore(app).location(id))
+                    if (id != AppWidgetManager.INVALID_APPWIDGET_ID) {
+                        refreshWidgetWeather(app, WidgetConfigStore(app).location(id))
+                    }
                 } else if (WeatherWidgetUpdater.hasWidgets(app)) {
                     WidgetRedraw.onBroadcast(app, intent?.action)
                 }

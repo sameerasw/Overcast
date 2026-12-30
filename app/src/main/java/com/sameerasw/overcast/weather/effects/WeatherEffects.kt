@@ -535,6 +535,11 @@ private fun emitHaptics(
 
 private var precipitationInk = Color.White
 
+// Snow stays white on a light sky, where it has to be more solid to show.
+private val SNOW_INK = Color.White
+private const val LIGHT_SKY_SNOW_BOOST = 1.6f
+private fun snowAlpha(alpha: Float): Float = (if (precipitationInk == Color.White) alpha else alpha * LIGHT_SKY_SNOW_BOOST).coerceAtMost(1f)
+
 val LIGHT_EFFECT_INK = Color(0xFF4A6785)
 
 fun WeatherEffectSpec.withoutStars(): WeatherEffectSpec = WeatherEffectSpec(layers.filterNot { it is WeatherEffectLayer.Stars })
@@ -839,7 +844,7 @@ private fun DrawScope.drawPile(surface: RainSurface, pile: FloatArray, alpha: Fl
         }
         for (k in xs.indices.reversed()) path.lineTo(xs[k], surface.topAt(xs[k]))
         path.close()
-        drawPath(path, precipitationInk.copy(alpha = alpha))
+        drawPath(path, SNOW_INK.copy(alpha = alpha))
         b = end + 1
     }
 }
@@ -854,14 +859,14 @@ private fun DrawScope.drawSnow(
 ) {
     val field = layer.field
     val density = this.density
-    drawGroundHaze(layer, SNOW_HAZE_ALPHA * intensity * strength)
+    drawGroundHaze(layer, SNOW_HAZE_ALPHA * intensity * strength, SNOW_INK)
     for (i in 0 until field.count) {
         val flake = flakeAt(field, i, t, size.width, size.height, density)
         if (surfaces.isNotEmpty()) {
             val ledge = ledgeFor(surfaces, flake.x, surfaceDepth(i, flake.cycle))
             if (ledge != Float.MAX_VALUE && flake.y + flake.radius > ledge) continue
         }
-        drawCircle(precipitationInk.copy(alpha = (0.25f + 0.35f * intensity) * strength), flake.radius, Offset(flake.x, flake.y))
+        drawCircle(SNOW_INK.copy(alpha = snowAlpha((0.25f + 0.35f * intensity) * strength)), flake.radius, Offset(flake.x, flake.y))
     }
     for (surface in surfaces) {
         val pile = state.piles[surface.key] ?: continue
@@ -873,7 +878,7 @@ private fun DrawScope.drawSnow(
         val life = 1f - dt / FALL_S
         val cx = chunk.x + chunk.vx * dt
         val cy = chunk.y0 + 0.5f * FALL_GRAVITY_DP * density * dt * dt
-        drawCircle(precipitationInk.copy(alpha = 0.9f * life * strength.coerceAtMost(1f)), chunk.r, Offset(cx, cy))
+        drawCircle(SNOW_INK.copy(alpha = 0.9f * life * strength.coerceAtMost(1f)), chunk.r, Offset(cx, cy))
     }
     drawSnowBokeh(layer, t, intensity, strength)
 }
@@ -882,7 +887,7 @@ private fun DrawScope.drawSnow(
 private fun DrawScope.drawSnowBokeh(state: LayerState, t: Float, intensity: Float, strength: Float) {
     val base = BOKEH_RADIUS_DP.dp.toPx()
     if (state.glow == null || state.glowWidth != base) {
-        state.glow = Brush.radialGradient(listOf(precipitationInk, precipitationInk.copy(alpha = 0.55f), Color.Transparent), center = Offset.Zero, radius = base)
+        state.glow = Brush.radialGradient(listOf(SNOW_INK, SNOW_INK.copy(alpha = 0.55f), Color.Transparent), center = Offset.Zero, radius = base)
         state.glowWidth = base
     }
     val brush = state.glow!!
@@ -898,16 +903,16 @@ private fun DrawScope.drawSnowBokeh(state: LayerState, t: Float, intensity: Floa
         val x = wrap(hash(i * 211 + 5) * w + sway, w)
         val alpha = BOKEH_ALPHA * (0.6f + 0.4f * hash(i * 223 + 2)) * strength
         translate(x, y) {
-            scale(k, k, Offset.Zero) { drawCircle(brush, base, Offset.Zero, alpha = alpha.coerceAtMost(1f)) }
+            scale(k, k, Offset.Zero) { drawCircle(brush, base, Offset.Zero, alpha = snowAlpha(alpha)) }
         }
     }
 }
 
-private fun DrawScope.drawGroundHaze(state: LayerState, alpha: Float) {
+private fun DrawScope.drawGroundHaze(state: LayerState, alpha: Float, ink: Color = precipitationInk) {
     if (alpha <= 0.002f) return
     val h = size.height
     if (state.rays == null || state.raysWidth != h) {
-        state.rays = Brush.verticalGradient(0f to Color.Transparent, 1f to precipitationInk, startY = h * HAZE_START, endY = h)
+        state.rays = Brush.verticalGradient(0f to Color.Transparent, 1f to ink, startY = h * HAZE_START, endY = h)
         state.raysWidth = h
     }
     drawRect(state.rays!!, topLeft = Offset(0f, h * HAZE_START), alpha = alpha.coerceAtMost(1f))

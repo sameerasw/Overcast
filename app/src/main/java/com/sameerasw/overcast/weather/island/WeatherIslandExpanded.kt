@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -48,13 +49,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.drawscope.inset
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -85,10 +93,14 @@ import com.sameerasw.overcast.weather.model.WeatherError
 import com.sameerasw.overcast.weather.model.WeatherSnapshot
 import com.sameerasw.overcast.ui.features.weather.RollingClock
 import com.sameerasw.overcast.ui.features.weather.providerLabel
+import com.sameerasw.overcast.ui.features.weather.skySunAnchor
+import com.sameerasw.overcast.weather.alerts.AlertTiming
+import com.sameerasw.overcast.weather.scene.LocationScene
 import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlin.math.roundToInt
 
 private val body get() = TextStyle(color = Color.White.copy(alpha = 0.7f), fontSize = 13.sp, fontFamily = AppFontFamily)
 private val title get() = TextStyle(color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, fontFamily = AppFontFamily)
@@ -119,6 +131,13 @@ fun WeatherIslandExpanded(
     val sidePadding = with(density) { (host?.expandedPaddingPx ?: 0).toDp() } + outset + 8.dp
 
     val corner = with(density) { (host?.cornerPx ?: 0).toDp() }
+    val clock by rememberMinuteClock()
+    val timeOverride = weather?.timeOverride
+    val now = weather?.now?.takeIf { timeOverride != null } ?: clock
+    val scene = rememberLocationScene(snapshot)
+    val alert = snapshot?.let { WeatherIslandPayload.severeAlert(it) }
+    var openTop by remember { mutableFloatStateOf(0f) }
+    var openBottom by remember { mutableFloatStateOf(0f) }
     Box(
         Modifier
             .fillMaxWidth()
@@ -129,12 +148,28 @@ fun WeatherIslandExpanded(
             .background(Color.Black)
             .clickable(onClick = onOpenApp),
     ) {
-        snapshot?.let { IslandSky(it, clearTop, Modifier.matchParentSize()) }
+        snapshot?.let { IslandSky(it, scene, now, timeOverride, clearTop, { openTop }, { openBottom }, Modifier.matchParentSize()) }
         WeatherEffects(
             spec = effectSpec,
-            modifier = Modifier.matchParentSize(),
-            clearTop = clearTop,
+            modifier = Modifier
+                .matchParentSize()
+                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                .drawWithContent {
+                    drawContent()
+                    // Gone by the lower edge of the hourly strip, which keeps the last row clear.
+                    if (openBottom > 0f) {
+                        val fade = Brush.verticalGradient(0f to Color.Black, 1f to Color.Transparent, startY = openBottom, endY = openBottom + EFFECTS_FADE.toPx())
+                        drawRect(fade, blendMode = BlendMode.DstIn)
+                    }
+                },
+            // Starts under the summary and the alert, so nothing falls across them.
+            clearTop = maxOf(clearTop, with(density) { openTop.toDp() }),
             haptics = haptics,
+            sunAnchor = {
+                snapshot?.takeIf { scene != null }?.let {
+                    skySunAnchor(it, now, Size(size.width, (openBottom - openTop).coerceAtLeast(0f)), offsetY = openTop)
+                }
+            },
         )
         Column(Modifier.fillMaxWidth()) {
             Spacer(Modifier.height((clearTop - compactHeight).coerceAtLeast(0.dp)))
@@ -171,7 +206,18 @@ fun WeatherIslandExpanded(
                     }
                 } else {
                     Summary(snapshot, units)
-                    WeatherIslandPayload.severeAlert(snapshot)?.let { AlertCard(it) }
+                    alert?.let { AlertChip(it, now) }
+                    if (scene != null) {
+                        Spacer(
+                            Modifier
+                                .fillMaxWidth()
+                                .aspectRatio(SCENE_ROOM)
+                                .onPlaced {
+                                    openTop = it.positionInRoot().y
+                                    openBottom = openTop + it.size.height
+                                },
+                        )
+                    }
                     HourlyStrip(snapshot, units, iconStyle)
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         DetailChip(R.drawable.rounded_water_drop_24, snapshot.humidity?.let { "$it%".localized() } ?: "–", Modifier.weight(1f))
@@ -187,10 +233,8 @@ fun WeatherIslandExpanded(
 }
 
 @Composable
-private fun IslandSky(snapshot: WeatherSnapshot, clearTop: Dp, modifier: Modifier) {
-    val now by rememberMinuteClock()
-    val palette = remember(snapshot, now / 60_000L) { WeatherPalette.from(snapshot, now) }
-    val scene = rememberLocationScene(snapshot)
+private fun IslandSky(snapshot: WeatherSnapshot, scene: LocationScene?, now: Long, timeOverride: String?, clearTop: Dp, openTop: () -> Float, openBottom: () -> Float, modifier: Modifier) {
+    val palette = remember(snapshot, now / 60_000L, timeOverride) { WeatherPalette.from(snapshot, now, timeOverride) }
     Box(modifier) {
         Box(
             Modifier
@@ -218,8 +262,13 @@ private fun IslandSky(snapshot: WeatherSnapshot, clearTop: Dp, modifier: Modifie
                 drawRect(Brush.verticalGradient(0f to palette.glow, 0.55f to palette.glowSecondary, 1f to palette.base))
             }
         }
-        Canvas(Modifier.matchParentSize()) { drawSkyBody(snapshot, now) }
         if (scene != null) {
+            // The sun and moon only cross the open part.
+            Canvas(Modifier.matchParentSize()) {
+                val top = openTop().coerceIn(0f, size.height)
+                val bottom = openBottom().coerceIn(top, size.height)
+                if (bottom > top) inset(left = 0f, top = top, right = 0f, bottom = size.height - bottom) { drawSkyBody(snapshot, now) }
+            }
             val overlay = rememberSceneOverlay(scene, snapshot, now, palette)
             Image(
                 painter = rememberScenePainter(scene),
@@ -227,15 +276,23 @@ private fun IslandSky(snapshot: WeatherSnapshot, clearTop: Dp, modifier: Modifie
                 contentScale = ContentScale.FillWidth,
                 colorFilter = ColorFilter.tint(sceneTint(palette)),
                 modifier = Modifier
-                    .align(Alignment.BottomCenter)
+                    .align(Alignment.TopCenter)
                     .fillMaxWidth()
+                    // Stands on the hourly strip, with the bare ground tucked in behind it.
+                    .layout { measurable, constraints ->
+                        val placeable = measurable.measure(constraints)
+                        val bottom = openBottom()
+                        layout(placeable.width, placeable.height) {
+                            if (bottom > 0f) placeable.place(0, (bottom + placeable.height * GROUND_SHARE - placeable.height).roundToInt())
+                        }
+                    }
                     .graphicsLayer {
-                        alpha = 0.7f
+                        alpha = 0.9f
                         compositingStrategy = CompositingStrategy.Offscreen
                     }
                     .drawWithContent {
                         drawContent()
-                        drawRect(Brush.verticalGradient(0.4f to Color.Black, 1f to Color.Transparent), blendMode = BlendMode.DstIn)
+                        drawRect(Brush.verticalGradient(0.88f to Color.Black, 1f to Color.Transparent), blendMode = BlendMode.DstIn)
                     }
                     .sceneOverlay(overlay),
             )
@@ -243,7 +300,14 @@ private fun IslandSky(snapshot: WeatherSnapshot, clearTop: Dp, modifier: Modifie
     }
 }
 
-private val SKY_TOP_FADE = 140.dp
+private val SKY_TOP_FADE = 90.dp
+private val EFFECTS_FADE = 64.dp
+private const val GROUND_SHARE = 0.1f
+
+// Width to height of the space left for the scene, which is all of it above the ground.
+private const val SCENE_ROOM = 2.6f
+
+private val cardColor @Composable get() = MaterialTheme.colorScheme.surfaceContainerHigh
 
 @Composable
 private fun Summary(snapshot: WeatherSnapshot, units: WeatherUnits) {
@@ -273,28 +337,28 @@ private fun errorText(error: WeatherError?): String = stringResource(
 )
 
 @Composable
-private fun AlertCard(alert: WeatherAlert) {
-    val context = LocalContext.current
-    val alertColor = MaterialTheme.colorScheme.error
-    val until = alert.expiresMillis?.let { stringResource(R.string.weather_alert_until, WeatherIslandPayload.formatTime(context, it)) }
+private fun AlertChip(alert: WeatherAlert, now: Long) {
+    val color = Color(alert.level.color)
     Row(
         modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(alertColor.copy(alpha = 0.18f))
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+            .clip(RoundedCornerShape(50))
+            .background(color.copy(alpha = 0.24f).compositeOver(cardColor))
+            .padding(start = 6.dp, end = 14.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Icon(painterResource(R.drawable.rounded_warning_24), null, tint = alertColor, modifier = Modifier.size(20.dp))
-        Spacer(Modifier.width(10.dp))
-        Column(Modifier.weight(1f)) {
-            Text(alert.event, style = body.copy(color = Color.White, fontWeight = FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(
-                listOfNotNull(until, alert.headline.takeIf { it != alert.event }).joinToString(" · "),
-                style = body,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
+        Box(Modifier.size(24.dp).background(color, CircleShape), contentAlignment = Alignment.Center) {
+            Icon(painterResource(alert.kind.iconRes), null, tint = Color(alert.level.onColor), modifier = Modifier.size(15.dp))
+        }
+        Text(
+            alert.event,
+            style = body.copy(color = Color.White, fontWeight = FontWeight.SemiBold),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false),
+        )
+        AlertTiming.label(LocalContext.current, alert, now)?.let {
+            Text(it, style = body.copy(fontSize = 11.sp), maxLines = 1, softWrap = false)
         }
     }
 }
@@ -308,7 +372,7 @@ private fun HourlyStrip(snapshot: WeatherSnapshot, units: WeatherUnits, iconStyl
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
-            .background(Color.White.copy(alpha = 0.1f))
+            .background(cardColor)
             .padding(vertical = 10.dp),
         horizontalArrangement = Arrangement.SpaceEvenly,
     ) {
@@ -327,7 +391,7 @@ private fun DetailChip(icon: Int, text: String, modifier: Modifier = Modifier) {
     Row(
         modifier = modifier
             .clip(RoundedCornerShape(50))
-            .background(Color.White.copy(alpha = 0.1f))
+            .background(cardColor)
             .padding(horizontal = 10.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,

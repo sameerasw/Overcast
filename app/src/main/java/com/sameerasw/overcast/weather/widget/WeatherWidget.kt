@@ -376,7 +376,7 @@ object WeatherWidgetUpdater {
         return hosts.flatMap { (receiver, _) ->
             val default = defaultWidgetBackground(receiver.name)
             manager.getAppWidgetIds(ComponentName(context, receiver))
-                .filter { store.background(it, default) == WidgetBackground.AMBIENT && store.showsScene(it) }
+                .filter { store.showsScene(it, store.background(it, default)) }
         }.flatMap(store::locations).map { it.key }.toSet()
     }
 

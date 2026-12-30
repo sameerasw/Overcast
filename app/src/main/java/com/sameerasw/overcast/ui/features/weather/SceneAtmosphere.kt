@@ -50,4 +50,4 @@ internal fun rememberSceneAtmosphere(snapshot: WeatherSnapshot?, animate: Boolea
 }
 
 internal fun snowTint(palette: WeatherPalette): Color =
-    lerp(sceneTint(palette), Color.White, 0.55f + 0.4f * (palette.glow.luminance() * 2.5f).coerceAtMost(1f))
+    if (palette.isLight) Color.White else lerp(sceneTint(palette), Color.White, 0.55f + 0.4f * (palette.glow.luminance() * 2.5f).coerceAtMost(1f))

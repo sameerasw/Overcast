@@ -136,6 +136,7 @@ internal fun BoxScope.WeatherSkyBackground(
     rise: () -> Float = { 1f },
     haptics: WeatherEffectHaptics? = null,
     lightning: State<Float> = remember { mutableFloatStateOf(0f) },
+    ceiling: () -> Float = { 0f },
 ) {
     Box(
         Modifier
@@ -149,7 +150,7 @@ internal fun BoxScope.WeatherSkyBackground(
                 ),
             ),
     )
-    snapshot?.let { SkyBody(it, now, collapse, rise) }
+    snapshot?.let { SkyBody(it, now, collapse, rise, ceiling) }
     val fireworks = rememberFireworksShow(snapshot, collapse, haptics)
     val scene = rememberLocationScene(snapshot)
     val motion = rememberSceneMotion(collapse)
@@ -362,6 +363,7 @@ internal fun Modifier.weatherGlass(
     intensityScale: Float = 1f,
     enabled: Boolean = true,
     rise: () -> Float = { 1f },
+    ceiling: () -> Float = { 0f },
 ): Modifier {
     val density = LocalDensity.current
     val rain = spec.layers.filterIsInstance<WeatherEffectLayer.Rain>().maxByOrNull { it.intensity }.takeIf { enabled }
@@ -369,15 +371,11 @@ internal fun Modifier.weatherGlass(
     val collapseShiftPx = with(density) { 60.dp.toPx() }
     val fallbackYPx = with(density) { 150.dp.toPx() }
     return rainOnGlass((rain?.intensity ?: 0f) * intensityScale, rain?.slant ?: 0f) {
-        val sky = snapshot?.let { skyState(it, now()) }
+        val sky = snapshot?.let { bodyInSky(it, now()) }
         if (sky == null) {
             Offset(0.5f, fallbackYPx - collapse() * collapseShiftPx)
         } else {
-            val t = sky.first * rise()
-            Offset(
-                0.9f - 0.8f * t,
-                skyHeightPx * (0.66f - 0.4f * kotlin.math.sin(Math.PI.toFloat() * t)) - collapse() * collapseShiftPx,
-            )
+            skyPoint(Size(1f, skyHeightPx), sky.progress * rise(), ceiling()) - Offset(0f, collapse() * collapseShiftPx)
         }
     }
 }

@@ -61,6 +61,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.layout.heightIn
 import com.sameerasw.overcast.R
 import com.sameerasw.overcast.data.repository.SettingsRepository
 import com.sameerasw.overcast.ui.components.WeatherIcon
@@ -139,6 +141,8 @@ internal fun LocationsRevealDrawer(
     onOpenSettings: () -> Unit,
     onOpenPicker: () -> Unit,
     onSelectPlace: (WeatherPlace) -> Unit,
+    onDevice: Boolean,
+    onSelectCurrent: () -> Unit,
 ) {
     val modelLabel = rememberSelectedWeatherModelLabel(snapshot)
     val drawerBackground = lerp(
@@ -174,11 +178,13 @@ internal fun LocationsRevealDrawer(
                         places = places,
                         units = units,
                         palette = palette,
+                        onDevice = onDevice,
                         onSelectPlace = onSelectPlace,
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxWidth(),
                     )
+                    DrawerCurrentLocationButton(palette = palette, active = onDevice, onClick = onSelectCurrent)
                     DrawerMoreButton(palette = palette, onClick = onOpenPicker)
                 }
 
@@ -219,12 +225,14 @@ internal fun LocationsRevealDrawer(
                     places = places,
                     units = units,
                     palette = palette,
+                    onDevice = onDevice,
                     onSelectPlace = onSelectPlace,
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxWidth(),
                 )
 
+                DrawerCurrentLocationButton(palette = palette, active = onDevice, onClick = onSelectCurrent)
                 DrawerMoreButton(palette = palette, onClick = onOpenPicker)
             }
         }
@@ -299,7 +307,7 @@ internal fun MenuLocationCard(
                     Surface(
                         onClick = {
                             HapticUtil.performVirtualKeyHaptic(view)
-                            if (!current) onSelect(item.place)
+                            onSelect(item.place)
                         },
                         color = if (current) palette.accent.copy(alpha = 0.14f).compositeOver(palette.card) else palette.card,
                         shape = MaterialTheme.shapes.extraSmall,
@@ -565,6 +573,7 @@ private fun LocationsCarousel(
     places: List<PlaceConditions>,
     units: WeatherUnits,
     palette: WeatherPalette,
+    onDevice: Boolean,
     onSelectPlace: (WeatherPlace) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -605,7 +614,7 @@ private fun LocationsCarousel(
                     modifier = Modifier.fillMaxSize().containHorizontalScroll(),
                 ) { index ->
                     val item = places[index]
-                    val current = snapshot?.locationName == item.place.name
+                    val current = !onDevice && snapshot?.locationName == item.place.name
                     val cardColor = if (current) {
                         palette.accent.copy(alpha = 0.18f).compositeOver(palette.card)
                     } else {
@@ -689,9 +698,39 @@ private fun LocationsCarousel(
 }
 
 @Composable
-private fun DrawerMoreButton(
+private fun DrawerCurrentLocationButton(palette: WeatherPalette, active: Boolean, onClick: () -> Unit) = DrawerPill(
+    iconRes = R.drawable.rounded_my_location_24,
+    title = stringResource(R.string.weather_location_device),
+    palette = palette,
+    active = active,
+    onClick = onClick,
+) {
+    if (active) SelectedMark(palette.accent)
+}
+
+@Composable
+private fun DrawerMoreButton(palette: WeatherPalette, onClick: () -> Unit) = DrawerPill(
+    iconRes = R.drawable.rounded_location_on_24,
+    title = stringResource(R.string.action_more),
+    palette = palette,
+    onClick = onClick,
+) {
+    Icon(
+        painter = painterResource(R.drawable.rounded_arrow_forward_24),
+        contentDescription = null,
+        tint = palette.onBaseMuted,
+        modifier = Modifier.size(20.dp),
+    )
+}
+
+@Composable
+private fun DrawerPill(
+    @DrawableRes iconRes: Int,
+    title: String,
     palette: WeatherPalette,
+    active: Boolean = false,
     onClick: () -> Unit,
+    trailing: @Composable () -> Unit,
 ) {
     val view = LocalView.current
     Surface(
@@ -699,35 +738,25 @@ private fun DrawerMoreButton(
             HapticUtil.performVirtualKeyHaptic(view)
             onClick()
         },
-        color = palette.card,
+        color = if (active) palette.accent.copy(alpha = 0.18f).compositeOver(palette.card) else palette.card,
         shape = CircleShape,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().semantics { selected = active },
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp),
+            modifier = Modifier.heightIn(min = 48.dp).padding(horizontal = 18.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Icon(
-                painter = painterResource(R.drawable.rounded_location_on_24),
-                contentDescription = null,
-                tint = palette.accent,
-                modifier = Modifier.size(20.dp),
-            )
+            Icon(painter = painterResource(iconRes), contentDescription = null, tint = palette.accent, modifier = Modifier.size(20.dp))
             Text(
-                text = stringResource(R.string.action_more),
+                text = title,
                 color = palette.onBase,
                 style = MaterialTheme.typography.titleSmall,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
-            Icon(
-                painter = painterResource(R.drawable.rounded_arrow_forward_24),
-                contentDescription = null,
-                tint = palette.onBaseMuted,
-                modifier = Modifier.size(20.dp),
-            )
+            trailing()
         }
     }
 }

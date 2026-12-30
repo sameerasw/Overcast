@@ -1,5 +1,6 @@
 package com.sameerasw.overcast.weather.widget
 
+import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.os.SystemClock
 import androidx.compose.ui.unit.Dp
@@ -65,4 +66,10 @@ internal fun sceneTop(width: Float, height: Float): Float {
 // The height left for content, so taller widgets keep it clear of the scene.
 internal fun liftedHeight(height: Dp): Dp = height - ((height - LIFT_MIN_HEIGHT) * 0.5f).coerceIn(0.dp, height * MAX_LIFT)
 
-internal fun WidgetWeather?.hasScene(mode: WidgetBackground): Boolean = mode == WidgetBackground.AMBIENT && this?.scene != null
+internal fun WidgetWeather?.hasScene(mode: WidgetBackground): Boolean = mode.canShowScene && this?.scene != null
+
+internal fun showsScene(context: Context, appWidgetId: Int): Boolean {
+    val receiver = AppWidgetManager.getInstance(context)?.getAppWidgetInfo(appWidgetId)?.provider?.className ?: return false
+    val store = WidgetConfigStore(context)
+    return store.showsScene(appWidgetId, store.background(appWidgetId, defaultWidgetBackground(receiver)))
+}

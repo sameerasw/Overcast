@@ -119,7 +119,7 @@ internal fun rememberWidgetWeather(): WidgetWeather? {
     val revision by WidgetHub.revision.collectAsState()
     val location = remember(revision) { widgetLocation(context, glanceId) }
     val current = weather[location.key]
-    val showsScene = remember(revision) { WidgetConfigStore(context).showsScene(GlanceAppWidgetManager(context).getAppWidgetId(glanceId)) }
+    val showsScene = remember(revision) { showsScene(context, GlanceAppWidgetManager(context).getAppWidgetId(glanceId)) }
     return remember(current, showsScene) { if (showsScene) current else current?.withScene(null) }
 }
 
@@ -152,6 +152,14 @@ internal fun WidgetSurface(
     } else {
         null
     }
+    val scene = weather?.scene?.takeIf { mode == WidgetBackground.MATERIAL }
+    val silhouette = remember(scene, size, density) {
+        scene?.let {
+            WidgetAmbientRenderer.silhouette(
+                it.solid(context), (size.width.value * density).toInt(), (size.height.value * density).toInt(), WIDGET_CORNER.value * density,
+            )
+        }
+    }
     val sharesPlate = LocalPaged.current && mode.plated
     val plate = when (mode) {
         WidgetBackground.MATERIAL -> if (sharesPlate) {
@@ -178,6 +186,15 @@ internal fun WidgetSurface(
                 provider = ImageProvider(ambient),
                 contentDescription = null,
                 contentScale = ContentScale.FillBounds,
+                modifier = GlanceModifier.fillMaxSize(),
+            )
+        }
+        if (silhouette != null) {
+            Image(
+                provider = ImageProvider(silhouette),
+                contentDescription = null,
+                contentScale = ContentScale.FillBounds,
+                colorFilter = ColorFilter.tint(GlanceTheme.colors.primary),
                 modifier = GlanceModifier.fillMaxSize(),
             )
         }

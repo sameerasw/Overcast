@@ -47,10 +47,11 @@ internal fun ClockWeatherPage(
     val context = LocalContext.current
     val size = LocalSize.current
     val area = PageArea(size, spacing)
-    val hasScene = weather.hasScene(mode)
     val ratio = remember(font, SystemFontState.enabled) { clockRatio(context, font) }
-    val layout = clockLayout(size, area.padding, area.side, ratio, hasScene)
     val ambient = LocalAmbient.current
+    // Only a painted sky can put the clock behind the scene.
+    val hasScene = ambient != null && weather.hasScene(mode)
+    val layout = clockLayout(size, area.padding, area.side, ratio, hasScene)
     val foreground = remember(ambient, weather?.scene, hasScene) {
         if (hasScene && ambient != null) weather?.scene?.solid(context)?.let { WidgetAmbientRenderer.sceneInFront(ambient, it) } else null
     }

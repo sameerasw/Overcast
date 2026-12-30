@@ -16,6 +16,9 @@ import com.sameerasw.overcast.weather.scene.SceneWeather
 import com.sameerasw.overcast.weather.scene.shapes
 import kotlin.math.ceil
 
+private const val FAR_ALPHA = 0.1f
+private const val NEAR_ALPHA = 0.32f
+
 internal fun LocationScene.solid(context: Context): SolidScene = SolidScene(shapes(context))
 
 // The scene as it looks right now, with its lights and snow.
@@ -30,7 +33,16 @@ internal fun solidShade(below: Float, shade: Float): Float = if (shade >= below)
 
 // Scenes are drawn in see-through layers. Here each layer becomes a solid shade instead, so nothing shows through it.
 internal class SolidScene(private val shapes: List<SceneShape>, val overlay: (width: Int, snowColor: Int) -> Bitmap? = { _, _ -> null }) {
-    fun draw(width: Int, far: Int, near: Int): Bitmap {
+    fun draw(width: Int, far: Int, near: Int): Bitmap = shaded(width) { cover, shade ->
+        ColorUtils.setAlphaComponent(ColorUtils.blendARGB(far, near, shade), (cover * 255).toInt().coerceIn(0, 255))
+    }
+
+    // White, to be tinted later. Nearer layers are less see-through, which keeps their depth in a single colour.
+    fun silhouette(width: Int): Bitmap = shaded(width) { cover, shade ->
+        ColorUtils.setAlphaComponent(Color.WHITE, (cover * (FAR_ALPHA + (NEAR_ALPHA - FAR_ALPHA) * shade) * 255).toInt().coerceIn(0, 255))
+    }
+
+    private inline fun shaded(width: Int, pixel: (cover: Float, shade: Float) -> Int): Bitmap {
         val height = ceil(width * PlaceScene.SCENE_HEIGHT / PlaceScene.SCENE_WIDTH).toInt().coerceAtLeast(1)
         val layer = createBitmap(width, height)
         val canvas = Canvas(layer)
@@ -52,12 +64,7 @@ internal class SolidScene(private val shapes: List<SceneShape>, val overlay: (wi
             }
         }
         for (i in pixels.indices) {
-            pixels[i] = if (covers[i] == 0f) {
-                Color.TRANSPARENT
-            } else {
-                val color = ColorUtils.blendARGB(far, near, (shades[i] / covers[i]).coerceIn(0f, 1f))
-                ColorUtils.setAlphaComponent(color, (covers[i] * 255).toInt().coerceIn(0, 255))
-            }
+            pixels[i] = if (covers[i] == 0f) Color.TRANSPARENT else pixel(covers[i], (shades[i] / covers[i]).coerceIn(0f, 1f))
         }
         layer.setPixels(pixels, 0, width, 0, 0, width, height)
         return layer

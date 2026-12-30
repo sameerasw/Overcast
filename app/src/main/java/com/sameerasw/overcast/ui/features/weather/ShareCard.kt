@@ -29,8 +29,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -71,6 +73,8 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
@@ -92,6 +96,7 @@ import com.sameerasw.overcast.weather.conditionLabel
 import com.sameerasw.overcast.weather.localizedConditionText
 import com.sameerasw.overcast.R
 import com.sameerasw.overcast.ui.core.containers.RoundedCardContainer
+import com.sameerasw.overcast.ui.core.pickers.SegmentedPicker
 import com.sameerasw.overcast.ui.core.sheets.OvercastBottomSheet
 import com.sameerasw.overcast.ui.theme.OvercastTheme
 import com.sameerasw.overcast.utils.HapticUtil
@@ -100,8 +105,10 @@ import com.sameerasw.overcast.weather.TemperatureUnit
 import com.sameerasw.overcast.weather.WeatherFormat
 import com.sameerasw.overcast.weather.WeatherTime
 import com.sameerasw.overcast.weather.WeatherUnits
+import com.sameerasw.overcast.weather.effects.LIGHT_EFFECT_INK
 import com.sameerasw.overcast.weather.effects.WeatherEffectSpec
 import com.sameerasw.overcast.weather.effects.drawWeatherEffectsStill
+import com.sameerasw.overcast.weather.effects.withoutStars
 import com.sameerasw.overcast.weather.localized
 import com.sameerasw.overcast.weather.model.HourlyForecast
 import com.sameerasw.overcast.weather.model.WeatherSnapshot
@@ -113,6 +120,7 @@ import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 private const val CARD_WIDTH_PX = 1080
@@ -124,6 +132,20 @@ private const val FORECAST_HOURS = 24
 private const val PREVIEW_WIDTH = 0.62f
 private const val PREVIEW_MIN_WIDTH = 0.36f
 private val PREVIEW_COLLAPSE = 220.dp
+
+private val CARD_PADDING = 28.dp
+private val SCENE_BOTTOM = 58.dp
+private const val CARD_SCENE_FADE_START = 0.8f
+
+// Keeps the text above the scene when more rows are added.
+private const val TEMPERATURE_SP = 150
+private const val TEMPERATURE_TWO_ROWS_SP = 112
+private const val TEMPERATURE_THREE_ROWS_SP = 80
+
+private enum class ShareTheme(val labelRes: Int) {
+    LIGHT(R.string.theme_light),
+    DARK(R.string.theme_dark),
+}
 
 private enum class ShareExtra(val labelRes: Int, val iconRes: Int, val default: Boolean) {
     EFFECTS(R.string.share_include_effects, R.drawable.rounded_rainy_24, true),
@@ -140,7 +162,8 @@ private class ShareMoment(val snapshot: WeatherSnapshot, val palette: WeatherPal
 fun ShareSheet(
     snapshot: WeatherSnapshot,
     units: WeatherUnits,
-    palette: WeatherPalette,
+    time: Long,
+    light: Boolean,
     effectSpec: WeatherEffectSpec,
     onDismiss: () -> Unit,
 ) {
@@ -150,14 +173,17 @@ fun ShareSheet(
     val scene = rememberLocationScene(snapshot)
     val layer = rememberGraphicsLayer()
     var busy by remember { mutableStateOf(false) }
-    val now = remember { System.currentTimeMillis() }
+    val now = remember { time }
+    val isNow = remember { abs(time - System.currentTimeMillis()) < 30 * 60_000L }
     val hours = remember(snapshot) { snapshot.upcomingHours(now).take(FORECAST_HOURS) }
     var hourIndex by rememberSaveable { mutableIntStateOf(0) }
     var extras by rememberSaveable { mutableStateOf(ShareExtra.entries.filter { it.default }.map { it.name }.toSet()) }
-    val moment = remember(snapshot, hourIndex, palette, effectSpec) {
+    var theme by rememberSaveable { mutableStateOf(if (light) ShareTheme.LIGHT else ShareTheme.DARK) }
+    val moment = remember(snapshot, hourIndex, theme, effectSpec) {
+        val lit = theme == ShareTheme.LIGHT
         val hour = hours.getOrNull(hourIndex)?.takeIf { hourIndex > 0 }
         if (hour == null) {
-            ShareMoment(snapshot, palette, effectSpec, now, hours)
+            ShareMoment(snapshot, WeatherPalette.from(snapshot, now, light = lit), effectSpec, now, hours)
         } else {
             val atHour = snapshot.copy(
                 tempC = hour.tempC,
@@ -171,7 +197,7 @@ fun ShareSheet(
             )
             ShareMoment(
                 atHour,
-                WeatherPalette.from(atHour, hour.timeMillis),
+                WeatherPalette.from(atHour, hour.timeMillis, light = lit),
                 if (effectSpec.isEmpty) effectSpec else WeatherEffectSpec.from(atHour),
                 hour.timeMillis,
                 hours.drop(hourIndex),
@@ -250,7 +276,7 @@ fun ShareSheet(
                                         Icon(painterResource(R.drawable.rounded_schedule_24), contentDescription = null, modifier = Modifier.size(20.dp))
                                         Spacer(Modifier.size(10.dp))
                                         Text(
-                                            if (hourIndex == 0) stringResource(R.string.share_time_now) else hourLabel(context, moment.timeMillis),
+                                            if (hourIndex == 0 && isNow) stringResource(R.string.share_time_now) else hourLabel(context, moment.timeMillis),
                                             style = MaterialTheme.typography.titleSmall,
                                         )
                                     }
@@ -304,6 +330,14 @@ fun ShareSheet(
                                 }
                             }
                         }
+
+                        SegmentedPicker(
+                            items = ShareTheme.entries,
+                            selectedItem = theme,
+                            onItemSelected = { theme = it },
+                            labelProvider = { context.getString(it.labelRes) },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
 
                         val height = SplitButtonDefaults.MediumContainerHeight
                         Surface(color = MaterialTheme.colorScheme.surfaceBright, shape = MaterialTheme.shapes.extraSmall, modifier = Modifier.fillMaxWidth()) {
@@ -429,37 +463,37 @@ private fun ShareCardContent(moment: ShareMoment, units: WeatherUnits, scene: Lo
     val palette = moment.palette
     fun temp(celsius: Double) = WeatherFormat.temperature(celsius, units.temperature)
     val temperature = if (units.temperature == TemperatureUnit.FAHRENHEIT) snapshot.tempC * 9 / 5 + 32 else snapshot.tempC
-    Box(
-        Modifier
-            .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    0f to palette.glow,
-                    0.45f to palette.glowSecondary,
-                    0.85f to palette.base,
-                    1f to palette.base,
-                ),
-            ),
-    ) {
+    val landscape = scene.takeIf { ShareExtra.LANDSCAPE.name in extras }
+    val rows = listOf(ShareExtra.DETAILS, ShareExtra.HOURLY, ShareExtra.SUN).count { it.name in extras }
+    val temperatureSize = when {
+        landscape == null || rows < 2 -> TEMPERATURE_SP
+        rows == 2 -> TEMPERATURE_TWO_ROWS_SP
+        else -> TEMPERATURE_THREE_ROWS_SP
+    }
+    val sceneHeight = CARD_WIDTH * SCENE_ASPECT
+    val sky = if (landscape == null) {
+        Brush.verticalGradient(0f to palette.glow, 0.45f to palette.glowSecondary, 0.85f to palette.base, 1f to palette.base)
+    } else {
+        val ground = (CARD_HEIGHT - SCENE_BOTTOM) / CARD_HEIGHT
+        Brush.verticalGradient(0f to palette.glow, 0.45f to palette.glowSecondary, ground - 0.07f to palette.horizon(), ground to palette.base, 1f to palette.base)
+    }
+    Box(Modifier.fillMaxSize().background(sky)) {
         SkyBody(snapshot, { moment.timeMillis }, { 0f })
-        if (scene != null && ShareExtra.LANDSCAPE.name in extras) {
-            val overlay = rememberSceneOverlay(scene, snapshot, moment.timeMillis, palette)
+        if (landscape != null) {
+            val overlay = rememberSceneOverlay(landscape, snapshot, moment.timeMillis, palette)
             Image(
-                painter = rememberScenePainter(scene),
+                painter = rememberScenePainter(landscape),
                 contentDescription = null,
                 contentScale = ContentScale.FillWidth,
-                colorFilter = ColorFilter.tint(sceneTint(palette)),
+                colorFilter = ColorFilter.tint(if (palette.isLight) lerp(palette.glow, palette.accent, 0.65f) else palette.base),
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .padding(bottom = 110.dp)
+                    .padding(bottom = SCENE_BOTTOM)
                     .fillMaxWidth()
-                    .graphicsLayer {
-                        alpha = 0.85f
-                        compositingStrategy = CompositingStrategy.Offscreen
-                    }
+                    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
                     .drawWithContent {
                         drawContent()
-                        drawRect(Brush.verticalGradient(0.45f to Color.Black, 1f to Color.Transparent), blendMode = BlendMode.DstIn)
+                        drawRect(Brush.verticalGradient(CARD_SCENE_FADE_START to Color.Black, 1f to Color.Transparent), blendMode = BlendMode.DstIn)
                     }
                     .sceneOverlay(overlay),
             )
@@ -467,10 +501,16 @@ private fun ShareCardContent(moment: ShareMoment, units: WeatherUnits, scene: Lo
         if (ShareExtra.EFFECTS.name in extras) {
             Canvas(Modifier.fillMaxSize()) {
                 val sun = skySunAnchor(snapshot, moment.timeMillis, Size(size.width, SKY_HEIGHT.toPx()))
-                drawWeatherEffectsStill(moment.effectSpec, strength = 1.7f, areaScale = 1f, anchor = sun)
+                drawWeatherEffectsStill(
+                    spec = if (palette.isLight) moment.effectSpec.withoutStars() else moment.effectSpec,
+                    strength = 1.7f,
+                    areaScale = 1f,
+                    anchor = sun,
+                    ink = if (palette.isLight) LIGHT_EFFECT_INK else Color.White,
+                )
             }
         }
-        Column(Modifier.fillMaxSize().padding(28.dp)) {
+        Column(Modifier.fillMaxSize().padding(CARD_PADDING)) {
             Text(
                 DemoMode.name(snapshot.locationName),
                 color = palette.onBase,
@@ -478,8 +518,8 @@ private fun ShareCardContent(moment: ShareMoment, units: WeatherUnits, scene: Lo
                 maxLines = 1,
             )
             Text(
-                WeatherTime.dateFormatter("EEEEdMMMM").format(Date(moment.timeMillis)) +
-                    if (moment.timeMillis > System.currentTimeMillis() + 30 * 60_000L) " · ${formatHour(context, moment.timeMillis)}" else "",
+                WeatherTime.dateFormatter("EEEEdMMMM").format(Date(moment.timeMillis)) + " · " +
+                    WeatherTime.formatter(WeatherTime.timePattern(context)).format(Date(moment.timeMillis)),
                 color = palette.onBaseMuted,
                 style = MaterialTheme.typography.bodyLarge,
             )
@@ -487,7 +527,7 @@ private fun ShareCardContent(moment: ShareMoment, units: WeatherUnits, scene: Lo
             Text(
                 "${temperature.roundToInt()}°".localized(),
                 color = palette.onBase,
-                style = TextStyle(fontFamily = temperatureFont(100, 250), fontSize = 150.sp, lineHeight = 150.sp),
+                style = TextStyle(fontFamily = temperatureFont(100, 250), fontSize = temperatureSize.sp, lineHeight = temperatureSize.sp),
             )
             Text(localizedConditionText(LocalContext.current, snapshot), color = palette.onBase, style = MaterialTheme.typography.headlineSmall)
             Text(
@@ -524,8 +564,8 @@ private fun ShareCardContent(moment: ShareMoment, units: WeatherUnits, scene: Lo
                     }
                 }
             }
-            Spacer(Modifier.weight(0.6f))
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (landscape == null) Spacer(Modifier.weight(0.6f)) else Spacer(Modifier.height(SCENE_BOTTOM + sceneHeight - CARD_PADDING - APP_ICON_SIZE))
+            Row(Modifier.requiredHeight(APP_ICON_SIZE), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Box(Modifier.size(APP_ICON_SIZE).clip(CircleShape), contentAlignment = Alignment.Center) {
                     Image(painterResource(R.drawable.ic_launcher_background), contentDescription = null, modifier = Modifier.requiredSize(APP_ICON_SIZE * 1.5f))
                     Image(painterResource(R.drawable.ic_launcher_foreground), contentDescription = null, modifier = Modifier.requiredSize(APP_ICON_SIZE * 1.5f))
@@ -535,6 +575,9 @@ private fun ShareCardContent(moment: ShareMoment, units: WeatherUnits, scene: Lo
         }
     }
 }
+
+// Bright enough for the skyline to stand out against it at night too.
+private fun WeatherPalette.horizon(): Color = lerp(if (glow.luminance() > glowSecondary.luminance()) glow else glowSecondary, Color.White, 0.22f)
 
 @Composable
 private fun CardStat(label: String, value: String, palette: WeatherPalette, modifier: Modifier) {

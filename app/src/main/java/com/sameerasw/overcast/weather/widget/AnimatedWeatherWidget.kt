@@ -100,7 +100,7 @@ object AnimatedWeatherWidget {
             WidgetHub.ensureLoaded(context, GlanceAppWidgetManager(context).getGlanceIdBy(appWidgetId))
             val location = WidgetConfigStore(context).location(appWidgetId)
             val loaded = WidgetHub.weather.value[location.key] ?: return false
-            val weather = if (WidgetConfigStore(context).showsScene(appWidgetId)) loaded else loaded.withScene(null)
+            val weather = if (showsScene(context, appWidgetId)) loaded else loaded.withScene(null)
             val manager = AppWidgetManager.getInstance(context)
             val kind = kind(context, appWidgetId) ?: return false
             val sizes = sizes(manager, appWidgetId)
@@ -157,6 +157,12 @@ object AnimatedWeatherWidget {
             else -> WIDGET_TEXT_ARGB
         }
         val scenery = if (mode == WidgetBackground.AMBIENT) scenery(context, weather, width, height) else null
+        val silhouette = weather.scene?.takeIf { mode == WidgetBackground.MATERIAL }?.let {
+            val scaledWidth = (width * AMBIENT_SCALE).toInt().coerceAtLeast(1)
+            val scaledHeight = (height * AMBIENT_SCALE).toInt().coerceAtLeast(1)
+            val tint = DynamicThemeColorProviders.primary.getColor(context).toArgb()
+            WidgetAmbientRenderer.silhouette(it.solid(context), scaledWidth, scaledHeight, WIDGET_CORNER.value * density * AMBIENT_SCALE, tint)
+        }
         val writer = RcPlatformProfiles.WIDGETS_V6.create(CreationDisplayInfo(width, height, metrics.densityDpi), null)
         val corner = WIDGET_CORNER.value * density
         val bounds = RecordingModifier().fillMaxSize()
@@ -170,6 +176,10 @@ object AnimatedWeatherWidget {
                 writer.drawRoundRect(0f, 0f, width.toFloat(), height.toFloat(), corner, corner)
             }
             writer.rcPaint.setColor(android.graphics.Color.WHITE).commit()
+            silhouette?.let {
+                writer.drawRising(it, width.toFloat(), height.toFloat())
+                writer.rcPaint.setAlpha(1f).commit()
+            }
             scenery?.let { writer.drawScenery(it, width.toFloat(), height.toFloat()) }
             rain?.let { writer.drawRain(it, width.toFloat(), height.toFloat(), density, dropColor, appWidgetId) }
             scene.sprites.forEach { writer.draw(it, density) }
@@ -232,7 +242,7 @@ object AnimatedWeatherWidget {
             val radius = it.width / 2f / AMBIENT_SCALE
             save()
             translate(
-                floatExpression(remaining, width * 0.3f, Rc.FloatExpression.MUL),
+                floatExpression(remaining, width * -0.3f, Rc.FloatExpression.MUL),
                 floatExpression(remaining, remaining, Rc.FloatExpression.MUL, height * 0.7f, Rc.FloatExpression.MUL),
             )
             rcPaint.setAlpha(progress).commit()
@@ -246,15 +256,18 @@ object AnimatedWeatherWidget {
             )
             restore()
         }
-        scenery.scene?.let {
-            save()
-            translate(0f, floatExpression(remaining, height * SCENE_RISE, Rc.FloatExpression.MUL))
-            rcPaint.setAlpha(progress).commit()
-            drawBitmap(it, 0f, 0f, width, height, "")
-            restore()
-        }
+        scenery.scene?.let { drawRising(it, width, height) }
         rcPaint.setAlpha(1f).commit()
         scenery.weather?.let { drawBitmap(it, 0f, 0f, width, height, "") }
+    }
+
+    private fun RemoteComposeWriter.drawRising(scene: Bitmap, width: Float, height: Float) {
+        val progress = progress(0f, BODY_DURATION_S)
+        save()
+        translate(0f, floatExpression(1f, progress, Rc.FloatExpression.SUB, height * SCENE_RISE, Rc.FloatExpression.MUL))
+        rcPaint.setAlpha(progress).commit()
+        drawBitmap(scene, 0f, 0f, width, height, "")
+        restore()
     }
 
     private fun RemoteComposeWriter.progress(delay: Float, duration: Float = DURATION_S): Float = floatExpression(

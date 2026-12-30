@@ -16,6 +16,8 @@ enum class WidgetBackground(val id: String, @StringRes val labelRes: Int) {
     // Draws its own surface, so content takes the theme colours rather than white.
     val plated: Boolean get() = this == MATERIAL || this == BLUR
 
+    val canShowScene: Boolean get() = this == AMBIENT || this == MATERIAL
+
     companion object {
         val available: List<WidgetBackground> get() = entries.filter { it != BLUR || DeviceUtils.supportsWidgetBlur }
 
@@ -75,12 +77,16 @@ class WidgetConfigStore(context: Context) {
         prefs.edit().putBoolean("animate_$appWidgetId", animate).apply()
     }
 
-    // Follows the app's own setting until it's changed for this widget.
-    fun showsScene(appWidgetId: Int): Boolean =
-        if (prefs.contains("scene_$appWidgetId")) prefs.getBoolean("scene_$appWidgetId", true) else SettingsRepository(app).isLocationSceneEnabled()
+    // Follows the app's own setting until it's changed for this widget. The Material style only shows it when asked to.
+    fun showsScene(appWidgetId: Int, background: WidgetBackground): Boolean = when (background) {
+        WidgetBackground.MATERIAL -> prefs.getBoolean("scene_material_$appWidgetId", false)
+        WidgetBackground.AMBIENT ->
+            if (prefs.contains("scene_$appWidgetId")) prefs.getBoolean("scene_$appWidgetId", true) else SettingsRepository(app).isLocationSceneEnabled()
+        else -> false
+    }
 
-    fun setShowsScene(appWidgetId: Int, shows: Boolean) {
-        prefs.edit().putBoolean("scene_$appWidgetId", shows).apply()
+    fun setShowsScene(appWidgetId: Int, background: WidgetBackground, shows: Boolean) {
+        prefs.edit().putBoolean(if (background == WidgetBackground.MATERIAL) "scene_material_$appWidgetId" else "scene_$appWidgetId", shows).apply()
     }
 
     internal fun pages(appWidgetId: Int): StackPages = StackPages.decode(prefs.getString("pages_$appWidgetId", null))
@@ -128,6 +134,7 @@ class WidgetConfigStore(context: Context) {
     fun remove(appWidgetId: Int) {
         prefs.edit().remove(key(appWidgetId)).remove("forecast_$appWidgetId").remove("spacing_$appWidgetId").remove("theme_$appWidgetId")
             .remove("location_$appWidgetId").remove("animate_$appWidgetId").remove("pages_$appWidgetId").remove("scene_$appWidgetId")
+            .remove("scene_material_$appWidgetId")
             .remove("clock_$appWidgetId").remove("clock_font_$appWidgetId").remove("places_$appWidgetId").apply()
     }
 

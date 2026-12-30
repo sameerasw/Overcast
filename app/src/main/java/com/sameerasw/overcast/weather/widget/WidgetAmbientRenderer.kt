@@ -6,6 +6,7 @@ import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PorterDuff
+import android.graphics.PorterDuffColorFilter
 import android.graphics.PorterDuffXfermode
 import android.graphics.RadialGradient
 import android.graphics.RectF
@@ -22,7 +23,6 @@ import androidx.compose.ui.unit.LayoutDirection
 import com.sameerasw.overcast.ui.features.weather.WeatherPalette
 import com.sameerasw.overcast.ui.features.weather.drawMoonPhase
 import com.sameerasw.overcast.ui.features.weather.sceneTint
-import com.sameerasw.overcast.ui.features.weather.skyState
 import com.sameerasw.overcast.ui.features.weather.snowTint
 import com.sameerasw.overcast.weather.effects.LIGHT_EFFECT_INK
 import com.sameerasw.overcast.weather.effects.SunAnchor
@@ -31,6 +31,8 @@ import com.sameerasw.overcast.weather.effects.drawWeatherEffectsStill
 import com.sameerasw.overcast.weather.effects.withoutStars
 import com.sameerasw.overcast.weather.model.WeatherSnapshot
 import com.sameerasw.overcast.weather.moonPhaseAt
+import com.sameerasw.overcast.ui.features.weather.BodyInSky
+import com.sameerasw.overcast.ui.features.weather.bodyInSky
 import kotlin.math.PI
 import kotlin.math.min
 import kotlin.math.sin
@@ -86,7 +88,7 @@ internal object WidgetAmbientRenderer {
         }
         if (drawSky) canvas.drawRect(0f, 0f, w.toFloat(), h.toFloat(), sky)
 
-        val body = snapshot?.let { skyState(it, now) }?.let { (t, isSun) -> SkyPlace.at(w, h, t, isSun) }
+        val body = snapshot?.let { bodyInSky(it, now) }?.let { SkyPlace.at(w, h, it) }
         if (drawBody) body?.let { drawBody(canvas, w, h, it, snapshot.moonPhaseAt(now), density * scale) }
         scene?.let {
             val top = sceneTop(w.toFloat(), h.toFloat())
@@ -111,6 +113,20 @@ internal object WidgetAmbientRenderer {
         return bitmap
     }
 
+    // Only the scene, for a Material surface to show through. White unless it can't be tinted where it's shown.
+    fun silhouette(scene: SolidScene, widthPx: Int, heightPx: Int, cornerPx: Float, tint: Int? = null): Bitmap {
+        val scale = min(1f, MAX_SIDE_PX.toFloat() / maxOf(widthPx, heightPx, 1))
+        val w = (widthPx * scale).toInt().coerceAtLeast(1)
+        val h = (heightPx * scale).toInt().coerceAtLeast(1)
+        val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        val radius = cornerPx * scale
+        canvas.clipPath(Path().apply { addRoundRect(RectF(0f, 0f, w.toFloat(), h.toFloat()), radius, radius, Path.Direction.CW) })
+        val paint = tint?.let { Paint().apply { colorFilter = PorterDuffColorFilter(it, PorterDuff.Mode.SRC_IN) } }
+        canvas.drawBitmap(scene.silhouette(w), 0f, sceneTop(w.toFloat(), h.toFloat()), paint)
+        return bitmap
+    }
+
     // The part of a finished background that the scene covers, to lay over something standing behind it.
     fun sceneInFront(ambient: Bitmap, scene: SolidScene): Bitmap {
         val black = Color.Black.toArgb()
@@ -123,23 +139,25 @@ internal object WidgetAmbientRenderer {
 
     fun body(snapshot: WeatherSnapshot?, now: Long, widthPx: Int, heightPx: Int, density: Float): Pair<Bitmap, Offset>? {
         val current = snapshot ?: return null
-        val (t, isSun) = skyState(current, now) ?: return null
-        val place = SkyPlace.at(widthPx, heightPx, t, isSun)
+        val place = SkyPlace.at(widthPx, heightPx, bodyInSky(current, now) ?: return null)
         val radius = (min(widthPx, heightPx) * GLOW_SHARE).toInt().coerceAtLeast(1)
         val bitmap = Bitmap.createBitmap(radius * 2, radius * 2, Bitmap.Config.ARGB_8888)
-        val centred = SkyPlace(radius.toFloat(), radius.toFloat(), place.fade, isSun)
+        val centred = SkyPlace(radius.toFloat(), radius.toFloat(), place.fade, place.isSun)
         drawBody(Canvas(bitmap), widthPx, heightPx, centred, current.moonPhaseAt(now), density)
         return bitmap to Offset(place.x, place.y)
     }
 
     private class SkyPlace(val x: Float, val y: Float, val fade: Float, val isSun: Boolean) {
         companion object {
-            fun at(w: Int, h: Int, t: Float, isSun: Boolean) = SkyPlace(
-                x = w * (0.9f - 0.8f * t),
-                y = h * (0.66f - 0.4f * sin(PI.toFloat() * t)),
-                fade = (min(t, 1f - t) / 0.1f).coerceIn(0f, 1f),
-                isSun = isSun,
-            )
+            fun at(w: Int, h: Int, body: BodyInSky): SkyPlace {
+                val t = body.progress
+                return SkyPlace(
+                    x = w * (0.1f + 0.8f * t),
+                    y = h * (0.66f - 0.4f * sin(PI.toFloat() * t)),
+                    fade = (min(t, 1f - t) / 0.1f).coerceIn(0f, 1f) * body.fade,
+                    isSun = body.isSun,
+                )
+            }
         }
     }
 

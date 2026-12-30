@@ -31,6 +31,7 @@ object WeatherRepository {
     private const val CACHE_FILE = "weather_cache.json"
     private const val MIN_INTERVAL_MS = 5 * 60_000L
     private const val MOVED_THRESHOLD_M = 3_000f
+    private const val PRECISE_MOVED_THRESHOLD_M = 1_000f
     private const val MAX_LOCATION_AGE_MS = 3 * 60 * 60_000L
 
     private val gson = Gson()
@@ -92,9 +93,9 @@ object WeatherRepository {
         return System.currentTimeMillis() - snapshot.updatedAt >= interval
     }
 
-    // Returns true when fresh data was stored.
-    suspend fun refresh(context: Context, force: Boolean = false, fallbackToSaved: Boolean = false): Boolean {
-        val refreshed = refreshForecast(context, force, fallbackToSaved)
+    // Returns true when fresh data was stored. Picking the current location only takes where the phone is now, never where it was earlier.
+    suspend fun refresh(context: Context, force: Boolean = false, fallbackToSaved: Boolean = false, pickedCurrent: Boolean = false): Boolean {
+        val refreshed = refreshForecast(context, force, fallbackToSaved, pickedCurrent)
         if (refreshed) {
             WeatherWidgetUpdater.refreshPlacesLater(context, config(context).refreshIntervalMinutes * 60_000L)
             refreshPublicAlerts(context.applicationContext)
@@ -125,7 +126,7 @@ object WeatherRepository {
         if (changed) WeatherWidgetUpdater.updateAll(app)
     }
 
-    private suspend fun refreshForecast(context: Context, force: Boolean, fallbackToSaved: Boolean): Boolean {
+    private suspend fun refreshForecast(context: Context, force: Boolean, fallbackToSaved: Boolean, pickedCurrent: Boolean): Boolean {
         val app = context.applicationContext
         ensureLoaded(app)
         return mutex.withLock {
@@ -141,7 +142,7 @@ object WeatherRepository {
                 return@withLock false
             }
             _state.update { it.copy(loading = true) }
-            val location = resolveLocation(app, config)
+            val location = resolveLocation(app, config, pickedCurrent)
                 ?: if (fallbackToSaved) fallbackLocation(app, config) else null
             if (location == null) {
                 val error = if (config.locationMode == WeatherLocationMode.DEVICE && !DeviceLocationSource.hasPermission(app)) {
@@ -167,6 +168,8 @@ object WeatherRepository {
                 val snapshot = fetched.copy(
                     zoneId = fetched.zoneId ?: TimeZoneResolver.resolve(app, location),
                     alerts = knownAlerts ?: fetched.alerts,
+                    latitude = location.latitude,
+                    longitude = location.longitude,
                 )
                 cache = cache.copy(snapshot = snapshot, lastFetchKey = fetchKey, lastFetchLocation = location)
                 persist(app)
@@ -235,24 +238,27 @@ object WeatherRepository {
         val app = context.applicationContext
         ensureLoaded(app)
         if (config(app).locationMode != WeatherLocationMode.DEVICE) return false
-        val last = cache.lastDeviceLocation ?: return false
         val now = DeviceLocationSource.current(app) ?: return false
+        // Where the shown weather is for. The phone's own location is known even when loading weather for it failed.
+        val last = cache.lastFetchLocation ?: return true
         val result = FloatArray(1)
         Location.distanceBetween(last.latitude, last.longitude, now.latitude, now.longitude, result)
-        return result[0] > MOVED_THRESHOLD_M
+        return result[0] > if (DeviceLocationSource.hasPrecisePermission(app)) PRECISE_MOVED_THRESHOLD_M else MOVED_THRESHOLD_M
     }
 
     private fun savedFallback(context: Context): WeatherLocation? =
         WeatherPlaces(context).saved().firstOrNull()?.let { WeatherLocation(it.latitude, it.longitude, it.name) }
 
-    private suspend fun resolveLocation(context: Context, config: WeatherConfig): WeatherLocation? =
+    private suspend fun resolveLocation(context: Context, config: WeatherConfig, pickedCurrent: Boolean): WeatherLocation? =
         when (config.locationMode) {
             WeatherLocationMode.MANUAL -> config.manualLocation
             WeatherLocationMode.DEVICE -> {
-                val fresh = DeviceLocationSource.current(context)
+                val fresh = DeviceLocationSource.current(context, pickedCurrent)
                 if (fresh != null) {
                     cache = cache.copy(lastDeviceLocation = fresh, lastDeviceLocationAt = System.currentTimeMillis())
                     fresh
+                } else if (pickedCurrent) {
+                    null
                 } else {
                     val age = System.currentTimeMillis() - (cache.lastDeviceLocationAt ?: 0L)
                     cache.lastDeviceLocation.takeIf { DeviceLocationSource.hasPermission(context) && age < MAX_LOCATION_AGE_MS }

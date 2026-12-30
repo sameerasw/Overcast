@@ -167,6 +167,8 @@ data class WeatherSnapshot(
     val zoneId: String? = null,
     // Language of provider wording, persisted with the forecast for offline display.
     val conditionTextLanguage: String? = null,
+    val latitude: Double? = null,
+    val longitude: Double? = null,
 ) {
     fun activeAlerts(now: Long = System.currentTimeMillis()): List<WeatherAlert> = alerts.filter { it.isActive(now) }
 

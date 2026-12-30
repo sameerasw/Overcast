@@ -8,7 +8,7 @@
     <string name="shorten_paste_button">Yapıştır</string>
     <string name="weather_alert_until">%1$s den önce</string>
     <string name="weather_api_key_title">API anahtarı</string>
-    <string name="weather_detail_cloud_cover">Bulut örtüsü</string>
+    <string name="weather_detail_cloud_cover">Bulut yoğunluğu</string>
     <string name="weather_detail_dew_point">Çiğ noktası</string>
     <string name="weather_detail_gusts">Ani rüzgarlar</string>
     <string name="weather_detail_direction">Yön</string>
@@ -20,10 +20,10 @@
     <string name="weather_detail_sunset">Gün batımı</string>
     <string name="weather_detail_moon">Ay</string>
     <string name="timeline_mode">Zaman çizelgesi modu</string>
-    <string name="screensaver_auto_animate">Otomatik temizleme ekran koruyucu</string>
+    <string name="screensaver_auto_animate">Ekran koruyucuyu otomatik temizle</string>
     <string name="timeline_now">Şimdi</string>
     <string name="timeline_tomorrow">Yarın</string>
-    <string name="timeline_back_to_now">Şu ana dön</string>
+    <string name="timeline_back_to_now">Şimdiye dön</string>
     <string name="condition_clear">Açık</string>
     <string name="condition_partly_cloudy">Parçalı bulutlu</string>
     <string name="condition_cloudy">Bulutlu</string>
@@ -73,7 +73,7 @@
     <string name="weather_error_unknown">Hava durumu yüklenemiyor</string>
     <string name="weather_feels_like">Hissedilen %1$s</string>
     <string name="weather_get_api_key">Ücretsiz anahtarınızı alın</string>
-    <string name="weather_grant_location">Konum izni kabul edildi</string>
+    <string name="weather_grant_location">Konum izni verildi</string>
     <string name="search_engine_title">Arama motoru</string>
     <string name="weather_haptics_title">Simülasyon hapticleri</string>
     <string name="spoken_high_low">En yüksek %1$s, En düşük %2$s</string>
@@ -120,8 +120,8 @@
     <string name="provider_alerts">Hava durumu uyarıları</string>
     <string name="provider_unavailable_here">Bulunduğunuz konum için mevcut değil</string>
     <string name="weather_refresh_interval_title">Şu sürede yenile</string>
-    <string name="weather_search_city">Bir yer için arama yapın</string>
-    <string name="weather_search_no_results">Aradığınız yer bulunamadı</string>
+    <string name="weather_search_city">Bir konum için arama yapın</string>
+    <string name="weather_search_no_results">Aradığınız konum bulunamadı</string>
     <string name="weather_section_display">Göster</string>
     <string name="island_provider_label">Hava durumu</string>
     <string name="island_provider_description">Overcast, üst ekran kapsülünde güncel hava durumunu, uyarıları ve tahminleri göstermek istiyor.</string>
@@ -169,9 +169,17 @@
     <string name="widget_daily_description">Genişlettikçe daha fazla gün gösteren günlük tahmin</string>
     <string name="widget_card_label">Uygulama kartı</string>
     <string name="widget_card_description">Saatlik tahminle birlikte güncel hava durumu</string>
+    <string name="widget_details_label">Overcast detayları</string>
+    <string name="widget_details_description">Rüzgar, yağmur, UV ve görüş mesafesi ile saatlik hava durumu</string>
+    <string name="widget_stack_label">Overcast Kartı</string>
+    <string name="widget_stack_description">Hava durumuna sayfa sayfa göz atın</string>
     <string name="widget_pill_label">Uygulama kapsülü</string>
     <string name="widget_pill_description">Kompakt bir biçimde sıcaklık ve koşullar</string>
     <string name="widget_config_location">Konum</string>
+    <string name="widget_config_several_places">Çoklu konumlar</string>
+    <string name="widget_config_places">Konumlar</string>
+    <string name="widget_places_add">Konum ekle</string>
+    <string name="widget_places_add_saved">Tümünü kaydet</string>
     <string name="widget_location_app">Uygulamayla aynı</string>
     <string name="widget_config_section_theme">Tema</string>
     <string name="widget_theme_system">Sistem</string>
@@ -183,6 +191,17 @@
     <string name="widget_config_section_forecast">Hava durumu</string>
     <string name="widget_config_section_spacing">Boşluk</string>
     <string name="widget_config_animate">Animasyon</string>
+    <string name="widget_config_pages">Sayfalar</string>
+    <string name="widget_config_section_clock">Saat</string>
+    <string name="widget_config_clock">Saati göster</string>
+    <string name="widget_clock_font_default">Varsayılan</string>
+    <string name="widget_clock_font_wide">Genişlet</string>
+    <string name="widget_config_scene">Konum ekranı grafikleri</string>
+    <string name="widget_pages_hidden">Gizle</string>
+    <string name="widget_page_summary">Özet</string>
+    <string name="widget_page_simple">Güncel hava durumu</string>
+    <string name="widget_page_show">Göster</string>
+    <string name="widget_page_hide">Gizle</string>
     <string name="widget_forecast_off">Kapat</string>
     <string name="widget_forecast_hourly">Saatlik</string>
     <string name="widget_forecast_daily">Günlük</string>
@@ -302,7 +321,7 @@
     <string name="scene_credit">%1$s tarafından</string>
     <string name="location_has_scene">Kendine has bir ortamı var</string>
     <string name="scene_contribute">Katkıda bulunanlar</string>
-    <string name="contribute_translate">Overcast\'in çevrilmesine yardımcı olun</string>
+    <string name="contribute_translate">Overcast\'in tercümesine yardımcı olun</string>
     <string name="contribute_translate_description">Uygulamayı kendi dilinize çevirin</string>
     <string name="contribute_scene">Konumunuz için bir görsel ekleyin</string>
     <string name="contribute_scene_description">Arka planda gösterilen grafikler</string>
@@ -312,9 +331,9 @@
     <string name="scene_contribute_search_failed">Konum aranamadı</string>
     <string name="dev_simulate_location_title">Konum türünü simüle et</string>
     <string name="precise_location_title">Konum doğruluğunu iyileştirin</string>
-    <string name="precise_location_on">Kesin</string>
-    <string name="precise_location_off">Yaklaşık</string>
-    <string name="precise_location_info">Overcast, yaklaşık konumunuzu kullanır. Kesin konumunuza izin verirseniz, bu veri yalnızca bulunduğunuz noktaya özel hava durumu, radar ve rüzgar bilgilerini (örneğin şehrinizin birden fazla tahmin bölgesini kapsadığı durumlarda) tam olarak belirlemek için kullanılır.
+    <string name="precise_location_on">Tam konum</string>
+    <string name="precise_location_off">Yaklaşık konum</string>
+    <string name="precise_location_info">Overcast, yaklaşık konumunuzu kullanır. Tam konumunuza izin verirseniz, bu veri yalnızca bulunduğunuz noktaya özel hava durumu, radar ve rüzgar bilgilerini örneğin şehrinizin birden fazla tahmin bölgesini kapsadığı durumlarda tam olarak belirlemek için kullanılır.
 
 \n\nKonumunuz yalnızca hava durumu verileri güncellendiğinde kontrol edilir. Seçtiğiniz hava durumu ve radar sağlayıcılarına koordinat olarak gönderilir; ayrıca, gökyüzünün arka planındaki manzarayı belirlemek amacıyla her bir konum için bir kez olmak üzere Open-Meteo ile paylaşılır. Overcast, konum verilerinizi kendi sunucularında saklamaz, başka kimseyle paylaşmaz ve reklam amaçlı kullanmaz.
 
@@ -323,8 +342,8 @@
     <string name="support_banner_text">Uygulama içi satın alma yoluyla geliştirmeye destek olmaya devam edebilir; böylece özel uygulama simgelerinin kilidini açabilirsiniz.</string>
     <string name="onboarding_thanks">Desteğiniz için teşekkür ederim &lt;3</string>
     <string name="welcome_title">Overcast\'e hoş geldiniz</string>
-    <string name="welcome_developer_attribution">sameerasw tarafından yapılmıştır</string>
-    <string name="action_lets_begin">Başlayalım</string>
+    <string name="welcome_developer_attribution">Hazırlayan sameerasw</string>
+    <string name="action_lets_begin">Hadi başlayalım</string>
     <string name="onboarding_location_title">Konum Tercihleri</string>
     <string name="onboarding_location_subtitle">Konum erişimine izin verin ya da bunun yerine bir şehir arayın. Bunu uygulama izinlerinden dilediğiniz zaman değiştirebilirsiniz.</string>
     <string name="onboarding_perm_location_title">Yaklaşık konum</string>
@@ -353,14 +372,14 @@
     <string name="aqi_title">Hava kalitesi</string>
     <string name="aqi_provider_title">Hava kalitesi sağlayıcısı</string>
     <string name="radar_provider_title">Yağış radarı sağlayıcısı</string>
-    <string name="radar_error_no_location">Radar için bir konum elde edilemedi</string>
+    <string name="radar_error_no_location">Radar için bir konum alınamadı</string>
     <string name="radar_error_missing_key">Hava durumu radarını kullanabilmek için hava durumu sağlayıcısına bir OpenWeatherMap API anahtarı ekleyin</string>
     <string name="radar_error_invalid_key">OpenWeatherMap anahtarı reddedildi. Yeni anahtarların etkinleşmesi birkaç saat sürebilir.</string>
     <string name="radar_error_rate_limited">Radar sınırına ulaşıldı, daha sonra tekrar deneyin</string>
     <string name="radar_error_network">Radar hizmetine ulaşılamadı</string>
     <string name="radar_error_unknown">Radar yüklenemedi</string>
     <string name="aqi_good">İyi</string>
-    <string name="aqi_moderate">Ilıman</string>
+    <string name="aqi_moderate">Ortalama</string>
     <string name="aqi_sensitive">Hassas gruplar için sağlıksız</string>
     <string name="aqi_unhealthy">Sağlıksız</string>
     <string name="aqi_very_unhealthy">Çok sağlıksız</string>
@@ -386,7 +405,7 @@
     <string name="ask_disclaimer">Yapay zeka hata yapabilir</string>
     <string name="ask_example_umbrella">Bugün şemsiyeye ihtiyacım var mı?</string>
     <string name="ask_example_wear">Yarın ne giymeliyim?</string>
-    <string name="ask_example_outside">Dışarı çıkmak için en iyi zaman nedir?</string>
+    <string name="ask_example_outside">Dışarı çıkmak için en iyi zaman hangisi?</string>
     <string name="aqi_error">Hava kalitesi yüklenemedi</string>
     <string name="compat_still_effects">Hava durumu efektleri </string>
     <string name="compat_no_blur">Bulanıklığı kapat</string>
@@ -410,10 +429,10 @@
     <string name="weather_detail_freezing_level">Donma noktası</string>
     <string name="weather_detail_storm_risk">Fırtına riski</string>
     <string name="weather_detail_rain_hours">Yağışlı saatler</string>
-    <string name="weather_detail_sunshine">Güneş ışığı</string>
+    <string name="weather_detail_sunshine">Güneşlenme</string>
     <string name="weather_detail_daylight">Gün ışığı</string>
     <string name="duration_hours_minutes">%1$ds %2$02dd</string>
-    <string name="nowcast_rain_starting">Yaklaşık %1$d dakika içinde yağmur başlayacak</string>
+    <string name="nowcast_rain_starting">Yaklaşık %1$d dakika içinde yağmur başlıyor</string>
     <string name="nowcast_rain_stopping">Yağış yaklaşık %1$d dakika içinde duracak</string>
     <string name="nowcast_rain_continuing">Yağış önümüzdeki 2 saat boyunca devam edecek</string>
     <string name="aqi_dust">Toz</string>
@@ -422,7 +441,7 @@
     <string name="marine_waves">Dalgalar</string>
     <string name="marine_period">Dalga periyodu</string>
     <string name="marine_swell">Solugan</string>
-    <string name="marine_sea_temperature">Deniz sıcaklığı</string>
+    <string name="marine_sea_temperature">Deniz suyu sıcaklığı</string>
     <string name="river_title">Nehir akışı</string>
     <string name="river_today">Bugün</string>
     <string name="river_peak">7 günlük zirve</string>
@@ -430,15 +449,15 @@
     <string name="insight_vs_usual">Bugün ve ortalamalar</string>
     <string name="insight_normal">Normaller civarında</string>
     <string name="insight_warmer">%1$s daha sıcak</string>
-    <string name="insight_cooler">%1$s daha serin</string>
-    <string name="insight_confidence">Tahmin güveni</string>
-    <string name="what_to_show_title">Ne gösterilmeli</string>
+    <string name="insight_cooler">%1$s daha soğuk</string>
+    <string name="insight_confidence">Tahmin güvenilirliği</string>
+    <string name="what_to_show_title">Göster / Gizle</string>
     <string name="section_details">Hava durumu ayrıntıları</string>
     <string name="section_radar">Yağış radarı</string>
     <string name="section_sun">Güneş ve ay</string>
     <string name="trend_title">Önümüzdeki 24 saat</string>
     <string name="uv_level_low">Düşük</string>
-    <string name="uv_level_moderate">Ilıman</string>
+    <string name="uv_level_moderate">Ortalama</string>
     <string name="uv_level_high">Yüksek</string>
     <string name="uv_level_very_high">Çok yüksek</string>
     <string name="uv_level_extreme">Aşırı</string>
@@ -449,11 +468,11 @@
     <string name="day_dial_exit_fullscreen">Tam ekrandan çıkış</string>
     <string name="day_dial_zoom_out">Tüm günü göster</string>
     <string name="day_dial_zoom_in">Tekrar yakınlaştır</string>
-    <string name="golden_hour">Altın saat</string>
-    <string name="blue_hour">Mavi saat</string>
+    <string name="golden_hour">Altın ışık</string>
+    <string name="blue_hour">Mavi ışık</string>
     <string name="moon_full_tonight">Bu gece dolunay var</string>
     <plurals name="moon_full_in_days">
-        <item quantity="one">Dolunaya %1$d gün kaldı</item>
+        <item quantity="one">Dolunay %1$d gün sonra</item>
         <item quantity="other">Dolunay %1$d gün sonra</item>
     </plurals>
     <string name="activity_title">Etkinlikler</string>
@@ -465,7 +484,7 @@
     <string name="activity_good">İyi</string>
     <string name="activity_fair">Yeterli</string>
     <string name="activity_poor">Zayıf</string>
-    <string name="guidance_umbrella">Şemsiyeye ihtiyacınız var mı?</string>
+    <string name="guidance_umbrella">Şemsiyeye ihtiyacım var mı?</string>
     <string name="guidance_umbrella_now">Evet, şu an yağmur yağıyor</string>
     <string name="guidance_umbrella_from">Evet, %1$s itibariyle yağmur yağacak</string>
     <string name="guidance_umbrella_maybe">Belki, %2$s civarında %%%1$d ihtimal</string>
@@ -474,7 +493,7 @@
     <string name="guidance_ride">Sürüş için en iyi zaman</string>
     <string name="guidance_now_good">Şu anda</string>
     <string name="guidance_best_at">%1$s, %2$s</string>
-    <string name="guidance_not_today">Bugün pek iyi değil</string>
+    <string name="guidance_not_today">Bugün pek uygun değil</string>
     <string name="guidance_laundry">Çamaşırları asmalı mıyım?</string>
     <string name="guidance_laundry_yes">Evet, kurutma için güzel bir hava</string>
     <string name="guidance_laundry_until">Evet, %1$s kadar</string>
@@ -482,9 +501,9 @@
     <string name="guidance_stars">Bu gece yıldızları mı izleyeceksin?</string>
     <string name="guidance_stars_at">En net sonuç yaklaşık %1$s civarında</string>
     <string name="guidance_stars_cloudy">Bu gece çok bulutlu</string>
-    <string name="guidance_sunscreen">Güneş kremi lazım mı?</string>
+    <string name="guidance_sunscreen">Güneş kremi gerekli mi?</string>
     <string name="guidance_sunscreen_yes">Evet, %1$s ile %2$s arasında</string>
-    <string name="guidance_sunscreen_no">Bugün değil</string>
+    <string name="guidance_sunscreen_no">Bugün gerekli değil</string>
     <string name="guidance_tomorrow_at">yarın %1$s</string>
     <string name="change_title">Tahmin güncellendi</string>
     <string name="change_rain_new">%1$s itibaren yağmur bekleniyor</string>
@@ -523,7 +542,7 @@
     <string name="notify_channel_sky">Gökyüzü olayları</string>
     <string name="notify_sky_peaks">Bu gece %1$s civarında zirve yapacak</string>
     <string name="notify_sky_clear">Gökyüzü açık görünüyor</string>
-    <string name="notify_sky_cloudy">Hava bulut lanabilir</string>
+    <string name="notify_sky_cloudy">Hava bulutlu olabilir</string>
     <string name="notify_sky_aurora">%1$s bekleniyor. Hava karardıktan sonra kuzey ufkuna doğru bakın</string>
     <string name="notify_sky_snow">%1$s civarında kar bekleniyor</string>
     <string name="notify_sky_today">Bugün</string>
@@ -535,7 +554,7 @@
     <string name="widget_aqi_label">Hava kalitesi</string>
     <string name="widget_aqi_description">Mevcut hava kalitesi endeksi</string>
     <string name="day_trend_title">Geçmiş ve yaklaşan hava</string>
-    <string name="day_trend_upcoming">Yaklaşan hava</string>
+    <string name="day_trend_upcoming">Yaklaşan hava durumu</string>
     <string name="day_trend_history">Hava durumu geçmişi</string>
     <plurals name="day_trend_days">
         <item quantity="one">%1$d gün</item>
@@ -669,7 +688,7 @@
     <string name="nowcast_intensity_range">%1$s ile %2$s arasında</string>
     <string name="nowcast_from_until">%2$s ile %3$s arasında %1$s yağış</string>
     <string name="nowcast_from_past">%2$s kaynaklı %1$s yağışı, %3$s sonrasında da devam ediyor</string>
-    <string name="nowcast_until">%1$s\'e kadar yağmur yağar, ta ki \'ye%2$s kadar</string>
+    <string name="nowcast_until">%1$s kadar yağmur yağmurlu, ta ki %2$s kadar</string>
     <string name="nowcast_past">%1$s yağış %2$s sonrasında da devam ediyor</string>
     <string name="dev_simulate_rain_title">Yağış tahminini simüle et</string>
     <string name="shaped_details_title">Material You şekillerinde koşulları göster</string>
@@ -695,11 +714,11 @@
     <string name="backup_message">API anahtarları yedeklere dahil edilmez. İsterseniz yeni kurulumda tekrar girebilirsiniz.</string>
     <string name="backup_done">Yedekler kaydedildi</string>
     <string name="backup_failed">Yedekler kaydedilemedi</string>
-    <string name="restore_title">Veriler düzeltilecek</string>
-    <string name="restore_action">Düzeltiliyor</string>
+    <string name="restore_title">Verileri geri yükle</string>
+    <string name="restore_action">Geri yükle</string>
     <string name="restore_message">Mevcut ayarlar ve kayıtlı konumlarınız bu işlemle değiştirilir. Cihazınızda ki API anahtarları bundan etkilenmez.</string>
-    <string name="restore_done">Veri düzeltildi</string>
-    <string name="restore_failed">Bu dosya düzeltilemez</string>
+    <string name="restore_done">Veriler geri yüklendi</string>
+    <string name="restore_failed">Bu dosyadan geri yüklenemiyor</string>
     <string name="detail_chart_hourly">Gelecek 24 saat</string>
     <string name="detail_chart_daily">Sonraki günler</string>
     <string name="detail_about_humidity">Havanın, bu sıcaklıkta taşıyabileceği maksimum miktara kıyasla ne kadar su buharı içerdiği. Yüksek nem, sıcaklığın daha yapışkan bir his vermesine yol açar.</string>
@@ -723,7 +742,7 @@
     <string name="activity_factors">Puanı neler etkiler</string>
     <string name="activity_about_run">Bu puan, önümüzdeki 3 saatlik süreyi kapsamaktadır. Koşu için en uygun koşullar, havanın kuru olduğu ve rüzgârın çok şiddetli esmediği, %1$s ile %2$s arasındaki değerlerdir. Nemli hava, yoğun güneş ışığı ve kötü hava kalitesi ise koşu için olumsuz etkenlerdir.</string>
     <string name="activity_about_ride">Puan, önümüzdeki 3 saatlik süreyi kapsamaktadır. %1$s ile %2$s arasındaki değerler; havanın kuru ve rüzgârın hafif olduğu, sürüş için en uygun koşulları ifade eder. Kötü hava kalitesi ise puanı düşüren bir unsurdur.</string>
-    <string name="activity_about_laundry">Bu puanlama önümüzdeki 6 saat için geçerlidir. Çamaşırlar; yağmurun olmadığı, havanın kuru ve hareketli olduğu, sıcaklığın, güneş ışığının ve gün ışığının bulunduğu ortamlarda en iyi şekilde kurur.</string>
+    <string name="activity_about_laundry">Bu puanlama önümüzdeki 6 saat için geçerlidir. Çamaşırlar; yağmurun olmadığı, havanın kuru ve esintili olduğu, sıcaklığın, güneş ışığının ve gün ışığının bulunduğu ortamlarda en iyi şekilde kurur.</string>
     <string name="activity_about_stars">Bu puanlama, önümüzdeki 3 saatlik süreyi kapsamaktadır. Yıldızlar; karanlık, açık ve kuru bir gökyüzünde, ay ışığının da az olduğu koşullarda en iyi şekilde görünür.</string>
     <string name="activity_about_umbrella" formatted="false">Önümüzdeki 12 saate bakar. %50\'lik bir yağmur veya ölçülebilir miktarda yağış olasılığı \"evet\" anlamına gelir; %30\'luk olasılık ise \"belki\" demektir.</string>
     <string name="activity_about_sunscreen">Güneşin ultraviyole ışınlarının, cildinizin korunmaya ihtiyaç duyacağı kadar güçlü olduğu zamanları gösterir.</string>

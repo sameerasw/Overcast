@@ -12,6 +12,13 @@
   #list button { display:flex; justify-content:space-between; width:100%; text-align:left; background:none; border:0; padding:7px 10px; }
   #list button.on { background:var(--panel); }
   #list .done { color:var(--accent); }
+  #list button[hidden] { display:none; }
+  #list p { margin:0; padding:7px 10px; color:var(--muted); }
+  #filters { display:flex; flex-wrap:wrap; gap:6px; padding:10px 12px; border-bottom:1px solid var(--line); }
+  #filters button { border-radius:99px; padding:3px 10px; font-size:12px; }
+  #tools button { display:flex; align-items:center; gap:7px; }
+  #tools svg { width:16px; height:16px; flex:none; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+  #tools kbd { margin-left:0; }
   main { display:flex; flex-direction:column; min-width:0; padding:16px 20px; gap:12px; overflow:auto; }
   .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
   h1 { font-size:20px; margin:0 auto 0 0; }
@@ -26,14 +33,14 @@
   #hint, #count { color:var(--muted); }
   #status { min-height:20px; color:var(--accent); }
 </style>
-<aside><div id="progress"></div><div id="list"></div></aside>
+<aside><div id="progress"></div><div id="filters" role="group" aria-label="Filter scenes"></div><div id="list"></div></aside>
 <main>
   <div class="row"><h1 id="name"></h1><span id="count"></span>
     <button id="undo">Undo<kbd>Z</kbd></button><button id="save">Save<kbd>S</kbd></button><button id="approve" class="main">Approve and next<kbd>A</kbd></button></div>
   <div class="row" id="tools"></div>
   <div id="hint"></div>
   <canvas id="view"></canvas>
-  <div class="row"><button id="play">Play the night<kbd>Space</kbd></button><button id="edit">Show editing marks<kbd>E</kbd></button>
+  <div class="row"><button id="play">Play the night<kbd>P</kbd></button><button id="demo">Demo<kbd>D</kbd></button><button id="edit">Show editing marks<kbd>E</kbd></button>
     <span id="clock"></span><input id="time" type="range" min="17" max="31" step="0.02" value="21" aria-label="Time of night"></div>
   <div id="status" role="status"></div>
 </main>
@@ -50,8 +57,28 @@ const TOOLS = {
   water: ['Water', 'Drag over water that should reflect lights. Click an area to remove it.'],
   spin: ['Spinning part', 'Drag around the parts that turn, then drag the dot to the centre. Click a marked part to undo it.'],
 }
+const ICONS = {
+  toggle: 'M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.3h6c0-1 .4-1.8 1-2.3A7 7 0 0 0 12 2Z',
+  window: 'M4 4h16v16H4zM12 8v8M8 12h8',
+  grid: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',
+  lamp: 'M8 22h6M11 22V6a3 3 0 0 1 3-3h1M12 9h6l-1.5-4h-3ZM15 12v2',
+  beacon: 'M12 12v10M8 22h8M10 10a2 2 0 1 0 4 0 2 2 0 1 0-4 0M7 15a7 7 0 0 1 0-10M17 5a7 7 0 0 1 0 10',
+  water: 'M2 7c3-3 4 3 7 0s4 3 7 0 4 1 6 0M2 13c3-3 4 3 7 0s4 3 7 0 4 1 6 0M2 19c3-3 4 3 7 0s4 3 7 0 4 1 6 0',
+  spin: 'M20 11a8 8 0 0 0-14.5-3.5M4 3v5h5M4 13a8 8 0 0 0 14.5 3.5M20 21v-5h-5',
+}
+const FILTERS = {
+  pending: ['Not approved', s => !s.reviewed],
+  approved: ['Approved', s => s.reviewed],
+  all: ['All', () => true],
+  unsaved: ['Unsaved', s => s.dirty],
+  contributed: ['Contributed', s => s.issue],
+  water: ['Water', s => s.layers.some(l => l.water.length)],
+  spinning: ['Spinning', s => s.layers.some(l => l.kind)],
+}
+const MODES = { play:{ from:17, to:31 }, demo:{ from:17.8, to:21.6, bounce:true } }
+const SPEED = .45, HOLD = 1200
 const SUNSET = 18.5, SUNRISE = 30.25
-let scenes = [], current = 0, tool = 'toggle', marks = true, playing = false, history = [], drag = null, hover = null, clock = 21
+let scenes = [], current = 0, tool = 'toggle', filter = 'pending', marks = true, playing = null, mode = 'demo', frameId = 0, history = [], drag = null, hover = null, clock = 21
 const paths = new Map(), boxes = new Map()
 const view = $('view'), ctx = view.getContext('2d')
 const probe = document.createElement('canvas').getContext('2d')
@@ -131,7 +158,7 @@ function load(raw) {
   const touched = raw.reviewed || layers.some(l => l.lights.length)
   suggest(layers)
   if (touched) for (const l of layers) for (const i of l.lights) if (!raw.paths.some(p => KINDS[p.fill] && p.d.includes(i.d))) i.on = false
-  return { id:raw.id, name:raw.name, reviewed:raw.reviewed, planes:raw.planes, layers, dirty:false }
+  return { id:raw.id, name:raw.name, issue:raw.issue, reviewed:raw.reviewed, planes:raw.planes, layers, dirty:false }
 }
 
 function dump(scene) {
@@ -390,7 +417,7 @@ function point(event) {
   return { x:(event.clientX - r.left) / r.width * 360, y:(event.clientY - r.top) / r.height * 150 - 10 }
 }
 view.onpointerdown = event => {
-  if (playing) stop()
+  if (playing) return stop()
   const p = point(event)
   view.setPointerCapture(event.pointerId)
   const pivot = scenes[current].layers.find(l => l.pivot && Math.hypot(l.pivot[0] - p.x, l.pivot[1] - p.y) < 2.5)
@@ -431,39 +458,62 @@ function sidebar() {
     const b = $('list').children[i]
     b.className = i === current ? 'on' : ''
     b.lastChild.textContent = s.dirty ? 'unsaved' : s.reviewed ? '✓' : ''
+    b.hidden = i !== current && !FILTERS[filter][1](s)
   })
+  for (const b of $('filters').children) {
+    const [label, match] = FILTERS[b.dataset.filter]
+    b.textContent = `${label} ${scenes.filter(match).length}`
+    b.setAttribute('aria-pressed', b.dataset.filter === filter)
+  }
+  $('empty').hidden = scenes.some(FILTERS[filter][1])
+}
+function show(name) {
+  filter = name
+  const match = FILTERS[name][1], first = scenes.findIndex(match)
+  if (first >= 0 && !match(scenes[current])) open(first)
+  else sidebar()
 }
 function open(index) {
   current = index; history = []; say('')
   $('name').textContent = scenes[index].name
-  sidebar(); $('list').children[index].scrollIntoView({ block:'nearest' }); draw()
+  sidebar(); $('list').children[index].scrollIntoView({ block:'nearest' }); play('demo')
 }
 function pick(name) {
+  if (playing) stop()
   tool = name; $('hint').textContent = TOOLS[name][1]
   for (const b of $('tools').children) b.setAttribute('aria-pressed', b.dataset.tool === name)
 }
-function stop() { playing = false; $('play').firstChild.textContent = 'Play the night'; draw() }
-function play() {
-  if (playing) return stop()
-  playing = true; $('play').firstChild.textContent = 'Stop'
-  if (clock > 30.8) clock = 17.5
-  let last = performance.now()
-  requestAnimationFrame(function frame(now) {
-    if (!playing) return
-    clock += (now - last) / 1000 * .45; last = now
-    if (clock >= 31) { clock = 31; return stop() }
-    $('time').value = clock; draw(now); requestAnimationFrame(frame)
-  })
+const pressed = () => Object.keys(MODES).forEach(name => $(name).setAttribute('aria-pressed', name === playing))
+function stop() { playing = null; cancelAnimationFrame(frameId); pressed(); draw() }
+function play(name) {
+  cancelAnimationFrame(frameId)
+  playing = mode = name; pressed()
+  const { from, to, bounce } = MODES[name]
+  if (name === 'demo' || clock >= to) clock = from
+  let last = performance.now(), way = 1, wait = last + (bounce ? HOLD : 0)
+  const frame = now => {
+    if (now >= wait) clock += Math.max(0, now - last) / 1000 * SPEED * way
+    last = now
+    if (bounce && (way > 0 ? clock >= to : clock <= from)) { clock = way > 0 ? to : from; way = -way; wait = now + HOLD }
+    else if (clock >= to && !bounce) clock = from
+    $('time').value = clock; draw(now); frameId = requestAnimationFrame(frame)
+  }
+  frame(last)
 }
-const toggleMarks = () => { marks = !marks; $('edit').setAttribute('aria-pressed', marks); draw() }
+const toggle = name => playing === name ? stop() : play(name)
+const toggleMarks = () => {
+  marks = playing ? true : !marks
+  $('edit').setAttribute('aria-pressed', marks)
+  if (playing) stop(); else draw()
+}
 
 Object.entries(TOOLS).forEach(([name, [label]], i) => {
   const b = document.createElement('button')
-  b.dataset.tool = name; b.innerHTML = `${label}<kbd>${i + 1}</kbd>`; b.onclick = () => pick(name)
+  b.dataset.tool = name; b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[name]}"/></svg>${label}<kbd>${i + 1}</kbd>`; b.onclick = () => pick(name)
   $('tools').append(b)
 })
 $('undo').onclick = undo; $('save').onclick = () => save(false); $('approve').onclick = () => save(true)
-$('play').onclick = play; $('edit').onclick = toggleMarks; $('edit').setAttribute('aria-pressed', true)
+$('play').onclick = () => toggle('play'); $('demo').onclick = () => toggle('demo'); $('edit').onclick = toggleMarks; $('edit').setAttribute('aria-pressed', true)
 $('time').oninput = () => { if (playing) stop(); clock = +$('time').value; draw() }
 onkeydown = event => {
   const key = event.key.toLowerCase(), command = event.metaKey || event.ctrlKey
@@ -473,7 +523,9 @@ onkeydown = event => {
   else if (key === 's') save(false)
   else if (key === 'a') save(true)
   else if (key === 'e') toggleMarks()
-  else if (key === ' ') play()
+  else if (key === ' ') toggle(playing || mode)
+  else if (key === 'p') toggle('play')
+  else if (key === 'd') toggle('demo')
   else if (names[key - 1]) pick(names[key - 1])
   else return
   event.preventDefault()
@@ -488,6 +540,12 @@ fetch('/scenes').then(r => r.json()).then(raw => {
     b.onclick = () => open(i)
     $('list').append(b)
   })
+  $('list').append(Object.assign(document.createElement('p'), { id:'empty', textContent:'No scenes here.' }))
+  for (const name of Object.keys(FILTERS)) {
+    const b = document.createElement('button')
+    b.dataset.filter = name; b.onclick = () => show(name)
+    $('filters').append(b)
+  }
   pick('toggle')
   const asked = scenes.findIndex(s => s.id === new URLSearchParams(location.search).get('scene'))
   open(asked >= 0 ? asked : Math.max(0, scenes.findIndex(s => !s.reviewed)))

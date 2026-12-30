@@ -114,6 +114,8 @@ class SettingsRepository(
         const val WEATHER_UNITS_CELSIUS = "celsius"
         const val WEATHER_UNITS_FAHRENHEIT = "fahrenheit"
 
+        private fun weatherEmailName(providerId: String) = "weather_login_email_$providerId"
+        private fun weatherPasswordName(providerId: String) = "weather_login_password_$providerId"
         fun weatherApiKeyName(providerId: String) = "${KEY_WEATHER_API_KEY}_$providerId"
 
         // Some defaults changed in 4.0. Installs and backups from before then keep the old ones for anything never set.
@@ -285,6 +287,18 @@ class SettingsRepository(
 
     fun setWeatherApiKey(providerId: String, key: String?) =
         keyPrefs.edit().putString(weatherApiKeyName(providerId), key?.trim().orEmpty()).apply()
+
+    fun getWeatherLogin(providerId: String): Pair<String, String>? {
+        val email = keyPrefs.getString(weatherEmailName(providerId), null).orEmpty()
+        val password = keyPrefs.getString(weatherPasswordName(providerId), null).orEmpty()
+        return if (email.isBlank() || password.isEmpty()) null else email to password
+    }
+
+    fun setWeatherLogin(providerId: String, email: String, password: String) =
+        keyPrefs.edit()
+            .putString(weatherEmailName(providerId), email.trim())
+            .putString(weatherPasswordName(providerId), password)
+            .apply()
 
     fun getWeatherLocationMode(): String = getString(KEY_WEATHER_LOCATION_MODE, "device") ?: "device"
     fun setWeatherLocationMode(mode: String) = putString(KEY_WEATHER_LOCATION_MODE, mode)

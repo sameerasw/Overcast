@@ -112,6 +112,14 @@ fun LicensesBottomSheet(onDismissRequest: () -> Unit) {
                 links = listOf(context.getString(R.string.action_website) to "https://danepubliczne.imgw.pl"),
             ),
             LicenseSection(
+                title = "India Meteorological Department",
+                iconRes = R.drawable.rounded_cloud_24,
+                description = context.getString(R.string.license_description_imd),
+                licenseType = "IMD terms",
+                licenseColor = getLicenseColor("IMD terms"),
+                links = listOf(context.getString(R.string.action_website) to "https://mausam.imd.gov.in"),
+            ),
+            LicenseSection(
                 title = "FOSS Public Alert Server",
                 iconRes = R.drawable.rounded_warning_24,
                 description = context.getString(R.string.license_description_alert_server),

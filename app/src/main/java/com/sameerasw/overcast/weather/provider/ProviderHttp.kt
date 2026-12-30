@@ -20,6 +20,8 @@ internal object ProviderHttp {
     suspend fun get(url: String, headers: Map<String, String> = emptyMap(), fresh: Boolean = false): String =
         HttpCache.get(url, headers, fresh) { request(url, headers, null) }
 
+    suspend fun getUncached(url: String, headers: Map<String, String> = emptyMap()): String = request(url, headers, null)
+
     suspend fun post(url: String, body: String, headers: Map<String, String> = emptyMap()): String = request(url, headers, body)
 
     class Response(val code: Int, val body: String)

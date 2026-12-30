@@ -60,8 +60,10 @@ internal class CapPolygon(private val points: List<Pair<Double, Double>>) : CapA
 
 internal class CapCircle(private val latitude: Double, private val longitude: Double, private val radiusKm: Double) : CapArea {
     override fun contains(latitude: Double, longitude: Double): Boolean {
+        if (radiusKm < 0.0 || !radiusKm.isFinite()) return false
         val north = (latitude - this.latitude) * KM_PER_DEGREE
-        val east = (longitude - this.longitude) * KM_PER_DEGREE * cos(Math.toRadians(latitude))
+        val deltaLon = ((longitude - this.longitude + 540.0) % 360.0) - 180.0
+        val east = deltaLon * KM_PER_DEGREE * cos(Math.toRadians(latitude))
         return hypot(north, east) <= radiusKm
     }
 
@@ -175,7 +177,8 @@ internal object CapAlerts {
     private fun parseCircle(text: String): CapCircle? {
         val (center, radius) = text.trim().split(WHITESPACE).takeIf { it.size == 2 } ?: return null
         val (latitude, longitude) = parsePoint(center) ?: return null
-        return CapCircle(latitude, longitude, radius.toDoubleOrNull() ?: return null)
+        val radiusKm = radius.toDoubleOrNull()?.takeIf { it >= 0.0 && it.isFinite() } ?: return null
+        return CapCircle(latitude, longitude, radiusKm)
     }
 
     private fun parsePoint(text: String): Pair<Double, Double>? {

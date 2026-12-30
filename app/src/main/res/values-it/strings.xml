@@ -132,6 +132,7 @@
     <string name="insight_vs_usual">Oggi vs norma</string>
     <string name="insight_warmer">%1$s più caldo</string>
     <string name="trend_title">Prossime 24 ore</string>
+    <string name="change_title">Previsioni aggiornate</string>
     <string name="day_trend_title">Storico e previsioni</string>
     <string name="day_trend_upcoming">Previsioni</string>
     <string name="day_trend_history">Storico</string>

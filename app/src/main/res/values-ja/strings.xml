@@ -106,7 +106,7 @@
     <string name="ai_about_ondevice">デバイス上で動作するGemini Nanoです。</string>
     <string name="ai_about_gemini">GoogleのGeminiモデル。</string>
     <string name="ai_about_openai">OpenAIのモデル、または互換性のあるAPIを持つ他のサーバー。</string>
-    <string name="ai_about_openrouter">一つのキー複数の企業のモデルを利用できます。</string>
+    <string name="ai_about_openrouter">各社のAIモデルを、1つのAPIキーで利用できます。</string>
     <string name="aqi_about_openmeteo">大気質指数と汚染物質。花粉情報はヨーロッパでのみ利用可能です。</string>
     <string name="radar_about_rainviewer">気象レーダーが届く範囲の最近の降雨を示すアニメーションレーダー。</string>
     <string name="radar_about_openweathermap">現在の降雨を示す静止地図。気象プロバイダーから取得した OpenWeatherMap のキーを使用します。</string>
@@ -139,9 +139,9 @@
     <string name="permission_read_weather">Overcastから天気情報を読み取る</string>
     <string name="permission_read_weather_description">Overcastに表示される天気、予報、警報の読み取りをアプリに許可します。これには地点名も含まれます。</string>
     <string name="weather_sim_time_auto">自動</string>
-    <string name="weather_sim_time_dawn">夜明け</string>
+    <string name="weather_sim_time_dawn">早朝</string>
     <string name="weather_sim_time_day">日中</string>
-    <string name="weather_sim_time_dusk">夕暮れ</string>
+    <string name="weather_sim_time_dusk">夕方</string>
     <string name="weather_sim_time_evening">宵</string>
     <string name="weather_sim_time_night">夜</string>
     <string name="weather_icon_style_title">アイコンスタイル</string>
@@ -212,7 +212,7 @@
     <string name="widget_bg_blur">ブラー</string>
     <string name="widget_weather_empty">Overcast を開く</string>
     <string name="compatibility_mode_title">互換モード</string>
-    <string name="compatibility_info">アニメーションやぼかしを無効にします。 \nローエンドデバイスに適しています。</string>
+    <string name="compatibility_info">アニメーションとぼかしを無効にします。\n動作が重いデバイスにおすすめです。</string>
     <string name="weather_units_system">システム</string>
     <string name="weather_units_temperature">温度</string>
     <string name="weather_units_wind">風速</string>
@@ -259,7 +259,7 @@
     <string name="wallpaper_set">ライブ壁紙</string>
     <string name="wallpaper_apply">壁紙を設定</string>
     <string name="wallpaper_smooth">滑らかなアニメーション</string>
-    <string name="wallpaper_effects">天候エフェクトを表示</string>
+    <string name="wallpaper_effects">天候エフェクト</string>
     <string name="wallpaper_clock_12h">12時間表示</string>
     <string name="wallpaper_clock_24h">24時間表示</string>
     <string name="wallpaper_clock_behind_scene">グラフィックの後ろに表示</string>
@@ -385,7 +385,7 @@
     <string name="weather_attribution_yandex">データはYandex Weatherによって提供されています。</string>
     <string name="aqi_title">大気質</string>
     <string name="aqi_provider_title">大気質プロバイダ</string>
-    <string name="radar_provider_title">雨雲レーダプロバイダ</string>
+    <string name="radar_provider_title">雨雲レーダープロバイダ</string>
     <string name="radar_error_no_location">雨雲レーダーに表示する地点を取得できませんでした</string>
     <string name="radar_error_missing_key">OpenWeatherMapの雨雲レーダーを使用するには、気象データ提供元の設定でAPIキーを追加してください</string>
     <string name="radar_error_invalid_key">OpenWeatherMapのAPIキーが認証されませんでした。新しいキーは、有効になるまで数時間かかる場合があります</string>
@@ -669,8 +669,8 @@
     <string name="simulation_alert_unknown">不明</string>
     <string name="simulation_alert_all">すべての重要度</string>
     <string name="simulation_alert_event">気象警報（%1$s）</string>
-    <string name="simulation_alert_headline">%1$sの気象警報があなたの地域に発表されています</string>
-    <string name="simulation_alert_description">これは「%1$s」の警報のテストです。実際に発表されたものではありません。</string>
+    <string name="simulation_alert_headline">%1$sな気象警報があなたの地域に発表されています</string>
+    <string name="simulation_alert_description">これは「気象警報（%1$s）」の表示テストです。実際に発表されたものではありません。</string>
     <string name="simulation_scene_city">都市</string>
     <string name="simulation_scene_coastal_city">海辺の都市</string>
     <string name="simulation_scene_coast">海岸</string>

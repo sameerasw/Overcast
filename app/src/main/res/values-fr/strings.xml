@@ -169,7 +169,23 @@
     <string name="widget_card_label">Carte Overcast</string>
     <string name="widget_card_description">Météo actuelle avec prévision horaire</string>
     <string name="widget_details_label">Détail de l\'overcast</string>
+    <string name="widget_config_location">Position</string>
+    <string name="widget_places_add">Ajouter un lieu</string>
+    <string name="widget_theme_dark">Sombre</string>
+    <string name="widget_refresh">Actualiser</string>
+    <string name="widget_config_title">Arrière-plan du widget</string>
+    <string name="widget_config_section_background">Fond</string>
+    <string name="weather_refresh">Actualiser</string>
+    <string name="weather_open_settings">Paramètres</string>
+    <string name="wallpaper_clock_24h">24 heures</string>
+    <string name="sky_view_calibrate">Déplacez votre téléphone en faisant un 8 pour calibrer</string>
+    <string name="scene_contribute_open">Ouvrir GitHub</string>
+    <string name="action_lets_begin">Allons-y</string>
+    <string name="onboarding_perm_camera_title">Caméra</string>
     <!-- Required by the Yandex Weather terms (point 2.4); keep the wording. -->
+    <string name="aqi_provider_title">Source de la qualité de l\'air</string>
+    <string name="trend_title">Prochaines 24 heures</string>
+    <string name="day_trend_upcoming">À venir</string>
     <!-- Localized display units, directions and sky-event names. -->
     <!-- Settings, simulation labels and built-in credits. -->
     <!-- Additional built-in weather descriptions and localized diagnostics. -->

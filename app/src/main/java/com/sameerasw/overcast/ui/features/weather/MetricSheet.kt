@@ -171,6 +171,7 @@ private fun explanation(label: Int): Int? = when (label) {
     R.string.weather_detail_sunshine -> R.string.detail_about_sunshine
     R.string.weather_detail_daylight -> R.string.detail_about_daylight
     R.string.uv_protection -> R.string.detail_about_uv_protection
+    R.string.weather_detail_altitude -> R.string.detail_about_altitude
     R.string.weather_detail_snow_depth -> R.string.detail_about_snow_depth
     R.string.weather_detail_freezing_level -> R.string.detail_about_freezing_level
     R.string.weather_detail_storm_risk -> R.string.detail_about_storm_risk

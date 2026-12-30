@@ -9,6 +9,7 @@
     <string name="weather_alert_until">Until %1$s</string>
     <string name="weather_api_key_title">API key</string>
     <string name="weather_detail_cloud_cover">Cloud cover</string>
+    <string name="weather_detail_altitude">Altitude</string>
     <string name="weather_detail_dew_point">Dew point</string>
     <string name="weather_detail_gusts">Gusts</string>
     <string name="weather_detail_direction">Direction</string>
@@ -622,6 +623,7 @@
     <string name="weather_unit_in">in</string>
     <string name="weather_unit_cm">cm</string>
     <string name="weather_unit_m">m</string>
+    <string name="weather_unit_ft">ft</string>
     <string name="weather_unit_s">s</string>
     <string name="weather_unit_h">h</string>
     <string name="weather_unit_flow">m³/s</string>
@@ -771,6 +773,7 @@
     <string name="detail_about_daylight">The time between sunrise and sunset today.</string>
     <string name="detail_about_uv_protection">The hours when ultraviolet rays are strong enough to need sun protection.</string>
     <string name="detail_about_snow_depth">How deep the snow lying on the ground is.</string>
+    <string name="detail_about_altitude">The height of the ground here above sea level. The air gets thinner and usually cooler the higher you go.</string>
     <string name="detail_about_freezing_level">The height above which the air is below freezing. When it is low, snow can reach the ground more easily.</string>
     <string name="detail_about_storm_risk">How ready the air is to build thunderstorms. The chart shows CAPE, the energy available to them in J/kg.</string>
     <string name="activity_factor_temperature">Temperature</string>

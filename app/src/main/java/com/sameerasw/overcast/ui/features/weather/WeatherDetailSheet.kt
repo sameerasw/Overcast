@@ -2353,6 +2353,7 @@ internal fun snapshotDetails(
         uvProtectionWindow(snapshot, now, zone)?.let { (start, end) ->
             add(Detail(WeatherDetailSlot.UV, R.string.uv_protection, "${formatHour(context, start, zone)}–${formatHour(context, end, zone)}"))
         }
+        extras?.elevationM?.let { add(Detail(WeatherDetailSlot.ALTITUDE, R.string.weather_detail_altitude, WeatherFormat.altitude(it, units.distance, context))) }
         extras?.snowDepthCm?.takeIf { it >= 1 }?.let { add(Detail(WeatherDetailSlot.PRECIPITATION, R.string.weather_detail_snow_depth, WeatherFormat.snow(it, units.precipitation, context))) }
         extras?.freezingLevelM?.takeIf { it < 3000 }?.let { add(Detail(WeatherDetailSlot.DEW_POINT, R.string.weather_detail_freezing_level, "${it.roundToInt()} ${WeatherFormat.unit(context, "m")}".localized())) }
         snapshot.hourly.firstOrNull()?.let { stormRisk(it.cape, it.lightningPotential) }?.takeIf { it != StormRisk.LOW }?.let {

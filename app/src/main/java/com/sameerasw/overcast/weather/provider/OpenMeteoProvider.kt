@@ -182,6 +182,7 @@ class OpenMeteoProvider : WeatherProvider {
                 moonPhase = daily.optJSONArray("moon_phase")?.takeIf { !it.isNull(0) }?.getDouble(0),
                 snowDepthCm = hourlyNumber("snow_depth", currentHourIndex)?.times(100.0),
                 freezingLevelM = hourlyNumber("freezing_level_height", currentHourIndex),
+                elevationM = json.optDouble("elevation").takeUnless { it.isNaN() },
                 minutely = minutely,
             ),
             daily = dailyList,

@@ -140,6 +140,7 @@ object ForecastGaps {
             moonPhase = extras.moonPhase ?: other.moonPhase,
             snowDepthCm = extras.snowDepthCm ?: other.snowDepthCm,
             freezingLevelM = extras.freezingLevelM ?: other.freezingLevelM,
+            elevationM = extras.elevationM ?: other.elevationM,
         )
     }
 

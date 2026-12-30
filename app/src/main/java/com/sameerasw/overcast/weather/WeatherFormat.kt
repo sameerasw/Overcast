@@ -10,6 +10,7 @@ import kotlin.math.roundToInt
 object WeatherFormat {
     private const val MISSING = "--"
     private const val KM_PER_MILE = 1.609344
+    private const val FEET_PER_METER = 3.28084
 
     // Providers can leave values out or send NaN/infinity; show a placeholder instead of garbage.
     private inline fun format(value: Double, block: (Double) -> String): String =
@@ -51,6 +52,13 @@ object WeatherFormat {
         }
     }
 
+    fun altitude(meters: Double, unit: DistanceUnit, context: Context? = null): String = format(meters) {
+        when (unit) {
+            DistanceUnit.KM -> "${it.roundToInt()} ${unit(context, "m")}".localized()
+            DistanceUnit.MILES -> "${(it * FEET_PER_METER).roundToInt()} ${unit(context, "ft")}".localized()
+        }
+    }
+
     fun precipitation(mm: Double, unit: PrecipitationUnit, context: Context? = null, localizeDigits: Boolean = true): String = format(mm) {
         when (unit) {
             PrecipitationUnit.MM -> "%.1f ${unit(context, "mm")}".format(numberLocale(context), it).localizedIf(localizeDigits)
@@ -85,6 +93,7 @@ object WeatherFormat {
             "in" -> R.string.weather_unit_in
             "cm" -> R.string.weather_unit_cm
             "m" -> R.string.weather_unit_m
+            "ft" -> R.string.weather_unit_ft
             "s" -> R.string.weather_unit_s
             "h" -> R.string.weather_unit_h
             "m³/s" -> R.string.weather_unit_flow

@@ -76,7 +76,7 @@ class ImportedIconSet internal constructor(
         WeatherDetailSlot.UV, WeatherDetailSlot.TEMPERATURE -> listOf(WeatherIconSlot.CLEAR_DAY.packKey)
         WeatherDetailSlot.CLOUD_COVER -> listOf(WeatherIconSlot.CLOUDY.packKey)
         WeatherDetailSlot.VISIBILITY -> listOf(WeatherIconSlot.FOG.packKey)
-        WeatherDetailSlot.PRESSURE -> emptyList()
+        WeatherDetailSlot.PRESSURE, WeatherDetailSlot.ALTITUDE -> emptyList()
     }
 }
 

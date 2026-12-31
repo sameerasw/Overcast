@@ -387,7 +387,7 @@ private fun DrawScope.drawMarker(marker: GlobeMarker, selected: Boolean, color: 
     }
 }
 
-private class GlobeOutline : OutlineSink {
+internal class GlobeOutline : OutlineSink {
     private val path = Path()
     private var center = Offset.Zero
     private var radius = 0f
@@ -521,7 +521,7 @@ private fun SceneCard(scene: PlaceScene, onClose: () -> Unit) {
     }
 }
 
-private suspend fun loadLand(context: Context): List<LandRing> = withContext(Dispatchers.IO) {
+internal suspend fun loadLand(context: Context): List<LandRing> = withContext(Dispatchers.IO) {
     context.assets.open("land.csv").bufferedReader().useLines { lines -> lines.mapNotNull(LandRing::parse).toList() }
 }
 

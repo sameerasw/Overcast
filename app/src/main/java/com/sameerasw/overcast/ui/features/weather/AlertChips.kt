@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -23,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
@@ -34,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sameerasw.overcast.ui.core.sheets.sheetSharedBounds
 import com.sameerasw.overcast.ui.core.sheets.sheetSharedText
+import com.sameerasw.overcast.ui.features.globe.QuakeGlobe
 import com.sameerasw.overcast.utils.HapticUtil
 import com.sameerasw.overcast.weather.alerts.AlertText
 import com.sameerasw.overcast.weather.alerts.AlertTiming
@@ -127,6 +130,29 @@ private fun AlertBadge(alert: WeatherAlert, size: Dp) {
 
 @Composable
 internal fun AlertSheetContent(alert: WeatherAlert, palette: WeatherPalette) {
+    val points = alert.quake
+    if (points == null) {
+        AlertDetails(alert, palette)
+        return
+    }
+    val configuration = LocalConfiguration.current
+    val color = Color(alert.level.color)
+    if (configuration.screenWidthDp > configuration.screenHeightDp) {
+        val height = minOf(configuration.screenHeightDp.dp * 0.65f, 320.dp)
+        Row(Modifier.padding(bottom = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            QuakeGlobe(points, color, Modifier.weight(1f).height(height))
+            Box(Modifier.weight(1f)) { AlertDetails(alert, palette) }
+        }
+    } else {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            QuakeGlobe(points, color, Modifier.fillMaxWidth().height(240.dp))
+            AlertDetails(alert, palette)
+        }
+    }
+}
+
+@Composable
+private fun AlertDetails(alert: WeatherAlert, palette: WeatherPalette) {
     val context = LocalContext.current
     val details = remember(alert.description) {
         alert.description.replace(BULLET_START, "\n$BULLET ").lines().map { it.trim() }.filter { it.isNotEmpty() }

@@ -120,6 +120,14 @@ data class WeatherExtras(
 )
 
 @Keep
+data class QuakePoints(
+    val latitude: Double,
+    val longitude: Double,
+    val fromLatitude: Double,
+    val fromLongitude: Double,
+)
+
+@Keep
 data class WeatherAlert(
     val id: String,
     val event: String,
@@ -132,6 +140,7 @@ data class WeatherAlert(
     private val knownKind: AlertKind? = null,
     private val knownLevel: AlertLevel? = null,
     val occurredMillis: Long? = null,
+    val quake: QuakePoints? = null,
 ) {
     val kind: AlertKind
         get() = knownKind ?: AlertKind.fromText(event).takeIf { it != AlertKind.OTHER } ?: AlertKind.fromText(headline)

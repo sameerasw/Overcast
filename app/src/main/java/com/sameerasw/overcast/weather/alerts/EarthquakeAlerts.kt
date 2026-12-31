@@ -10,6 +10,7 @@ import com.sameerasw.overcast.weather.WeatherUnits
 import com.sameerasw.overcast.weather.model.AlertKind
 import com.sameerasw.overcast.weather.model.AlertLevel
 import com.sameerasw.overcast.weather.model.AlertSeverity
+import com.sameerasw.overcast.weather.model.QuakePoints
 import com.sameerasw.overcast.weather.model.WeatherAlert
 import com.sameerasw.overcast.weather.model.WeatherLocation
 import com.sameerasw.overcast.weather.provider.ProviderHttp
@@ -63,6 +64,7 @@ object EarthquakeAlerts {
                 knownKind = AlertKind.EARTHQUAKE,
                 knownLevel = AlertLevel.of(severity),
                 occurredMillis = time,
+                quake = QuakePoints(point.getDouble(1), point.getDouble(0), location.latitude, location.longitude),
             )
         }.take(MAX_ALERTS)
     }

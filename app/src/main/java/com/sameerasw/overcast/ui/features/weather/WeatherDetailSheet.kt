@@ -1,5 +1,6 @@
 package com.sameerasw.overcast.ui.features.weather
 
+import com.sameerasw.overcast.weather.location.WeatherPlaces
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.material3.carousel.CarouselItemScope
 import androidx.compose.ui.graphics.Shape
@@ -886,6 +887,10 @@ fun WeatherScreen(
                     onSelectCurrent = {
                         settleDrawer(0f)
                         selectCurrent()
+                    },
+                    onMovePlace = { from, to ->
+                        val ids = WeatherPlaces(context).move(from, to).map { it.id }
+                        places = places.sortedBy { ids.indexOf(it.place.id) }
                     },
                 )
             }

@@ -35,11 +35,13 @@ object PlacesRepository {
         val now = System.currentTimeMillis()
         val expectedIds = places.map { it.id }
         val maxAge = if (SettingsRepository(context).isApiFrozen()) Long.MAX_VALUE else CACHE_MS
-        cache?.takeIf { (at, list) -> now - at < maxAge && list.map { it.place.id } == expectedIds }?.let { return it.second }
+        fun List<PlaceConditions>.sameAsSaved() = map { it.place.id }.toSet() == expectedIds.toSet()
+        fun List<PlaceConditions>.inSavedOrder() = sortedBy { expectedIds.indexOf(it.place.id) }
+        cache?.takeIf { (at, list) -> now - at < maxAge && list.sameAsSaved() }?.let { return it.second.inSavedOrder() }
         val disk = readDisk(context)
-        disk?.takeIf { now - it.cachedAt < maxAge && it.items.map { item -> item.place.id } == expectedIds }?.let {
+        disk?.takeIf { now - it.cachedAt < maxAge && it.items.sameAsSaved() }?.let {
             cache = it.cachedAt to it.items
-            return it.items
+            return it.items.inSavedOrder()
         }
         return try {
             val lats = places.joinToString(",") { "%.4f".format(Locale.US, it.latitude) }

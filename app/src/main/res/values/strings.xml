@@ -275,6 +275,7 @@
     <string name="weather_section_saved">Saved</string>
     <string name="weather_section_recent">Recent</string>
     <string name="weather_place_save">Save</string>
+    <string name="weather_places_reorder">Re-order</string>
     <string name="weather_place_remove_saved">Remove from saved</string>
     <string name="weather_place_remove_recent">Remove</string>
     <string name="weather_choose_location">Choose a location</string>

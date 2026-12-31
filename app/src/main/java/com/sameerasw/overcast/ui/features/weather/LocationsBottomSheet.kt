@@ -1,5 +1,18 @@
 package com.sameerasw.overcast.ui.features.weather
 
+import sh.calvin.reorderable.rememberReorderableLazyListState
+import sh.calvin.reorderable.ReorderableItem
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.runtime.toMutableStateList
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.Button
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.items
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -132,6 +145,7 @@ fun LocationsBottomSheet(
     var deviceLocation by remember { mutableStateOf<WeatherLocation?>(null) }
     var saved by remember { mutableStateOf(places.saved()) }
     var recent by remember { mutableStateOf(places.recent()) }
+    var reordering by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
     var results by remember { mutableStateOf<List<CityResult>>(emptyList()) }
     var searching by remember { mutableStateOf(false) }
@@ -225,171 +239,186 @@ fun LocationsBottomSheet(
         modifier = Modifier.onGloballyPositioned { onTopChanged(it.positionInWindow().y) },
         scrimColor = Color.Black.copy(alpha = 0.32f),
     ) {
-        LocationSearchField(
-            query = query,
-            searching = searching,
-            onQueryChange = { query = it },
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-        )
+        if (reordering) {
+            ReorderPlaces(saved) {
+                places.reorder(it)
+                saved = it
+                reordering = false
+            }
+        } else {
+            LocationSearchField(
+                query = query,
+                searching = searching,
+                onQueryChange = { query = it },
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            )
 
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f, fill = false)
-                .padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            if (query.isBlank()) {
-                item {
-                    RoundedCardContainer {
-                        IconToggleItem(
-                            iconRes = R.drawable.rounded_my_location_24,
-                            title = stringResource(R.string.weather_location_device),
-                            description = if (hasLocationPermission) null else stringResource(R.string.weather_error_location_permission),
-                            showToggle = false,
-                            onClick = { close { onSelectCurrent() } },
-                            trailingContent = if (deviceSelected || deviceLocation != null) {
-                                {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        if (deviceSelected) SelectedMark()
-                                        deviceLocation?.let { location ->
-                                            val currentSaved = saved.any { it.sameSpotAs(location.latitude, location.longitude) }
-                                            IconButton(
-                                                onClick = {
-                                                    HapticUtil.performVirtualKeyHaptic(view)
-                                                    toggleCurrentSaved()
-                                                },
-                                            ) {
-                                                Icon(
-                                                    painter = painterResource(
-                                                        if (currentSaved) R.drawable.rounded_bookmark_remove_24 else R.drawable.rounded_bookmark_24,
-                                                    ),
-                                                    contentDescription = stringResource(
-                                                        if (currentSaved) R.string.weather_place_remove_saved else R.string.weather_place_save,
-                                                    ),
-                                                    tint = if (currentSaved) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                                )
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f, fill = false)
+                    .padding(horizontal = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                if (query.isBlank()) {
+                    item {
+                        RoundedCardContainer {
+                            IconToggleItem(
+                                iconRes = R.drawable.rounded_my_location_24,
+                                title = stringResource(R.string.weather_location_device),
+                                description = if (hasLocationPermission) null else stringResource(R.string.weather_error_location_permission),
+                                showToggle = false,
+                                onClick = { close { onSelectCurrent() } },
+                                trailingContent = if (deviceSelected || deviceLocation != null) {
+                                    {
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            if (deviceSelected) SelectedMark()
+                                            deviceLocation?.let { location ->
+                                                val currentSaved = saved.any { it.sameSpotAs(location.latitude, location.longitude) }
+                                                IconButton(
+                                                    onClick = {
+                                                        HapticUtil.performVirtualKeyHaptic(view)
+                                                        toggleCurrentSaved()
+                                                    },
+                                                ) {
+                                                    Icon(
+                                                        painter = painterResource(
+                                                            if (currentSaved) R.drawable.rounded_bookmark_remove_24 else R.drawable.rounded_bookmark_24,
+                                                        ),
+                                                        contentDescription = stringResource(
+                                                            if (currentSaved) R.string.weather_place_remove_saved else R.string.weather_place_save,
+                                                        ),
+                                                        tint = if (currentSaved) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    )
+                                                }
                                             }
                                         }
                                     }
+                                } else {
+                                    null
+                                },
+                            )
+                        }
+                    }
+                    if (saved.isNotEmpty()) {
+                        item { SheetSectionTitle(R.string.weather_section_saved) }
+                        item {
+                            RoundedCardContainer {
+                                saved.forEach { place ->
+                                    PlaceRow(
+                                        place = place,
+                                        iconRes = R.drawable.rounded_location_on_24,
+                                        selected = selected(place),
+                                        onClick = { choose(place) },
+                                        menu = {
+                                            if (saved.size > 1) {
+                                                SegmentedDropdownMenuItem(
+                                                    text = { Text(stringResource(R.string.weather_places_reorder)) },
+                                                    leadingIcon = { MenuIcon(R.drawable.rounded_drag_handle_24) },
+                                                    onClick = { reordering = true },
+                                                )
+                                            }
+                                            SegmentedDropdownMenuItem(
+                                                text = { Text(stringResource(R.string.weather_place_remove_saved)) },
+                                                leadingIcon = { MenuIcon(R.drawable.rounded_bookmark_remove_24) },
+                                                onClick = { toggleSaved(place) },
+                                            )
+                                        },
+                                    )
                                 }
-                            } else {
-                                null
-                            },
-                        )
-                    }
-                }
-                if (saved.isNotEmpty()) {
-                    item { SheetSectionTitle(R.string.weather_section_saved) }
-                    item {
-                        RoundedCardContainer {
-                            saved.forEach { place ->
-                                PlaceRow(
-                                    place = place,
-                                    iconRes = R.drawable.rounded_location_on_24,
-                                    selected = selected(place),
-                                    onClick = { choose(place) },
-                                    menu = {
-                                        SegmentedDropdownMenuItem(
-                                            text = { Text(stringResource(R.string.weather_place_remove_saved)) },
-                                            leadingIcon = { MenuIcon(R.drawable.rounded_bookmark_remove_24) },
-                                            onClick = { toggleSaved(place) },
-                                        )
-                                    },
-                                )
                             }
                         }
                     }
-                }
-                if (recent.isNotEmpty()) {
-                    item { SheetSectionTitle(R.string.weather_section_recent) }
-                    item {
-                        RoundedCardContainer {
-                            recent.forEach { place ->
-                                PlaceRow(
-                                    place = place,
-                                    iconRes = R.drawable.rounded_history_24,
-                                    selected = selected(place),
-                                    onClick = { choose(place) },
-                                    menu = {
-                                        SegmentedDropdownMenuItem(
-                                            text = { Text(stringResource(R.string.weather_place_save)) },
-                                            leadingIcon = { MenuIcon(R.drawable.rounded_bookmark_24) },
-                                            onClick = { toggleSaved(place) },
-                                        )
-                                        SegmentedDropdownMenuItem(
-                                            text = { Text(stringResource(R.string.weather_place_remove_recent)) },
-                                            leadingIcon = { MenuIcon(R.drawable.rounded_delete_24) },
-                                            onClick = {
-                                                places.removeRecent(place)
-                                                recent = places.recent()
-                                            },
-                                        )
-                                    },
-                                )
-                            }
-                        }
-                    }
-                }
-            } else {
-                if (rankedResults.isNotEmpty()) {
-                    item {
-                        RoundedCardContainer {
-                            rankedResults.forEach { (city, hasScene) ->
-                                val place = WeatherPlace.from(city)
-                                val isSaved = saved.any { it.id == place.id }
-                                IconToggleItem(
-                                    iconRes = R.drawable.rounded_location_city_24,
-                                    title = city.name,
-                                    description = listOf(city.region, city.country).filter { it.isNotBlank() }.distinct().joinToString(", ")
-                                        .takeIf { it.isNotBlank() },
-                                    showToggle = false,
-                                    onClick = { choose(place) },
-                                    trailingContent = {
-                                        Row(verticalAlignment = Alignment.CenterVertically) {
-                                            if (hasScene) {
-                                                Icon(
-                                                    painter = painterResource(R.drawable.rounded_globe_24),
-                                                    contentDescription = stringResource(R.string.location_has_scene),
-                                                    tint = MaterialTheme.colorScheme.primary,
-                                                    modifier = Modifier.size(24.dp),
-                                                )
-                                            }
-                                            IconButton(
+                    if (recent.isNotEmpty()) {
+                        item { SheetSectionTitle(R.string.weather_section_recent) }
+                        item {
+                            RoundedCardContainer {
+                                recent.forEach { place ->
+                                    PlaceRow(
+                                        place = place,
+                                        iconRes = R.drawable.rounded_history_24,
+                                        selected = selected(place),
+                                        onClick = { choose(place) },
+                                        menu = {
+                                            SegmentedDropdownMenuItem(
+                                                text = { Text(stringResource(R.string.weather_place_save)) },
+                                                leadingIcon = { MenuIcon(R.drawable.rounded_bookmark_24) },
+                                                onClick = { toggleSaved(place) },
+                                            )
+                                            SegmentedDropdownMenuItem(
+                                                text = { Text(stringResource(R.string.weather_place_remove_recent)) },
+                                                leadingIcon = { MenuIcon(R.drawable.rounded_delete_24) },
                                                 onClick = {
-                                                    HapticUtil.performVirtualKeyHaptic(view)
-                                                    toggleSaved(place)
+                                                    places.removeRecent(place)
+                                                    recent = places.recent()
                                                 },
-                                            ) {
-                                                Icon(
-                                                    painter = painterResource(
-                                                        if (isSaved) R.drawable.rounded_bookmark_remove_24 else R.drawable.rounded_bookmark_24,
-                                                    ),
-                                                    contentDescription = stringResource(
-                                                        if (isSaved) R.string.weather_place_remove_saved else R.string.weather_place_save,
-                                                    ),
-                                                    tint = if (isSaved) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                                )
-                                            }
-                                        }
-                                    },
-                                )
+                                            )
+                                        },
+                                    )
+                                }
                             }
                         }
                     }
-                }
-                searchError?.let {
-                    item {
-                        Text(
-                            text = stringResource(it),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp, horizontal = 8.dp),
-                        )
+                } else {
+                    if (rankedResults.isNotEmpty()) {
+                        item {
+                            RoundedCardContainer {
+                                rankedResults.forEach { (city, hasScene) ->
+                                    val place = WeatherPlace.from(city)
+                                    val isSaved = saved.any { it.id == place.id }
+                                    IconToggleItem(
+                                        iconRes = R.drawable.rounded_location_city_24,
+                                        title = city.name,
+                                        description = listOf(city.region, city.country).filter { it.isNotBlank() }.distinct().joinToString(", ")
+                                            .takeIf { it.isNotBlank() },
+                                        showToggle = false,
+                                        onClick = { choose(place) },
+                                        trailingContent = {
+                                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                                if (hasScene) {
+                                                    Icon(
+                                                        painter = painterResource(R.drawable.rounded_globe_24),
+                                                        contentDescription = stringResource(R.string.location_has_scene),
+                                                        tint = MaterialTheme.colorScheme.primary,
+                                                        modifier = Modifier.size(24.dp),
+                                                    )
+                                                }
+                                                IconButton(
+                                                    onClick = {
+                                                        HapticUtil.performVirtualKeyHaptic(view)
+                                                        toggleSaved(place)
+                                                    },
+                                                ) {
+                                                    Icon(
+                                                        painter = painterResource(
+                                                            if (isSaved) R.drawable.rounded_bookmark_remove_24 else R.drawable.rounded_bookmark_24,
+                                                        ),
+                                                        contentDescription = stringResource(
+                                                            if (isSaved) R.string.weather_place_remove_saved else R.string.weather_place_save,
+                                                        ),
+                                                        tint = if (isSaved) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    )
+                                                }
+                                            }
+                                        },
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    searchError?.let {
+                        item {
+                            Text(
+                                text = stringResource(it),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp, horizontal = 8.dp),
+                            )
+                        }
                     }
                 }
+                item { Spacer(Modifier.height(16.dp)) }
             }
-            item { Spacer(Modifier.height(16.dp)) }
         }
     }
 }
@@ -449,6 +478,72 @@ internal fun LocationSearchField(
             unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
         ),
     )
+}
+
+@Composable
+private fun ReorderPlaces(initial: List<WeatherPlace>, onSave: (List<WeatherPlace>) -> Unit) {
+    val view = LocalView.current
+    val entries = remember { initial.toMutableStateList() }
+    val listState = rememberLazyListState()
+    val reorderState = rememberReorderableLazyListState(listState) { from, to ->
+        if (from.index in entries.indices && to.index in entries.indices) {
+            entries.add(to.index, entries.removeAt(from.index))
+            HapticUtil.performSliderHaptic(view)
+        }
+    }
+    Row(
+        Modifier.fillMaxWidth().padding(start = 24.dp, end = 16.dp, bottom = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(stringResource(R.string.weather_places_reorder), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+        Button(
+            onClick = {
+                HapticUtil.performVirtualKeyHaptic(view)
+                onSave(entries.toList())
+            },
+        ) {
+            Text(stringResource(R.string.action_save))
+        }
+    }
+    LazyColumn(
+        state = listState,
+        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 32.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        items(entries, key = { it.id }) { place ->
+            ReorderableItem(reorderState, key = place.id) { dragging ->
+                val index = entries.indexOf(place)
+                val top = if (dragging || index == 0) 24.dp else 4.dp
+                val bottom = if (dragging || index == entries.lastIndex) 24.dp else 4.dp
+                val earlier = stringResource(R.string.spoken_move_earlier)
+                val later = stringResource(R.string.spoken_move_later)
+                fun move(label: String, by: Int): CustomAccessibilityAction? {
+                    if (index + by !in entries.indices) return null
+                    return CustomAccessibilityAction(label) {
+                        entries.add(index + by, entries.removeAt(index))
+                        true
+                    }
+                }
+                ListItem(
+                    headlineContent = { Text(DemoMode.name(place.name)) },
+                    trailingContent = {
+                        Icon(
+                            painterResource(R.drawable.rounded_drag_handle_24),
+                            contentDescription = stringResource(R.string.content_desc_drag_reorder),
+                            modifier = Modifier.size(24.dp),
+                        )
+                    },
+                    colors = ListItemDefaults.colors(
+                        containerColor = if (dragging) MaterialTheme.colorScheme.surfaceContainerHighest else MaterialTheme.colorScheme.surfaceBright,
+                    ),
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(top, top, bottom, bottom))
+                        .semantics { customActions = listOfNotNull(move(earlier, -1), move(later, 1)) }
+                        .draggableHandle(onDragStarted = { HapticUtil.performVirtualKeyHaptic(view) }),
+                )
+            }
+        }
+    }
 }
 
 @Composable

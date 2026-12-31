@@ -69,7 +69,7 @@
     <string name="weather_login_password">パスワード</string>
     <string name="weather_error_invalid_key">API キーが拒否されました</string>
     <string name="weather_error_location_permission">現在地を取得するには 位置情報の許可が必要です</string>
-    <string name="weather_error_missing_key">天気オプションにAPIキーを追加</string>
+    <string name="weather_error_missing_key">APIキーを追加して下さい</string>
     <string name="weather_error_rate_limited">API が制限されました</string>
     <string name="weather_error_network">プロバイダの気象データに接続できませんでした</string>
     <string name="weather_error_no_location">位置情報を取得できませんでした</string>

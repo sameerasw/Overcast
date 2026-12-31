@@ -9,6 +9,7 @@
     <string name="weather_alert_until">%1$s den önce</string>
     <string name="weather_api_key_title">API anahtarı</string>
     <string name="weather_detail_cloud_cover">Bulut yoğunluğu</string>
+    <string name="weather_detail_altitude">Yükseklik</string>
     <string name="weather_detail_dew_point">Çiğ noktası</string>
     <string name="weather_detail_gusts">Ani rüzgarlar</string>
     <string name="weather_detail_direction">Yön</string>
@@ -64,6 +65,8 @@
     <string name="weather_detail_visibility">Görüş mesafesi</string>
     <string name="weather_detail_wind">Rüzgar</string>
     <string name="weather_effects_title">Hava durumu etkileri</string>
+    <string name="weather_login_email">Eposta</string>
+    <string name="weather_login_password">Şifre</string>
     <string name="weather_error_invalid_key">API anahtarı reddedildi</string>
     <string name="weather_error_location_permission">Güncel konumunuz için izniniz gerekiyor</string>
     <string name="weather_error_missing_key">Bir API anahtarı eklemeniz gerekiyor</string>
@@ -95,6 +98,8 @@
     <string name="provider_about_metno">Norveç ulusal meteoroloji servisi; Yr\'ın arkasındaki kaynak.</string>
     <string name="provider_about_nws">Resmi ABD tahmini ve uyarıları.</string>
     <string name="provider_about_imgw">Polonya\'nın ulusal meteoroloji servisi. Lehçe dilinde canlı istasyon ölçümleri ve resmi uyarıların yanı sıra Open-Meteo kaynaklı hava durumu tahminleri.</string>
+    <string name="provider_about_aemet">İspanya\'nın ulusal meteoroloji servisi. Her belediye için 7 günlük hava durumu tahmini; ilk iki gün için ise saatlik tahminler sunulmaktadır.</string>
+    <string name="provider_about_imd">Hindistan\'ın ulusal meteoroloji servisi. Open-Meteo\'dan alınan saatlik detayları içeren 7 günlük istasyon tahminleri sunar. Bir IMD hesabı gerektirir; ayrıca IMD, yalnızca onaylı IP adreslerinden gelen anahtarları kabul edebilir.</string>
     <string name="provider_about_pirateweather">Dark Sky\'ın yerini alması için, herkese açık hava durumu modelleri kullanılarak oluşturuldu.</string>
     <string name="provider_about_tomorrowio">Ticari tahmin hizmeti.</string>
     <string name="provider_about_visualcrossing">İstasyonları ve tahmin modellerini bir araya getiren ticari hizmet.</string>
@@ -113,6 +118,8 @@
     <string name="provider_worldwide">Tüm Dünya</string>
     <string name="provider_only_us">Yanlızca Amerika</string>
     <string name="provider_only_poland">Yanlızca Polonya</string>
+    <string name="provider_only_spain">Yalnızca İspanya</string>
+    <string name="provider_only_india">Yanlızca Hindistan</string>
     <string name="provider_no_key">API anahtarı mevcut değil</string>
     <string name="provider_needs_key">API anahtarı gerekiyor</string>
     <string name="provider_daily_forecast">Günlük tahmin</string>
@@ -142,6 +149,7 @@
     <string name="weather_sim_time_dawn">Şafak</string>
     <string name="weather_sim_time_day">Gündüz</string>
     <string name="weather_sim_time_dusk">Alacakaranlık</string>
+    <string name="weather_sim_time_evening">Akşam</string>
     <string name="weather_sim_time_night">Gece</string>
     <string name="weather_icon_style_title">İkon stili</string>
     <string name="icon_pack_import">İkon yükle</string>
@@ -251,13 +259,29 @@
     <string name="weather_section_saved">Kaydedildi</string>
     <string name="weather_section_recent">Son</string>
     <string name="weather_place_save">Kaydet</string>
+    <string name="weather_places_reorder">Yeniden sipariş ver</string>
     <string name="weather_place_remove_saved">Kaydedilenlerden kaldır</string>
     <string name="weather_place_remove_recent">Kaldır</string>
     <string name="weather_choose_location">Bir konum seçin</string>
     <string name="share_action">Paylaş</string>
     <string name="wallpaper_set">Hareketli ekran koruyucu</string>
+    <string name="wallpaper_apply">Duvar kağıdını ayarla</string>
     <string name="wallpaper_smooth">Akıcı animasyonlar</string>
     <string name="wallpaper_effects">Hava durumu efektlerini göster</string>
+    <string name="wallpaper_clock_12h">12-sat</string>
+    <string name="wallpaper_clock_24h">24-saat</string>
+    <string name="wallpaper_clock_behind_scene">Sahne arkasına al</string>
+    <string name="wallpaper_clock_size">Büyüklük</string>
+    <string name="wallpaper_clock_vertical">Dikey konum</string>
+    <string name="wallpaper_clock_horizontal">Yatay konum</string>
+    <string name="wallpaper_clock_weight">Ağırlık</string>
+    <string name="wallpaper_clock_width">Genişlik</string>
+    <string name="wallpaper_clock_stretch">Uzat</string>
+    <string name="wallpaper_clock_letter_spacing">Harf aralığı</string>
+    <string name="wallpaper_clock_round">Yuvarlaklık</string>
+    <string name="wallpaper_clock_slant">Eğim</string>
+    <string name="wallpaper_clock_grade">Seviye</string>
+    <string name="wallpaper_clock_opacity">Opaklık</string>
     <string name="wallpaper_description">Bulunduğunuz yer için güncel hava durumu</string>
     <string name="sky_now">Şimdi</string>
     <string name="sky_events_title">Gökyüzü olayları</string>
@@ -357,6 +381,8 @@
     <string name="onboarding_search_action">Arama</string>
     <string name="onboarding_allow">İzin ver</string>
     <string name="onboarding_finish">Bitti</string>
+    <string name="dev_simulate_fireworks_title">Havai fişek simülasyonu yap</string>
+    <string name="dev_simulate_sky_traffic_title">Kuşları ve uçakları simüle et</string>
     <string name="dev_freeze_api_title">API verilerini koru</string>
     <string name="dev_demo_mode_title">Demo modu</string>
     <string name="demo_location_name">Konum gizli %1$d</string>
@@ -368,6 +394,7 @@
     <string name="dev_fetch_scenes_done">sahneler: %1$d, revizyon %2$d</string>
     <string name="dev_fetch_scenes_failed">Sahneler getirilemedi</string>
     <!-- Required by the Yandex Weather terms (point 2.4); keep the wording. -->
+    <string name="weather_attribution_aemet">© AEMET, Devlet Meteoroloji Ajansı</string>
     <string name="weather_attribution_yandex">Veriler, Yandex Hava Durumu hizmeti tarafından sağlanmaktadır.</string>
     <string name="aqi_title">Hava kalitesi</string>
     <string name="aqi_provider_title">Hava kalitesi sağlayıcısı</string>
@@ -571,6 +598,8 @@
     <string name="nowcast_now">Şimdi</string>
     <string name="dev_send_notification">Anlık bildirim yolla</string>
     <string name="dev_notification_sent">Bildirim gönderildi</string>
+    <string name="dev_test_alert_current">Akım</string>
+    <string name="dev_no_current_alerts">Mevcut uyarı yok</string>
     <string name="dev_notification_blocked">Uygulama bildirimleri engellendi</string>
     <string name="dev_notification_no_weather">Hava durumu henüz yüklenemedi</string>
     <!-- Localized display units, directions and sky-event names. -->
@@ -588,6 +617,7 @@
     <string name="weather_unit_in">in</string>
     <string name="weather_unit_cm">cm</string>
     <string name="weather_unit_m">m</string>
+    <string name="weather_unit_ft">ft</string>
     <string name="weather_unit_s">s</string>
     <string name="weather_unit_h">h</string>
     <string name="weather_unit_flow">m³/s</string>
@@ -671,6 +701,9 @@
     <string name="condition_clear_sky">Açık gökyüzü</string>
     <string name="condition_mainly_clear">Genellikle açık</string>
     <string name="condition_violent_rain_showers">Şiddetli sağanak yağışlar</string>
+    <string name="weather_error_aemet_region">AEMET yalnızca İspanya\'yı kapsar</string>
+    <string name="weather_error_imd_region">IMD yalnızca Hindistan\'ı kapsar</string>
+    <string name="weather_error_imd_no_forecast">IMD\'nin bu yer için bir tahmini bulunmuyor</string>
     <string name="weather_error_nws_region">NWS yalnızca Amerika Birleşik Devletleri\'ni kapsar</string>
     <string name="widget_preview_city">New York, NY</string>
     <string name="widget_preview_rain">Yaklaşık 15 dakika içinde yağmur başlayacak</string>
@@ -708,6 +741,7 @@
     <string name="content_desc_drag_reorder">Yeniden sıralamak için sürükleyin</string>
     <string name="island_dynamic_info">Dinamik bilgi görünümü</string>
     <string name="action_more">Daha fazla</string>
+    <string name="drawer_swipe_hint">Menü için sağa kaydırın</string>
     <string name="immersive_mode_title">Sürükleyici</string>
     <string name="backup_title">Verileri Yedekle</string>
     <string name="backup_action">Yedekleniyor</string>
@@ -725,6 +759,7 @@
     <string name="detail_about_vs_usual">Bugünün, yılın bu zamanı için burada normal kabul edilen durumla karşılaştırması.</string>
     <string name="detail_about_rain_chance">Yağmur yağma olasılığının ne kadar olduğuyla ilgilidir. Yağmurun ne kadar şiddetli yağacağı ya da ne kadar süreceği konusunda ise hiçbir şey söylemez.</string>
     <string name="detail_about_uv">Güneşin ultraviyole ışınlarının şiddeti. 3 ve üzeri değerlerde cildinizi ve gözlerinizi koruyun.</string>
+    <string name="detail_about_wind">Havanın ne kadar hızlı hareket ettiği ve hangi yönden estiği.</string>
     <string name="detail_about_precipitation">Yakın zamanda yağmur olarak düşmüş veya karın erimesiyle oluşmuş su. Bunun kapsadığı zaman dilimi, hava durumu kaynağınıza bağlıdır.</string>
     <string name="detail_about_pressure">Üzerinizdeki havanın ağırlığı. Basıncın düşmesi genellikle değişken bir havayı, yükselmesi ise daha sakin bir gökyüzünü beraberinde getirir.</string>
     <string name="detail_about_visibility">Ne kadar uzağı net bir şekilde görebildiğinizdir. Sis, pus, yağmur ve duman bunu etkiler.</string>
@@ -734,6 +769,7 @@
     <string name="detail_about_daylight">Bugün gün doğumu ile gün batımı arasındaki süre.</string>
     <string name="detail_about_uv_protection">Ultraviyole ışınlarının, güneşten korunmayı gerektirecek kadar güçlü olduğu saatler.</string>
     <string name="detail_about_snow_depth">Yerdeki kar ne kadar da derin.</string>
+    <string name="detail_about_altitude">Burada zeminin deniz seviyesinden yüksekliği söz konusudur. Yükseklere çıkıldıkça hava incelir ve genellikle soğur.</string>
     <string name="detail_about_freezing_level">Havanın donma noktasının altında olduğu yükseklik seviyesi. Bu seviye alçak olduğunda, kar yere daha kolay ulaşabilir.</string>
     <string name="detail_about_storm_risk">Atmosfer, gök gürültülü fırtınalar oluşturmaya ne kadar hazır? Grafik, bu fırtınalar için mevcut olan enerjiyi J/kg cinsinden ifade eden CAPE değerini gösteriyor.</string>
     <string name="activity_factor_temperature">Sıcaklık</string>
@@ -747,6 +783,14 @@
     <string name="activity_about_umbrella" formatted="false">Önümüzdeki 12 saate bakar. %50\'lik bir yağmur veya ölçülebilir miktarda yağış olasılığı \"evet\" anlamına gelir; %30\'luk olasılık ise \"belki\" demektir.</string>
     <string name="activity_about_sunscreen">Güneşin ultraviyole ışınlarının, cildinizin korunmaya ihtiyaç duyacağı kadar güçlü olduğu zamanları gösterir.</string>
     <string name="simulation_scene_snowy_mountains">Karlı dağlar</string>
+    <string name="alert_kind_earthquake">Deprem</string>
+    <string name="alert_dismiss">Azletmek</string>
+    <string name="alerts_unhide">Uyarıları görünür kıl</string>
+    <string name="earthquake_alerts_title">Deprem uyarıları</string>
+    <string name="earthquake_tsunami_bulletin">Hindistan tsunami bülteni (INCOIS)</string>
+    <string name="earthquake_tsunami_notice">Tsunami tehlikesi olup olmadığını doğrulayamıyoruz. Resmi uyarıları takip etmeye devam edin.</string>
+    <string name="earthquake_title">M %1$s depremi · %2$s</string>
+    <string name="earthquake_depth">Derinlik %1$s</string>
     <string name="alert_kind_tornado">Kasırga</string>
     <string name="alert_kind_coastal">Kıyı tehlikeleri</string>
     <string name="alert_kind_hurricane">Kasırga</string>
@@ -767,6 +811,8 @@
     <string name="simulation_kind_description">Uyarıların nasıl görüntülendiğini test etmek için simüle edilmiş %1$s uyarısı.</string>
     <string name="simulation_rain_heavy_later">İlerleyen saatlerde şiddetli yağmur</string>
     <string name="license_description_alert_server">Dünya genelindeki yetkili birimler tarafından yayımlanan resmi hava durumu uyarılarını toplar; KDE tarafından barındırılmaktadır.</string>
+    <string name="license_description_usgs">Bulunduğunuz yerin yakınlarında yakın zamanda meydana gelen depremler.</string>
+    <string name="license_description_imd">Hindistan için istasyon tahminleri ve gözlemleri.</string>
     <string name="license_description_osm">© OpenStreetMap katkıda bulunanlar. IMGW uyarılarının geçerli olduğu Polonya ilçesini (county) tespit eder.</string>
     <string name="license_description_natural_earth">Sahne küresi üzerinde çizilmiş kıyı şeritleri.</string>
     <string name="sky_constellation_andromeda">Andromeda</string>

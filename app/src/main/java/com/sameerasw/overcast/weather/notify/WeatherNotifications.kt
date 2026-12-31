@@ -544,6 +544,18 @@ object WeatherNotifications {
         WeatherRepository.state.value.snapshot?.locationName,
     )
 
+    // Returns how many ongoing warnings and earthquakes were posted, or null if notifications are blocked.
+    fun postCurrentAlerts(context: Context): Int? {
+        if (!canPost(context)) return null
+        val snapshot = WeatherRepository.state.value.snapshot ?: return 0
+        val place = snapshot.locationName
+        val warnings = snapshot.activeAlerts().groupBy { alertTag(place, it) }
+        val earthquakes = snapshot.recentEarthquakes()
+        warnings.forEach { (tag, same) -> postAlert(context, tag, same.first(), place) }
+        earthquakes.forEach { postAlert(context, it.id, it, place, ID_EARTHQUAKE) }
+        return warnings.size + earthquakes.size
+    }
+
     // The alert a tapped notification was about, if it's still running.
     internal fun findAlert(snapshot: WeatherSnapshot, tag: String, now: Long = System.currentTimeMillis(), context: Context? = null): WeatherAlert? {
         if (tag.startsWith(TEST_TAG)) {

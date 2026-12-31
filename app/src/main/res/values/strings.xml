@@ -609,6 +609,8 @@
     <string name="nowcast_now">Now</string>
     <string name="dev_send_notification">Send notification now</string>
     <string name="dev_notification_sent">Notification sent</string>
+    <string name="dev_test_alert_current">Current</string>
+    <string name="dev_no_current_alerts">No current alerts</string>
     <string name="dev_notification_blocked">Notifications are blocked for Overcast</string>
     <string name="dev_notification_no_weather">No weather loaded yet</string>
     <!-- Localized display units, directions and sky-event names. -->

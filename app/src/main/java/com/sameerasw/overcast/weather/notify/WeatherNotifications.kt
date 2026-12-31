@@ -75,6 +75,9 @@ object WeatherNotifications {
     private const val ID_SEVERE = 3103
     private const val ID_CONDITION = 3104
     private const val ID_EVENING = 3105
+    private const val ID_EARTHQUAKE = 3106
+    private const val EARTHQUAKE_PREFS = "earthquake_alerts"
+    private const val EARTHQUAKE_FRESH_MS = 6 * 60 * 60_000L
     private const val EVENING_RUN_WORK = "evening_summary_run"
     private const val EVENING_PICTURE_FROM_HOUR = 6
     private const val SEVERE_PREFS = "severe_alerts"
@@ -320,6 +323,7 @@ object WeatherNotifications {
     // Severe warnings are never held: Do Not Disturb silences them by itself, and the user can let that channel through.
     suspend fun checkAll(context: Context, snapshot: WeatherSnapshot) {
         checkOfficialAlerts(context, snapshot)
+        checkEarthquakes(context, snapshot)
         val held = listOf(checkRainSoon(context, snapshot), checkConditions(context, snapshot), checkSkyEvents(context, snapshot)).any { it }
         context.getSharedPreferences(HELD_PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_HELD, held).apply()
         scheduleHeldCheck(context, held)
@@ -502,10 +506,25 @@ object WeatherNotifications {
         editor.apply()
     }
 
-    private fun postAlert(context: Context, tag: String, alert: WeatherAlert, place: String?): Boolean = post(
+    private fun checkEarthquakes(context: Context, snapshot: WeatherSnapshot) {
+        if (!SettingsRepository(context).isEarthquakeNotificationEnabled() || !canPost(context)) return
+        val now = System.currentTimeMillis()
+        val prefs = context.getSharedPreferences(EARTHQUAKE_PREFS, Context.MODE_PRIVATE)
+        val announced = prefs.all.mapNotNull { (key, until) -> (until as? Long)?.takeIf { it > now }?.let { key to it } }.toMap()
+        val fresh = snapshot.recentEarthquakes(now).filter { alert ->
+            alert.id !in announced && alert.occurredMillis?.let { now - it <= EARTHQUAKE_FRESH_MS } == true
+        }
+        val posted = fresh.filter { postAlert(context, it.id, it, snapshot.locationName, ID_EARTHQUAKE) }
+        val editor = prefs.edit().clear()
+        announced.forEach { (key, until) -> editor.putLong(key, until) }
+        posted.forEach { editor.putLong(it.id, it.expiresMillis ?: (now + DAY_MS)) }
+        editor.apply()
+    }
+
+    private fun postAlert(context: Context, tag: String, alert: WeatherAlert, place: String?, id: Int = ID_SEVERE): Boolean = post(
         context,
         alertChannel(context, alert),
-        ID_SEVERE,
+        id,
         alert.event,
         listOfNotNull(AlertTiming.label(context, alert), alert.headline.takeIf { it != alert.event } ?: alert.source).joinToString(" · "),
         picture = runCatching { AlertImageRenderer.banner(context, alert) }.getOrNull(),

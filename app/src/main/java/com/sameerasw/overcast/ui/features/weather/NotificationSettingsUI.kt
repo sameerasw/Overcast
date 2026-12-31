@@ -63,6 +63,7 @@ internal fun NotificationSettingsUI() {
         var eveningHour by remember { mutableIntStateOf(settings.getEveningSummaryHour()) }
         var severeAlerts by remember { mutableStateOf(settings.isSevereAlertEnabled() && WeatherNotifications.canPost(context)) }
         var otherAlerts by remember { mutableStateOf(settings.isOtherAlertEnabled() && WeatherNotifications.canPost(context)) }
+        var earthquakeAlerts by remember { mutableStateOf(settings.isEarthquakeNotificationEnabled() && WeatherNotifications.canPost(context)) }
         var alertHaptics by remember { mutableStateOf(settings.isAlertHapticsEnabled()) }
         var rainAlerts by remember { mutableStateOf(settings.isRainAlertEnabled() && WeatherNotifications.canPost(context)) }
         var skyAlerts by remember { mutableStateOf(settings.isSkyAlertEnabled() && WeatherNotifications.canPost(context)) }
@@ -73,6 +74,7 @@ internal fun NotificationSettingsUI() {
                 evening = settings.isEveningSummaryEnabled()
                 severeAlerts = settings.isSevereAlertEnabled()
                 otherAlerts = settings.isOtherAlertEnabled()
+                earthquakeAlerts = settings.isEarthquakeNotificationEnabled()
                 rainAlerts = settings.isRainAlertEnabled()
                 skyAlerts = settings.isSkyAlertEnabled()
             }
@@ -149,6 +151,7 @@ internal fun NotificationSettingsUI() {
                     severeAlerts = checked && allowed
                     settings.setSevereAlertEnabled(severeAlerts)
                     otherAlerts = settings.isOtherAlertEnabled() && allowed
+                    earthquakeAlerts = settings.isEarthquakeNotificationEnabled() && allowed
                     WeatherNotifications.enqueueAlertCheck(context)
                 }
                 if (checked) withPermission(apply) else apply(true)
@@ -163,6 +166,22 @@ internal fun NotificationSettingsUI() {
                     alertHaptics = checked
                     settings.setAlertHapticsEnabled(checked)
                     if (checked) HapticUtil.vibrate(context, AlertHaptic.SEVERE.effect()) else HapticUtil.performVirtualKeyHaptic(view)
+                },
+            )
+        }
+        if (settings.isEarthquakeAlertsEnabled()) {
+            IconToggleItem(
+                iconRes = R.drawable.rounded_radar_24,
+                title = stringResource(R.string.earthquake_alerts_title),
+                isChecked = earthquakeAlerts,
+                onCheckedChange = { checked ->
+                    HapticUtil.performVirtualKeyHaptic(view)
+                    val apply: (Boolean) -> Unit = { allowed ->
+                        earthquakeAlerts = checked && allowed
+                        settings.setEarthquakeNotificationEnabled(earthquakeAlerts)
+                        WeatherNotifications.enqueueAlertCheck(context)
+                    }
+                    if (checked) withPermission(apply) else apply(true)
                 },
             )
         }

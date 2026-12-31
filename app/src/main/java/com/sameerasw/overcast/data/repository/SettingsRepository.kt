@@ -92,6 +92,7 @@ class SettingsRepository(
         const val KEY_SKY_ALERT = "sky_alert"
         const val KEY_SEVERE_ALERT = "severe_alert"
         const val KEY_OTHER_ALERT = "other_alert"
+        const val KEY_EARTHQUAKE_NOTIFICATION = "earthquake_notification"
         const val KEY_ALERT_HAPTICS = "alert_haptics"
         const val KEY_WALLPAPER_THEME = "wallpaper_theme"
         const val KEY_WALLPAPER_SMOOTH = "wallpaper_smooth"
@@ -470,6 +471,9 @@ class SettingsRepository(
 
     fun isSevereAlertEnabled(): Boolean = getBoolean(KEY_SEVERE_ALERT, true)
     fun setSevereAlertEnabled(enabled: Boolean) = putBoolean(KEY_SEVERE_ALERT, enabled)
+
+    fun isEarthquakeNotificationEnabled(): Boolean = getBoolean(KEY_EARTHQUAKE_NOTIFICATION, isSevereAlertEnabled())
+    fun setEarthquakeNotificationEnabled(enabled: Boolean) = putBoolean(KEY_EARTHQUAKE_NOTIFICATION, enabled)
 
     fun isOtherAlertEnabled(): Boolean = getBoolean(KEY_OTHER_ALERT, isSevereAlertEnabled())
     fun setOtherAlertEnabled(enabled: Boolean) = putBoolean(KEY_OTHER_ALERT, enabled)

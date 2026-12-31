@@ -35,6 +35,8 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import com.repgem.pixelglow.PixelGlowShape
+import com.repgem.pixelglow.pixelGlowLoading
 import com.sameerasw.overcast.R
 import com.sameerasw.overcast.data.repository.SettingsRepository
 import com.sameerasw.overcast.utils.HapticUtil
@@ -104,12 +106,18 @@ fun rememberAiAdvice(snapshot: WeatherSnapshot?, units: WeatherUnits): String? {
 internal fun WeatherBriefCard(summary: String?, palette: WeatherPalette, modifier: Modifier = Modifier, onAsk: (() -> Unit)? = null) {
     if (summary == null && onAsk == null) return
     val view = LocalView.current
+    val generating by AiAdvisor.generating.collectAsState()
     Column(
         modifier
             .rainSurface("brief")
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.extraLarge)
             .background(palette.card)
+            .pixelGlowLoading(
+                isActive = generating,
+                shape = PixelGlowShape.Custom(MaterialTheme.shapes.extraLarge),
+                darkTheme = !palette.isLight,
+            )
             .then(
                 if (onAsk == null) {
                     Modifier

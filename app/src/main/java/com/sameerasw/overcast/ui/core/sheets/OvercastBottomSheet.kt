@@ -54,6 +54,7 @@ fun OvercastBottomSheet(
     scrimColor: Color = BottomSheetDefaults.ScrimColor,
     dragHandle: @Composable (() -> Unit)? = { BottomSheetDefaults.DragHandle() },
     scrollState: ScrollState? = null,
+    contentModifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     ModalBottomSheet(
@@ -69,7 +70,7 @@ fun OvercastBottomSheet(
         val fadePx = with(density) { SHEET_TOP_FADE.toPx() }
         val blurHeightPx = with(density) { SHEET_TOP_BLUR_HEIGHT.toPx() }
         val blurRadiusPx = with(density) { SHEET_TOP_BLUR.toPx() }
-        Box(modifier = Modifier.fillMaxWidth()) {
+        Box(modifier = contentModifier.fillMaxWidth()) {
             Column(
                 modifier =
                     Modifier

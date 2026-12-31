@@ -29,6 +29,9 @@ object AiAdvisor {
     private val _version = MutableStateFlow(0)
     val version: StateFlow<Int> = _version.asStateFlow()
 
+    private val _generating = MutableStateFlow(false)
+    val generating: StateFlow<Boolean> = _generating.asStateFlow()
+
     private val _lastError = MutableStateFlow<AiException?>(null)
     val lastError: StateFlow<AiException?> = _lastError.asStateFlow()
 
@@ -75,6 +78,7 @@ object AiAdvisor {
         }
         val prompt = buildPrompt(snapshot, units)
         val signature = signature(settings, snapshot, units)
+        _generating.value = true
         val text = try {
             AiClient.complete(settings, SYSTEM_PROMPT.takeIf { provider.id != AiProviders.gemini.id }, listOf(AiTurn(prompt, fromUser = true)))
         } catch (e: AiException) {
@@ -83,6 +87,8 @@ object AiAdvisor {
             }
             _lastError.value = e
             throw e
+        } finally {
+            _generating.value = false
         }
         _lastError.value = null
         signature?.let { store(context, it, text) }

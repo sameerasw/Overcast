@@ -30,6 +30,7 @@ val AlertKind.label: String get() = name.lowercase().replaceFirstChar(Char::uppe
 
 fun AlertKind.label(context: Context): String = context.getString(
     when (this) {
+        AlertKind.EARTHQUAKE -> R.string.alert_kind_earthquake
         AlertKind.TORNADO -> R.string.alert_kind_tornado
         AlertKind.COASTAL -> R.string.alert_kind_coastal
         AlertKind.HURRICANE -> R.string.alert_kind_hurricane

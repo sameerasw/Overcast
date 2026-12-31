@@ -8,6 +8,7 @@ import java.util.Locale
 // The first match wins, so the more specific hazards come first and plain wind and storm last.
 @Keep
 enum class AlertKind(@param:DrawableRes val iconRes: Int, private val awarenessTypes: Set<Int>, words: String) {
+    EARTHQUAKE(R.drawable.rounded_radar_24, emptySet(), "earthquake|seismic"),
     TORNADO(R.drawable.rounded_tornado_24, emptySet(), "tornado|waterspout|trąb|смерч|龙卷|龍捲"),
     COASTAL(
         R.drawable.rounded_waves_24,

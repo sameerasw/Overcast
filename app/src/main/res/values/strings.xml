@@ -792,6 +792,9 @@
     <string name="activity_about_umbrella" formatted="false">Looks at the next 12 hours. A 50% chance of rain or measurable rain means yes, and 30% means maybe.</string>
     <string name="activity_about_sunscreen">Shows when the sun\'s ultraviolet rays are strong enough that your skin needs protection.</string>
     <string name="simulation_scene_snowy_mountains">Snowy mountains</string>
+    <string name="alert_kind_earthquake">Earthquake</string>
+    <string name="earthquake_title">M %1$s earthquake · %2$s</string>
+    <string name="earthquake_depth">Depth %1$s</string>
     <string name="alert_kind_tornado">Tornado</string>
     <string name="alert_kind_coastal">Coastal hazards</string>
     <string name="alert_kind_hurricane">Hurricane</string>
@@ -812,6 +815,7 @@
     <string name="simulation_kind_description">Simulated %1$s alert for testing how alerts are shown.</string>
     <string name="simulation_rain_heavy_later">Heavy rain later</string>
     <string name="license_description_alert_server">Collects official weather warnings from issuing offices worldwide, hosted by KDE.</string>
+    <string name="license_description_usgs">Recent earthquakes near your location.</string>
     <string name="license_description_imd">Station forecasts and observations for India.</string>
     <string name="license_description_osm">© OpenStreetMap contributors. Finds the Polish county that IMGW warnings apply to and the Spanish municipality for AEMET.</string>
     <string name="license_description_natural_earth">Coastlines drawn on the scene globe.</string>

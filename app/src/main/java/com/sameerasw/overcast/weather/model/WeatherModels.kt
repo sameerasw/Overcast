@@ -131,6 +131,7 @@ data class WeatherAlert(
     val source: String? = null,
     private val knownKind: AlertKind? = null,
     private val knownLevel: AlertLevel? = null,
+    val occurredMillis: Long? = null,
 ) {
     val kind: AlertKind
         get() = knownKind ?: AlertKind.fromText(event).takeIf { it != AlertKind.OTHER } ?: AlertKind.fromText(headline)
@@ -169,8 +170,11 @@ data class WeatherSnapshot(
     val conditionTextLanguage: String? = null,
     val latitude: Double? = null,
     val longitude: Double? = null,
+    val earthquakes: List<WeatherAlert>? = null,
 ) {
     fun activeAlerts(now: Long = System.currentTimeMillis()): List<WeatherAlert> = alerts.filter { it.isActive(now) }
+
+    fun recentEarthquakes(now: Long = System.currentTimeMillis()): List<WeatherAlert> = earthquakes.orEmpty().filter { it.isActive(now) }
 
     fun upcomingHours(now: Long = System.currentTimeMillis()): List<HourlyForecast> = hourly.filter { it.timeMillis + HOUR_MS > now }
 

@@ -582,7 +582,7 @@ fun WeatherScreen(
                     ?.let { ForecastSheetTarget.ActivityInfo(it, key, RoundedCornerShape(28.dp)) }
                 key.startsWith(ALERT_SHEET_KEY) -> {
                     val id = key.removePrefix(ALERT_SHEET_KEY)
-                    val alert = s.activeAlerts().firstOrNull { it.id == id } ?: WeatherNotifications.findAlert(s, id, context = context)
+                    val alert = (s.activeAlerts() + s.recentEarthquakes()).firstOrNull { it.id == id } ?: WeatherNotifications.findAlert(s, id, context = context)
                     alert?.let { ForecastSheetTarget.Alert(it) }
                 }
                 else -> null
@@ -1361,7 +1361,7 @@ fun WeatherScreen(
                                         verticalArrangement = Arrangement.spacedBy(20.dp),
                                     ) {
                                         WeatherBriefCard(advice, palette, Modifier.padding(horizontal = SIDE_PADDING), onAsk = openAsk)
-                                        AlertsSection(snapshot.activeAlerts(), palette, Modifier.padding(horizontal = SIDE_PADDING))
+                                        AlertsSection(snapshot.activeAlerts() + snapshot.recentEarthquakes(), palette, Modifier.padding(horizontal = SIDE_PADDING))
                                         NowcastBanner(snapshot, palette, Modifier.padding(horizontal = SIDE_PADDING))
                                         ChangesBanner(units, palette, Modifier.padding(horizontal = SIDE_PADDING))
                                         HourlySection(snapshot, units.temperature, palette, units = units)
@@ -1434,7 +1434,7 @@ fun WeatherScreen(
                                                     verticalArrangement = Arrangement.spacedBy(20.dp),
                                                 ) {
                                                     WeatherBriefCard(advice, palette, Modifier.padding(horizontal = SIDE_PADDING), onAsk = openAsk)
-                                                    AlertsSection(snapshot.activeAlerts(), palette, Modifier.padding(horizontal = SIDE_PADDING))
+                                                    AlertsSection(snapshot.activeAlerts() + snapshot.recentEarthquakes(), palette, Modifier.padding(horizontal = SIDE_PADDING))
                                                     NowcastBanner(snapshot, palette, Modifier.padding(horizontal = SIDE_PADDING))
                                                     ChangesBanner(units, palette, Modifier.padding(horizontal = SIDE_PADDING))
                                                     snapshot.upcomingDays().takeIf { it.isNotEmpty() }

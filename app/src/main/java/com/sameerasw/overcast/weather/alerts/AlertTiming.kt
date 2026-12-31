@@ -9,6 +9,7 @@ import java.util.Date
 
 object AlertTiming {
     fun label(context: Context, alert: WeatherAlert, now: Long = System.currentTimeMillis()): String? {
+        alert.occurredMillis?.let { return moment(context, it, now) }
         val until = alert.expiresMillis ?: return null
         val from = alert.effectiveMillis?.takeIf { it > now }
             ?: return context.getString(R.string.weather_alert_until, moment(context, until, now))

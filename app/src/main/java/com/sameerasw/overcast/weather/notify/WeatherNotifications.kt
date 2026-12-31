@@ -506,13 +506,16 @@ object WeatherNotifications {
         editor.apply()
     }
 
+    fun cancelEarthquake(context: Context, id: String) = NotificationManagerCompat.from(context).cancel(id, ID_EARTHQUAKE)
+
     private fun checkEarthquakes(context: Context, snapshot: WeatherSnapshot) {
         if (!SettingsRepository(context).isEarthquakeNotificationEnabled() || !canPost(context)) return
         val now = System.currentTimeMillis()
         val prefs = context.getSharedPreferences(EARTHQUAKE_PREFS, Context.MODE_PRIVATE)
         val announced = prefs.all.mapNotNull { (key, until) -> (until as? Long)?.takeIf { it > now }?.let { key to it } }.toMap()
+        val hidden = SettingsRepository(context).hiddenAlertIds(now)
         val fresh = snapshot.recentEarthquakes(now).filter { alert ->
-            alert.id !in announced && alert.occurredMillis?.let { now - it <= EARTHQUAKE_FRESH_MS } == true
+            alert.id !in announced && alert.id !in hidden && alert.occurredMillis?.let { now - it <= EARTHQUAKE_FRESH_MS } == true
         }
         val posted = fresh.filter { postAlert(context, it.id, it, snapshot.locationName, ID_EARTHQUAKE) }
         val editor = prefs.edit().clear()

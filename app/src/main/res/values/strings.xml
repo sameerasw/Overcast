@@ -796,6 +796,8 @@
     <string name="activity_about_sunscreen">Shows when the sun\'s ultraviolet rays are strong enough that your skin needs protection.</string>
     <string name="simulation_scene_snowy_mountains">Snowy mountains</string>
     <string name="alert_kind_earthquake">Earthquake</string>
+    <string name="alert_dismiss">Dismiss</string>
+    <string name="alerts_unhide">Unhide alerts</string>
     <string name="earthquake_alerts_title">Earthquake alerts</string>
     <string name="earthquake_tsunami_bulletin">India tsunami bulletin (INCOIS)</string>
     <string name="earthquake_tsunami_notice">We can\'t confirm whether there is a tsunami danger. Keep up to date with official warnings.</string>

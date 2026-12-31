@@ -726,6 +726,7 @@ fun WeatherScreen(
         val hingeFraction = foldSplit?.let { (it.right - it.left).toFloat() / rootWidth } ?: 0f
         val awayFromHome by remember { derivedStateOf { (pagerState.currentPage + pagerState.currentPageOffsetFraction).coerceIn(0f, 1f) } }
         val immersiveMode = rememberImmersiveMode()
+        val hiddenAlerts = rememberHiddenAlertIds()
         val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
         val maxDrawerDp = if (immersiveMode && isLandscape) 384f else 320f
         val drawerWidthDp = foldSplit?.let { with(density) { it.left.toDp() } } ?: (effectiveWidthDp.value * 0.78f).coerceAtMost(maxDrawerDp).dp
@@ -1368,7 +1369,7 @@ fun WeatherScreen(
                                         verticalArrangement = Arrangement.spacedBy(20.dp),
                                     ) {
                                         WeatherBriefCard(advice, palette, Modifier.padding(horizontal = SIDE_PADDING), onAsk = openAsk)
-                                        AlertsSection(snapshot.activeAlerts() + snapshot.recentEarthquakes(), palette, Modifier.padding(horizontal = SIDE_PADDING))
+                                        AlertsSection(snapshot.activeAlerts() + snapshot.recentEarthquakes().filterNot { it.id in hiddenAlerts }, palette, Modifier.padding(horizontal = SIDE_PADDING))
                                         NowcastBanner(snapshot, palette, Modifier.padding(horizontal = SIDE_PADDING))
                                         ChangesBanner(units, palette, Modifier.padding(horizontal = SIDE_PADDING))
                                         HourlySection(snapshot, units.temperature, palette, units = units)
@@ -1441,7 +1442,7 @@ fun WeatherScreen(
                                                     verticalArrangement = Arrangement.spacedBy(20.dp),
                                                 ) {
                                                     WeatherBriefCard(advice, palette, Modifier.padding(horizontal = SIDE_PADDING), onAsk = openAsk)
-                                                    AlertsSection(snapshot.activeAlerts() + snapshot.recentEarthquakes(), palette, Modifier.padding(horizontal = SIDE_PADDING))
+                                                    AlertsSection(snapshot.activeAlerts() + snapshot.recentEarthquakes().filterNot { it.id in hiddenAlerts }, palette, Modifier.padding(horizontal = SIDE_PADDING))
                                                     NowcastBanner(snapshot, palette, Modifier.padding(horizontal = SIDE_PADDING))
                                                     ChangesBanner(units, palette, Modifier.padding(horizontal = SIDE_PADDING))
                                                     snapshot.upcomingDays().takeIf { it.isNotEmpty() }

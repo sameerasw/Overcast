@@ -77,6 +77,7 @@ class SettingsRepository(
         const val KEY_USE_SYSTEM_FONT = "use_system_font"
         const val KEY_IMMERSIVE_MODE = "immersive_mode"
         const val KEY_DRAWER_HINT = "drawer_swipe_hint"
+        const val KEY_HIDDEN_ALERTS = "hidden_alerts"
         const val KEY_LOCATION_AT_TOP = "location_at_top"
         const val KEY_LOCATIONS_EXPANDED = "locations_expanded"
         const val KEY_AI_PROVIDER = "ai_provider"
@@ -188,6 +189,18 @@ class SettingsRepository(
     fun setDeveloperModeEnabled(enabled: Boolean) = putBoolean(KEY_DEVELOPER_MODE_ENABLED, enabled)
 
 
+
+    // Entries are "expiry|id", so a hidden alert is forgotten once it would have gone anyway.
+    fun hiddenAlertIds(now: Long = System.currentTimeMillis()): Set<String> =
+        hiddenAlertEntries(now).map { it.substringAfter('|') }.toSet()
+
+    fun hideAlert(id: String, until: Long) =
+        prefs.edit().putStringSet(KEY_HIDDEN_ALERTS, hiddenAlertEntries(System.currentTimeMillis()) + "$until|$id").apply()
+
+    fun unhideAlerts() = prefs.edit().remove(KEY_HIDDEN_ALERTS).apply()
+
+    private fun hiddenAlertEntries(now: Long): Set<String> =
+        prefs.getStringSet(KEY_HIDDEN_ALERTS, null).orEmpty().filter { (it.substringBefore('|').toLongOrNull() ?: 0L) > now }.toSet()
 
     fun registerChangeListener(listener: SharedPreferences.OnSharedPreferenceChangeListener) =
         prefs.registerOnSharedPreferenceChangeListener(listener)

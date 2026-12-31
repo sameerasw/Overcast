@@ -16,6 +16,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -36,6 +37,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sameerasw.overcast.R
+import com.sameerasw.overcast.data.repository.SettingsRepository
+import com.sameerasw.overcast.weather.notify.WeatherNotifications
 import com.sameerasw.overcast.ui.core.sheets.sheetSharedBounds
 import com.sameerasw.overcast.ui.core.sheets.sheetSharedText
 import com.sameerasw.overcast.ui.features.globe.QuakeGlobe
@@ -214,6 +217,25 @@ private fun AlertDetails(alert: WeatherAlert, palette: WeatherPalette) {
         alert.source?.let {
             Text(it, color = palette.onBaseMuted, style = MaterialTheme.typography.labelMedium)
         }
+        if (alert.occurredMillis != null) DismissButton(alert, palette)
+    }
+}
+
+@Composable
+private fun DismissButton(alert: WeatherAlert, palette: WeatherPalette) {
+    val context = LocalContext.current
+    val view = LocalView.current
+    val host = LocalForecastSheetHost.current
+    OutlinedButton(
+        onClick = {
+            HapticUtil.performVirtualKeyHaptic(view)
+            SettingsRepository(context).hideAlert(alert.id, alert.expiresMillis ?: Long.MAX_VALUE)
+            WeatherNotifications.cancelEarthquake(context, alert.id)
+            host?.close()
+        },
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Text(stringResource(R.string.alert_dismiss), color = palette.onBase)
     }
 }
 

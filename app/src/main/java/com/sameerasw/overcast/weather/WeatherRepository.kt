@@ -8,6 +8,7 @@ import java.util.Locale
 import com.sameerasw.overcast.data.repository.SettingsRepository
 import com.sameerasw.overcast.weather.alerts.EarthquakeAlerts
 import com.sameerasw.overcast.weather.alerts.PublicAlerts
+import com.sameerasw.overcast.weather.alerts.TsunamiBulletins
 import com.sameerasw.overcast.weather.location.DeviceLocationSource
 import com.sameerasw.overcast.weather.location.WeatherPlaces
 import com.sameerasw.overcast.weather.model.WeatherError
@@ -132,7 +133,7 @@ object WeatherRepository {
         val (snapshot, location) = mutex.withLock { cache.snapshot to cache.lastFetchLocation }
         if (snapshot == null || location == null) return
         val earthquakes = try {
-            if (SettingsRepository(app).isEarthquakeAlertsEnabled()) EarthquakeAlerts.fetch(app, location) else emptyList()
+            if (SettingsRepository(app).isEarthquakeAlertsEnabled()) TsunamiBulletins.attach(EarthquakeAlerts.fetch(app, location)) else emptyList()
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {

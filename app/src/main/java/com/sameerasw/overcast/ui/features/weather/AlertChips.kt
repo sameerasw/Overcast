@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -34,12 +35,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.sameerasw.overcast.R
 import com.sameerasw.overcast.ui.core.sheets.sheetSharedBounds
 import com.sameerasw.overcast.ui.core.sheets.sheetSharedText
 import com.sameerasw.overcast.ui.features.globe.QuakeGlobe
 import com.sameerasw.overcast.utils.HapticUtil
 import com.sameerasw.overcast.weather.alerts.AlertText
 import com.sameerasw.overcast.weather.alerts.AlertTiming
+import com.sameerasw.overcast.weather.model.TsunamiBulletin
 import com.sameerasw.overcast.weather.model.WeatherAlert
 
 private const val BULLET = "•"
@@ -191,6 +194,8 @@ private fun AlertDetails(alert: WeatherAlert, palette: WeatherPalette) {
                 )
             }
         }
+        alert.tsunami?.let { TsunamiBulletinCard(it, palette) }
+        if (alert.occurredMillis != null) TsunamiNotice(palette)
         if (alert.headline != alert.event) {
             Text(alert.headline, color = palette.onBase, style = MaterialTheme.typography.titleMedium)
         }
@@ -208,6 +213,31 @@ private fun AlertDetails(alert: WeatherAlert, palette: WeatherPalette) {
         }
         alert.source?.let {
             Text(it, color = palette.onBaseMuted, style = MaterialTheme.typography.labelMedium)
+        }
+    }
+}
+
+@Composable
+private fun TsunamiNotice(palette: WeatherPalette) {
+    Surface(color = palette.onBase.copy(alpha = 0.08f), shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
+        Row(
+            Modifier.padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Icon(painterResource(R.drawable.rounded_warning_24), contentDescription = null, tint = palette.onBase)
+            Text(stringResource(R.string.earthquake_tsunami_notice), color = palette.onBase, style = MaterialTheme.typography.bodyMedium)
+        }
+    }
+}
+
+@Composable
+private fun TsunamiBulletinCard(bulletin: TsunamiBulletin, palette: WeatherPalette) {
+    Surface(color = palette.onBase.copy(alpha = 0.08f), shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(stringResource(R.string.earthquake_tsunami_bulletin), color = palette.onBase, style = MaterialTheme.typography.titleSmall)
+            Text(bulletin.evaluation, color = palette.onBase, style = MaterialTheme.typography.bodyMedium)
+            Text(bulletin.issued, color = palette.onBaseMuted, style = MaterialTheme.typography.labelMedium)
         }
     }
 }

@@ -128,6 +128,12 @@ data class QuakePoints(
 )
 
 @Keep
+data class TsunamiBulletin(
+    val evaluation: String,
+    val issued: String,
+)
+
+@Keep
 data class WeatherAlert(
     val id: String,
     val event: String,
@@ -141,6 +147,7 @@ data class WeatherAlert(
     private val knownLevel: AlertLevel? = null,
     val occurredMillis: Long? = null,
     val quake: QuakePoints? = null,
+    val tsunami: TsunamiBulletin? = null,
 ) {
     val kind: AlertKind
         get() = knownKind ?: AlertKind.fromText(event).takeIf { it != AlertKind.OTHER } ?: AlertKind.fromText(headline)

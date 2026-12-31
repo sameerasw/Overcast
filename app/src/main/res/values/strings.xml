@@ -794,6 +794,8 @@
     <string name="simulation_scene_snowy_mountains">Snowy mountains</string>
     <string name="alert_kind_earthquake">Earthquake</string>
     <string name="earthquake_alerts_title">Earthquake alerts</string>
+    <string name="earthquake_tsunami_bulletin">India tsunami bulletin (INCOIS)</string>
+    <string name="earthquake_tsunami_notice">We can\'t confirm whether there is a tsunami danger. Keep up to date with official warnings.</string>
     <string name="earthquake_title">M %1$s earthquake · %2$s</string>
     <string name="earthquake_depth">Depth %1$s</string>
     <string name="alert_kind_tornado">Tornado</string>

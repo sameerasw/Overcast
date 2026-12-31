@@ -499,9 +499,9 @@
         <item quantity="other">Pleine lune dans %1$d jours</item>
     </plurals>
     <string name="activity_title">Activités</string>
-    <string name="activity_running">Courir</string>
+    <string name="activity_running">Course à pied</string>
     <string name="activity_cycling">Vélo</string>
-    <string name="activity_laundry">Blanchisserie sèche</string>
+    <string name="activity_laundry">Séchage du linge</string>
     <string name="activity_stargazing">Observation des étoiles</string>
     <string name="activity_great">Excellent</string>
     <string name="activity_good">Bon</string>
@@ -594,8 +594,8 @@
     <string name="nowcast_now">Maintenant</string>
     <string name="dev_send_notification">Envoyer une notification maintenant</string>
     <string name="dev_notification_sent">Notification envoyée</string>
-    <string name="dev_test_alert_current">Actuel</string>
-    <string name="dev_no_current_alerts">Aucune alerte actuelle</string>
+    <string name="dev_test_alert_current">Alertes en cours</string>
+    <string name="dev_no_current_alerts">Aucune alerte en cours</string>
     <string name="dev_notification_blocked">Les notifications sont bloquées pour Overcast</string>
     <string name="dev_notification_no_weather">Aucune météo chargée pour l\'instant</string>
     <!-- Localized display units, directions and sky-event names. -->
@@ -707,7 +707,7 @@
     <string name="widget_preview_fri">Ven</string>
     <string name="widget_preview_sat">Sam</string>
     <string name="widget_preview_sun">Dim</string>
-    <string name="widget_preview_high_low">H:32° L:26°</string>
+    <string name="widget_preview_high_low">Max 32° Min 26°</string>
     <string name="nowcast_title_starting">Pluie imminente</string>
     <string name="nowcast_title_raining">Il pleut</string>
     <string name="nowcast_title_stopping">Bientôt la fin de la pluie</string>
@@ -737,7 +737,7 @@
     <string name="content_desc_drag_reorder">Faire glisser pour réorganiser</string>
     <string name="island_dynamic_info">Affichage dynamique des infos</string>
     <string name="action_more">Plus</string>
-    <string name="drawer_swipe_hint">Glisser vers la droite pour le menu</string>
+    <string name="drawer_swipe_hint">Glissez vers la droite pour le menu</string>
     <string name="immersive_mode_title">Mode immersif</string>
     <string name="backup_title">Sauvegarder les données</string>
     <string name="backup_action">Sauvegarder</string>
@@ -779,12 +779,12 @@
     <string name="activity_about_umbrella" formatted="false">Basé sur les 12 prochaines heures. « Oui » dès 50% de risque ou si une pluie mesurable est prévue, « Peut-être » dès 30%.</string>
     <string name="activity_about_sunscreen">Indique quand les rayons ultraviolets du soleil sont assez forts pour que votre peau ait besoin de protection.</string>
     <string name="simulation_scene_snowy_mountains">Montagnes enneigées</string>
-    <string name="alert_kind_earthquake">Tremblement de terre</string>
-    <string name="alert_dismiss">Ignorer</string>
-    <string name="alerts_unhide">Unhide alerts</string>
-    <string name="earthquake_alerts_title">Alertes de tremblement de terre</string>
-    <string name="earthquake_tsunami_bulletin">Bulletin du tsunami en Inde (INCOIS)</string>
-    <string name="earthquake_tsunami_notice">Nous ne pouvons pas confirmer qu\'il y a un danger de tsunami. Restez au courant des avertissements officiels.</string>
+    <string name="alert_kind_earthquake">Séisme</string>
+    <string name="alert_dismiss">Masquer</string>
+    <string name="alerts_unhide">Réafficher les alertes</string>
+    <string name="earthquake_alerts_title">Alertes de séisme</string>
+    <string name="earthquake_tsunami_bulletin">Bulletin tsunami de l\'Inde (INCOIS)</string>
+    <string name="earthquake_tsunami_notice">Impossible de dire s\'il y a un risque de tsunami. Suivez les alertes officielles.</string>
     <string name="earthquake_title">Séisme M %1$s · %2$s</string>
     <string name="earthquake_depth">Profondeur %1$s</string>
     <string name="alert_kind_tornado">Tornade</string>
@@ -807,7 +807,7 @@
     <string name="simulation_kind_description">Alerte simulée (%1$s) pour tester l\'affichage des alertes.</string>
     <string name="simulation_rain_heavy_later">Forte pluie plus tard</string>
     <string name="license_description_alert_server">Rassemble les alertes météo officielles des services du monde entier, hébergé par KDE.</string>
-    <string name="license_description_usgs">Derniers tremblements de terre près de votre emplacement.</string>
+    <string name="license_description_usgs">Séismes récents près de votre emplacement.</string>
     <string name="license_description_imd">Prévisions et observations des stations en Inde.</string>
     <string name="license_description_osm">© Contributeurs d\'OpenStreetMap. Trouve le powiat polonais concerné par les alertes de l\'IMGW et la commune espagnole pour l\'AEMET.</string>
     <string name="license_description_natural_earth">Traits de côte dessinés sur le globe des décors.</string>
@@ -910,7 +910,7 @@
     <string name="ai_chatgpt_add_account">Ajouter un autre compte</string>
     <string name="ai_chatgpt_sign_out">Se déconnecter</string>
     <string name="ai_chatgpt_select_account">Sélectionnez un compte</string>
-    <string name="ai_chatgpt_using_plan">Utiliser le plan ChatGPT</string>
+    <string name="ai_chatgpt_using_plan">Abonnement ChatGPT utilisé</string>
     <string name="ai_chatgpt_manage_usage">Gérer l\'utilisation</string>
     <string name="ai_chatgpt_load_models">Actualiser les modèles disponibles</string>
     <string name="ai_chatgpt_models_failed">Impossible de récupérer les modèles disponibles. Réessayez.</string>

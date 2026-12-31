@@ -1,5 +1,9 @@
 package com.sameerasw.overcast.ui.features.weather
 
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.layout.positionInRoot
@@ -747,13 +751,15 @@ private fun ReorderingPlaces(
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(spacing)) {
         places.forEachIndexed { index, item ->
             val lifted = state.from == index
+            val target by remember(index) { derivedStateOf { if (state.from == index) 0f else state.translation(index) } }
+            val shift by animateFloatAsState(target, spring(stiffness = Spring.StiffnessMediumLow), label = "reorderShift")
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(itemHeight)
                     .zIndex(if (lifted) 1f else 0f)
                     .graphicsLayer {
-                        translationY = state.translation(index)
+                        translationY = if (lifted) state.translation(index) else shift
                         val scale = if (lifted) 1.04f else 1f
                         scaleX = scale
                         scaleY = scale

@@ -2,6 +2,10 @@ package com.sameerasw.overcast.ui.features.weather
 
 import androidx.compose.ui.draw.clip
 import android.content.SharedPreferences
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -138,6 +142,7 @@ internal fun WeatherBriefCard(summary: String?, palette: WeatherPalette, modifie
         modifier
             .rainSurface("brief")
             .fillMaxWidth()
+            .animateContentSize(if (CompatibilityMode.reducedMotion) snap() else spring(stiffness = Spring.StiffnessMediumLow))
             .clip(MaterialTheme.shapes.extraLarge)
             .background(palette.card)
             .pixelGlowLoading(

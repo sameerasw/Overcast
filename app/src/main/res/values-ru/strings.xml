@@ -144,7 +144,7 @@
     <string name="weather_section_source">Источники данных</string>
     <string name="weather_section_share">Отправить погоду</string>
     <string name="permission_read_weather">читать погоду из Overcast</string>
-    <string name="permission_read_weather_description">Позволяет приложению читать погоду, прогноз и оповещения из Overcast, включая названия вашего места.</string>
+    <string name="permission_read_weather_description">Позволяет приложению читать погоду, прогноз и предупреждения из Overcast, включая названия вашего места.</string>
     <string name="weather_sim_time_auto">Авто</string>
     <string name="weather_sim_time_dawn">Рассвет</string>
     <string name="weather_sim_time_day">День</string>
@@ -277,7 +277,7 @@
     <string name="wallpaper_clock_weight">Толщина</string>
     <string name="wallpaper_clock_width">Ширина</string>
     <string name="wallpaper_clock_stretch">Растяжение</string>
-    <string name="wallpaper_clock_letter_spacing">Межбуквенный интервал</string>
+    <string name="wallpaper_clock_letter_spacing"></string>
     <string name="wallpaper_clock_round">Скругление</string>
     <string name="wallpaper_clock_slant">Наклон</string>
     <string name="wallpaper_clock_grade">Степень</string>
@@ -810,7 +810,7 @@
     <string name="simulation_kind_headline">В\u00a0вашей местности действует предупреждение — %1$s</string>
     <string name="simulation_kind_description">Тестовое предупреждение для\u00a0проверки отображения — %1$s</string>
     <string name="simulation_rain_heavy_later">Скоро сильный дождь</string>
-    <string name="license_description_alert_server">Собирает официальные погодные оповещения от ведомств по всему миру, размещённые на KDE.</string>
+    <string name="license_description_alert_server">Собирает официальные погодные предупреждения от ведомств по всему миру, размещённые на KDE.</string>
     <string name="license_description_usgs">Недавние землетрясения рядом с вашим местоположением.</string>
     <string name="license_description_imd">Станционные прогнозы и наблюдения для Индии.</string>
     <string name="license_description_osm">© Участники OpenStreetMap. Находит польский округ, к которому применяются предупреждения IMGW, и испанский муниципалитет для AEMET.</string>

@@ -514,8 +514,17 @@ object WeatherNotifications {
         val prefs = context.getSharedPreferences(EARTHQUAKE_PREFS, Context.MODE_PRIVATE)
         val announced = prefs.all.mapNotNull { (key, until) -> (until as? Long)?.takeIf { it > now }?.let { key to it } }.toMap()
         val hidden = SettingsRepository(context).hiddenAlertIds(now)
+        // A quake already announced by an official warning doesn't get a second notification.
+        val settings = SettingsRepository(context)
+        val covered = snapshot.mergedAlerts(hidden, now)
+            .filter { if (it.isUrgent) settings.isSevereAlertEnabled() else settings.isOtherAlertEnabled() }
+            .flatMap { it.linked.orEmpty() }
+            .filter { it.occurredMillis != null }
+            .map { it.id }
+            .toSet()
+        covered.forEach { cancelEarthquake(context, it) }
         val fresh = snapshot.recentEarthquakes(now).filter { alert ->
-            alert.id !in announced && alert.id !in hidden && alert.occurredMillis?.let { now - it <= EARTHQUAKE_FRESH_MS } == true
+            alert.id !in announced && alert.id !in hidden && alert.id !in covered && alert.occurredMillis?.let { now - it <= EARTHQUAKE_FRESH_MS } == true
         }
         val posted = fresh.filter { postAlert(context, it.id, it, snapshot.locationName, ID_EARTHQUAKE) }
         val editor = prefs.edit().clear()
@@ -552,11 +561,11 @@ object WeatherNotifications {
         if (!canPost(context)) return null
         val snapshot = WeatherRepository.state.value.snapshot ?: return 0
         val place = snapshot.locationName
-        val warnings = snapshot.activeAlerts().groupBy { alertTag(place, it) }
-        val earthquakes = snapshot.recentEarthquakes()
-        warnings.forEach { (tag, same) -> postAlert(context, tag, same.first(), place) }
-        earthquakes.forEach { postAlert(context, it.id, it, place, ID_EARTHQUAKE) }
-        return warnings.size + earthquakes.size
+        val current = snapshot.mergedAlerts()
+        current.forEach {
+            if (it.occurredMillis == null) postAlert(context, alertTag(place, it), it, place) else postAlert(context, it.id, it, place, ID_EARTHQUAKE)
+        }
+        return current.size
     }
 
     // The alert a tapped notification was about, if it's still running.

@@ -198,7 +198,7 @@ private fun AlertDetails(alert: WeatherAlert, palette: WeatherPalette) {
             }
         }
         alert.tsunami?.let { TsunamiBulletinCard(it, palette) }
-        if (alert.occurredMillis != null) TsunamiNotice(palette)
+        if (alert.quake != null) TsunamiNotice(palette)
         if (alert.headline != alert.event) {
             Text(alert.headline, color = palette.onBase, style = MaterialTheme.typography.titleMedium)
         }
@@ -217,7 +217,22 @@ private fun AlertDetails(alert: WeatherAlert, palette: WeatherPalette) {
         alert.source?.let {
             Text(it, color = palette.onBaseMuted, style = MaterialTheme.typography.labelMedium)
         }
+        alert.linked?.forEach { LinkedAlert(it, palette) }
         if (alert.occurredMillis != null) DismissButton(alert, palette)
+    }
+}
+
+@Composable
+private fun LinkedAlert(alert: WeatherAlert, palette: WeatherPalette) {
+    val context = LocalContext.current
+    Surface(color = palette.onBase.copy(alpha = 0.08f), shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(alert.event, color = palette.onBase, style = MaterialTheme.typography.titleSmall)
+            AlertTiming.label(context, alert)?.let { Text(it, color = palette.onBase, style = MaterialTheme.typography.labelMedium) }
+            if (alert.headline != alert.event) Text(alert.headline, color = palette.onBase, style = MaterialTheme.typography.bodyMedium)
+            if (alert.description.isNotBlank()) Text(alert.description, color = palette.onBaseMuted, style = MaterialTheme.typography.bodyMedium)
+            alert.source?.let { Text(it, color = palette.onBaseMuted, style = MaterialTheme.typography.labelMedium) }
+        }
     }
 }
 

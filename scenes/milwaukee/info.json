@@ -1,0 +1,10 @@
+{
+  "name": "Milwaukee",
+  "country": "United States",
+  "latitude": 43.0453,
+  "longitude": -87.9292,
+  "radiusKm": 30,
+  "credit": "sameerasw",
+  "issue": 229,
+  "reviewed": true
+}

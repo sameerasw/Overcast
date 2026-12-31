@@ -1,5 +1,12 @@
 package com.sameerasw.overcast.ui.activities
 
+import com.sameerasw.overcast.ui.features.weather.rememberHiddenAlertIds
+import com.sameerasw.overcast.utils.HapticUtil
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.Text
+import androidx.compose.material3.Button
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
@@ -88,6 +95,18 @@ fun SettingsScreen(onBack: () -> Unit, onOpenPage: (SettingsPage) -> Unit, onOpe
         val itemModifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp)
         if (!BuildConfig.PLAY_BUILD) {
             SupportBanner(itemModifier)
+        }
+        if (rememberHiddenAlertIds().isNotEmpty()) {
+            val view = LocalView.current
+            Button(
+                onClick = {
+                    HapticUtil.performVirtualKeyHaptic(view)
+                    settings.unhideAlerts()
+                },
+                modifier = itemModifier.fillMaxWidth(),
+            ) {
+                Text(stringResource(R.string.alerts_unhide))
+            }
         }
         SupporterSection(itemModifier)
         ContributeSection(onOpenSceneGlobe, itemModifier)

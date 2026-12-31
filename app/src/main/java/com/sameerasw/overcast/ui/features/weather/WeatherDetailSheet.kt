@@ -1,5 +1,6 @@
 package com.sameerasw.overcast.ui.features.weather
 
+import com.sameerasw.overcast.weather.location.WeatherPlaces
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.material3.carousel.CarouselItemScope
 import androidx.compose.ui.graphics.Shape
@@ -52,7 +53,9 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import com.sameerasw.overcast.weather.isRtlLocale
 import com.sameerasw.overcast.weather.localized
 import com.sameerasw.overcast.weather.rtlSign
+import com.sameerasw.overcast.weather.share.date
 import com.sameerasw.overcast.weather.usesNativeDigits
+import java.time.Instant
 import java.time.ZoneId
 import java.util.Calendar
 import com.sameerasw.overcast.weather.sky.AuroraForecast
@@ -580,7 +583,10 @@ fun WeatherScreen(
                     ?.let { ForecastSheetTarget.ActivityInfo(it, key, RoundedCornerShape(28.dp)) }
                 key.startsWith(ALERT_SHEET_KEY) -> {
                     val id = key.removePrefix(ALERT_SHEET_KEY)
-                    val alert = s.activeAlerts().firstOrNull { it.id == id } ?: WeatherNotifications.findAlert(s, id, context = context)
+                    val found = (s.activeAlerts() + s.recentEarthquakes()).firstOrNull { it.id == id } ?: WeatherNotifications.findAlert(s, id, context = context)
+                    val alert = found?.let { match ->
+                        s.mergedAlerts().firstOrNull { it.id == match.id || it.linked.orEmpty().any { linked -> linked.id == match.id } } ?: match
+                    }
                     alert?.let { ForecastSheetTarget.Alert(it) }
                 }
                 else -> null
@@ -724,6 +730,7 @@ fun WeatherScreen(
         val hingeFraction = foldSplit?.let { (it.right - it.left).toFloat() / rootWidth } ?: 0f
         val awayFromHome by remember { derivedStateOf { (pagerState.currentPage + pagerState.currentPageOffsetFraction).coerceIn(0f, 1f) } }
         val immersiveMode = rememberImmersiveMode()
+        val hiddenAlerts = rememberHiddenAlertIds()
         val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
         val maxDrawerDp = if (immersiveMode && isLandscape) 384f else 320f
         val drawerWidthDp = foldSplit?.let { with(density) { it.left.toDp() } } ?: (effectiveWidthDp.value * 0.78f).coerceAtMost(maxDrawerDp).dp
@@ -745,6 +752,13 @@ fun WeatherScreen(
                     if (compatibility) snap() else spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow),
                 )
             }
+        }
+        val hintPending = rememberDrawerHintPending()
+        val showDrawerHint = hintPending && immersiveMode && snapshot != null && !drawerVisible && !sheetOpen && !mapHost.active &&
+            forecastSheetTarget == null && pagerState.currentPage == 0 && !immersive
+        val drawerNudge = rememberDrawerNudge(showDrawerHint && !compatibility, with(density) { DRAWER_NUDGE_DISTANCE.toPx() })
+        LaunchedEffect(drawerOpen) {
+            if (drawerOpen) SettingsRepository(context).setDrawerHintPending(false)
         }
         var places by remember { mutableStateOf<List<PlaceConditions>>(emptyList()) }
         LaunchedEffect(snapshot?.updatedAt, showLocations) {
@@ -874,6 +888,10 @@ fun WeatherScreen(
                         settleDrawer(0f)
                         selectCurrent()
                     },
+                    onMovePlace = { from, to ->
+                        val ids = WeatherPlaces(context).move(from, to).map { it.id }
+                        places = places.sortedBy { ids.indexOf(it.place.id) }
+                    },
                 )
             }
             val drawerP = drawerAnim.value
@@ -907,7 +925,7 @@ fun WeatherScreen(
                     .fillMaxSize()
                     .graphicsLayer {
                         transformOrigin = if (hasFold) TransformOrigin(if (isRtlLocale()) 1f else 0f, 0.5f) else TransformOrigin.Center
-                        translationX = rtlSign * drawerP * drawerSlidePx
+                        translationX = rtlSign * (drawerP * drawerSlidePx + drawerNudge.value)
                         scaleX = drawerScale
                         scaleY = drawerScale
                         if (drawerP > 0f) {
@@ -1359,7 +1377,7 @@ fun WeatherScreen(
                                         verticalArrangement = Arrangement.spacedBy(20.dp),
                                     ) {
                                         WeatherBriefCard(advice, palette, Modifier.padding(horizontal = SIDE_PADDING), onAsk = openAsk)
-                                        AlertsSection(snapshot.activeAlerts(), palette, Modifier.padding(horizontal = SIDE_PADDING))
+                                        AlertsSection(snapshot.mergedAlerts(hiddenAlerts), palette, Modifier.padding(horizontal = SIDE_PADDING))
                                         NowcastBanner(snapshot, palette, Modifier.padding(horizontal = SIDE_PADDING))
                                         ChangesBanner(units, palette, Modifier.padding(horizontal = SIDE_PADDING))
                                         HourlySection(snapshot, units.temperature, palette, units = units)
@@ -1432,7 +1450,7 @@ fun WeatherScreen(
                                                     verticalArrangement = Arrangement.spacedBy(20.dp),
                                                 ) {
                                                     WeatherBriefCard(advice, palette, Modifier.padding(horizontal = SIDE_PADDING), onAsk = openAsk)
-                                                    AlertsSection(snapshot.activeAlerts(), palette, Modifier.padding(horizontal = SIDE_PADDING))
+                                                    AlertsSection(snapshot.mergedAlerts(hiddenAlerts), palette, Modifier.padding(horizontal = SIDE_PADDING))
                                                     NowcastBanner(snapshot, palette, Modifier.padding(horizontal = SIDE_PADDING))
                                                     ChangesBanner(units, palette, Modifier.padding(horizontal = SIDE_PADDING))
                                                     snapshot.upcomingDays().takeIf { it.isNotEmpty() }
@@ -1637,6 +1655,18 @@ fun WeatherScreen(
                     leftPaneFraction = leftFraction.takeIf { hasFold },
                 )
             }
+            if (showDrawerHint) {
+                DrawerHintPill(
+                    onClick = {
+                        HapticUtil.performVirtualKeyHaptic(view)
+                        settleDrawer(1f)
+                    },
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .navigationBarsPadding()
+                        .padding(bottom = 24.dp),
+                )
+            }
             if (drawerVisible && !pagerState.isScrollInProgress) {
                 val closeLabel = stringResource(R.string.sky_view_close)
                 Box(
@@ -1725,6 +1755,7 @@ internal fun WeatherSnapshot.atSkyTime(time: Long): WeatherSnapshot =
     skyState(this, time)?.let { (_, isSun) -> copy(isDay = isSun) } ?: this
 
 internal val SKY_HEIGHT = 360.dp
+private val DRAWER_NUDGE_DISTANCE = 28.dp
 private val SKY_BODY_RADIUS = 20.dp
 private val LOCATION_TOP_GAP = 14.dp
 private val LOCATION_HEIGHT = 52.dp
@@ -2415,7 +2446,8 @@ internal fun snapshotDetails(
         }
         extras?.dewPointC?.let { add(Detail(WeatherDetailSlot.DEW_POINT, R.string.weather_detail_dew_point, WeatherFormat.temperature(it, units.temperature))) }
         extras?.cloudCover?.let { add(Detail(WeatherDetailSlot.CLOUD_COVER, R.string.weather_detail_cloud_cover, "$it%".localized())) }
-        val today = snapshot.daily?.firstOrNull()
+        val todayDate = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
+        val today = snapshot.daily?.firstOrNull { it.date(zone) == todayDate }
         today?.sunshineSeconds?.let { add(Detail(WeatherDetailSlot.UV, R.string.weather_detail_sunshine, formatDuration(context, it))) }
         today?.daylightSeconds?.let { add(Detail(WeatherDetailSlot.UV, R.string.weather_detail_daylight, formatDuration(context, it))) }
         uvProtectionWindow(snapshot, now, zone)?.let { (start, end) ->

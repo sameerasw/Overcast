@@ -88,7 +88,12 @@ fun WeatherExperimentsUI(modifier: Modifier = Modifier) {
 
     var demoMode by remember { mutableStateOf(settings.getBoolean(SettingsRepository.KEY_DEBUG_DEMO_MODE, false)) }
 
-    val testAlerts = AlertKind.entries.map { kind -> TestAlert(kind.label(context), kind.iconRes) { WeatherNotifications.postTestAlert(context, kind) } } +
+    val currentAlerts = TestAlert(stringResource(R.string.dev_test_alert_current), R.drawable.rounded_warning_24) {
+        val posted = WeatherNotifications.postCurrentAlerts(context)
+        if (posted == 0) Toast.makeText(context, R.string.dev_no_current_alerts, Toast.LENGTH_SHORT).show()
+        posted != null
+    }
+    val testAlerts = listOf(currentAlerts) + AlertKind.entries.map { kind -> TestAlert(kind.label(context), kind.iconRes) { WeatherNotifications.postTestAlert(context, kind) } } +
         ConditionKind.entries.map { kind -> TestAlert(stringResource(kind.titleRes), kind.iconRes) { WeatherNotifications.postTestCondition(context, kind) } } +
         TestAlert(stringResource(R.string.notify_evening_summary), R.drawable.rounded_bedtime_24) {
             WeatherRepository.state.value.snapshot?.let { WeatherNotifications.postEveningSummary(context, it) } == true

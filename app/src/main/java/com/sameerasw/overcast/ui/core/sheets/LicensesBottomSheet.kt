@@ -136,6 +136,14 @@ fun LicensesBottomSheet(onDismissRequest: () -> Unit) {
                 links = listOf(context.getString(R.string.action_website) to "https://alerts.kde.org"),
             ),
             LicenseSection(
+                title = "USGS Earthquake Hazards Program",
+                iconRes = R.drawable.rounded_radar_24,
+                description = context.getString(R.string.license_description_usgs),
+                licenseType = "Public domain",
+                licenseColor = getLicenseColor("Public domain"),
+                links = listOf(context.getString(R.string.action_website) to "https://earthquake.usgs.gov"),
+            ),
+            LicenseSection(
                 title = "OpenStreetMap",
                 iconRes = R.drawable.rounded_globe_24,
                 description = context.getString(R.string.license_description_osm),

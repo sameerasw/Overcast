@@ -1,5 +1,6 @@
 package com.sameerasw.overcast.weather.model
 
+import com.sameerasw.overcast.weather.alerts.AlertMerge
 import androidx.annotation.Keep
 import java.util.Calendar
 import java.util.Locale
@@ -120,6 +121,20 @@ data class WeatherExtras(
 )
 
 @Keep
+data class QuakePoints(
+    val latitude: Double,
+    val longitude: Double,
+    val fromLatitude: Double,
+    val fromLongitude: Double,
+)
+
+@Keep
+data class TsunamiBulletin(
+    val evaluation: String,
+    val issued: String,
+)
+
+@Keep
 data class WeatherAlert(
     val id: String,
     val event: String,
@@ -131,6 +146,10 @@ data class WeatherAlert(
     val source: String? = null,
     private val knownKind: AlertKind? = null,
     private val knownLevel: AlertLevel? = null,
+    val occurredMillis: Long? = null,
+    val quake: QuakePoints? = null,
+    val tsunami: TsunamiBulletin? = null,
+    val linked: List<WeatherAlert>? = null,
 ) {
     val kind: AlertKind
         get() = knownKind ?: AlertKind.fromText(event).takeIf { it != AlertKind.OTHER } ?: AlertKind.fromText(headline)
@@ -169,8 +188,14 @@ data class WeatherSnapshot(
     val conditionTextLanguage: String? = null,
     val latitude: Double? = null,
     val longitude: Double? = null,
+    val earthquakes: List<WeatherAlert>? = null,
 ) {
     fun activeAlerts(now: Long = System.currentTimeMillis()): List<WeatherAlert> = alerts.filter { it.isActive(now) }
+
+    fun recentEarthquakes(now: Long = System.currentTimeMillis()): List<WeatherAlert> = earthquakes.orEmpty().filter { it.isActive(now) }
+
+    fun mergedAlerts(hidden: Set<String> = emptySet(), now: Long = System.currentTimeMillis()): List<WeatherAlert> =
+        AlertMerge.merge(activeAlerts(now), recentEarthquakes(now).filterNot { it.id in hidden })
 
     fun upcomingHours(now: Long = System.currentTimeMillis()): List<HourlyForecast> = hourly.filter { it.timeMillis + HOUR_MS > now }
 

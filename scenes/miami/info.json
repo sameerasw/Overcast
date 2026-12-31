@@ -1,0 +1,10 @@
+{
+  "name": "Miami",
+  "country": "United States",
+  "latitude": 25.7741,
+  "longitude": -80.2067,
+  "radiusKm": 30,
+  "credit": "",
+  "issue": 213,
+  "reviewed": true
+}

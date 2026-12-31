@@ -6,7 +6,9 @@ import androidx.annotation.Keep
 import com.google.gson.Gson
 import java.util.Locale
 import com.sameerasw.overcast.data.repository.SettingsRepository
+import com.sameerasw.overcast.weather.alerts.EarthquakeAlerts
 import com.sameerasw.overcast.weather.alerts.PublicAlerts
+import com.sameerasw.overcast.weather.alerts.TsunamiBulletins
 import com.sameerasw.overcast.weather.location.DeviceLocationSource
 import com.sameerasw.overcast.weather.location.WeatherPlaces
 import com.sameerasw.overcast.weather.model.WeatherError
@@ -99,6 +101,7 @@ object WeatherRepository {
         if (refreshed) {
             WeatherWidgetUpdater.refreshPlacesLater(context, config(context).refreshIntervalMinutes * 60_000L)
             refreshPublicAlerts(context.applicationContext)
+            refreshEarthquakes(context.applicationContext)
         }
         return refreshed
     }
@@ -124,6 +127,26 @@ object WeatherRepository {
             true
         }
         if (changed) WeatherWidgetUpdater.updateAll(app)
+    }
+
+    suspend fun refreshEarthquakes(app: Context) {
+        val (snapshot, location) = mutex.withLock { cache.snapshot to cache.lastFetchLocation }
+        if (snapshot == null || location == null) return
+        val earthquakes = try {
+            if (SettingsRepository(app).isEarthquakeAlertsEnabled()) TsunamiBulletins.attach(EarthquakeAlerts.fetch(app, location)) else emptyList()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            return
+        }
+        mutex.withLock {
+            val latest = cache.snapshot?.takeIf { it.updatedAt == snapshot.updatedAt && it.providerId == snapshot.providerId && it.earthquakes != earthquakes }
+                ?: return@withLock
+            val updated = latest.copy(earthquakes = earthquakes)
+            cache = cache.copy(snapshot = updated)
+            persist(app)
+            _state.update { it.copy(snapshot = updated) }
+        }
     }
 
     private suspend fun refreshForecast(context: Context, force: Boolean, fallbackToSaved: Boolean, pickedCurrent: Boolean): Boolean {
@@ -168,6 +191,7 @@ object WeatherRepository {
                 val snapshot = fetched.copy(
                     zoneId = fetched.zoneId ?: TimeZoneResolver.resolve(app, location),
                     alerts = knownAlerts ?: fetched.alerts,
+                    earthquakes = current?.earthquakes?.takeIf { cache.lastFetchKey == fetchKey },
                     latitude = location.latitude,
                     longitude = location.longitude,
                 )

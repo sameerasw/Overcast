@@ -35,7 +35,7 @@ def read(folder):
         }
         for n in ET.parse(folder / "scene.svg").getroot().iter(SVG + "path")
     ]
-    return {"id": folder.name, "name": info["name"], "reviewed": info.get("reviewed", False), "planes": info.get("planes"), "paths": paths}
+    return {"id": folder.name, "name": info["name"], "reviewed": info.get("reviewed", False), "issue": info.get("issue"), "landmark": (folder / "landmark.svg").read_text("utf-8"), "planes": info.get("planes"), "paths": paths}
 
 
 def markup(paths):

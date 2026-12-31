@@ -75,6 +75,20 @@ class CapAlertsTest {
         assertTrue(!circle.contains(7.2, 79.86))
     }
 
+    @Test fun circlesHandleAntimeridianAndRejectNegativeRadius() {
+        val circle = CapCircle(0.0, 179.9, 30.0)
+        assertTrue(circle.contains(0.0, -179.95))
+        assertTrue(!CapCircle(0.0, 0.0, -10.0).contains(0.0, 0.0))
+        assertTrue(!CapCircle(0.0, 0.0, Double.NaN).contains(0.0, 0.0))
+    }
+
+    @Test fun aCircleWithABadRadiusMatchesNowhere() {
+        listOf("-10", "NaN", "Infinity").forEach { radius ->
+            val storm = info("Storm").replace(Regex("<polygon>.*</polygon>"), "<circle>6.93,79.86 $radius</circle>")
+            assertTrue(select(message("1", storm)).isEmpty())
+        }
+    }
+
     @Test fun findsTheLevelFromTheTagOrAnotherLanguage() {
         val tag = "<parameter><valueName>awareness_level</valueName><value>4; red; Extreme</value></parameter>"
         assertEquals(AlertLevel.RED, select(message("1", info("Wind").replace("<area>", "$tag<area>"))).single().level)

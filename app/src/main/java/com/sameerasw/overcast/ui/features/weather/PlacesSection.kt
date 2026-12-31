@@ -1,5 +1,21 @@
 package com.sameerasw.overcast.ui.features.weather
 
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.ui.zIndex
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.foundation.layout.BoxWithConstraints
+import com.sameerasw.overcast.ui.activities.SettingsActivity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import android.content.SharedPreferences
@@ -143,6 +159,7 @@ internal fun LocationsRevealDrawer(
     onSelectPlace: (WeatherPlace) -> Unit,
     onDevice: Boolean,
     onSelectCurrent: () -> Unit,
+    onMovePlace: (Int, Int) -> Unit,
 ) {
     val modelLabel = rememberSelectedWeatherModelLabel(snapshot)
     val drawerBackground = lerp(
@@ -180,6 +197,7 @@ internal fun LocationsRevealDrawer(
                         palette = palette,
                         onDevice = onDevice,
                         onSelectPlace = onSelectPlace,
+                        onMovePlace = onMovePlace,
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxWidth(),
@@ -227,6 +245,7 @@ internal fun LocationsRevealDrawer(
                     palette = palette,
                     onDevice = onDevice,
                     onSelectPlace = onSelectPlace,
+                    onMovePlace = onMovePlace,
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxWidth(),
@@ -411,6 +430,38 @@ private fun DrawerHeader(
 }
 
 @Composable
+private fun DrawerSettingsButton(palette: WeatherPalette, onOpenSettings: () -> Unit, modifier: Modifier) {
+    val view = LocalView.current
+    Surface(color = palette.card, shape = MaterialTheme.shapes.extraSmall, modifier = modifier) {
+        Box(
+            modifier = Modifier.combinedClickable(
+                role = Role.Button,
+                onClick = {
+                    HapticUtil.performVirtualKeyHaptic(view)
+                    onOpenSettings()
+                },
+                onLongClick = {
+                    HapticUtil.performUIHaptic(view)
+                    if (SettingsRepository(view.context).isDeveloperModeEnabled()) {
+                        view.context.startActivity(SettingsActivity.developerOptionsIntent(view.context))
+                    } else {
+                        onOpenSettings()
+                    }
+                },
+            ),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.rounded_settings_24),
+                contentDescription = stringResource(R.string.weather_open_settings),
+                tint = palette.accent,
+                modifier = Modifier.size(24.dp),
+            )
+        }
+    }
+}
+
+@Composable
 private fun DrawerPortraitActionRow(
     refreshing: Boolean,
     shareEnabled: Boolean,
@@ -468,26 +519,7 @@ private fun DrawerPortraitActionRow(
                     }
                 }
             }
-            Surface(
-                onClick = {
-                    HapticUtil.performVirtualKeyHaptic(view)
-                    onOpenSettings()
-                },
-                color = palette.card,
-                shape = MaterialTheme.shapes.extraSmall,
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight(),
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        painter = painterResource(R.drawable.rounded_settings_24),
-                        contentDescription = stringResource(R.string.weather_open_settings),
-                        tint = palette.accent,
-                        modifier = Modifier.size(24.dp),
-                    )
-                }
-            }
+            DrawerSettingsButton(palette, onOpenSettings, Modifier.weight(1f).fillMaxHeight())
         }
     }
 }
@@ -544,24 +576,7 @@ private fun DrawerLandscapeActionColumn(
                     }
                 }
             }
-            Surface(
-                onClick = {
-                    HapticUtil.performVirtualKeyHaptic(view)
-                    onOpenSettings()
-                },
-                color = palette.card,
-                shape = MaterialTheme.shapes.extraSmall,
-                modifier = Modifier.size(ACTION_BUTTON_SIZE),
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        painter = painterResource(R.drawable.rounded_settings_24),
-                        contentDescription = stringResource(R.string.weather_open_settings),
-                        tint = palette.accent,
-                        modifier = Modifier.size(24.dp),
-                    )
-                }
-            }
+            DrawerSettingsButton(palette, onOpenSettings, Modifier.size(ACTION_BUTTON_SIZE))
         }
     }
 }
@@ -575,11 +590,29 @@ private fun LocationsCarousel(
     palette: WeatherPalette,
     onDevice: Boolean,
     onSelectPlace: (WeatherPlace) -> Unit,
+    onMovePlace: (Int, Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val view = LocalView.current
-    Box(
-        modifier = modifier,
+    val reorder = remember { ReorderState() }
+    val cards = remember { mutableMapOf<Int, Rect>() }
+    var origin by remember { mutableStateOf(Offset.Zero) }
+    // The carousel starts at the bottom, so the list shown while dragging is in reverse.
+    val last = places.lastIndex
+    BoxWithConstraints(
+        modifier = modifier
+            .onGloballyPositioned { origin = it.positionInRoot() }
+            .longPressReorder(
+                state = reorder,
+                count = places.size,
+                indexAt = { point ->
+                    val inRoot = point + origin
+                    cards.entries.filter { it.value.contains(inRoot) }
+                        .minByOrNull { (it.value.center - inRoot).getDistance() }
+                        ?.let { last - it.key } ?: ReorderState.NONE
+                },
+                onMove = { from, to -> onMovePlace(last - from, last - to) },
+            ),
         contentAlignment = Alignment.BottomStart,
     ) {
         if (places.isNotEmpty()) {
@@ -589,6 +622,7 @@ private fun LocationsCarousel(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
+                    .graphicsLayer { alpha = if (reorder.active) 0f else 1f }
                     .layout { measurable, constraints ->
                         val rotatedConstraints = Constraints(
                             minWidth = constraints.minHeight,
@@ -622,9 +656,11 @@ private fun LocationsCarousel(
                     }
                     val itemPalette = scenes?.let { rememberPlacePalette(item, palette) }
                     val textPalette = itemPalette ?: palette
+                    DisposableEffect(index) { onDispose { cards.remove(index) } }
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
+                            .onGloballyPositioned { cards[index] = it.boundsInRoot() }
                             .maskClip(itemShape)
                             .background(cardColor)
                             .then(if (itemPalette != null && current) Modifier.maskBorder(BorderStroke(CURRENT_BORDER, palette.accent), itemShape) else Modifier)
@@ -692,6 +728,70 @@ private fun LocationsCarousel(
                         }
                     }
                 }
+            }
+        }
+        if (reorder.active) {
+            val spacing = 4.dp
+            val itemHeight = minOf(CAROUSEL_ITEM_HEIGHT, maxHeight / places.size - spacing)
+            reorder.stride = with(LocalDensity.current) { (itemHeight + spacing).toPx() }
+            ReorderingPlaces(places.asReversed(), reorder, itemHeight, spacing, units, palette)
+        }
+    }
+}
+
+@Composable
+private fun ReorderingPlaces(
+    places: List<PlaceConditions>,
+    state: ReorderState,
+    itemHeight: Dp,
+    spacing: Dp,
+    units: WeatherUnits,
+    palette: WeatherPalette,
+) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(spacing)) {
+        places.forEachIndexed { index, item ->
+            val lifted = state.from == index
+            val target by remember(index) { derivedStateOf { if (state.from == index) 0f else state.translation(index) } }
+            val shift by animateFloatAsState(target, spring(stiffness = Spring.StiffnessMediumLow), label = "reorderShift")
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(itemHeight)
+                    .zIndex(if (lifted) 1f else 0f)
+                    .graphicsLayer {
+                        translationY = if (lifted) state.translation(index) else shift
+                        val scale = if (lifted) 1.04f else 1f
+                        scaleX = scale
+                        scaleY = scale
+                    }
+                    .background(
+                        if (lifted) palette.accent.copy(alpha = 0.3f).compositeOver(palette.card) else palette.card.compositeOver(palette.base),
+                        RoundedCornerShape(24.dp),
+                    )
+                    .padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text(
+                    text = DemoMode.name(item.place.name),
+                    color = palette.onBase,
+                    style = MaterialTheme.typography.bodyLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                WeatherIcon(
+                    condition = item.condition,
+                    isDay = item.isDay,
+                    tint = palette.accent,
+                    modifier = Modifier.size(26.dp),
+                    contentDescription = conditionLabel(LocalContext.current, item.condition),
+                )
+                Text(
+                    text = WeatherFormat.temperature(item.tempC, units.temperature),
+                    color = palette.onBase,
+                    style = MaterialTheme.typography.titleMedium,
+                )
             }
         }
     }

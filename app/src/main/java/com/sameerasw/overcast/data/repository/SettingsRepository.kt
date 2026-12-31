@@ -38,6 +38,7 @@ class SettingsRepository(
 
         const val KEY_WEATHER_PROVIDER = "weather_provider"
         const val KEY_WEATHER_FILL_GAPS = "weather_fill_gaps"
+        const val KEY_EARTHQUAKE_ALERTS = "earthquake_alerts_enabled"
         const val KEY_WEATHER_API_KEY = "weather_api_key"
         const val KEY_WEATHER_OPENMETEO_MODEL = "weather_openmeteo_model"
         const val KEY_SEARCH_ENGINE = "search_engine"
@@ -75,6 +76,8 @@ class SettingsRepository(
         const val KEY_FULL_LIGHT_MODE = "full_light_mode"
         const val KEY_USE_SYSTEM_FONT = "use_system_font"
         const val KEY_IMMERSIVE_MODE = "immersive_mode"
+        const val KEY_DRAWER_HINT = "drawer_swipe_hint"
+        const val KEY_HIDDEN_ALERTS = "hidden_alerts"
         const val KEY_LOCATION_AT_TOP = "location_at_top"
         const val KEY_LOCATIONS_EXPANDED = "locations_expanded"
         const val KEY_AI_PROVIDER = "ai_provider"
@@ -91,6 +94,7 @@ class SettingsRepository(
         const val KEY_SKY_ALERT = "sky_alert"
         const val KEY_SEVERE_ALERT = "severe_alert"
         const val KEY_OTHER_ALERT = "other_alert"
+        const val KEY_EARTHQUAKE_NOTIFICATION = "earthquake_notification"
         const val KEY_ALERT_HAPTICS = "alert_haptics"
         const val KEY_WALLPAPER_THEME = "wallpaper_theme"
         const val KEY_WALLPAPER_SMOOTH = "wallpaper_smooth"
@@ -186,6 +190,18 @@ class SettingsRepository(
 
 
 
+    // Entries are "expiry|id", so a hidden alert is forgotten once it would have gone anyway.
+    fun hiddenAlertIds(now: Long = System.currentTimeMillis()): Set<String> =
+        hiddenAlertEntries(now).map { it.substringAfter('|') }.toSet()
+
+    fun hideAlert(id: String, until: Long) =
+        prefs.edit().putStringSet(KEY_HIDDEN_ALERTS, hiddenAlertEntries(System.currentTimeMillis()) + "$until|$id").apply()
+
+    fun unhideAlerts() = prefs.edit().remove(KEY_HIDDEN_ALERTS).apply()
+
+    private fun hiddenAlertEntries(now: Long): Set<String> =
+        prefs.getStringSet(KEY_HIDDEN_ALERTS, null).orEmpty().filter { (it.substringBefore('|').toLongOrNull() ?: 0L) > now }.toSet()
+
     fun registerChangeListener(listener: SharedPreferences.OnSharedPreferenceChangeListener) =
         prefs.registerOnSharedPreferenceChangeListener(listener)
 
@@ -224,7 +240,12 @@ class SettingsRepository(
         WeatherWidgetUpdater.refreshPreview(appContext)
     }
     fun isImmersiveModeEnabled(): Boolean = getBoolean(KEY_IMMERSIVE_MODE, false)
-    fun setImmersiveModeEnabled(enabled: Boolean) = putBoolean(KEY_IMMERSIVE_MODE, enabled)
+    fun setImmersiveModeEnabled(enabled: Boolean) {
+        putBoolean(KEY_IMMERSIVE_MODE, enabled)
+        setDrawerHintPending(enabled)
+    }
+    fun isDrawerHintPending(): Boolean = getBoolean(KEY_DRAWER_HINT, false)
+    fun setDrawerHintPending(pending: Boolean) = putBoolean(KEY_DRAWER_HINT, pending)
     fun isShapedDetailsEnabled(): Boolean = getBoolean(KEY_SHAPED_DETAILS, true)
     fun setShapedDetailsEnabled(enabled: Boolean) = putBoolean(KEY_SHAPED_DETAILS, enabled)
     fun getDetailOrder(): List<String> = getString(KEY_DETAIL_ORDER)?.split(",").orEmpty()
@@ -243,6 +264,8 @@ class SettingsRepository(
 
     fun isFillGapsEnabled(): Boolean = getBoolean(KEY_WEATHER_FILL_GAPS, true)
     fun setFillGapsEnabled(enabled: Boolean) = putBoolean(KEY_WEATHER_FILL_GAPS, enabled)
+    fun isEarthquakeAlertsEnabled(): Boolean = getBoolean(KEY_EARTHQUAKE_ALERTS, true)
+    fun setEarthquakeAlertsEnabled(enabled: Boolean) = putBoolean(KEY_EARTHQUAKE_ALERTS, enabled)
 
     fun isWeatherExperimentalEnabled(): Boolean = isDeveloperModeEnabled()
 
@@ -467,6 +490,9 @@ class SettingsRepository(
 
     fun isSevereAlertEnabled(): Boolean = getBoolean(KEY_SEVERE_ALERT, true)
     fun setSevereAlertEnabled(enabled: Boolean) = putBoolean(KEY_SEVERE_ALERT, enabled)
+
+    fun isEarthquakeNotificationEnabled(): Boolean = getBoolean(KEY_EARTHQUAKE_NOTIFICATION, isSevereAlertEnabled())
+    fun setEarthquakeNotificationEnabled(enabled: Boolean) = putBoolean(KEY_EARTHQUAKE_NOTIFICATION, enabled)
 
     fun isOtherAlertEnabled(): Boolean = getBoolean(KEY_OTHER_ALERT, isSevereAlertEnabled())
     fun setOtherAlertEnabled(enabled: Boolean) = putBoolean(KEY_OTHER_ALERT, enabled)

@@ -1,0 +1,10 @@
+{
+  "name": "Kodaikanal",
+  "country": "India",
+  "latitude": 10.2381,
+  "longitude": 77.4892,
+  "radiusKm": 25,
+  "credit": "Hari",
+  "issue": 232,
+  "reviewed": true
+}

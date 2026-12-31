@@ -1,0 +1,10 @@
+{
+  "name": "Buenos Aires",
+  "country": "Argentina",
+  "latitude": -34.6084,
+  "longitude": -58.4243,
+  "radiusKm": 30,
+  "credit": "",
+  "issue": 212,
+  "reviewed": true
+}

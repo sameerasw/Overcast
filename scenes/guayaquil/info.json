@@ -1,0 +1,10 @@
+{
+  "name": "Guayaquil",
+  "country": "Ecuador",
+  "latitude": -2.1962,
+  "longitude": -79.8862,
+  "radiusKm": 30,
+  "credit": "",
+  "issue": 200,
+  "reviewed": true
+}

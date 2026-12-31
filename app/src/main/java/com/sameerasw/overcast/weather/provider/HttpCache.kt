@@ -20,11 +20,12 @@ internal object HttpCache {
 
     private val locks = ConcurrentHashMap<String, Mutex>()
     private val blockedHosts = ConcurrentHashMap<String, Long>()
-    @Volatile private var pruned = false
+    @Volatile private var lastPrunedAt = 0L
 
     // On disk so that restarts and reinstalls don't spend the providers' quotas again.
     suspend fun get(url: String, headers: Map<String, String> = emptyMap(), fresh: Boolean = false, load: suspend () -> String): String {
-        val key = hash(url + headers.entries.joinToString { "${it.key}=${it.value}" })
+        val headerKey = headers.entries.sortedBy { it.key }.joinToString("\n") { "${it.key}=${it.value}" }
+        val key = hash("$url\n$headerKey")
         return locks.getOrPut(key) { Mutex() }.withLock {
             val file = withContext(Dispatchers.IO) { File(directory(), key) }
             val frozen = SettingsRepository(OvercastApp.context).isApiFrozen()
@@ -72,9 +73,10 @@ internal object HttpCache {
     }
 
     private fun prune(directory: File?) {
-        if (pruned || SettingsRepository(OvercastApp.context).isApiFrozen()) return
-        pruned = true
-        val cutoff = System.currentTimeMillis() - DAY_MS
+        val now = System.currentTimeMillis()
+        if (now - lastPrunedAt < HOUR_MS || SettingsRepository(OvercastApp.context).isApiFrozen()) return
+        lastPrunedAt = now
+        val cutoff = now - DAY_MS
         directory?.listFiles()?.forEach { if (it.lastModified() < cutoff) it.delete() }
     }
 

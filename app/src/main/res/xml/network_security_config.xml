@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!-- tsunami.incois.gov.in leaves this intermediate out of its TLS chain. -->
+    <domain-config>
+        <domain includeSubdomains="false">tsunami.incois.gov.in</domain>
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="@raw/globalsign_rsa_ov_2018" />
+        </trust-anchors>
+    </domain-config>
+</network-security-config>

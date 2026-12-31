@@ -46,6 +46,17 @@ class WeatherPlaces(context: Context) {
         write(SettingsRepository.KEY_WEATHER_SAVED_PLACES, saved().filterNot { it.id == place.id })
     }
 
+    fun move(from: Int, to: Int): List<WeatherPlace> {
+        val places = saved().toMutableList()
+        if (from in places.indices && to in places.indices) {
+            places.add(to, places.removeAt(from))
+            write(SettingsRepository.KEY_WEATHER_SAVED_PLACES, places)
+        }
+        return places
+    }
+
+    fun reorder(places: List<WeatherPlace>) = write(SettingsRepository.KEY_WEATHER_SAVED_PLACES, places)
+
     fun addRecent(place: WeatherPlace) {
         if (isSaved(place)) return
         write(SettingsRepository.KEY_WEATHER_RECENT_PLACES, (listOf(place) + recent().filterNot { it.id == place.id }).take(MAX_RECENT))

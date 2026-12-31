@@ -75,6 +75,9 @@ object WeatherNotifications {
     private const val ID_SEVERE = 3103
     private const val ID_CONDITION = 3104
     private const val ID_EVENING = 3105
+    private const val ID_EARTHQUAKE = 3106
+    private const val EARTHQUAKE_PREFS = "earthquake_alerts"
+    private const val EARTHQUAKE_FRESH_MS = 6 * 60 * 60_000L
     private const val EVENING_RUN_WORK = "evening_summary_run"
     private const val EVENING_PICTURE_FROM_HOUR = 6
     private const val SEVERE_PREFS = "severe_alerts"
@@ -320,6 +323,7 @@ object WeatherNotifications {
     // Severe warnings are never held: Do Not Disturb silences them by itself, and the user can let that channel through.
     suspend fun checkAll(context: Context, snapshot: WeatherSnapshot) {
         checkOfficialAlerts(context, snapshot)
+        checkEarthquakes(context, snapshot)
         val held = listOf(checkRainSoon(context, snapshot), checkConditions(context, snapshot), checkSkyEvents(context, snapshot)).any { it }
         context.getSharedPreferences(HELD_PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_HELD, held).apply()
         scheduleHeldCheck(context, held)
@@ -502,10 +506,37 @@ object WeatherNotifications {
         editor.apply()
     }
 
-    private fun postAlert(context: Context, tag: String, alert: WeatherAlert, place: String?): Boolean = post(
+    fun cancelEarthquake(context: Context, id: String) = NotificationManagerCompat.from(context).cancel(id, ID_EARTHQUAKE)
+
+    private fun checkEarthquakes(context: Context, snapshot: WeatherSnapshot) {
+        if (!SettingsRepository(context).isEarthquakeNotificationEnabled() || !canPost(context)) return
+        val now = System.currentTimeMillis()
+        val prefs = context.getSharedPreferences(EARTHQUAKE_PREFS, Context.MODE_PRIVATE)
+        val announced = prefs.all.mapNotNull { (key, until) -> (until as? Long)?.takeIf { it > now }?.let { key to it } }.toMap()
+        val hidden = SettingsRepository(context).hiddenAlertIds(now)
+        // A quake already announced by an official warning doesn't get a second notification.
+        val settings = SettingsRepository(context)
+        val covered = snapshot.mergedAlerts(hidden, now)
+            .filter { if (it.isUrgent) settings.isSevereAlertEnabled() else settings.isOtherAlertEnabled() }
+            .flatMap { it.linked.orEmpty() }
+            .filter { it.occurredMillis != null }
+            .map { it.id }
+            .toSet()
+        covered.forEach { cancelEarthquake(context, it) }
+        val fresh = snapshot.recentEarthquakes(now).filter { alert ->
+            alert.id !in announced && alert.id !in hidden && alert.id !in covered && alert.occurredMillis?.let { now - it <= EARTHQUAKE_FRESH_MS } == true
+        }
+        val posted = fresh.filter { postAlert(context, it.id, it, snapshot.locationName, ID_EARTHQUAKE) }
+        val editor = prefs.edit().clear()
+        announced.forEach { (key, until) -> editor.putLong(key, until) }
+        posted.forEach { editor.putLong(it.id, it.expiresMillis ?: (now + DAY_MS)) }
+        editor.apply()
+    }
+
+    private fun postAlert(context: Context, tag: String, alert: WeatherAlert, place: String?, id: Int = ID_SEVERE): Boolean = post(
         context,
         alertChannel(context, alert),
-        ID_SEVERE,
+        id,
         alert.event,
         listOfNotNull(AlertTiming.label(context, alert), alert.headline.takeIf { it != alert.event } ?: alert.source).joinToString(" · "),
         picture = runCatching { AlertImageRenderer.banner(context, alert) }.getOrNull(),
@@ -524,6 +555,18 @@ object WeatherNotifications {
         WeatherSimulation.alertOf(kind, System.currentTimeMillis(), context),
         WeatherRepository.state.value.snapshot?.locationName,
     )
+
+    // Returns how many ongoing warnings and earthquakes were posted, or null if notifications are blocked.
+    fun postCurrentAlerts(context: Context): Int? {
+        if (!canPost(context)) return null
+        val snapshot = WeatherRepository.state.value.snapshot ?: return 0
+        val place = snapshot.locationName
+        val current = snapshot.mergedAlerts()
+        current.forEach {
+            if (it.occurredMillis == null) postAlert(context, alertTag(place, it), it, place) else postAlert(context, it.id, it, place, ID_EARTHQUAKE)
+        }
+        return current.size
+    }
 
     // The alert a tapped notification was about, if it's still running.
     internal fun findAlert(snapshot: WeatherSnapshot, tag: String, now: Long = System.currentTimeMillis(), context: Context? = null): WeatherAlert? {

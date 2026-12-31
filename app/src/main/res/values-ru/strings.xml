@@ -277,7 +277,7 @@
     <string name="wallpaper_clock_weight">Толщина</string>
     <string name="wallpaper_clock_width">Ширина</string>
     <string name="wallpaper_clock_stretch">Растяжение</string>
-    <string name="wallpaper_clock_letter_spacing"></string>
+    <string name="wallpaper_clock_letter_spacing">Межбуквенный интервал</string>
     <string name="wallpaper_clock_round">Скругление</string>
     <string name="wallpaper_clock_slant">Наклон</string>
     <string name="wallpaper_clock_grade">Степень</string>

@@ -112,7 +112,7 @@
     <string name="ai_about_gemini">Модели Google Gemini.</string>
     <string name="ai_about_openai">Модели OpenAI или любой другой сервер с совместимым API.</string>
     <string name="ai_about_openrouter">Модели от множества компаний под одним ключом.</string>
-    <string name="aqi_about_openmeteo">Индекс качества воздуха и загрязнения. Пыльца доступена в Европе.</string>
+    <string name="aqi_about_openmeteo">Индекс качества воздуха и загрязнения. Пыльца доступна в Европе.</string>
     <string name="radar_about_rainviewer">Анимированный радар недавних осадков в зоне действия метеорологических радаров.</string>
     <string name="radar_about_openweathermap">Статичная карта текущих осадков. Использует ключ OpenWeatherMap из источника погоды.</string>
     <string name="provider_worldwide">По всему миру</string>

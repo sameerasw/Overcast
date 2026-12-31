@@ -9,6 +9,7 @@
     <string name="weather_alert_until">Do %1$s</string>
     <string name="weather_api_key_title">Klucz API</string>
     <string name="weather_detail_cloud_cover">Zachmurzenie</string>
+    <string name="weather_detail_altitude">Wysokość</string>
     <string name="weather_detail_dew_point">Punkt rosy</string>
     <string name="weather_detail_gusts">Porywy</string>
     <string name="weather_detail_direction">Kierunek</string>
@@ -64,6 +65,8 @@
     <string name="weather_detail_visibility">Widoczność</string>
     <string name="weather_detail_wind">Wiatr</string>
     <string name="weather_effects_title">Efekty pogodowe</string>
+    <string name="weather_login_email">Adres e-mail</string>
+    <string name="weather_login_password">Hasło</string>
     <string name="weather_error_invalid_key">Nieprawidłowy klucz API</string>
     <string name="weather_error_location_permission">Uprawnienie do lokalizacji jest wymagane dla bieżącej lokalizacji</string>
     <string name="weather_error_missing_key">Dodaj klucz API w ustawieniach pogody</string>
@@ -95,6 +98,8 @@
     <string name="provider_about_metno">Norweski Instytut Meteorologiczny, źródło Yr.</string>
     <string name="provider_about_nws">Oficjalna prognoza pogody i ostrzeżenia w USA.</string>
     <string name="provider_about_imgw">Narodowa usługa pogody Polski. Odczyty ze stacji na żywo i oficjalne ostrzeżenia po polsku, z prognozą od Open-Meteo.</string>
+    <string name="provider_about_aemet">Hiszpański serwis pogodowy. 7-dniowa prognoza dla każdej gminy, godzina po godzinie dla pierwszych dwóch dni.</string>
+    <string name="provider_about_imd">Indyjski serwis pogodowy. 7-dniowa prognoza stacyjna, ze szczegółami cogodzinnymi Open-Meteo. Potrzebuje konta IMD, i IMD może akceptować tylko klucze z zatwierdzonych adresów IP.</string>
     <string name="provider_about_pirateweather">Zbudowano jako zastępstwo dla Dark Sky, używając publicznych modeli pogodowych.</string>
     <string name="provider_about_tomorrowio">Komercyjna usługa prognozy.</string>
     <string name="provider_about_visualcrossing">Komercyjna usługa co miesza stacje i modele prognozy.</string>
@@ -113,6 +118,8 @@
     <string name="provider_worldwide">Dostawca pogody Worldwide</string>
     <string name="provider_only_us">Prognoza tylko dla USA</string>
     <string name="provider_only_poland">Prognoza tylko dla Polski</string>
+    <string name="provider_only_spain">Tylko Hiszpania</string>
+    <string name="provider_only_india">Tylko Indie</string>
     <string name="provider_no_key">Brak klucza API</string>
     <string name="provider_needs_key">Potrzebny klucz API</string>
     <string name="provider_daily_forecast">Dzienna prognoza</string>
@@ -142,6 +149,7 @@
     <string name="weather_sim_time_dawn">Świt</string>
     <string name="weather_sim_time_day">Dzień</string>
     <string name="weather_sim_time_dusk">Zmierzch</string>
+    <string name="weather_sim_time_evening">Wieczór</string>
     <string name="weather_sim_time_night">Noc</string>
     <string name="weather_icon_style_title">Styl ikon</string>
     <string name="icon_pack_import">Importuj ikony</string>
@@ -171,6 +179,8 @@
     <string name="widget_card_description">Aktualna pogoda z prognozą godzinową</string>
     <string name="widget_details_label">Overcast szczegóły</string>
     <string name="widget_details_description">Prognoza godzinowa z wiatrem, deszczem, promieniowaniem UV i widocznością</string>
+    <string name="widget_stack_label">Overcast ułożony w stos</string>
+    <string name="widget_stack_description">Przewiń przez pogodę, jedna strona na raz</string>
     <string name="widget_pill_label">Kapsuła Overcast</string>
     <string name="widget_pill_description">Temperatura i warunki w kompaktowej formie</string>
     <string name="widget_config_location">Lokalizacja</string>
@@ -194,6 +204,7 @@
     <string name="widget_config_clock">Pokaż zegar</string>
     <string name="widget_clock_font_default">Domyślny</string>
     <string name="widget_clock_font_wide">Szeroki</string>
+    <string name="widget_config_scene">Grafika sceny lokalizacji</string>
     <string name="widget_pages_hidden">Ukryty</string>
     <string name="widget_page_summary">Podsumowanie</string>
     <string name="widget_page_simple">Aktualna pogoda</string>
@@ -253,8 +264,23 @@
     <string name="weather_choose_location">Wybierz lokalizację</string>
     <string name="share_action">Udostępnij</string>
     <string name="wallpaper_set">Żywe tło</string>
+    <string name="wallpaper_apply">Ustaw tapetę</string>
     <string name="wallpaper_smooth">Płynne animacje</string>
     <string name="wallpaper_effects">Pokazuj efekty pogodowe</string>
+    <string name="wallpaper_clock_12h">12-godzinny</string>
+    <string name="wallpaper_clock_24h">24-godzinny</string>
+    <string name="wallpaper_clock_behind_scene">Za kulisami</string>
+    <string name="wallpaper_clock_size">Rozmiar</string>
+    <string name="wallpaper_clock_vertical">Pozycja pionowa</string>
+    <string name="wallpaper_clock_horizontal">Pozycja pozioma</string>
+    <string name="wallpaper_clock_weight">Waga</string>
+    <string name="wallpaper_clock_width">Szerokość</string>
+    <string name="wallpaper_clock_stretch">Rozciągnięcie</string>
+    <string name="wallpaper_clock_letter_spacing">Odstępy między znakami</string>
+    <string name="wallpaper_clock_round">Zaokrąglenie</string>
+    <string name="wallpaper_clock_slant">Skos</string>
+    <string name="wallpaper_clock_grade">Stopień</string>
+    <string name="wallpaper_clock_opacity">Przezroczystość</string>
     <string name="wallpaper_description">Aktualna pogoda tam gdzie jesteś</string>
     <string name="sky_now">Teraz</string>
     <string name="sky_events_title">Zjawiska astronomiczne</string>
@@ -350,6 +376,8 @@
     <string name="onboarding_search_action">Szukaj</string>
     <string name="onboarding_allow">Zezwól</string>
     <string name="onboarding_finish">Zakończ</string>
+    <string name="dev_simulate_fireworks_title">Symuluj fajerwerki</string>
+    <string name="dev_simulate_sky_traffic_title">Symuluj ptaki i samoloty</string>
     <string name="dev_freeze_api_title">Zamróż dane API</string>
     <string name="dev_demo_mode_title">Tryb demonstracyjny</string>
     <string name="demo_location_name">Lokalizacja ukryta %1$d</string>
@@ -361,6 +389,7 @@
     <string name="dev_fetch_scenes_done">Sceny: %1$d, powtórzenie %2$d</string>
     <string name="dev_fetch_scenes_failed">Nie udało się pobrać scen</string>
     <!-- Required by the Yandex Weather terms (point 2.4); keep the wording. -->
+    <string name="weather_attribution_aemet">© AEMET, Państwowa Agencja Meteorologiczna</string>
     <string name="weather_attribution_yandex">Dane są dostarczane przez serwis Yandex Weather.</string>
     <string name="aqi_title">Jakość powietrza</string>
     <string name="aqi_provider_title">Dostawca jakości powietrza</string>
@@ -585,6 +614,7 @@
     <string name="weather_unit_in">cale</string>
     <string name="weather_unit_cm">centymetry</string>
     <string name="weather_unit_m">metry</string>
+    <string name="weather_unit_ft">stóp</string>
     <string name="weather_unit_s">s</string>
     <string name="weather_unit_h">h</string>
     <string name="weather_unit_flow">m³/s</string>
@@ -668,6 +698,9 @@
     <string name="condition_clear_sky">Czyste niebo</string>
     <string name="condition_mainly_clear">W większości czysto</string>
     <string name="condition_violent_rain_showers">Gwałtowne opady deszczu</string>
+    <string name="weather_error_aemet_region">AEMET obejmuje wyłącznie Hiszpanię</string>
+    <string name="weather_error_imd_region">IMD obejmuje wyłącznie Indie</string>
+    <string name="weather_error_imd_no_forecast">IMD nie ma prognozy dla tego miejsca</string>
     <string name="weather_error_nws_region">NWS obejmuje tylko Stany Zjednoczone</string>
     <string name="widget_preview_city">Nowy Jork, NY</string>
     <string name="widget_preview_rain">Deszcz zaczyna się za kwadrans</string>
@@ -722,6 +755,7 @@
     <string name="detail_about_vs_usual">Jak dziś porównuje się z czym jest normalne tutaj w tym okresie roku.</string>
     <string name="detail_about_rain_chance">Jak prawdopodobny jest w ogóle deszcz. Nie mówi nic o tym, jak ciężko czy jak długo będzie padać.</string>
     <string name="detail_about_uv">Siła promieniowania ultrafioletowego słońca. Od 3 do góry chronią skórę i oczy.</string>
+    <string name="detail_about_wind">Jak szybko powietrze porusza się i kierunek, z którego się wypływa.</string>
     <string name="detail_about_precipitation">Woda, która upadła ostatnio jako deszcz lub jako topniejąca śnieg. Czas jej pokrywy zależy od twojego źródła pogody.</string>
     <string name="detail_about_pressure">Ciężar powietrza nad tobą. Spadająca presja często przynosi nieosłonięte warunki pogodowe i rosnące ciche niebo.</string>
     <string name="detail_about_visibility">Jak daleko możesz wyraźnie zobaczyć. Mgła, połysk, deszcz i dym zmniejszają widok.</string>
@@ -731,6 +765,7 @@
     <string name="detail_about_daylight">Dzisiejszy czas między wschodem słońca a zachodem słońca.</string>
     <string name="detail_about_uv_protection">Godziny, w których promienie ultrafioletowe są wystarczająco silne, aby potrzebować ochrony przed słońcem.</string>
     <string name="detail_about_snow_depth">Jak głęboki jest śnieg leżący na ziemi.</string>
+    <string name="detail_about_altitude">Wysokość ziemi tutaj nad poziomem morza. Powietrze staje się cieńsze i zwykle chłodniejsze im wyższa.</string>
     <string name="detail_about_freezing_level">Wysokość, powyżej której powietrze jest poniżej zamrażania. Kiedy jest niskie, śniegowi łatwiej dotrzeć do ziemi.</string>
     <string name="detail_about_storm_risk">Jak gotowe jest powietrze do budowy burz. Wykres pokazuje CAPE, energię dostępną dla nich w J/kg.</string>
     <string name="activity_factor_temperature">Temperatura</string>
@@ -764,6 +799,7 @@
     <string name="simulation_kind_description">Symulowano ostrzeżenie o %1$s dla testowania jak pokazywane są alerty.</string>
     <string name="simulation_rain_heavy_later">Ulewa później</string>
     <string name="license_description_alert_server">Zbiera oficjalne ostrzeżenia pogodowe od biur wystawiających na całym świecie, hostowanych przez KDE.</string>
+    <string name="license_description_imd">Stacyjne prognozy i obserwacje dla Indii.</string>
     <string name="license_description_osm">©️ Współtwórcy OpenStreetMap. Znajduje polski okręg, do którego odnoszą się ostrzeżenia IMGW.</string>
     <string name="license_description_natural_earth">Linie nadbrzeżne rysowane na scenowej globie.</string>
     <string name="sky_constellation_andromeda">Andromeda</string>
@@ -859,11 +895,16 @@
     <string name="ai_chatgpt_account">Konto</string>
     <string name="ai_chatgpt_manage_account">Zarządzaj kontem</string>
     <string name="ai_chatgpt_sign_in_required">Zaloguj się \"wymagane\"</string>
+    <string name="ai_chatgpt_privacy_note">Kontekst pogody i Twoje pytania są wysyłane do OpenAI.</string>
+    <string name="ai_chatgpt_sign_in_failed">Dostęp do ChatGPT jest niedostępny. Zaloguj się ponownie w ustawieniach AI.</string>
     <string name="ai_chatgpt_continue">Kontynuuj z ChatGPT</string>
     <string name="ai_chatgpt_add_account">Dodaj kolejne konto</string>
     <string name="ai_chatgpt_sign_out">Wyloguj się</string>
     <string name="ai_chatgpt_select_account">Wybierz konto</string>
     <string name="ai_chatgpt_using_plan">Używanie planu ChatGPT</string>
+    <string name="ai_chatgpt_manage_usage">Zarządzaj użytkowaniem</string>
     <string name="ai_chatgpt_load_models">Odśwież dostępne modele</string>
+    <string name="ai_chatgpt_models_failed">Nie można pobrać dostępnych modeli. Spróbuj ponownie.</string>
+    <string name="ai_chatgpt_revoke_failed">Wylogowano lokalnie. Zdalne odwołanie nie może zostać potwierdzone; zarządzaj dostępem w ChatGPT.</string>
     <string name="ai_chatgpt_browser_wait">Dokończ logowanie ChatGPT w twojej przeglądarce.</string>
 </resources>

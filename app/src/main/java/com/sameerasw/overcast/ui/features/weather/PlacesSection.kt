@@ -1,5 +1,8 @@
 package com.sameerasw.overcast.ui.features.weather
 
+import com.sameerasw.overcast.ui.activities.SettingsActivity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import android.content.SharedPreferences
@@ -411,6 +414,38 @@ private fun DrawerHeader(
 }
 
 @Composable
+private fun DrawerSettingsButton(palette: WeatherPalette, onOpenSettings: () -> Unit, modifier: Modifier) {
+    val view = LocalView.current
+    Surface(color = palette.card, shape = MaterialTheme.shapes.extraSmall, modifier = modifier) {
+        Box(
+            modifier = Modifier.combinedClickable(
+                role = Role.Button,
+                onClick = {
+                    HapticUtil.performVirtualKeyHaptic(view)
+                    onOpenSettings()
+                },
+                onLongClick = {
+                    HapticUtil.performUIHaptic(view)
+                    if (SettingsRepository(view.context).isDeveloperModeEnabled()) {
+                        view.context.startActivity(SettingsActivity.developerOptionsIntent(view.context))
+                    } else {
+                        onOpenSettings()
+                    }
+                },
+            ),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.rounded_settings_24),
+                contentDescription = stringResource(R.string.weather_open_settings),
+                tint = palette.accent,
+                modifier = Modifier.size(24.dp),
+            )
+        }
+    }
+}
+
+@Composable
 private fun DrawerPortraitActionRow(
     refreshing: Boolean,
     shareEnabled: Boolean,
@@ -468,26 +503,7 @@ private fun DrawerPortraitActionRow(
                     }
                 }
             }
-            Surface(
-                onClick = {
-                    HapticUtil.performVirtualKeyHaptic(view)
-                    onOpenSettings()
-                },
-                color = palette.card,
-                shape = MaterialTheme.shapes.extraSmall,
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight(),
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        painter = painterResource(R.drawable.rounded_settings_24),
-                        contentDescription = stringResource(R.string.weather_open_settings),
-                        tint = palette.accent,
-                        modifier = Modifier.size(24.dp),
-                    )
-                }
-            }
+            DrawerSettingsButton(palette, onOpenSettings, Modifier.weight(1f).fillMaxHeight())
         }
     }
 }
@@ -544,24 +560,7 @@ private fun DrawerLandscapeActionColumn(
                     }
                 }
             }
-            Surface(
-                onClick = {
-                    HapticUtil.performVirtualKeyHaptic(view)
-                    onOpenSettings()
-                },
-                color = palette.card,
-                shape = MaterialTheme.shapes.extraSmall,
-                modifier = Modifier.size(ACTION_BUTTON_SIZE),
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        painter = painterResource(R.drawable.rounded_settings_24),
-                        contentDescription = stringResource(R.string.weather_open_settings),
-                        tint = palette.accent,
-                        modifier = Modifier.size(24.dp),
-                    )
-                }
-            }
+            DrawerSettingsButton(palette, onOpenSettings, Modifier.size(ACTION_BUTTON_SIZE))
         }
     }
 }

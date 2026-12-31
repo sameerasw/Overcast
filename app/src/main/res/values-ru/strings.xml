@@ -4,9 +4,9 @@
     <string name="action_refresh">Обновить</string>
     <string name="action_save">Сохранить</string>
     <string name="action_search">Поиск</string>
-    <string name="dev_simulate_weather_title">Имитация погоды</string>
+    <string name="dev_simulate_weather_title">Имитировать погоду</string>
     <string name="shorten_paste_button">Вставить</string>
-    <string name="weather_alert_until">До %1$s</string>
+    <string name="weather_alert_until">До\u00a0%1$s</string>
     <string name="weather_api_key_title">API-ключ</string>
     <string name="weather_detail_cloud_cover">Облачность</string>
     <string name="weather_detail_altitude">Высота</string>
@@ -253,7 +253,7 @@
     <string name="developer_options_title">Для\u00a0разработчиков</string>
     <string name="developer_options_enabled">Режим разработчика включён</string>
     <string name="developer_options_disabled">Режим разработчика выключен</string>
-    <string name="dev_simulate_alerts_title">Имитация предупреждений</string>
+    <string name="dev_simulate_alerts_title">Имитировать предупреждения</string>
     <string name="dev_send_alert_title">Отправить тестовое предупреждение</string>
     <string name="action_clear">Очистить</string>
     <string name="weather_section_saved">Сохранённые</string>
@@ -346,13 +346,13 @@
     <string name="scene_contribute">Участие</string>
     <string name="contribute_translate">Помогите перевести Overcast</string>
     <string name="contribute_translate_description">Принесите свой язык в приложение</string>
-    <string name="contribute_scene">Добавьте фон вашего места</string>
-    <string name="contribute_scene_description">Графика на фоне</string>
+    <string name="contribute_scene">Добавьте сцену вашего места</string>
+    <string name="contribute_scene_description">Графика, показанная на фоне</string>
     <string name="scene_contribute_message">Открывает публичную проблему на GitHub под вашим аккаунтом, где вы добавите фото. Только выбранное место заполнено.</string>
     <string name="scene_contribute_open">Открыть GitHub</string>
     <string name="scene_contribute_exists">Уже на планете</string>
     <string name="scene_contribute_search_failed">Не удалось найти места</string>
-    <string name="dev_simulate_location_title">Имитация типа местности</string>
+    <string name="dev_simulate_location_title">Имитировать тип местности</string>
     <string name="precise_location_title">Точность местоположения</string>
     <string name="precise_location_on">Точное</string>
     <string name="precise_location_off">Примерное</string>
@@ -513,8 +513,8 @@
     <string name="guidance_umbrella_from">Да, дождь с\u00a0%1$s</string>
     <string name="guidance_umbrella_maybe">Возможно: вероятность %1$d%% около %2$s</string>
     <string name="guidance_umbrella_no">Нет, до\u00a0%1$s без\u00a0дождя</string>
-    <string name="guidance_run">Когда лучше бегать?</string>
-    <string name="guidance_ride">Когда лучше кататься?</string>
+    <string name="guidance_run">Лучше всего бегать</string>
+    <string name="guidance_ride">Лучше всего кататься</string>
     <string name="guidance_now_good">Прямо сейчас</string>
     <string name="guidance_best_at">%1$s, %2$s</string>
     <string name="guidance_not_today">Сегодня не\u00a0лучший день</string>
@@ -522,7 +522,7 @@
     <string name="guidance_laundry_yes">Да, погода подходит</string>
     <string name="guidance_laundry_until">Да, до\u00a0%1$s</string>
     <string name="guidance_wait_until">Подождите до\u00a0%1$s</string>
-    <string name="guidance_stars">Наблюдать звёзды сегодня?</string>
+    <string name="guidance_stars">Наблюдать сегодня за звёздами?</string>
     <string name="guidance_stars_at">Яснее всего около %1$s</string>
     <string name="guidance_stars_cloudy">Сегодня слишком облачно</string>
     <string name="guidance_sunscreen">Нужен солнцезащитный крем?</string>
@@ -776,7 +776,7 @@
     <string name="activity_about_ride">Оценка на\u00a0ближайшие 3 часа. Для\u00a0велопрогулок лучше подходит температура от\u00a0%1$s до\u00a0%2$s, сухая погода и\u00a0слабый ветер. Плохое качество воздуха также снижает оценку.</string>
     <string name="activity_about_laundry">Оценка на\u00a0ближайшие 6 часов. Бельё лучше сохнет без\u00a0дождя, при низкой влажности, движении воздуха, тепле и\u00a0солнечном свете в\u00a0дневное время.</string>
     <string name="activity_about_stars">Оценка на\u00a0ближайшие 3 часа. Звёзды лучше видны на\u00a0тёмном ясном небе при низкой влажности и\u00a0слабом лунном свете.</string>
-    <string name="activity_about_umbrella" formatted="false">Оценивает ближайшие 12 часов. Вероятность дождя или заметных осадков от 50%\u00a0— «да», от 30%\u00a0— «возможно».</string>
+    <string name="activity_about_umbrella" formatted="false">Оценка на ближайшие 12 часов. Вероятность дождя или заметных осадков от 50%\u00a0— «да», от 30%\u00a0— «возможно».</string>
     <string name="activity_about_sunscreen">Показывает, когда сила ультрафиолетовых лучей требует защиту кожи.</string>
     <string name="simulation_scene_snowy_mountains">Заснеженные горы</string>
     <string name="alert_kind_tornado">Торнадо</string>

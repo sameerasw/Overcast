@@ -9,6 +9,7 @@
     <string name="weather_alert_until">Até %1$s</string>
     <string name="weather_api_key_title">Chave da API</string>
     <string name="weather_detail_cloud_cover">Nebulosidade</string>
+    <string name="weather_detail_altitude">Altitude</string>
     <string name="weather_detail_dew_point">Ponto de orvalho</string>
     <string name="weather_detail_gusts">Rajadas</string>
     <string name="weather_detail_direction">Direção</string>
@@ -64,6 +65,8 @@
     <string name="weather_detail_visibility">Visibilidade</string>
     <string name="weather_detail_wind">Vento</string>
     <string name="weather_effects_title">Efeitos de clima</string>
+    <string name="weather_login_email">Email</string>
+    <string name="weather_login_password">Senha</string>
     <string name="weather_error_invalid_key">A chave da API foi rejeitada</string>
     <string name="weather_error_location_permission">A permissão de localização é necessária para a localização atual</string>
     <string name="weather_error_missing_key">Adicione uma chave de API nas opções de clima</string>
@@ -113,6 +116,8 @@
     <string name="provider_worldwide">Global</string>
     <string name="provider_only_us">Apenas Estados Unidos</string>
     <string name="provider_only_poland">Apenas Polônia</string>
+    <string name="provider_only_spain">Apenas Espanha</string>
+    <string name="provider_only_india">Apenas Índia</string>
     <string name="provider_no_key">Sem chave de API</string>
     <string name="provider_needs_key">Exige chave de API</string>
     <string name="provider_daily_forecast">Previsão diária</string>
@@ -142,6 +147,7 @@
     <string name="weather_sim_time_dawn">Amanhecer</string>
     <string name="weather_sim_time_day">Dia</string>
     <string name="weather_sim_time_dusk">Anoitecer</string>
+    <string name="weather_sim_time_evening">Noite</string>
     <string name="weather_sim_time_night">Noite</string>
     <string name="weather_icon_style_title">Estilo dos ícones</string>
     <string name="icon_pack_import">Importar ícones</string>
@@ -258,6 +264,19 @@
     <string name="wallpaper_set">Planos de fundo animados</string>
     <string name="wallpaper_smooth">Animações suaves</string>
     <string name="wallpaper_effects">Exibir efeitos de clima</string>
+    <string name="wallpaper_clock_12h">12 horas</string>
+    <string name="wallpaper_clock_24h">24 horas</string>
+    <string name="wallpaper_clock_size">Tamanho</string>
+    <string name="wallpaper_clock_vertical">Posição vertical</string>
+    <string name="wallpaper_clock_horizontal">Posição horizontal</string>
+    <string name="wallpaper_clock_weight">Peso</string>
+    <string name="wallpaper_clock_width">Largura</string>
+    <string name="wallpaper_clock_stretch">Esticar</string>
+    <string name="wallpaper_clock_letter_spacing">Espaçamento entre letras</string>
+    <string name="wallpaper_clock_round">Redondeza</string>
+    <string name="wallpaper_clock_slant">Inclinação</string>
+    <string name="wallpaper_clock_grade">Nota</string>
+    <string name="wallpaper_clock_opacity">Opacidade</string>
     <string name="wallpaper_description">Clima ao vivo de onde você está</string>
     <string name="sky_now">Agora</string>
     <string name="sky_events_title">Eventos do céu</string>
@@ -353,6 +372,7 @@
     <string name="onboarding_search_action">Buscar</string>
     <string name="onboarding_allow">Permitir</string>
     <string name="onboarding_finish">Finalizar</string>
+    <string name="dev_simulate_fireworks_title">Simular fogos de artifício</string>
     <string name="dev_freeze_api_title">Congelar dados da API</string>
     <string name="dev_demo_mode_title">Modo de demonstração</string>
     <string name="demo_location_name">Localização ocultada %1$d</string>
@@ -584,6 +604,7 @@
     <string name="weather_unit_in">pol</string>
     <string name="weather_unit_cm">cm</string>
     <string name="weather_unit_m">m</string>
+    <string name="weather_unit_ft">pés</string>
     <string name="weather_unit_s">s</string>
     <string name="weather_unit_h">h</string>
     <string name="weather_unit_flow">m3/s</string>
@@ -667,6 +688,7 @@
     <string name="condition_clear_sky">Céu limpo</string>
     <string name="condition_mainly_clear">Predominantemente limpo</string>
     <string name="condition_violent_rain_showers">Pancadas de chuva violentas</string>
+    <string name="weather_error_aemet_region">AEMET cobre apenas a Espanha</string>
     <string name="weather_error_nws_region">O NWS cobre apenas os Estados Unidos</string>
     <string name="widget_preview_city">Nova Iorque, NY</string>
     <string name="widget_preview_rain">Chuva começando em cerca de 15 min</string>

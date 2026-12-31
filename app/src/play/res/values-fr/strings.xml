@@ -1,2 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources></resources>
+<resources>
+    <string name="supporter_section">Soutien</string>
+    <string name="supporter_buy">Soutenir Overcast</string>
+    <string name="supporter_active">Vous soutenez Overcast</string>
+    <string name="supporter_pending">En attente</string>
+    <string name="supporter_restore">Restaurer l\'achat</string>
+    <string name="supporter_restored">Achat restauré</string>
+    <string name="supporter_none_found">Aucun achat trouvé</string>
+    <string name="supporter_bought_app">J\'ai acheté l\'application avant qu\'elle ne soit gratuite</string>
+    <string name="supporter_find_order">Recherchez « GPA » dans vos e-mails pour retrouver le reçu Google Play d\'Overcast, puis saisissez ici le numéro de commande qui y figure.</string>
+    <string name="supporter_check_order">Vérifier la commande</string>
+    <string name="supporter_activate_now">Activer provisoirement</string>
+    <string name="supporter_activate_now_description">Il faudra peut-être le refaire plus tard</string>
+    <string name="supporter_contact_promo">Demander un code promo</string>
+    <string name="supporter_contact_promo_description">Pour l\'activer facilement, une fois pour toutes</string>
+    <string name="supporter_order_number">Numéro de commande Google Play</string>
+    <string name="supporter_order_not_found">Aucune commande payée ne correspond à ce numéro</string>
+    <string name="supporter_unavailable">Les achats Google Play sont indisponibles pour le moment</string>
+    <string name="app_icon_title">Icône de l\'application</string>
+    <string name="app_icon_default">Par défaut</string>
+    <string name="app_icon_cloud">Nuage</string>
+    <string name="app_icon_dusk">Crépuscule</string>
+    <string name="app_icon_midnight">Minuit</string>
+    <string name="app_icon_aurora">Aurore</string>
+    <string name="app_icon_mono">Monochrome</string>
+</resources>

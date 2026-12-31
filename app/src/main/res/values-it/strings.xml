@@ -85,6 +85,7 @@
     <string name="weather_location_device">Posizione corrente</string>
     <string name="weather_not_loaded">Ancora non caricato</string>
     <string name="weather_provider_title">Provider meteo</string>
+    <string name="radar_about_openweathermap">Una mappa statica della pioggia attuale. Utilizza la tua chiave OpenWeatherMap del fornitore meteo.</string>
     <string name="provider_unavailable_here">Non disponibile per la tua posizione</string>
     <string name="icon_pack_error_size">Il pacchetto di icone è troppo pesante</string>
     <string name="icon_pack_error_no_icons">Icone meteo non trovate. Controlla i nomi dei file nel file zip.</string>
@@ -129,9 +130,15 @@
     <string name="weather_detail_rain_hours">Ore di pioggia</string>
     <string name="weather_detail_sunshine">Ore di sole</string>
     <string name="weather_detail_daylight">Ore di luce</string>
+    <string name="nowcast_rain_starting">Pioggia in arrivo tra circa %1$d min</string>
     <string name="insight_vs_usual">Oggi vs norma</string>
     <string name="insight_warmer">%1$s più caldo</string>
     <string name="trend_title">Prossime 24 ore</string>
+    <string name="guidance_umbrella_from">Sì, pioggia dalle %1$s</string>
+    <string name="change_title">Previsioni aggiornate</string>
+    <string name="change_rain_new">Pioggia ora prevista dalle %1$s</string>
+    <string name="change_rain_moved">Pioggia ora prevista dalle %1$s(prima era alle %2$s)</string>
+    <string name="notify_rain_from">Pioggia dalle %1$s</string>
     <string name="day_trend_title">Storico e previsioni</string>
     <string name="day_trend_upcoming">Previsioni</string>
     <string name="day_trend_history">Storico</string>
@@ -150,7 +157,13 @@
     <!-- Localized display units, directions and sky-event names. -->
     <!-- Settings, simulation labels and built-in credits. -->
     <string name="simulation_weather_rain">Pioggia</string>
+    <string name="simulation_weather_heavy_rain">Pioggia intensa</string>
     <!-- Additional built-in weather descriptions and localized diagnostics. -->
+    <string name="widget_preview_rain">Pioggia in arrivo tra circa 15 min</string>
+    <string name="nowcast_title_starting">Pioggia in arrivo a breve</string>
+    <string name="nowcast_heavy">Intensa</string>
+    <string name="nowcast_from_until">Pioggia %1$s dalle %2$s fino alle %3$s</string>
+    <string name="nowcast_from_past">Pioggia %1$s dalle %2$s che prosegue oltre le %3$s</string>
     <string name="detail_chart_daily">Prossimi giorni</string>
     <string name="detail_about_vs_usual">Confronto tra la giornata di oggi e ciò che è normale qui in questo periodo dell\'anno.</string>
     <string name="detail_about_precipitation">Acqua caduta di recente sotto forma di pioggia o neve sciolta. L\'intervallo di tempo coperto dipende dal fornitore dei dati meteo.</string>
@@ -160,4 +173,5 @@
     <string name="activity_factor_temperature">Temperatura</string>
     <string name="activity_about_laundry">Il punteggio si riferisce alle prossime 6 ore. Il bucato si asciuga al meglio senza pioggia, con aria secca e ventilata, caldo, sole e luce del giorno.</string>
     <string name="alert_kind_rain">Pioggia</string>
+    <string name="simulation_rain_heavy_later">Pioggia intensa più tardi</string>
 </resources>

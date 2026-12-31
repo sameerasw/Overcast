@@ -1,0 +1,16 @@
+{
+  "name": "San Francisco",
+  "country": "United States",
+  "latitude": 37.7577321,
+  "longitude": -122.4581995,
+  "radiusKm": 10,
+  "credit": "Kainoa Kanter",
+  "issue": 278,
+  "planes": [
+    2,
+    5,
+    10,
+    21,
+    8
+  ]
+}

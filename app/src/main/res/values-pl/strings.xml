@@ -234,7 +234,7 @@
     <string name="settings_page_display">Wyświetlanie i zachowanie</string>
     <string name="settings_page_notifications">Powiadomienia i ostrzeżenia</string>
     <string name="settings_page_ai">Prognoza SI</string>
-    <string name="developed_by_format">Stworzone przez %1$s\n z ❤\uFE0F z \uD83C\uD83C\uD83C\uD83C</string>
+    <string name="developed_by_format">Stworzone przez %1$s\n z ❤\uFE0F z \uD83C\uDDF1\uD83C\uDDF0</string>
     <string name="action_website">Strona</string>
     <string name="action_contact">Kontakt</string>
     <string name="label_other_apps">Pozostałe aplikacje</string>
@@ -259,6 +259,7 @@
     <string name="weather_section_saved">Zapisano</string>
     <string name="weather_section_recent">Ostatnie</string>
     <string name="weather_place_save">Zapisz</string>
+    <string name="weather_places_reorder">Zmień kolejność</string>
     <string name="weather_place_remove_saved">Usuń z zapamiętanych</string>
     <string name="weather_place_remove_recent">Usuń</string>
     <string name="weather_choose_location">Wybierz lokalizację</string>
@@ -294,10 +295,10 @@
     <string name="sky_dark_skies">Najciemniejsze nocne niebo</string>
     <string name="sky_solar_eclipse">%1$s zaćmienie słoneczne</string>
     <string name="sky_lunar_eclipse">%1$s zaćmienie księżyca</string>
-    <string name="sky_eclipse_total">Całkowite zaćmienie</string>
-    <string name="sky_eclipse_partial">Częściowe zaćmienie</string>
-    <string name="sky_eclipse_annular">Zaćmienie obrączkowe</string>
-    <string name="sky_eclipse_penumbral">Zaćmienie półcieniowe</string>
+    <string name="sky_eclipse_total">Całkowite</string>
+    <string name="sky_eclipse_partial">Częściowe</string>
+    <string name="sky_eclipse_annular">Obrączkowe</string>
+    <string name="sky_eclipse_penumbral">Półcieniowe</string>
     <string name="sky_where_night">Widoczne nocą</string>
     <string name="compass_n">N</string>
     <string name="compass_ne">NE</string>
@@ -597,6 +598,8 @@
     <string name="nowcast_now">Teraz</string>
     <string name="dev_send_notification">Wyślij powiadomienie teraz</string>
     <string name="dev_notification_sent">Wysłano powiadomienie</string>
+    <string name="dev_test_alert_current">Obecnie</string>
+    <string name="dev_no_current_alerts">Obecnie brak alertów</string>
     <string name="dev_notification_blocked">Powiadomienia Overcast są wyłączone.</string>
     <string name="dev_notification_no_weather">Na razie brak załadowanej pogody</string>
     <!-- Localized display units, directions and sky-event names. -->
@@ -738,6 +741,7 @@
     <string name="content_desc_drag_reorder">Przeciągnij by zmienić kolejność</string>
     <string name="island_dynamic_info">Dynamiczny wyświetlacz informacji</string>
     <string name="action_more">Więcej</string>
+    <string name="drawer_swipe_hint">Przesuń w prawo do menu</string>
     <string name="immersive_mode_title">Tryb imersyjny</string>
     <string name="backup_title">Zrób kopię zapasową danych</string>
     <string name="backup_action">Kopia zapasowa</string>
@@ -779,6 +783,14 @@
     <string name="activity_about_umbrella" formatted="false">Widoki na następne 12 godzin. 50% szans na deszcz lub mierzalny deszcz oznacza tak, a 30% oznacza być może tak.</string>
     <string name="activity_about_sunscreen">Pokazuje kiedy promienie ultrafioletowe słońca są wystarczająco silne, że skóra potrzebuje ochrony.</string>
     <string name="simulation_scene_snowy_mountains">Śnieżne góry</string>
+    <string name="alert_kind_earthquake">trzęsieniu ziemi</string>
+    <string name="alert_dismiss">Ignoruj</string>
+    <string name="alerts_unhide">Pokaż alerty</string>
+    <string name="earthquake_alerts_title">Alerty o trzęsieniu ziemi</string>
+    <string name="earthquake_tsunami_bulletin">Biuletyn tsunami w Indiach (INCOIS)</string>
+    <string name="earthquake_tsunami_notice">Nie możemy potwierdzić, czy istnieje zagrożenie tsunami. Trzymaj się na bieżąco z oficjalnymi ostrzeżeniami.</string>
+    <string name="earthquake_title">M %1$s trzęsienie ziemi • %2$s</string>
+    <string name="earthquake_depth">Głębokość %1$s</string>
     <string name="alert_kind_tornado">tornadzie</string>
     <string name="alert_kind_coastal">zagrożeniu dla wybrzeży</string>
     <string name="alert_kind_hurricane">huraganie</string>
@@ -799,6 +811,7 @@
     <string name="simulation_kind_description">Symulowano ostrzeżenie o %1$s dla testowania jak pokazywane są alerty.</string>
     <string name="simulation_rain_heavy_later">Ulewa później</string>
     <string name="license_description_alert_server">Zbiera oficjalne ostrzeżenia pogodowe od biur wystawiających na całym świecie, hostowanych przez KDE.</string>
+    <string name="license_description_usgs">Ostatnie trzęsienia ziemi w pobliżu twojej lokalizacji.</string>
     <string name="license_description_imd">Stacyjne prognozy i obserwacje dla Indii.</string>
     <string name="license_description_osm">©️ Współtwórcy OpenStreetMap. Znajduje polski okręg, do którego odnoszą się ostrzeżenia IMGW.</string>
     <string name="license_description_natural_earth">Linie nadbrzeżne rysowane na scenowej globie.</string>

@@ -81,7 +81,7 @@ class WeatherSharingFormatTest {
 
     @Test
     fun `gadgetbridge payload uses its units`() {
-        val bytes = GadgetbridgeWeather.payload(snapshot, "Kandy", isCurrentLocation = true, now = now, zone = zone)
+        val bytes = GadgetbridgeWeather.payload(GadgetbridgeWeather.place(snapshot, "Kandy", isCurrentLocation = true, now = now, zone = zone))
         val place = JsonParser.parseString(GZIPInputStream(bytes.inputStream()).reader().readText()).asJsonArray.single().asJsonObject
         assertEquals("Kandy", place["location"].asString)
         assertEquals(300, place["currentTemp"].asInt)

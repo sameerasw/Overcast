@@ -58,14 +58,18 @@ object WeatherSharing {
         val app = context.applicationContext
         val now = System.currentTimeMillis()
         val snapshot = WeatherRepository.state.value.snapshot?.atTime(now) { WeatherFormat.conditionLabel(app, it) } ?: return
-        val payload = GadgetbridgeWeather.payload(
+        val place = GadgetbridgeWeather.place(
             snapshot,
             location = DemoMode.name(snapshot.locationName),
             isCurrentLocation = SettingsRepository(app).getWeatherLocationMode() != "manual",
             now = now,
             zone = WeatherTime.zoneOf(snapshot),
         )
-        app.sendBroadcast(Intent(GadgetbridgeWeather.ACTION).setPackage(packageName).putExtra(GadgetbridgeWeather.EXTRA_GZ, payload))
+        val intent = Intent(GadgetbridgeWeather.ACTION)
+            .setPackage(packageName)
+            .putExtra(GadgetbridgeWeather.EXTRA_GZ, GadgetbridgeWeather.payload(place))
+            .putExtra(GadgetbridgeWeather.EXTRA_JSON, place.toString())
+        app.sendBroadcast(intent)
     }
 
     private fun announce(app: Context) {

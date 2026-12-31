@@ -24,9 +24,10 @@ import kotlin.math.roundToInt
 internal object GadgetbridgeWeather {
     const val ACTION = "nodomain.freeyourgadget.gadgetbridge.ACTION_GENERIC_WEATHER"
     const val EXTRA_GZ = "WeatherGz"
+    const val EXTRA_JSON = "WeatherJson"
 
-    fun payload(snapshot: WeatherSnapshot, location: String, isCurrentLocation: Boolean, now: Long, zone: ZoneId): ByteArray {
-        val places = JsonArray().apply { add(place(snapshot, location, isCurrentLocation, now, zone)) }
+    fun payload(place: JsonObject): ByteArray {
+        val places = JsonArray().apply { add(place) }
         val bytes = ByteArrayOutputStream()
         GZIPOutputStream(bytes).use { it.write(places.toString().toByteArray()) }
         return bytes.toByteArray()

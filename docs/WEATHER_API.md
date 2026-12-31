@@ -163,6 +163,7 @@ Overcast can send the weather to apps that receive [Gadgetbridge's weather broad
 
 - Action: `nodomain.freeyourgadget.gadgetbridge.ACTION_GENERIC_WEATHER`
 - Extra: `WeatherGz`, a gzipped JSON array with one place
+- Extra: `WeatherJson`, the same place as a JSON string, for apps that only read the older format
 
 It's sent when a toggle is turned on and after every weather update.
 

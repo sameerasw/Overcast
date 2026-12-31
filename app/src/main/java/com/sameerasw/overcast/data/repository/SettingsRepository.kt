@@ -76,6 +76,7 @@ class SettingsRepository(
         const val KEY_FULL_LIGHT_MODE = "full_light_mode"
         const val KEY_USE_SYSTEM_FONT = "use_system_font"
         const val KEY_IMMERSIVE_MODE = "immersive_mode"
+        const val KEY_DRAWER_HINT = "drawer_swipe_hint"
         const val KEY_LOCATION_AT_TOP = "location_at_top"
         const val KEY_LOCATIONS_EXPANDED = "locations_expanded"
         const val KEY_AI_PROVIDER = "ai_provider"
@@ -226,7 +227,12 @@ class SettingsRepository(
         WeatherWidgetUpdater.refreshPreview(appContext)
     }
     fun isImmersiveModeEnabled(): Boolean = getBoolean(KEY_IMMERSIVE_MODE, false)
-    fun setImmersiveModeEnabled(enabled: Boolean) = putBoolean(KEY_IMMERSIVE_MODE, enabled)
+    fun setImmersiveModeEnabled(enabled: Boolean) {
+        putBoolean(KEY_IMMERSIVE_MODE, enabled)
+        setDrawerHintPending(enabled)
+    }
+    fun isDrawerHintPending(): Boolean = getBoolean(KEY_DRAWER_HINT, false)
+    fun setDrawerHintPending(pending: Boolean) = putBoolean(KEY_DRAWER_HINT, pending)
     fun isShapedDetailsEnabled(): Boolean = getBoolean(KEY_SHAPED_DETAILS, true)
     fun setShapedDetailsEnabled(enabled: Boolean) = putBoolean(KEY_SHAPED_DETAILS, enabled)
     fun getDetailOrder(): List<String> = getString(KEY_DETAIL_ORDER)?.split(",").orEmpty()

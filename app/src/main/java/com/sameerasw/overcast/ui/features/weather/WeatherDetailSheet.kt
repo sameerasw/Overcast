@@ -748,6 +748,13 @@ fun WeatherScreen(
                 )
             }
         }
+        val hintPending = rememberDrawerHintPending()
+        val showDrawerHint = hintPending && immersiveMode && snapshot != null && !drawerVisible && !sheetOpen && !mapHost.active &&
+            forecastSheetTarget == null && pagerState.currentPage == 0 && !immersive
+        val drawerNudge = rememberDrawerNudge(showDrawerHint && !compatibility, with(density) { DRAWER_NUDGE_DISTANCE.toPx() })
+        LaunchedEffect(drawerOpen) {
+            if (drawerOpen) SettingsRepository(context).setDrawerHintPending(false)
+        }
         var places by remember { mutableStateOf<List<PlaceConditions>>(emptyList()) }
         LaunchedEffect(snapshot?.updatedAt, showLocations) {
             if (!showLocations) {
@@ -909,7 +916,7 @@ fun WeatherScreen(
                     .fillMaxSize()
                     .graphicsLayer {
                         transformOrigin = if (hasFold) TransformOrigin(if (isRtlLocale()) 1f else 0f, 0.5f) else TransformOrigin.Center
-                        translationX = rtlSign * drawerP * drawerSlidePx
+                        translationX = rtlSign * (drawerP * drawerSlidePx + drawerNudge.value)
                         scaleX = drawerScale
                         scaleY = drawerScale
                         if (drawerP > 0f) {
@@ -1639,6 +1646,18 @@ fun WeatherScreen(
                     leftPaneFraction = leftFraction.takeIf { hasFold },
                 )
             }
+            if (showDrawerHint) {
+                DrawerHintPill(
+                    onClick = {
+                        HapticUtil.performVirtualKeyHaptic(view)
+                        settleDrawer(1f)
+                    },
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .navigationBarsPadding()
+                        .padding(bottom = 24.dp),
+                )
+            }
             if (drawerVisible && !pagerState.isScrollInProgress) {
                 val closeLabel = stringResource(R.string.sky_view_close)
                 Box(
@@ -1727,6 +1746,7 @@ internal fun WeatherSnapshot.atSkyTime(time: Long): WeatherSnapshot =
     skyState(this, time)?.let { (_, isSun) -> copy(isDay = isSun) } ?: this
 
 internal val SKY_HEIGHT = 360.dp
+private val DRAWER_NUDGE_DISTANCE = 28.dp
 private val SKY_BODY_RADIUS = 20.dp
 private val LOCATION_TOP_GAP = 14.dp
 private val LOCATION_HEIGHT = 52.dp

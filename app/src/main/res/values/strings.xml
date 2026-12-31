@@ -751,6 +751,7 @@
     <string name="content_desc_drag_reorder">Drag to reorder</string>
     <string name="island_dynamic_info">Dynamic info display</string>
     <string name="action_more">More</string>
+    <string name="drawer_swipe_hint">Swipe right for the menu</string>
     <string name="immersive_mode_title">Immersive mode</string>
     <string name="backup_title">Back up data</string>
     <string name="backup_action">Back up</string>

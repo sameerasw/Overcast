@@ -9,6 +9,7 @@
     <string name="weather_alert_until">Fino a %1$s</string>
     <string name="weather_api_key_title">Chiave API</string>
     <string name="weather_detail_cloud_cover">Copertura nuvolosa</string>
+    <string name="weather_detail_altitude">Altitudine</string>
     <string name="weather_detail_dew_point">Punto di rugiada</string>
     <string name="weather_detail_gusts">Raffiche</string>
     <string name="weather_detail_direction">Direzione</string>
@@ -64,6 +65,8 @@
     <string name="weather_detail_visibility">Visibilità</string>
     <string name="weather_detail_wind">Vento</string>
     <string name="weather_effects_title">Effetti meteo</string>
+    <string name="weather_login_email">Email</string>
+    <string name="weather_login_password">Password</string>
     <string name="weather_error_invalid_key">La chiave API è stata rifiutata</string>
     <string name="weather_error_location_permission">L\'autorizzazione della posizione è necessaria per la posizione corrente</string>
     <string name="weather_error_missing_key">Aggiungi una chiave API nelle opzioni meteo</string>
@@ -77,15 +80,20 @@
     <string name="search_engine_title">Motore di ricerca</string>
     <string name="weather_haptics_title">Feedback aptico per la simulazione</string>
     <string name="spoken_high_low">Alto %1$s, basso %2$s</string>
+    <string name="spoken_trend">%1$s Alto a %2$s, %3$s basso a %4$s</string>
     <string name="spoken_trend_rain">Probabilità massima di pioggia del %1$d%% alle %2$s</string>
+    <string name="spoken_move_earlier">Muovi prima</string>
+    <string name="spoken_move_later">Muovi dopo</string>
     <string name="spoken_map_play">Riproduci</string>
     <string name="spoken_map_pause">Pausa</string>
     <string name="weather_high_low">Max:%1$s Min:%2$s</string>
     <string name="weather_interval_hours">%1$d ore</string>
     <string name="weather_interval_minutes">%1$d minuti</string>
     <string name="weather_location_device">Posizione corrente</string>
+    <string name="weather_model_title">Modello di previsioni meteorologiche</string>
     <string name="weather_not_loaded">Ancora non caricato</string>
     <string name="weather_provider_title">Provider meteo</string>
+    <string name="weather_fill_gaps_title">Riempi i gap API con altri provider</string>
     <string name="provider_about_openmeteo">Combina i modelli meteo nazionali e sceglie il migliore per ogni località. 7 giorni, con pioggia ogni quarto d\'ora.</string>
     <string name="provider_about_openweathermap">Servizio commerciale. La stessa chiave funziona anche per il suo radar della pioggia.</string>
     <string name="radar_about_rainviewer">Radar animato della pioggia recente, dove arrivano i radar meteo.</string>
@@ -100,6 +108,7 @@
     <string name="icon_pack_error_image">Impossibile leggere %1$s come un\'immagine</string>
     <string name="weather_icon_style_rounded">Arrotondato</string>
     <string name="widget_hourly_now">Ora</string>
+    <string name="widget_details_description">Previsioni orarie con vento, pioggia, UV e visibilità</string>
     <string name="widget_config_location">Posizione</string>
     <string name="widget_location_app">Come l\'app</string>
     <string name="widget_config_section_theme">Tema</string>
@@ -131,16 +140,21 @@
     <string name="contribute_translate">Aiuta a tradurre Overcast</string>
     <!-- Required by the Yandex Weather terms (point 2.4); keep the wording. -->
     <string name="aqi_title">Qualità aria</string>
+    <string name="radar_provider_title">Fornitore radar pioggia</string>
     <string name="aqi_moderate">Moderata</string>
+    <string name="compat_no_glass">Disattiva pioggia sul vetro</string>
     <string name="weather_detail_feels_like">Percepita</string>
     <string name="weather_detail_freezing_level">Zero termico</string>
     <string name="weather_detail_rain_hours">Ore di pioggia</string>
     <string name="weather_detail_sunshine">Ore di sole</string>
     <string name="weather_detail_daylight">Ore di luce</string>
     <string name="nowcast_rain_starting">Pioggia in arrivo tra circa %1$d min</string>
+    <string name="nowcast_rain_stopping">La pioggia smetterà tra circa %1$d min</string>
+    <string name="nowcast_rain_continuing">Pioggia continua per le prossime 2 ore</string>
     <string name="insight_vs_usual">Oggi vs media</string>
     <string name="insight_normal">Nella norma</string>
     <string name="insight_warmer">%1$s più caldo</string>
+    <string name="section_radar">Radar pioggia</string>
     <string name="trend_title">Prossime 24 ore</string>
     <string name="uv_level_moderate">Moderato</string>
     <string name="golden_hour">Ora d\'oro</string>
@@ -154,8 +168,16 @@
     <string name="guidance_umbrella_from">Sì, pioggia dalle %1$s</string>
     <string name="change_title">Previsioni aggiornate</string>
     <string name="change_rain_new">Pioggia ora prevista dalle %1$s</string>
+    <string name="change_rain_cleared">Pioggia non più prevista nelle prossime 12</string>
     <string name="change_rain_moved">Pioggia ora prevista dalle %1$s(prima era alle %2$s)</string>
+    <string name="notify_rain_alert">Avvisi pioggia</string>
+    <string name="notify_channel_rain">Avvisi pioggia</string>
+    <string name="notify_rain_title">Pioggia a breve</string>
     <string name="notify_rain_from">Pioggia dalle %1$s</string>
+    <string name="onboarding_perm_notifications_usage">Facoltativo. Per un riepilogo mattutino.</string>
+    <string name="nowcast_none">Nessuna pioggia prevista nelle prossime 2 ore</string>
+    <string name="widget_nowcast_label">Coperto con pioggia</string>
+    <string name="widget_nowcast_description">Pioggia nelle prossime 2 ore</string>
     <string name="day_trend_title">Storico e previsioni</string>
     <string name="day_trend_upcoming">Previsioni</string>
     <string name="day_trend_history">Storico</string>
@@ -178,27 +200,37 @@
     <!-- Settings, simulation labels and built-in credits. -->
     <string name="simulation_weather_rain">Pioggia</string>
     <string name="simulation_weather_heavy_rain">Pioggia intensa</string>
+    <string name="simulation_weather_windy_rain">Pioggia ventosa</string>
     <string name="simulation_alert_moderate">Moderata</string>
     <!-- Additional built-in weather descriptions and localized diagnostics. -->
+    <string name="condition_violent_rain_showers">Rovesci di pioggia violenti</string>
     <string name="widget_preview_rain">Pioggia in arrivo tra circa 15 min</string>
     <string name="nowcast_title_starting">Pioggia in arrivo a breve</string>
     <string name="nowcast_title_raining">Pioggia in corso</string>
+    <string name="nowcast_title_stopping">La pioggia smetterà a breve</string>
     <string name="nowcast_light">Leggera</string>
     <string name="nowcast_moderate">Moderata</string>
     <string name="nowcast_heavy">Intensa</string>
     <string name="nowcast_from_until">Pioggia %1$s dalle %2$s fino alle %3$s</string>
     <string name="nowcast_from_past">Pioggia %1$s dalle %2$s che prosegue oltre le %3$s</string>
     <string name="nowcast_until">Pioggia %1$s fino alle %2$s</string>
+    <string name="nowcast_past">Pioggia %1$s che prosegue oltre le %2$s</string>
+    <string name="dev_simulate_rain_title">Simula previsioni pioggia</string>
+    <string name="activity_rain_chance">%1$d%% pioggia</string>
     <string name="theme_light">Chiaro</string>
     <string name="detail_chart_daily">Prossimi giorni</string>
     <string name="detail_about_vs_usual">Confronto tra la giornata di oggi e ciò che è normale qui in questo periodo dell\'anno.</string>
+    <string name="detail_about_rain_chance">Quanto è probabile che piova. Non indica l\'intensità né la durata della pioggia.</string>
     <string name="detail_about_precipitation">Acqua caduta di recente sotto forma di pioggia o neve sciolta. L\'intervallo di tempo coperto dipende dal fornitore dei dati meteo.</string>
+    <string name="detail_about_visibility">Fino a che distanza si riesce a vedere chiaramente. Nebbia, foschia, pioggia e fumo la riducono.</string>
     <string name="detail_about_dew_point">La temperatura alla quale l\'aria deve raffreddarsi affinché si formi la rugiada. Più è alta, maggiore è la sensazione di afa.</string>
     <string name="detail_about_cloud_cover">La parte di cielo coperta da nuvole.</string>
     <string name="detail_about_sunshine">Per quanto tempo è previsto che il sole splenda direttamente oggi.</string>
     <string name="detail_about_freezing_level">L\'altitudine al di sopra della quale l\'aria è sotto lo zero. Quando è bassa, la neve può raggiungere il suolo più facilmente.</string>
     <string name="activity_factor_temperature">Temperatura</string>
     <string name="activity_about_laundry">Il punteggio si riferisce alle prossime 6 ore. Il bucato si asciuga al meglio senza pioggia, con aria secca e ventilata, caldo, sole e luce del giorno.</string>
+    <string name="activity_about_umbrella" formatted="false">Considera le prossime 12 ore. Una probabilità del 50% o pioggia misurabile significa sì, mentre il 30% significa forse.
+</string>
     <string name="alert_kind_rain">Pioggia</string>
     <string name="simulation_rain_heavy_later">Pioggia intensa più tardi</string>
 </resources>

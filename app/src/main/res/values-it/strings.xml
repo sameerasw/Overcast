@@ -95,11 +95,18 @@
     <string name="weather_provider_title">Provider meteo</string>
     <string name="weather_fill_gaps_title">Riempi i gap API con altri provider</string>
     <string name="provider_about_openmeteo">Combina i modelli meteo nazionali e sceglie il migliore per ogni località. 7 giorni, con pioggia ogni quarto d\'ora.</string>
+    <string name="provider_about_metno">Il servizio meteorologico nazionale della Norvegia, la fonte alla base di Yr.</string>
+    <string name="provider_about_imgw">Servizio meteorologico nazionale polacco. Dati in tempo reale delle stazioni e avvisi ufficiali in polacco, con le previsioni di Open-Meteo.</string>
+    <string name="provider_about_aemet">Servizio meteorologico nazionale spagnolo. Previsioni a 7 giorni per ogni comune, ora per ora per i primi due giorni.</string>
     <string name="provider_about_openweathermap">Servizio commerciale. La stessa chiave funziona anche per il suo radar della pioggia.</string>
     <string name="radar_about_rainviewer">Radar animato della pioggia recente, dove arrivano i radar meteo.</string>
     <string name="radar_about_openweathermap">Una mappa statica della pioggia attuale. Utilizza la tua chiave OpenWeatherMap del fornitore meteo.</string>
+    <string name="provider_daily_forecast">Previsioni del giorno</string>
+    <string name="provider_hours_only">Previsioni orarie</string>
+    <string name="provider_alerts">Allerte meteo</string>
     <string name="provider_unavailable_here">Non disponibile per la tua posizione</string>
     <string name="island_show_rain">Mostra probabilità di pioggia</string>
+    <string name="island_feels_like_short">Si sente %1$s</string>
     <string name="icon_pack_error_size">Il pacchetto di icone è troppo pesante</string>
     <string name="icon_pack_error_no_icons">Icone meteo non trovate. Controlla i nomi dei file nel file zip.</string>
     <string name="icon_pack_error_manifest">Impossibile leggere pack.json</string>
@@ -218,6 +225,7 @@
     <string name="dev_simulate_rain_title">Simula previsioni pioggia</string>
     <string name="activity_rain_chance">%1$d%% pioggia</string>
     <string name="theme_light">Chiaro</string>
+    <string name="detail_chart_hourly">Prossime 24 ore</string>
     <string name="detail_chart_daily">Prossimi giorni</string>
     <string name="detail_about_vs_usual">Confronto tra la giornata di oggi e ciò che è normale qui in questo periodo dell\'anno.</string>
     <string name="detail_about_rain_chance">Quanto è probabile che piova. Non indica l\'intensità né la durata della pioggia.</string>

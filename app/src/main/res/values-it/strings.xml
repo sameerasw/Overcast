@@ -126,6 +126,7 @@
     <string name="contribute_translate">Aiuta a tradurre Overcast</string>
     <!-- Required by the Yandex Weather terms (point 2.4); keep the wording. -->
     <string name="aqi_title">Qualità aria</string>
+    <string name="aqi_moderate">Moderata</string>
     <string name="weather_detail_feels_like">Percepita</string>
     <string name="weather_detail_freezing_level">Zero termico</string>
     <string name="weather_detail_rain_hours">Ore di pioggia</string>
@@ -136,6 +137,7 @@
     <string name="insight_normal">Nella norma</string>
     <string name="insight_warmer">%1$s più caldo</string>
     <string name="trend_title">Prossime 24 ore</string>
+    <string name="uv_level_moderate">Moderato</string>
     <string name="golden_hour">Ora d\'oro</string>
     <string name="blue_hour">Ora blu</string>
     <string name="moon_full_tonight">Luna piena stanotte</string>
@@ -165,17 +167,24 @@
     <string name="history_avg_anomaly">Anomalia media</string>
     <string name="history_total_rain">Pioggia totale</string>
     <!-- Localized display units, directions and sky-event names. -->
+    <string name="pollen_concentration_moderate">Moderato</string>
+    <string name="confidence_medium">Moderata</string>
+    <string name="aqi_category_moderate">Moderata</string>
     <!-- Settings, simulation labels and built-in credits. -->
     <string name="simulation_weather_rain">Pioggia</string>
     <string name="simulation_weather_heavy_rain">Pioggia intensa</string>
+    <string name="simulation_alert_moderate">Moderata</string>
     <!-- Additional built-in weather descriptions and localized diagnostics. -->
     <string name="widget_preview_rain">Pioggia in arrivo tra circa 15 min</string>
     <string name="nowcast_title_starting">Pioggia in arrivo a breve</string>
     <string name="nowcast_title_raining">Pioggia in corso</string>
+    <string name="nowcast_light">Leggera</string>
+    <string name="nowcast_moderate">Moderata</string>
     <string name="nowcast_heavy">Intensa</string>
     <string name="nowcast_from_until">Pioggia %1$s dalle %2$s fino alle %3$s</string>
     <string name="nowcast_from_past">Pioggia %1$s dalle %2$s che prosegue oltre le %3$s</string>
     <string name="nowcast_until">Pioggia %1$s fino alle %2$s</string>
+    <string name="theme_light">Chiaro</string>
     <string name="detail_chart_daily">Prossimi giorni</string>
     <string name="detail_about_vs_usual">Confronto tra la giornata di oggi e ciò che è normale qui in questo periodo dell\'anno.</string>
     <string name="detail_about_precipitation">Acqua caduta di recente sotto forma di pioggia o neve sciolta. L\'intervallo di tempo coperto dipende dal fornitore dei dati meteo.</string>

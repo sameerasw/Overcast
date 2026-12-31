@@ -369,6 +369,18 @@ internal fun LocationSettingsUI() {
                 }
             },
         )
+        var earthquakeAlerts by remember { mutableStateOf(settings.isEarthquakeAlertsEnabled()) }
+        IconToggleItem(
+            iconRes = R.drawable.rounded_radar_24,
+            title = stringResource(R.string.earthquake_alerts_title),
+            isChecked = earthquakeAlerts,
+            onCheckedChange = { checked ->
+                HapticUtil.performVirtualKeyHaptic(view)
+                earthquakeAlerts = checked
+                settings.setEarthquakeAlertsEnabled(checked)
+                scope.launch { WeatherRepository.refreshEarthquakes(context.applicationContext) }
+            },
+        )
         var aqiProviderId by remember { mutableStateOf(AqiProviders.resolve(settings.getAqiProvider())) }
         val offLabel = stringResource(R.string.widget_forecast_off)
         ProviderPickerItem(

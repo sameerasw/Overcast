@@ -128,11 +128,11 @@ object WeatherRepository {
         if (changed) WeatherWidgetUpdater.updateAll(app)
     }
 
-    private suspend fun refreshEarthquakes(app: Context) {
+    suspend fun refreshEarthquakes(app: Context) {
         val (snapshot, location) = mutex.withLock { cache.snapshot to cache.lastFetchLocation }
         if (snapshot == null || location == null) return
         val earthquakes = try {
-            EarthquakeAlerts.fetch(app, location)
+            if (SettingsRepository(app).isEarthquakeAlertsEnabled()) EarthquakeAlerts.fetch(app, location) else emptyList()
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {

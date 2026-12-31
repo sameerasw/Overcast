@@ -38,6 +38,7 @@ class SettingsRepository(
 
         const val KEY_WEATHER_PROVIDER = "weather_provider"
         const val KEY_WEATHER_FILL_GAPS = "weather_fill_gaps"
+        const val KEY_EARTHQUAKE_ALERTS = "earthquake_alerts_enabled"
         const val KEY_WEATHER_API_KEY = "weather_api_key"
         const val KEY_WEATHER_OPENMETEO_MODEL = "weather_openmeteo_model"
         const val KEY_SEARCH_ENGINE = "search_engine"
@@ -243,6 +244,8 @@ class SettingsRepository(
 
     fun isFillGapsEnabled(): Boolean = getBoolean(KEY_WEATHER_FILL_GAPS, true)
     fun setFillGapsEnabled(enabled: Boolean) = putBoolean(KEY_WEATHER_FILL_GAPS, enabled)
+    fun isEarthquakeAlertsEnabled(): Boolean = getBoolean(KEY_EARTHQUAKE_ALERTS, true)
+    fun setEarthquakeAlertsEnabled(enabled: Boolean) = putBoolean(KEY_EARTHQUAKE_ALERTS, enabled)
 
     fun isWeatherExperimentalEnabled(): Boolean = isDeveloperModeEnabled()
 

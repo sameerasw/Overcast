@@ -131,9 +131,10 @@
     <string name="weather_detail_sunshine">Ore di sole</string>
     <string name="weather_detail_daylight">Ore di luce</string>
     <string name="nowcast_rain_starting">Pioggia in arrivo tra circa %1$d min</string>
-    <string name="insight_vs_usual">Oggi vs norma</string>
+    <string name="insight_vs_usual">Oggi vs media</string>
     <string name="insight_warmer">%1$s più caldo</string>
     <string name="trend_title">Prossime 24 ore</string>
+    <string name="guidance_umbrella_now">Si, adesso piove</string>
     <string name="guidance_umbrella_from">Sì, pioggia dalle %1$s</string>
     <string name="change_title">Previsioni aggiornate</string>
     <string name="change_rain_new">Pioggia ora prevista dalle %1$s</string>
@@ -161,9 +162,11 @@
     <!-- Additional built-in weather descriptions and localized diagnostics. -->
     <string name="widget_preview_rain">Pioggia in arrivo tra circa 15 min</string>
     <string name="nowcast_title_starting">Pioggia in arrivo a breve</string>
+    <string name="nowcast_title_raining">Pioggia in corso</string>
     <string name="nowcast_heavy">Intensa</string>
     <string name="nowcast_from_until">Pioggia %1$s dalle %2$s fino alle %3$s</string>
     <string name="nowcast_from_past">Pioggia %1$s dalle %2$s che prosegue oltre le %3$s</string>
+    <string name="nowcast_until">Pioggia %1$s fino alle %2$s</string>
     <string name="detail_chart_daily">Prossimi giorni</string>
     <string name="detail_about_vs_usual">Confronto tra la giornata di oggi e ciò che è normale qui in questo periodo dell\'anno.</string>
     <string name="detail_about_precipitation">Acqua caduta di recente sotto forma di pioggia o neve sciolta. L\'intervallo di tempo coperto dipende dal fornitore dei dati meteo.</string>

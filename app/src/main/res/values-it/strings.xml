@@ -77,6 +77,7 @@
     <string name="search_engine_title">Motore di ricerca</string>
     <string name="weather_haptics_title">Feedback aptico per la simulazione</string>
     <string name="spoken_high_low">Alto %1$s, basso %2$s</string>
+    <string name="spoken_trend_rain">Probabilità massima di pioggia del %1$d%% alle %2$s</string>
     <string name="spoken_map_play">Riproduci</string>
     <string name="spoken_map_pause">Pausa</string>
     <string name="weather_high_low">Max:%1$s Min:%2$s</string>
@@ -85,8 +86,12 @@
     <string name="weather_location_device">Posizione corrente</string>
     <string name="weather_not_loaded">Ancora non caricato</string>
     <string name="weather_provider_title">Provider meteo</string>
+    <string name="provider_about_openmeteo">Combina i modelli meteo nazionali e sceglie il migliore per ogni località. 7 giorni, con pioggia ogni quarto d\'ora.</string>
+    <string name="provider_about_openweathermap">Servizio commerciale. La stessa chiave funziona anche per il suo radar della pioggia.</string>
+    <string name="radar_about_rainviewer">Radar animato della pioggia recente, dove arrivano i radar meteo.</string>
     <string name="radar_about_openweathermap">Una mappa statica della pioggia attuale. Utilizza la tua chiave OpenWeatherMap del fornitore meteo.</string>
     <string name="provider_unavailable_here">Non disponibile per la tua posizione</string>
+    <string name="island_show_rain">Mostra probabilità di pioggia</string>
     <string name="icon_pack_error_size">Il pacchetto di icone è troppo pesante</string>
     <string name="icon_pack_error_no_icons">Icone meteo non trovate. Controlla i nomi dei file nel file zip.</string>
     <string name="icon_pack_error_manifest">Impossibile leggere pack.json</string>

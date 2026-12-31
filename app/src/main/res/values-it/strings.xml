@@ -127,13 +127,22 @@
     <!-- Required by the Yandex Weather terms (point 2.4); keep the wording. -->
     <string name="aqi_title">Qualità aria</string>
     <string name="weather_detail_feels_like">Percepita</string>
+    <string name="weather_detail_freezing_level">Zero termico</string>
     <string name="weather_detail_rain_hours">Ore di pioggia</string>
     <string name="weather_detail_sunshine">Ore di sole</string>
     <string name="weather_detail_daylight">Ore di luce</string>
     <string name="nowcast_rain_starting">Pioggia in arrivo tra circa %1$d min</string>
     <string name="insight_vs_usual">Oggi vs media</string>
+    <string name="insight_normal">Nella norma</string>
     <string name="insight_warmer">%1$s più caldo</string>
     <string name="trend_title">Prossime 24 ore</string>
+    <string name="golden_hour">Ora d\'oro</string>
+    <string name="blue_hour">Ora blu</string>
+    <string name="moon_full_tonight">Luna piena stanotte</string>
+    <plurals name="moon_full_in_days">
+        <item quantity="one">Luna piena tra %1$d giorno</item>
+        <item quantity="other">Luna piena tra %1$d giorni</item>
+    </plurals>
     <string name="guidance_umbrella_now">Si, adesso piove</string>
     <string name="guidance_umbrella_from">Sì, pioggia dalle %1$s</string>
     <string name="change_title">Previsioni aggiornate</string>
@@ -173,6 +182,7 @@
     <string name="detail_about_dew_point">La temperatura alla quale l\'aria deve raffreddarsi affinché si formi la rugiada. Più è alta, maggiore è la sensazione di afa.</string>
     <string name="detail_about_cloud_cover">La parte di cielo coperta da nuvole.</string>
     <string name="detail_about_sunshine">Per quanto tempo è previsto che il sole splenda direttamente oggi.</string>
+    <string name="detail_about_freezing_level">L\'altitudine al di sopra della quale l\'aria è sotto lo zero. Quando è bassa, la neve può raggiungere il suolo più facilmente.</string>
     <string name="activity_factor_temperature">Temperatura</string>
     <string name="activity_about_laundry">Il punteggio si riferisce alle prossime 6 ore. Il bucato si asciuga al meglio senza pioggia, con aria secca e ventilata, caldo, sole e luce del giorno.</string>
     <string name="alert_kind_rain">Pioggia</string>

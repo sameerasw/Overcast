@@ -4,7 +4,7 @@
     <string name="action_refresh">Обновить</string>
     <string name="action_save">Сохранить</string>
     <string name="action_search">Поиск</string>
-    <string name="dev_simulate_weather_title">Имитация погоды</string>
+    <string name="dev_simulate_weather_title">Имитировать погоду</string>
     <string name="shorten_paste_button">Вставить</string>
     <string name="weather_alert_until">До\u00a0%1$s</string>
     <string name="weather_api_key_title">API-ключ</string>
@@ -253,7 +253,7 @@
     <string name="developer_options_title">Для\u00a0разработчиков</string>
     <string name="developer_options_enabled">Режим разработчика включён</string>
     <string name="developer_options_disabled">Режим разработчика выключен</string>
-    <string name="dev_simulate_alerts_title">Имитация предупреждений</string>
+    <string name="dev_simulate_alerts_title">Имитировать предупреждения</string>
     <string name="dev_send_alert_title">Отправить тестовое предупреждение</string>
     <string name="action_clear">Очистить</string>
     <string name="weather_section_saved">Сохранённые</string>
@@ -352,7 +352,7 @@
     <string name="scene_contribute_open">Открыть GitHub</string>
     <string name="scene_contribute_exists">Уже на планете</string>
     <string name="scene_contribute_search_failed">Не удалось найти места</string>
-    <string name="dev_simulate_location_title">Имитация типа местности</string>
+    <string name="dev_simulate_location_title">Имитировать тип местности</string>
     <string name="precise_location_title">Точность местоположения</string>
     <string name="precise_location_on">Точное</string>
     <string name="precise_location_off">Примерное</string>

@@ -146,7 +146,13 @@ internal object AemetData {
     }
 
     private fun root(xml: String): Element = try {
-        DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(InputSource(StringReader(xml))).documentElement
+        val factory = DocumentBuilderFactory.newInstance().apply {
+            isExpandEntityReferences = false
+        }
+        val builder = factory.newDocumentBuilder().apply {
+            setEntityResolver { _, _ -> InputSource(StringReader("")) }
+        }
+        builder.parse(InputSource(StringReader(xml))).documentElement
     } catch (e: SAXException) {
         throw WeatherProviderException(WeatherProviderException.Reason.BAD_RESPONSE, e.message)
     } catch (e: IOException) {

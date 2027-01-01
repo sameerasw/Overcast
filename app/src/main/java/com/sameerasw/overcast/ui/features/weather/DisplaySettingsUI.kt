@@ -70,7 +70,8 @@ internal fun DisplaySettingsUI() {
     var locationAtTop by remember { mutableStateOf(settings.isLocationAtTopEnabled()) }
     var locationsExpanded by remember { mutableStateOf(settings.isLocationsExpandedByDefault()) }
     var weatherHaptics by remember { mutableStateOf(settings.isWeatherHapticsEnabled()) }
-    var watchEffects by remember { mutableStateOf(settings.isWatchEffectsEnabled()) }
+    var watchGlow by remember { mutableStateOf(settings.isWatchGlowEnabled()) }
+    var watchAnimations by remember { mutableStateOf(settings.isWatchAnimationsEnabled()) }
 
     RoundedCardContainer(spacing = 2.dp, cornerRadius = 24.dp) {
         Surface(
@@ -272,13 +273,23 @@ internal fun DisplaySettingsUI() {
     SectionTitle(R.string.settings_section_watch)
     RoundedCardContainer(spacing = 2.dp, cornerRadius = 24.dp) {
         IconToggleItem(
-            iconRes = R.drawable.rounded_rainy_24,
-            title = stringResource(R.string.weather_effects_title),
-            isChecked = watchEffects,
+            iconRes = R.drawable.rounded_wb_sunny_24,
+            title = stringResource(R.string.watch_glow_title),
+            isChecked = watchGlow,
             onCheckedChange = {
                 HapticUtil.performVirtualKeyHaptic(view)
-                watchEffects = it
-                settings.setWatchEffectsEnabled(it)
+                watchGlow = it
+                settings.setWatchGlowEnabled(it)
+            },
+        )
+        IconToggleItem(
+            iconRes = R.drawable.rounded_rainy_24,
+            title = stringResource(R.string.watch_animations_title),
+            isChecked = watchAnimations,
+            onCheckedChange = {
+                HapticUtil.performVirtualKeyHaptic(view)
+                watchAnimations = it
+                settings.setWatchAnimationsEnabled(it)
             },
         )
     }

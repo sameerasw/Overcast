@@ -147,7 +147,8 @@ object WatchSync {
             now = System.currentTimeMillis(),
             simulated = simulated != null,
             timeOfDay = settings.getSimulatedTimeOfDay(),
-            effects = settings.isWatchEffectsEnabled(),
+            glow = settings.isWatchGlowEnabled(),
+            animations = settings.isWatchAnimationsEnabled(),
             layers = settings.getSimulatedWeather()?.spec?.layers?.map(EffectLayer::of),
         )
     }
@@ -194,7 +195,8 @@ object WatchSync {
         SettingsRepository.KEY_HIDDEN_ALERTS,
         SettingsRepository.KEY_AQI_PROVIDER,
         SettingsRepository.KEY_DEBUG_DEMO_MODE,
-        SettingsRepository.KEY_WATCH_EFFECTS,
+        SettingsRepository.KEY_WATCH_GLOW,
+        SettingsRepository.KEY_WATCH_ANIMATIONS,
         SettingsRepository.KEY_DEVELOPER_MODE_ENABLED,
         SettingsRepository.KEY_DEBUG_SIMULATED_WEATHER,
         SettingsRepository.KEY_DEBUG_SIMULATED_TIME,

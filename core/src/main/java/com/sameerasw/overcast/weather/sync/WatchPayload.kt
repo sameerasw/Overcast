@@ -71,7 +71,8 @@ data class WatchPayload(
     // Developer options have already been applied, so the watch shows the snapshot as it is.
     val simulated: Boolean = false,
     val timeOfDay: String? = null,
-    val effects: Boolean = true,
+    val glow: Boolean = true,
+    val animations: Boolean = false,
     // Only set while weather is simulated, as a preset can show more than its condition says.
     val layers: List<EffectLayer>? = null,
 ) {
@@ -108,9 +109,10 @@ data class WatchPayload(
             now: Long,
             simulated: Boolean = false,
             timeOfDay: String? = null,
-            effects: Boolean = true,
+            glow: Boolean = true,
+            animations: Boolean = false,
             layers: List<EffectLayer>? = null,
-        ) = WatchPayload(SCHEMA, snapshot.trimmed(hiddenAlertIds, now), sourceName, units, iconStyle, aqi, simulated, timeOfDay, effects, layers)
+        ) = WatchPayload(SCHEMA, snapshot.trimmed(hiddenAlertIds, now), sourceName, units, iconStyle, aqi, simulated, timeOfDay, glow, animations, layers)
 
         private fun WeatherSnapshot.trimmed(hidden: Set<String>, now: Long): WeatherSnapshot {
             // The entry already under way stays, so the watch can still work out the current weather from it.

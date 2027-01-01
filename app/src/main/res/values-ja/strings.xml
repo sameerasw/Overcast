@@ -796,4 +796,7 @@
     <string name="ai_chatgpt_models_failed">利用可能なモデルを取得できませんでした。もう一度お試しください。</string>
     <string name="ai_chatgpt_revoke_failed">この端末ではサインアウトしましたが、ChatGPT側で連携が解除されたことを確認できませんでした。ChatGPTの設定でアクセス権を管理してください。</string>
     <string name="ai_chatgpt_browser_wait">ブラウザでChatGPTへのサインインを完了してください。</string>
+    <string name="settings_section_watch">スマートウォッチ</string>
+    <string name="watch_glow_title">空のグラデーション</string>
+    <string name="watch_animations_title">天気のアニメーション</string>
 </resources>

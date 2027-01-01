@@ -21,16 +21,19 @@ import com.google.android.gms.wearable.Wearable
 import com.sameerasw.overcast.data.repository.SettingsRepository
 import com.sameerasw.overcast.weather.DemoMode
 import com.sameerasw.overcast.weather.WeatherDetailSlot
+import com.sameerasw.overcast.weather.WeatherFormat
 import com.sameerasw.overcast.weather.WeatherIconSlot
 import com.sameerasw.overcast.weather.WeatherRepository
 import com.sameerasw.overcast.weather.WeatherUnits
 import com.sameerasw.overcast.weather.aqi.AqiData
 import com.sameerasw.overcast.weather.aqi.AqiProviders
 import com.sameerasw.overcast.weather.aqi.AqiRepository
+import com.sameerasw.overcast.weather.effects.WeatherSimulation
 import com.sameerasw.overcast.weather.icons.ImportedIconSet
 import com.sameerasw.overcast.weather.icons.WeatherIconArt
 import com.sameerasw.overcast.weather.icons.WeatherIconPacks
 import com.sameerasw.overcast.weather.localizedConditionText
+import com.sameerasw.overcast.weather.model.WeatherSnapshot
 import com.sameerasw.overcast.weather.provider.WeatherProviders
 import com.sameerasw.overcast.weather.sync.WatchContract
 import com.sameerasw.overcast.weather.sync.WatchPayload
@@ -126,10 +129,12 @@ object WatchSync {
         WeatherRepository.ensureLoaded(app)
         val snapshot = WeatherRepository.state.value.snapshot ?: return null
         val settings = SettingsRepository(app)
-        val shown = snapshot.copy(
-            locationName = DemoMode.name(snapshot.locationName),
-            region = DemoMode.region(snapshot.region),
-            conditionText = localizedConditionText(app, snapshot),
+        val simulated = simulate(app, settings, snapshot)
+        val current = simulated ?: snapshot
+        val shown = current.copy(
+            locationName = DemoMode.name(current.locationName),
+            region = DemoMode.region(current.region),
+            conditionText = localizedConditionText(app, current),
         )
         return WatchPayload.of(
             snapshot = shown,
@@ -139,7 +144,30 @@ object WatchSync {
             aqi = aqi(app, settings),
             hiddenAlertIds = settings.hiddenAlertIds(),
             now = System.currentTimeMillis(),
+            simulated = simulated != null,
+            timeOfDay = settings.getSimulatedTimeOfDay(),
         )
+    }
+
+    // The developer options as the widgets apply them, or null when none are on.
+    private fun simulate(app: Context, settings: SettingsRepository, snapshot: WeatherSnapshot): WeatherSnapshot? {
+        val weather = settings.getSimulatedWeather()
+        val timeOfDay = settings.getSimulatedTimeOfDay()
+        val tempC = settings.getSimulatedTempC()
+        val alertId = settings.getSimulatedAlertId()
+        val rainId = settings.getSimulatedRainId()
+        if (listOf(weather, timeOfDay, tempC, alertId, rainId).all { it == null }) return null
+        val clock = System.currentTimeMillis()
+        val now = WeatherSimulation.timeFor(snapshot, timeOfDay, clock)
+        var result = if (weather == null) {
+            snapshot.atTime(now) { WeatherFormat.conditionLabel(app, it) }
+        } else {
+            WeatherSimulation.apply(snapshot, weather, app)
+        }
+        result = WeatherSimulation.withTimeOfDay(result, timeOfDay)
+        tempC?.let { result = result.copy(tempC = it) }
+        WeatherSimulation.alertsFor(alertId, clock, app)?.let { result = result.copy(alerts = it) }
+        return WeatherSimulation.rainFor(result, rainId, clock)
     }
 
     private suspend fun aqi(app: Context, settings: SettingsRepository): AqiData? {
@@ -163,5 +191,11 @@ object WatchSync {
         SettingsRepository.KEY_HIDDEN_ALERTS,
         SettingsRepository.KEY_AQI_PROVIDER,
         SettingsRepository.KEY_DEBUG_DEMO_MODE,
+        SettingsRepository.KEY_DEVELOPER_MODE_ENABLED,
+        SettingsRepository.KEY_DEBUG_SIMULATED_WEATHER,
+        SettingsRepository.KEY_DEBUG_SIMULATED_TIME,
+        SettingsRepository.KEY_DEBUG_SIMULATED_TEMP,
+        SettingsRepository.KEY_DEBUG_SIMULATED_ALERT,
+        SettingsRepository.KEY_DEBUG_SIMULATED_RAIN,
     )
 }

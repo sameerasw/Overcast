@@ -38,6 +38,9 @@ data class WatchPayload(
     val units: WeatherUnits,
     val iconStyle: String,
     val aqi: AqiData?,
+    // Developer options have already been applied, so the watch shows the snapshot as it is.
+    val simulated: Boolean = false,
+    val timeOfDay: String? = null,
 ) {
     fun encode(): ByteArray {
         val bytes = ByteArrayOutputStream()
@@ -70,7 +73,9 @@ data class WatchPayload(
             aqi: AqiData?,
             hiddenAlertIds: Set<String>,
             now: Long,
-        ) = WatchPayload(SCHEMA, snapshot.trimmed(hiddenAlertIds, now), sourceName, units, iconStyle, aqi)
+            simulated: Boolean = false,
+            timeOfDay: String? = null,
+        ) = WatchPayload(SCHEMA, snapshot.trimmed(hiddenAlertIds, now), sourceName, units, iconStyle, aqi, simulated, timeOfDay)
 
         private fun WeatherSnapshot.trimmed(hidden: Set<String>, now: Long): WeatherSnapshot {
             // The entry already under way stays, so the watch can still work out the current weather from it.

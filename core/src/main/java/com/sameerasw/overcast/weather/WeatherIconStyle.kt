@@ -2,6 +2,7 @@ package com.sameerasw.overcast.weather
 
 import android.content.Context
 import androidx.annotation.DrawableRes
+import androidx.annotation.Keep
 import androidx.annotation.StringRes
 import com.sameerasw.overcast.R
 import com.sameerasw.overcast.weather.icons.WeatherIconArt
@@ -9,6 +10,8 @@ import com.sameerasw.overcast.weather.icons.WeatherIconSet
 import com.sameerasw.overcast.weather.model.WeatherCondition
 
 // Every distinct picture a style has to provide. Day and night differ only for clear and partly cloudy skies.
+// The phone and watch name icons after these entries.
+@Keep
 enum class WeatherIconSlot {
     CLEAR_DAY,
     CLEAR_NIGHT,
@@ -225,6 +228,8 @@ enum class WeatherIconStyle(
 }
 
 // The small glyphs on the detail tiles. Packs without a dedicated glyph reuse a neighbouring weather icon.
+// The phone and watch name icons after these entries.
+@Keep
 enum class WeatherDetailSlot {
     HUMIDITY,
     WIND,

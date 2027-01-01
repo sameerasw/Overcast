@@ -2,13 +2,16 @@ package com.sameerasw.overcast.weather
 
 import android.icu.util.LocaleData
 import android.icu.util.ULocale
+import androidx.annotation.Keep
 import androidx.core.text.util.LocalePreferences
 
+@Keep
 enum class TemperatureUnit(val id: String, val symbol: String) {
     CELSIUS("celsius", "°C"),
     FAHRENHEIT("fahrenheit", "°F"),
 }
 
+@Keep
 enum class WindSpeedUnit(val id: String, val symbol: String) {
     KPH("kph", "km/h"),
     MPH("mph", "mph"),
@@ -16,6 +19,7 @@ enum class WindSpeedUnit(val id: String, val symbol: String) {
     KNOTS("knots", "kn"),
 }
 
+@Keep
 enum class PressureUnit(val id: String, val symbol: String) {
     HPA("hpa", "hPa"),
     INHG("inhg", "inHg"),
@@ -23,11 +27,13 @@ enum class PressureUnit(val id: String, val symbol: String) {
     KPA("kpa", "kPa"),
 }
 
+@Keep
 enum class DistanceUnit(val id: String, val symbol: String) {
     KM("km", "km"),
     MILES("mi", "mi"),
 }
 
+@Keep
 enum class PrecipitationUnit(val id: String, val symbol: String) {
     MM("mm", "mm"),
     INCHES("in", "in"),
@@ -41,6 +47,7 @@ interface UnitPreferences {
     fun getPrecipitationUnit(): String
 }
 
+@Keep
 data class WeatherUnits(
     val temperature: TemperatureUnit,
     val wind: WindSpeedUnit,

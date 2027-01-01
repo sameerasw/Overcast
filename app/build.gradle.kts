@@ -123,6 +123,7 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.reorderable)
     implementation(libs.play.services.location)
+    implementation(libs.play.services.wearable)
     "playImplementation"(libs.play.billing.ktx)
     implementation(libs.gson)
     implementation(libs.mlkit.genai.prompt)

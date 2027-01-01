@@ -12,6 +12,7 @@ import com.sameerasw.overcast.utils.CompatibilityMode
 import com.sameerasw.overcast.utils.HapticUtil
 import com.sameerasw.overcast.weather.WeatherRepository
 import com.sameerasw.overcast.weather.share.WeatherSharing
+import com.sameerasw.overcast.weather.watch.WatchSync
 import com.sameerasw.overcast.weather.widget.WeatherWidgetUpdater
 import com.sameerasw.overcast.weather.widget.WidgetRedraw
 import com.sameerasw.overcast.weather.work.WeatherScheduler
@@ -53,6 +54,7 @@ class OvercastApp : Application() {
             WeatherNotifications.scheduleSummaries(applicationContext)
             WidgetRedraw.start(applicationContext)
             QuietTime.watch(applicationContext)
+            launch { WatchSync.watch(applicationContext) }
             WeatherSharing.watch(applicationContext)
         }
     }

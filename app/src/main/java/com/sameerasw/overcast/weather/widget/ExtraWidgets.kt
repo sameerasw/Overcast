@@ -216,16 +216,6 @@ class AqiWidgetReceiver : WeatherWidgetProvider() {
     override val glanceAppWidget: GlanceAppWidget = AqiWidget()
 }
 
-internal fun aqiLabelRes(category: AqiCategory): Int = when (category) {
-    AqiCategory.GOOD -> R.string.aqi_good
-    AqiCategory.MODERATE -> R.string.aqi_category_moderate
-    AqiCategory.SENSITIVE -> R.string.aqi_sensitive
-    AqiCategory.UNHEALTHY -> R.string.aqi_unhealthy
-    AqiCategory.VERY_UNHEALTHY -> R.string.aqi_very_unhealthy
-    AqiCategory.HAZARDOUS -> R.string.aqi_hazardous
-    AqiCategory.UNKNOWN -> R.string.condition_unknown
-}
-
 internal suspend fun loadAqi(context: Context, location: WidgetLocation): AqiData? {
     val shared = WidgetPlaces.followsApp(context, location)
     return try {

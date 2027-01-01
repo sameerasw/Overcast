@@ -61,7 +61,6 @@ private val SLOT_WIDTH = 22.dp
 private val BAR_WIDTH = 18.dp
 private val DRY_BAR = 12.dp
 private val CHART_END_PADDING = 40.dp
-private const val STOPPING_SOON_MS = 60 * 60_000L
 
 @Composable
 fun NowcastBanner(snapshot: WeatherSnapshot, palette: WeatherPalette, modifier: Modifier = Modifier) {
@@ -77,46 +76,16 @@ fun NowcastBanner(snapshot: WeatherSnapshot, palette: WeatherPalette, modifier: 
         Column(Modifier.padding(vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(Modifier.padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Icon(painterResource(R.drawable.rounded_rainy_24), contentDescription = null, tint = palette.accent, modifier = Modifier.size(24.dp))
-                Text(stringResource(title(spell, slots, now)), color = palette.onBase, style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(rainTitle(spell, slots, now)), color = palette.onBase, style = MaterialTheme.typography.titleMedium)
             }
             Text(
-                description(context, spell, slots),
+                rainDescription(context, spell, slots) { formatTime(context, it) },
                 color = palette.onBase,
                 style = MaterialTheme.typography.bodyLarge,
                 modifier = Modifier.padding(horizontal = 20.dp),
             )
             RainChart(slots, spell, palette, Modifier.padding(top = 8.dp))
         }
-    }
-}
-
-private fun title(spell: RainSpell, slots: List<MinutelyPrecipitation>, now: Long): Int = when {
-    spell.start > 0 -> R.string.nowcast_title_starting
-    spell.end != null && slots[spell.end].timeMillis - now <= STOPPING_SOON_MS -> R.string.nowcast_title_stopping
-    else -> R.string.nowcast_title_raining
-}
-
-private fun description(context: Context, spell: RainSpell, slots: List<MinutelyPrecipitation>): String {
-    fun label(intensity: RainIntensity) = context.getString(
-        when (intensity) {
-            RainIntensity.LIGHT -> R.string.nowcast_light
-            RainIntensity.MODERATE -> R.string.nowcast_moderate
-            RainIntensity.HEAVY -> R.string.nowcast_heavy
-        },
-    )
-    val amount = if (spell.lightest == spell.heaviest) {
-        label(spell.heaviest)
-    } else {
-        context.getString(R.string.nowcast_intensity_range, label(spell.lightest), label(spell.heaviest).lowercase())
-    }
-    val from = formatTime(context, slots[spell.start].timeMillis)
-    val end = spell.end?.let { formatTime(context, slots[it].timeMillis) }
-    val past = formatTime(context, slots.last().timeMillis + Nowcast.SLOT_MS)
-    return when {
-        spell.start > 0 && end != null -> context.getString(R.string.nowcast_from_until, amount, from, end)
-        spell.start > 0 -> context.getString(R.string.nowcast_from_past, amount, from, past)
-        end != null -> context.getString(R.string.nowcast_until, amount, end)
-        else -> context.getString(R.string.nowcast_past, amount, past)
     }
 }
 

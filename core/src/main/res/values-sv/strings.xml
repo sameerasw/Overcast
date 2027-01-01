@@ -21,4 +21,18 @@
     <string name="moon_waning_gibbous">Avtagande skiva</string>
     <string name="moon_last_quarter">Senaste kvartal</string>
     <string name="moon_waning_crescent">Avtagande månskära</string>
+    <string name="weather_detail_cloud_cover">Molntäcke</string>
+    <string name="weather_detail_dew_point">Daggpunkt</string>
+    <string name="weather_detail_gusts">Vindbyar</string>
+    <string name="weather_detail_humidity">Luftfuktighet</string>
+    <string name="weather_detail_pressure">Tryck</string>
+    <string name="weather_detail_rain_chance">Risk för regn</string>
+    <string name="weather_detail_sunrise">Soluppgång</string>
+    <string name="weather_detail_sunset">Solnedgång</string>
+    <string name="weather_detail_moon">Måne</string>
+    <string name="weather_detail_today">Idag</string>
+    <string name="weather_detail_uv">UV-index</string>
+    <string name="weather_detail_visibility">Synlighet</string>
+    <string name="weather_detail_wind">Vind</string>
+    <string name="weather_feels_like">Känns som %1$s</string>
 </resources>

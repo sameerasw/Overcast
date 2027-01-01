@@ -7,17 +7,8 @@
     <string name="dev_simulate_weather_title">Simulera väder</string>
     <string name="shorten_paste_button">Klistra in</string>
     <string name="weather_api_key_title">API-nyckel</string>
-    <string name="weather_detail_cloud_cover">Molntäcke</string>
-    <string name="weather_detail_dew_point">Daggpunkt</string>
-    <string name="weather_detail_gusts">Vindbyar</string>
     <string name="weather_detail_direction">Riktning</string>
-    <string name="weather_detail_humidity">Luftfuktighet</string>
     <string name="weather_detail_precipitation">Nederbörd</string>
-    <string name="weather_detail_pressure">Tryck</string>
-    <string name="weather_detail_rain_chance">Risk för regn</string>
-    <string name="weather_detail_sunrise">Soluppgång</string>
-    <string name="weather_detail_sunset">Solnedgång</string>
-    <string name="weather_detail_moon">Måne</string>
     <string name="timeline_mode">Tidslinjeläge</string>
     <string name="screensaver_auto_animate">Skärmsläckare för automatisk skrubbning</string>
     <string name="timeline_now">Nu</string>
@@ -37,10 +28,6 @@
     <string name="condition_snow_grains">Snökorn</string>
     <string name="condition_ice_pellets">Ispellets</string>
     <string name="condition_thunderstorm_hail">Åska med hagel</string>
-    <string name="weather_detail_today">Idag</string>
-    <string name="weather_detail_uv">UV-index</string>
-    <string name="weather_detail_visibility">Synlighet</string>
-    <string name="weather_detail_wind">Vind</string>
     <string name="weather_effects_title">Väder effekter</string>
     <string name="weather_error_invalid_key">API-nyckeln avvisades</string>
     <string name="weather_error_location_permission">Platsbehörighet behövs för nuvarande plats</string>
@@ -49,7 +36,6 @@
     <string name="weather_error_network">Det gick inte att nå vädertjänsten</string>
     <string name="weather_error_no_location">Kunde inte hämta en plats</string>
     <string name="weather_error_unknown">Kunde inte ladda vädret</string>
-    <string name="weather_feels_like">Känns som %1$s</string>
     <string name="weather_get_api_key">Få en gratis nyckel</string>
     <string name="weather_grant_location">Tillåt platsen</string>
     <string name="search_engine_title">Sökmotor</string>

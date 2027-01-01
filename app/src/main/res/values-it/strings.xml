@@ -7,17 +7,8 @@
     <string name="dev_simulate_weather_title">Simula meteo</string>
     <string name="shorten_paste_button">Incolla</string>
     <string name="weather_api_key_title">Chiave API</string>
-    <string name="weather_detail_cloud_cover">Copertura nuvolosa</string>
-    <string name="weather_detail_dew_point">Punto di rugiada</string>
-    <string name="weather_detail_gusts">Raffiche</string>
     <string name="weather_detail_direction">Direzione</string>
-    <string name="weather_detail_humidity">Umidità</string>
     <string name="weather_detail_precipitation">Precipitazioni</string>
-    <string name="weather_detail_pressure">Pressione</string>
-    <string name="weather_detail_rain_chance">Possibilità di pioggia</string>
-    <string name="weather_detail_sunrise">Alba</string>
-    <string name="weather_detail_sunset">Tramonto</string>
-    <string name="weather_detail_moon">Luna</string>
     <string name="timeline_mode">Modalità cronologia</string>
     <string name="screensaver_auto_animate">Salvaschermo con pulizia automatica</string>
     <string name="timeline_now">Ora</string>
@@ -38,10 +29,6 @@
     <string name="condition_flurries">Fiocchi di neve</string>
     <string name="condition_ice_pellets">Granuli di ghiaccio</string>
     <string name="condition_thunderstorm_hail">Temporale con grandine</string>
-    <string name="weather_detail_today">Oggi</string>
-    <string name="weather_detail_uv">Indice UV</string>
-    <string name="weather_detail_visibility">Visibilità</string>
-    <string name="weather_detail_wind">Vento</string>
     <string name="weather_effects_title">Effetti meteo</string>
     <string name="weather_error_invalid_key">La chiave API è stata rifiutata</string>
     <string name="weather_error_location_permission">L\'autorizzazione della posizione è necessaria per la posizione corrente</string>
@@ -50,7 +37,6 @@
     <string name="weather_error_network">Impossibile raggiungere il servizio meteo</string>
     <string name="weather_error_no_location">Impossibile ottenere la posizione</string>
     <string name="weather_error_unknown">Impossibile caricare il meteo</string>
-    <string name="weather_feels_like">Percepita %1$s</string>
     <string name="weather_get_api_key">Ottieni una chiave gratuita</string>
     <string name="weather_grant_location">Consenti la posizione</string>
     <string name="search_engine_title">Motore di ricerca</string>
@@ -58,7 +44,6 @@
     <string name="spoken_high_low">Alto %1$s, basso %2$s</string>
     <string name="spoken_map_play">Riproduci</string>
     <string name="spoken_map_pause">Pausa</string>
-    <string name="weather_high_low">Max:%1$s Min:%2$s</string>
     <string name="weather_interval_hours">%1$d ore</string>
     <string name="weather_interval_minutes">%1$d minuti</string>
     <string name="weather_location_device">Posizione corrente</string>
@@ -94,7 +79,6 @@
     <string name="weather_units_pressure">Pressione</string>
     <string name="weather_units_distance">Visibilità</string>
     <string name="weather_units_precipitation">Precipitazioni</string>
-    <string name="weather_updated_at">Aggiornati a %1$s</string>
     <string name="settings_page_location">Posizione e fonti</string>
     <string name="action_clear">Sereno</string>
     <string name="share_rain">Pioggia</string>
@@ -103,8 +87,6 @@
     <string name="map_layer_clouds">Nuvole</string>
     <string name="contribute_translate">Aiuta a tradurre Overcast</string>
     <!-- Required by the Yandex Weather terms (point 2.4); keep the wording. -->
-    <string name="aqi_title">Qualità aria</string>
-    <string name="weather_detail_feels_like">Percepita</string>
     <string name="weather_detail_rain_hours">Ore di pioggia</string>
     <string name="weather_detail_sunshine">Ore di sole</string>
     <string name="weather_detail_daylight">Ore di luce</string>
@@ -137,10 +119,6 @@
     <string name="simulation_weather_heavy_rain">Pioggia intensa</string>
     <!-- Additional built-in weather descriptions and localized diagnostics. -->
     <string name="widget_preview_rain">Pioggia in arrivo tra circa 15 min</string>
-    <string name="nowcast_title_starting">Pioggia in arrivo a breve</string>
-    <string name="nowcast_heavy">Intensa</string>
-    <string name="nowcast_from_until">Pioggia %1$s dalle %2$s fino alle %3$s</string>
-    <string name="nowcast_from_past">Pioggia %1$s dalle %2$s che prosegue oltre le %3$s</string>
     <string name="detail_chart_daily">Prossimi giorni</string>
     <string name="detail_about_vs_usual">Confronto tra la giornata di oggi e ciò che è normale qui in questo periodo dell\'anno.</string>
     <string name="detail_about_precipitation">Acqua caduta di recente sotto forma di pioggia o neve sciolta. L\'intervallo di tempo coperto dipende dal fornitore dei dati meteo.</string>

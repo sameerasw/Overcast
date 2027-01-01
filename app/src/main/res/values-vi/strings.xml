@@ -4,16 +4,9 @@
     <string name="action_save">Lưu</string>
     <string name="action_search">Tìm kiếm</string>
     <string name="weather_detail_direction">Hướng</string>
-    <string name="weather_detail_rain_chance">Khả năng mưa</string>
-    <string name="weather_detail_sunrise">Bình minh</string>
-    <string name="weather_detail_sunset">Hoàng hôn</string>
-    <string name="weather_detail_moon">Mặt trăng</string>
     <string name="timeline_now">Ngay bây giờ</string>
     <string name="timeline_tomorrow">Ngày mai</string>
     <string name="timeline_back_to_now">Quay lại bây giờ</string>
-    <string name="weather_detail_today">Hôm nay</string>
-    <string name="weather_detail_wind">Gió</string>
-    <string name="weather_feels_like">Cảm giác như %1$s</string>
     <string name="weather_grant_location">Cho phép truy cập vị trí</string>
     <string name="weather_location_device">Vị trí hiện tại</string>
     <string name="weather_not_loaded">Chưa tải</string>

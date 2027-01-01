@@ -2717,13 +2717,6 @@ internal fun errorLabel(context: Context, error: WeatherError?): String {
     return if (detail != null) "$base: ${localizedWeatherErrorDetail(context, detail)}" else base
 }
 
-internal fun compass(degrees: Double, context: Context? = null): String {
-    val points = listOf("N", "NE", "E", "SE", "S", "SW", "W", "NW")
-    val index = (((degrees % 360 + 360) % 360) / 45.0).roundToInt() % 8
-    val resources = listOf(R.string.compass_n, R.string.compass_ne, R.string.compass_e, R.string.compass_se, R.string.compass_s, R.string.compass_sw, R.string.compass_w, R.string.compass_nw)
-    return context?.getString(resources[index]) ?: points[index]
-}
-
 private const val DAY_MS = 24 * 60 * 60_000L
 
 private fun hourCardLabel(context: Context, millis: Long, now: Long = System.currentTimeMillis()): String =

@@ -325,23 +325,6 @@ private fun PollenSection(pollen: Map<PollenType, Double>, palette: WeatherPalet
     }
 }
 
-internal fun pollenName(type: PollenType): Int = when (type) {
-    PollenType.ALDER -> R.string.pollen_alder
-    PollenType.BIRCH -> R.string.pollen_birch
-    PollenType.GRASS -> R.string.pollen_grass
-    PollenType.MUGWORT -> R.string.pollen_mugwort
-    PollenType.OLIVE -> R.string.pollen_olive
-    PollenType.RAGWEED -> R.string.pollen_ragweed
-}
-
-internal fun pollenLabel(level: PollenLevel): Int = when (level) {
-    PollenLevel.NONE -> R.string.pollen_concentration_none
-    PollenLevel.LOW -> R.string.pollen_concentration_low
-    PollenLevel.MODERATE -> R.string.pollen_concentration_moderate
-    PollenLevel.HIGH -> R.string.pollen_concentration_high
-    PollenLevel.VERY_HIGH -> R.string.pollen_concentration_very_high
-}
-
 private fun pollenColor(level: PollenLevel, light: Boolean): Color = when (level) {
     PollenLevel.NONE -> if (light) Color(0xFF5F6368) else Color(0xFF9AA0A6)
     PollenLevel.LOW -> if (light) Color(0xFF137333) else Color(0xFF7ED491)
@@ -385,12 +368,3 @@ private fun aqiLabel(category: AqiCategory): String = stringResource(
     },
 )
 
-internal fun aqiColor(category: AqiCategory, light: Boolean): Color = when (category) {
-    AqiCategory.GOOD -> if (light) Color(0xFF137333) else Color(0xFF7ED491)
-    AqiCategory.MODERATE -> if (light) Color(0xFF8A5A00) else Color(0xFFFFD166)
-    AqiCategory.SENSITIVE -> if (light) Color(0xFFB34700) else Color(0xFFFF9E5E)
-    AqiCategory.UNHEALTHY -> if (light) Color(0xFFB3261E) else Color(0xFFFF6B6B)
-    AqiCategory.VERY_UNHEALTHY -> if (light) Color(0xFF7B1FA2) else Color(0xFFC77DFF)
-    AqiCategory.HAZARDOUS -> if (light) Color(0xFF8C1D40) else Color(0xFFD9466A)
-    AqiCategory.UNKNOWN -> if (light) Color(0xFF5F6368) else Color.White
-}

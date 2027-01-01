@@ -22,4 +22,21 @@
     <string name="moon_waning_crescent">殘月</string>
     <string name="weather_icon_style_rounded">圓角</string>
     <string name="weather_icon_style_filled">實心</string>
+    <string name="weather_detail_cloud_cover">雲量</string>
+    <string name="weather_detail_dew_point">露點</string>
+    <string name="weather_detail_gusts">陣風</string>
+    <string name="weather_detail_humidity">濕度</string>
+    <string name="weather_detail_pressure">氣壓</string>
+    <string name="weather_detail_rain_chance">降雨機率</string>
+    <string name="weather_detail_sunrise">日出</string>
+    <string name="weather_detail_sunset">日落</string>
+    <string name="weather_detail_moon">月亮</string>
+    <string name="weather_detail_today">今天</string>
+    <string name="weather_detail_uv">紫外線指數</string>
+    <string name="weather_detail_visibility">可見度</string>
+    <string name="weather_detail_wind">風</string>
+    <string name="weather_feels_like">體感溫度 %1$s</string>
+    <string name="provider_daily_forecast">每日預報</string>
+    <string name="share_include_details">資訊</string>
+    <string name="share_include_hourly">小時</string>
 </resources>

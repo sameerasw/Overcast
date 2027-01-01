@@ -6,15 +6,7 @@
     <string name="action_search">검색</string>
     <string name="shorten_paste_button">복사</string>
     <string name="weather_api_key_title">API 키</string>
-    <string name="weather_detail_dew_point">이슬점</string>
-    <string name="weather_detail_gusts">돌풍</string>
     <string name="weather_detail_direction">방향</string>
-    <string name="weather_detail_humidity">습도</string>
-    <string name="weather_detail_pressure">기압</string>
-    <string name="weather_detail_rain_chance">강수 확률</string>
-    <string name="weather_detail_sunrise">일출</string>
-    <string name="weather_detail_sunset">일몰</string>
-    <string name="weather_detail_moon">달</string>
     <string name="timeline_mode">타임라인 모드</string>
     <string name="timeline_now">지금</string>
     <string name="timeline_tomorrow">내일</string>
@@ -30,10 +22,6 @@
     <string name="condition_violent_showers">심한 소나기</string>
     <string name="condition_heavy_snow">많은 눈</string>
     <string name="condition_snow_showers">잠깐 오는 눈</string>
-    <string name="weather_detail_today">오늘</string>
-    <string name="weather_detail_uv">자외선 지수</string>
-    <string name="weather_detail_visibility">가시거리</string>
-    <string name="weather_detail_wind">바람</string>
     <string name="weather_effects_title">날씨 효과</string>
     <string name="weather_error_invalid_key">API 키 오류</string>
     <string name="weather_error_location_permission">위치 권한 필요</string>
@@ -66,7 +54,6 @@
     <string name="provider_only_poland">폴란드 전용</string>
     <string name="provider_no_key">API 키 없음</string>
     <string name="provider_needs_key">API 키 필요</string>
-    <string name="provider_alerts">날씨 경고</string>
     <string name="provider_unavailable_here">이 위치에서 지원되지 않음</string>
     <string name="weather_refresh_interval_title">다음 시간마다 갱신:</string>
     <string name="weather_search_city">도시 찾기</string>

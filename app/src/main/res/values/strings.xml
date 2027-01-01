@@ -521,7 +521,6 @@
     <string name="history_coolest">Coolest day</string>
     <string name="history_avg_anomaly">Avg anomaly</string>
     <string name="history_total_rain">Total rain</string>
-    <string name="nowcast_now">Now</string>
     <string name="dev_send_notification">Send notification now</string>
     <string name="dev_notification_sent">Notification sent</string>
     <string name="dev_test_alert_current">Current</string>

@@ -488,7 +488,6 @@
     <string name="history_coolest">En soğuk gün</string>
     <string name="history_avg_anomaly">Sapma dışı</string>
     <string name="history_total_rain">Toplam yağmur</string>
-    <string name="nowcast_now">Şimdi</string>
     <string name="dev_send_notification">Anlık bildirim yolla</string>
     <string name="dev_notification_sent">Bildirim gönderildi</string>
     <string name="dev_notification_blocked">Uygulama bildirimleri engellendi</string>

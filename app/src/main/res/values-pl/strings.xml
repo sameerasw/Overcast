@@ -514,7 +514,6 @@
     <string name="history_coolest">Najzimniejszy dzień</string>
     <string name="history_avg_anomaly">Typowe anomalie</string>
     <string name="history_total_rain">Suma deszczu</string>
-    <string name="nowcast_now">Teraz</string>
     <string name="dev_send_notification">Wyślij powiadomienie teraz</string>
     <string name="dev_notification_sent">Wysłano powiadomienie</string>
     <string name="dev_notification_blocked">Powiadomienia Overcast są wyłączone.</string>

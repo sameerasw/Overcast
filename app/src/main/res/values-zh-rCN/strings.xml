@@ -456,7 +456,6 @@
     <string name="history_coolest">最冷的一天</string>
     <string name="history_avg_anomaly">平均距平</string>
     <string name="history_total_rain">总降雨量</string>
-    <string name="nowcast_now">现在</string>
     <string name="dev_send_notification">立即发送测试通知</string>
     <string name="dev_notification_sent">通知已发送</string>
     <string name="dev_notification_blocked">Overcast 的通知被阻止了</string>

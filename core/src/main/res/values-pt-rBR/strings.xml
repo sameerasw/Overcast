@@ -117,4 +117,5 @@
     <string name="nowcast_past">Chuva %1$s continuando após %2$s</string>
     <string name="widget_config_section_forecast">Previsão</string>
     <string name="weather_units_temperature">Temperatura</string>
+    <string name="nowcast_now">Agora</string>
 </resources>

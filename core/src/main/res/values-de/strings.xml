@@ -116,4 +116,5 @@
     <string name="nowcast_past">%1$s Regen nach %2$s fortgesetzt</string>
     <string name="widget_config_section_forecast">Vorhersage</string>
     <string name="weather_units_temperature">Temperatur</string>
+    <string name="nowcast_now">Jetzt</string>
 </resources>

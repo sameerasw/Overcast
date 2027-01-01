@@ -508,7 +508,6 @@
     <string name="history_coolest">最も気温が低かった日</string>
     <string name="history_avg_anomaly">平均平年差</string>
     <string name="history_total_rain">合計雨量</string>
-    <string name="nowcast_now">現在</string>
     <string name="dev_send_notification">今すぐ通知を送信</string>
     <string name="dev_notification_sent">通知を送信しました</string>
     <string name="dev_notification_blocked">Overcast の通知はブロックされています</string>

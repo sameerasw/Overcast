@@ -502,7 +502,6 @@
     <string name="history_coolest">Jour le plus froid</string>
     <string name="history_avg_anomaly">Écart moyen</string>
     <string name="history_total_rain">Cumul de pluie</string>
-    <string name="nowcast_now">Maintenant</string>
     <string name="dev_send_notification">Envoyer une notification maintenant</string>
     <string name="dev_notification_sent">Notification envoyée</string>
     <string name="dev_notification_blocked">Les notifications sont bloquées pour Overcast</string>

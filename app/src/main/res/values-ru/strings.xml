@@ -514,7 +514,6 @@
     <string name="history_coolest">Холоднейший день</string>
     <string name="history_avg_anomaly">Средняя аномалия</string>
     <string name="history_total_rain">Всего дождей</string>
-    <string name="nowcast_now">Сейчас</string>
     <string name="dev_send_notification">Отправить уведомление сейчас</string>
     <string name="dev_notification_sent">Уведомление отправлено</string>
     <string name="dev_notification_blocked">Уведомления Overcast заблокированы</string>

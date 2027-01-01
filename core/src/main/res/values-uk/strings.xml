@@ -116,4 +116,5 @@
     <string name="nowcast_past">%1$s дощ, що триватиме після %2$s</string>
     <string name="widget_config_section_forecast">Прогноз</string>
     <string name="weather_units_temperature">Температура</string>
+    <string name="nowcast_now">Зараз</string>
 </resources>

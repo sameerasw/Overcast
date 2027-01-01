@@ -465,7 +465,6 @@
     <string name="history_coolest">Kältester Tag</string>
     <string name="history_avg_anomaly">Durchschnittliche Abweichung</string>
     <string name="history_total_rain">Gesamtniederschlag</string>
-    <string name="nowcast_now">Jetzt</string>
     <string name="dev_send_notification">Sende Benachrichtigung jetzt</string>
     <string name="dev_notification_sent">Benachrichtigung gesendet</string>
     <string name="dev_notification_blocked">Benachrichtigungen sind für Overcast blockiert</string>

@@ -65,6 +65,7 @@ import com.sameerasw.overcast.weather.DemoMode
 import com.sameerasw.overcast.weather.WeatherRepository
 import com.sameerasw.overcast.weather.aqi.AqiProviders
 import com.sameerasw.overcast.weather.localized
+import com.sameerasw.overcast.weather.localizedWeatherErrorDetail
 import com.sameerasw.overcast.weather.location.DeviceLocationSource
 import com.sameerasw.overcast.weather.model.WeatherError
 import com.sameerasw.overcast.weather.model.WeatherLocation
@@ -576,5 +577,5 @@ private fun errorText(context: Context, error: WeatherError): String {
         },
     )
     val detail = (error as? WeatherError.Unknown)?.message?.takeIf { it.isNotBlank() }
-    return if (detail != null) "$base: $detail" else base
+    return if (detail != null) "$base: ${localizedWeatherErrorDetail(context, detail)}" else base
 }

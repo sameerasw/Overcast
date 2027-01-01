@@ -13,7 +13,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from scene_contributions import coordinates, distance_km, field
+from scene_contributions import coordinates, distance_km, field, live_scenes
 
 IMAGE_HOSTS = ("https://github.com/user-attachments/assets/", "https://user-images.githubusercontent.com/")
 MAX_PHOTOS = 10
@@ -51,8 +51,8 @@ def spot_of(body):
 
 def covering(spot):
     try:
-        scenes = json.loads(Path("app/src/main/assets/scenes.json").read_text("utf-8"))["scenes"]
-    except OSError:
+        scenes = live_scenes()
+    except (OSError, ValueError, KeyError):
         return []
     return [s["name"] for s in scenes if distance_km(spot, (s["latitude"], s["longitude"])) <= s["radiusKm"]]
 

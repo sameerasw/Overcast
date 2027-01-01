@@ -1,7 +1,4 @@
-import json
-import tempfile
 import unittest
-from pathlib import Path
 
 import scene_contributions as sc
 
@@ -37,11 +34,8 @@ class SceneContributions(unittest.TestCase):
         self.assertTrue(sc.is_contribution({"body": body("1, 2")}))
 
     def test_only_live_scenes_finish_issues(self):
-        with tempfile.TemporaryDirectory() as folder:
-            for name, info in {"kandy": {"name": "Kandy", "issue": 90}, "galle": {"name": "Galle", "issue": 91}, "paris": {"name": "Paris"}}.items():
-                (Path(folder) / name).mkdir()
-                (Path(folder) / name / "info.json").write_text(json.dumps(info))
-            self.assertEqual(sc.finished(folder, {"kandy", "paris"}), {90: ["Kandy"]})
+        contributions = {"90": [{"id": "kandy", "name": "Kandy"}], "91": [{"id": "galle", "name": "Galle"}]}
+        self.assertEqual(sc.finished(contributions, {"kandy", "paris"}), {90: ["Kandy"]})
 
 
 if __name__ == "__main__":

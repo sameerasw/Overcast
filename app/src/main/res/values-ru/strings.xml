@@ -156,7 +156,6 @@
     <string name="widget_refresh">Обновить</string>
     <string name="widget_config_title">Настройка виджета</string>
     <string name="widget_config_section_background">Фон</string>
-    <string name="widget_config_section_forecast">Прогноз</string>
     <string name="widget_config_section_spacing">Отступы</string>
     <string name="widget_config_animate">Оживить</string>
     <string name="widget_config_pages">Страницы</string>
@@ -181,7 +180,6 @@
     <string name="compatibility_mode_title">Режим совместимости</string>
     <string name="compatibility_info">Отключает анимацию и\u00a0размытие.\nПодходит для\u00a0маломощных устройств.</string>
     <string name="weather_units_system">Системные</string>
-    <string name="weather_units_temperature">Температура</string>
     <string name="weather_units_wind">Скорость ветра</string>
     <string name="weather_units_pressure">Давление</string>
     <string name="weather_units_distance">Видимость</string>

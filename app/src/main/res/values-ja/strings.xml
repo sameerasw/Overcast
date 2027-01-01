@@ -156,7 +156,6 @@
     <string name="widget_refresh">更新</string>
     <string name="widget_config_title">ウィジェットの背景</string>
     <string name="widget_config_section_background">背景</string>
-    <string name="widget_config_section_forecast">予報</string>
     <string name="widget_config_section_spacing">スペース</string>
     <string name="widget_config_animate">アニメーション</string>
     <string name="widget_config_pages">ページ</string>
@@ -181,7 +180,6 @@
     <string name="compatibility_mode_title">互換モード</string>
     <string name="compatibility_info">アニメーションとぼかしを無効にします。\n動作が重いデバイスにおすすめです。</string>
     <string name="weather_units_system">システム</string>
-    <string name="weather_units_temperature">温度</string>
     <string name="weather_units_wind">風速</string>
     <string name="weather_units_pressure">気圧</string>
     <string name="weather_units_distance">視程</string>

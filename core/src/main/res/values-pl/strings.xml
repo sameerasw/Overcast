@@ -115,4 +115,6 @@
     <string name="nowcast_from_past">%1$s deszcz od %2$s kountynując później niż %3$s</string>
     <string name="nowcast_until">%1$s deszcz do %2$s</string>
     <string name="nowcast_past">%1$s deszcz kountynując później niż %2$s</string>
+    <string name="widget_config_section_forecast">Prognoza</string>
+    <string name="weather_units_temperature">Temperatura</string>
 </resources>

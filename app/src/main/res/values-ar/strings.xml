@@ -140,7 +140,6 @@
     <string name="widget_refresh">تحديث</string>
     <string name="widget_config_title">خلفية القطعة</string>
     <string name="widget_config_section_background">الخلفية</string>
-    <string name="widget_config_section_forecast">التوقعات</string>
     <string name="widget_config_section_spacing">التباعد</string>
     <string name="widget_config_animate">تحريك</string>
     <string name="widget_forecast_off">غلق</string>
@@ -154,7 +153,6 @@
     <string name="compatibility_mode_title">وضع التوافق</string>
     <string name="compatibility_info">تعطيل الرسوم المتحركة والطمس. \nمناسب للأجهزة الضعيفة.</string>
     <string name="weather_units_system">النظام</string>
-    <string name="weather_units_temperature">درجة الحرارة</string>
     <string name="weather_units_wind">سرعة الرياح</string>
     <string name="weather_units_pressure">الضغط</string>
     <string name="weather_units_distance">الوضوح</string>

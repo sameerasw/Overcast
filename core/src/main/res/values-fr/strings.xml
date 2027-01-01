@@ -115,4 +115,6 @@
     <string name="nowcast_from_past">%1$s, à partir de %2$s et au-delà de %3$s</string>
     <string name="nowcast_until">%1$s, jusqu\'à %2$s</string>
     <string name="nowcast_past">%1$s, au-delà de %2$s</string>
+    <string name="widget_config_section_forecast">Prévisions</string>
+    <string name="weather_units_temperature">Température</string>
 </resources>

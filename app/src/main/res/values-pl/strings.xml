@@ -156,7 +156,6 @@
     <string name="widget_refresh">Odśwież</string>
     <string name="widget_config_title">Tło widgetu</string>
     <string name="widget_config_section_background">Tło</string>
-    <string name="widget_config_section_forecast">Prognoza</string>
     <string name="widget_config_section_spacing">Odstęp</string>
     <string name="widget_config_animate">Animacje</string>
     <string name="widget_config_pages">Strony</string>
@@ -181,7 +180,6 @@
     <string name="compatibility_mode_title">Tryb zgodności</string>
     <string name="compatibility_info">Wyłącz animacje i rozmycie. \nPomocne dla słabszych urządzeń.</string>
     <string name="weather_units_system">Jednostki</string>
-    <string name="weather_units_temperature">Temperatura</string>
     <string name="weather_units_wind">Prędkość wiatru</string>
     <string name="weather_units_pressure">Ciśnienie</string>
     <string name="weather_units_distance">Widoczność</string>

@@ -114,4 +114,6 @@
     <string name="nowcast_from_past">%2$s kaynaklı %1$s yağışı, %3$s sonrasında da devam ediyor</string>
     <string name="nowcast_until">%1$s kadar yağmur yağmurlu, ta ki %2$s kadar</string>
     <string name="nowcast_past">%1$s yağış %2$s sonrasında da devam ediyor</string>
+    <string name="widget_config_section_forecast">Hava durumu</string>
+    <string name="weather_units_temperature">Sıcaklık</string>
 </resources>

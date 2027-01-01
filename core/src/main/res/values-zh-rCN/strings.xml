@@ -95,4 +95,6 @@
     <string name="nowcast_from_past">%2$s起有%1$s雨，将持续到%3$s以后</string>
     <string name="nowcast_until">%1$s雨持续到%2$s</string>
     <string name="nowcast_past">%1$s雨将持续到%2$s以后</string>
+    <string name="widget_config_section_forecast">预报</string>
+    <string name="weather_units_temperature">温度</string>
 </resources>

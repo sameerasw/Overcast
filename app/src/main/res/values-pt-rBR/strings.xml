@@ -154,7 +154,6 @@
     <string name="widget_refresh">Atualizar</string>
     <string name="widget_config_title">Plano de fundo do widget</string>
     <string name="widget_config_section_background">Plano de fundo</string>
-    <string name="widget_config_section_forecast">Previsão</string>
     <string name="widget_config_section_spacing">Espaçamento</string>
     <string name="widget_config_animate">Animado</string>
     <string name="widget_config_pages">Páginas</string>
@@ -179,7 +178,6 @@
     <string name="compatibility_mode_title">Modo de compatibilidade</string>
     <string name="compatibility_info">Desabilita animações e desfoques. \nAdequado para dispositivos mais fracos.</string>
     <string name="weather_units_system">Sistema</string>
-    <string name="weather_units_temperature">Temperatura</string>
     <string name="weather_units_wind">Velocidade do vento</string>
     <string name="weather_units_pressure">Pressão</string>
     <string name="weather_units_distance">Visibilidade</string>

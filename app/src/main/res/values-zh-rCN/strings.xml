@@ -139,7 +139,6 @@
     <string name="widget_refresh">刷新</string>
     <string name="widget_config_title">小部件背景</string>
     <string name="widget_config_section_background">背景</string>
-    <string name="widget_config_section_forecast">预报</string>
     <string name="widget_config_section_spacing">间距</string>
     <string name="widget_forecast_off">关闭</string>
     <string name="widget_forecast_hourly">逐时</string>
@@ -152,7 +151,6 @@
     <string name="compatibility_mode_title">兼容模式</string>
     <string name="compatibility_info">禁用动画和模糊效果。\n适用于低端设备。</string>
     <string name="weather_units_system">计量系统</string>
-    <string name="weather_units_temperature">温度</string>
     <string name="weather_units_wind">风速</string>
     <string name="weather_units_pressure">气压</string>
     <string name="weather_units_distance">能见度</string>

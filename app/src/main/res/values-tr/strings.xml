@@ -148,7 +148,6 @@
     <string name="widget_refresh">Yenile</string>
     <string name="widget_config_title">Widget arkaplanı</string>
     <string name="widget_config_section_background">Arka plan</string>
-    <string name="widget_config_section_forecast">Hava durumu</string>
     <string name="widget_config_section_spacing">Boşluk</string>
     <string name="widget_config_animate">Animasyon</string>
     <string name="widget_config_pages">Sayfalar</string>
@@ -173,7 +172,6 @@
     <string name="compatibility_mode_title">Uyumluluk modu</string>
     <string name="compatibility_info">Animasyonları ve bulanıklık efektlerini devre dışı bırakır. \nDüşük donanımlı cihazlar için uygundur.</string>
     <string name="weather_units_system">Sistem</string>
-    <string name="weather_units_temperature">Sıcaklık</string>
     <string name="weather_units_wind">Rüzgar hızı</string>
     <string name="weather_units_pressure">Basınç</string>
     <string name="weather_units_distance">Görüş mesafesi</string>

@@ -114,4 +114,6 @@
     <string name="nowcast_from_past">%1$s lluvia desde %2$s hasta %3$s</string>
     <string name="nowcast_until">%1$s lluvia hasta %2$s</string>
     <string name="nowcast_past">%1$s la lluvia continúa después de %2$s</string>
+    <string name="widget_config_section_forecast">Previsión</string>
+    <string name="weather_units_temperature">Temperatura</string>
 </resources>

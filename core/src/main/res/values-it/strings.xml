@@ -45,4 +45,5 @@
     <string name="nowcast_heavy">Intensa</string>
     <string name="nowcast_from_until">Pioggia %1$s dalle %2$s fino alle %3$s</string>
     <string name="nowcast_from_past">Pioggia %1$s dalle %2$s che prosegue oltre le %3$s</string>
+    <string name="weather_units_temperature">Temperatura</string>
 </resources>

@@ -64,4 +64,6 @@
     <string name="weather_detail_feels_like">يبدو مثل</string>
     <string name="aqi_dust">غبار</string>
     <string name="aqi_european">مؤشر جودة الهواء الأوروبي</string>
+    <string name="widget_config_section_forecast">التوقعات</string>
+    <string name="weather_units_temperature">درجة الحرارة</string>
 </resources>

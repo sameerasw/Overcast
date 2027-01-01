@@ -115,4 +115,6 @@
     <string name="nowcast_from_past">%2$sから%1$sの雨が降り、%3$s以降も続きます</string>
     <string name="nowcast_until">%2$sまで%1$sの雨が続きます</string>
     <string name="nowcast_past">%1$sの雨が%2$s以降も続きます</string>
+    <string name="widget_config_section_forecast">予報</string>
+    <string name="weather_units_temperature">温度</string>
 </resources>

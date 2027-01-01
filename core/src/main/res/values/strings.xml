@@ -124,4 +124,8 @@
     <string name="watch_install_phone">Install Overcast on your phone</string>
     <string name="temperature_high">High</string>
     <string name="temperature_low">Low</string>
+    <string name="widget_config_section_forecast">Forecast</string>
+    <string name="weather_units_temperature">Temperature</string>
+    <string name="complication_condition">Conditions</string>
+    <string name="complication_sun">Sunrise and sunset</string>
 </resources>

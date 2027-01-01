@@ -157,7 +157,6 @@
     <string name="widget_refresh">Refresh</string>
     <string name="widget_config_title">Widget background</string>
     <string name="widget_config_section_background">Background</string>
-    <string name="widget_config_section_forecast">Forecast</string>
     <string name="widget_config_section_spacing">Spacing</string>
     <string name="widget_config_animate">Animate</string>
     <string name="widget_config_pages">Pages</string>
@@ -182,7 +181,6 @@
     <string name="compatibility_mode_title">Compatibility mode</string>
     <string name="compatibility_info">Disables animations and blurs. \nSuitable for low-end devices.</string>
     <string name="weather_units_system">System</string>
-    <string name="weather_units_temperature">Temperature</string>
     <string name="weather_units_wind">Wind speed</string>
     <string name="weather_units_pressure">Pressure</string>
     <string name="weather_units_distance">Visibility</string>

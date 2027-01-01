@@ -148,7 +148,6 @@
     <string name="widget_refresh">Оновити</string>
     <string name="widget_config_title">Налаштування віджета</string>
     <string name="widget_config_section_background">Фон</string>
-    <string name="widget_config_section_forecast">Прогноз</string>
     <string name="widget_config_section_spacing">Відступи</string>
     <string name="widget_config_animate">Анімувати</string>
     <string name="widget_config_pages">Сторінки</string>
@@ -173,7 +172,6 @@
     <string name="compatibility_mode_title">Режим сумісності</string>
     <string name="compatibility_info">Вимикає анімацію та\u00a0розмиття.\nПідходить для\u00a0малопотужних пристроїв.</string>
     <string name="weather_units_system">Системні</string>
-    <string name="weather_units_temperature">Температура</string>
     <string name="weather_units_wind">Швидкість вітру</string>
     <string name="weather_units_pressure">Тиск</string>
     <string name="weather_units_distance">Видимість</string>

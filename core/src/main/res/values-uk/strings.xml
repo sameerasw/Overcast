@@ -117,4 +117,10 @@
     <string name="widget_config_section_forecast">Прогноз</string>
     <string name="weather_units_temperature">Температура</string>
     <string name="nowcast_now">Зараз</string>
+    <string name="weather_unit_ft">фут</string>
+    <string name="watch_install_phone">Установіть Overcast на\u00a0телефон</string>
+    <string name="temperature_high">Макс.</string>
+    <string name="temperature_low">Мін.</string>
+    <string name="complication_condition">Погодні умови</string>
+    <string name="complication_sun">Схід і\u00a0захід сонця</string>
 </resources>

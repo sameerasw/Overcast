@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -34,6 +35,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
@@ -45,6 +47,8 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.repgem.pixelglow.PixelGlowShape
+import com.repgem.pixelglow.pixelGlowLoading
 import com.sameerasw.overcast.R
 import com.sameerasw.overcast.ui.core.sheets.OvercastBottomSheet
 import com.sameerasw.overcast.utils.HapticUtil
@@ -100,7 +104,14 @@ internal fun AskSheet(snapshot: WeatherSnapshot, units: WeatherUnits, onDismiss:
         if (last >= 0) list.animateScrollToItem(last)
     }
 
-    OvercastBottomSheet(onDismissRequest = onDismiss) {
+    OvercastBottomSheet(
+        onDismissRequest = onDismiss,
+        contentModifier = Modifier.pixelGlowLoading(
+            isActive = asking,
+            shape = PixelGlowShape.Custom(BottomSheetDefaults.ExpandedShape),
+            darkTheme = MaterialTheme.colorScheme.surface.luminance() < 0.5f,
+        ),
+    ) {
         Text(
             stringResource(R.string.ask_title),
             style = MaterialTheme.typography.titleLarge,

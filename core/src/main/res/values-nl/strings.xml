@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="weather_alert_until">Tot %1$s</string>
+    <string name="condition_clear">Helder</string>
+    <string name="condition_partly_cloudy">Gedeeltelijk bewolkt</string>
+    <string name="condition_cloudy">Bewolkt</string>
+    <string name="condition_fog">Mist</string>
+    <string name="condition_drizzle">Motregen</string>
+    <string name="condition_rain">Regen</string>
+    <string name="condition_heavy_rain">Hevige regen</string>
+    <string name="condition_snow">Sneeuw</string>
+    <string name="condition_hail">Hagel</string>
+    <string name="condition_thunderstorm">Onweer</string>
+    <string name="condition_unknown">Onbekend</string>
+    <string name="moon_new">Nieuwe maan</string>
+    <string name="moon_first_quarter">Eerste kwartier</string>
+    <string name="moon_full">Volle maan</string>
+    <string name="moon_last_quarter">Laatste kwartier</string>
+    <string name="weather_detail_gusts">Windstoten</string>
+    <string name="weather_detail_humidity">Vochtigheid</string>
+    <string name="weather_detail_pressure">Luchtdruk</string>
+    <string name="weather_detail_rain_chance">Kans op regen</string>
+    <string name="weather_detail_sunrise">Zonsopgang</string>
+    <string name="weather_detail_sunset">Zonsondergang</string>
+    <string name="weather_detail_moon">Maan</string>
+    <string name="weather_detail_today">Vandaag</string>
+    <string name="weather_detail_uv">Uv-index</string>
+    <string name="weather_detail_visibility">Zichtbaarheid</string>
+    <string name="weather_detail_wind">Wind</string>
+    <string name="weather_feels_like">Voelt als %1$s</string>
+</resources>

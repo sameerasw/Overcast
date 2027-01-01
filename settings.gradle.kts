@@ -19,6 +19,9 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        maven("https://jitpack.io") {
+            content { includeModule("com.github.ismnoiet", "pixel-glow-android") }
+        }
     }
 }
 

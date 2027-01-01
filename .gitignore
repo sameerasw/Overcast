@@ -51,3 +51,4 @@ sentry.properties
 /app/src/play/assets/early_orders.txt
 
 __pycache__/
+docs/WEAR_PLAN.md

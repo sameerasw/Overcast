@@ -74,6 +74,12 @@ android {
             )
         }
     }
+    sourceSets {
+        getByName("main") {
+            kotlin.directories.add("../core/src/main/java")
+            res.directories.add("../core/src/main/res")
+        }
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_21
         targetCompatibility = JavaVersion.VERSION_21
@@ -117,12 +123,14 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.reorderable)
     implementation(libs.play.services.location)
+    implementation(libs.play.services.wearable)
     "playImplementation"(libs.play.billing.ktx)
     implementation(libs.gson)
     implementation(libs.mlkit.genai.prompt)
     implementation(project(":island-sdk-compose"))
     implementation(libs.coil.compose)
     implementation(libs.androidsvg)
+    implementation(libs.pixelglow)
     implementation(libs.androidx.camera.camera2)
     implementation(libs.androidx.camera.lifecycle)
     implementation(libs.androidx.camera.view)

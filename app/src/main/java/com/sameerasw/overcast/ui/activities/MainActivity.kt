@@ -22,6 +22,7 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import com.sameerasw.overcast.data.repository.SettingsRepository
 import com.sameerasw.overcast.ui.features.globe.SceneGlobeScreen
 import com.sameerasw.overcast.ui.features.onboarding.OnboardingScreen
+import com.sameerasw.overcast.ui.features.weather.BriefIntro
 import com.sameerasw.overcast.ui.features.weather.FireworksTrigger
 import com.sameerasw.overcast.ui.features.weather.SettingsPageScreen
 import com.sameerasw.overcast.ui.features.weather.WeatherScreen
@@ -49,6 +50,11 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         armFireworks(intent)
         openTarget(intent)
+    }
+
+    override fun onStop() {
+        super.onStop()
+        if (!isChangingConfigurations) BriefIntro.replay()
     }
 
     private fun armFireworks(intent: Intent) {

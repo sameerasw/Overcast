@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="condition_drizzle">Ψιχάλα</string>
+    <string name="condition_heavy_rain">Έντονη βροχόπτωση</string>
+    <string name="condition_snow">Χιονόπτωση</string>
+    <string name="condition_hail">Χαλάζι</string>
+    <string name="condition_thunderstorm">Καταιγίδα</string>
+    <string name="weather_detail_dew_point">Σημείο δρόσου</string>
+    <string name="weather_detail_gusts">Ριπές</string>
+    <string name="weather_detail_humidity">Υγρασία</string>
+    <string name="weather_detail_pressure">Πίεση</string>
+    <string name="weather_detail_rain_chance">Πιθανότητα βροχόπτωσης</string>
+    <string name="weather_detail_sunrise">Ανατολή</string>
+    <string name="weather_detail_sunset">Ηλιοβασίλεμα</string>
+    <string name="weather_detail_moon">Φεγγάρι</string>
+</resources>

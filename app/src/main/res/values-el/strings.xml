@@ -6,23 +6,10 @@
     <string name="dev_simulate_weather_title">Προσομοίωση καιρού</string>
     <string name="shorten_paste_button">Επικόληση</string>
     <string name="weather_detail_altitude">Υψόμετρο</string>
-    <string name="weather_detail_dew_point">Σημείο δρόσου</string>
-    <string name="weather_detail_gusts">Ριπές</string>
     <string name="weather_detail_direction">Κατεύθυνση</string>
-    <string name="weather_detail_humidity">Υγρασία</string>
-    <string name="weather_detail_pressure">Πίεση</string>
-    <string name="weather_detail_rain_chance">Πιθανότητα βροχόπτωσης</string>
-    <string name="weather_detail_sunrise">Ανατολή</string>
-    <string name="weather_detail_sunset">Ηλιοβασίλεμα</string>
-    <string name="weather_detail_moon">Φεγγάρι</string>
     <string name="timeline_now">Τώρα</string>
     <string name="timeline_tomorrow">Αύριο</string>
     <string name="timeline_back_to_now">Επιστροφή στο τώρα</string>
-    <string name="condition_drizzle">Ψιχάλα</string>
-    <string name="condition_heavy_rain">Έντονη βροχόπτωση</string>
-    <string name="condition_snow">Χιονόπτωση</string>
-    <string name="condition_hail">Χαλάζι</string>
-    <string name="condition_thunderstorm">Καταιγίδα</string>
     <!-- Required by the Yandex Weather terms (point 2.4); keep the wording. -->
     <!-- Localized display units, directions and sky-event names. -->
     <!-- Settings, simulation labels and built-in credits. -->

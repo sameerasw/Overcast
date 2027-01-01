@@ -3,6 +3,7 @@ package com.sameerasw.overcast.utils
 import android.content.Context
 import androidx.compose.runtime.mutableStateOf
 import com.sameerasw.overcast.data.repository.SettingsRepository
+import com.sameerasw.overcast.weather.effects.EffectQuality
 
 enum class CompatibilityFeature(val key: String) {
     STILL_EFFECTS("compat_still_effects"),
@@ -17,6 +18,7 @@ object CompatibilityMode {
     private val features = CompatibilityFeature.entries.associateWith { mutableStateOf(true) }
 
     fun initialize(context: Context) {
+        EffectQuality.isStill = { stillEffects }
         val settings = SettingsRepository(context)
         enabled.value = settings.isCompatibilityMode()
         CompatibilityFeature.entries.forEach { features.getValue(it).value = settings.isCompatibilityFeatureEnabled(it) }

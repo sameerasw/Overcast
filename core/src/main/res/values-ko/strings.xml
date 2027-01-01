@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="condition_clear">지우기</string>
+    <string name="condition_partly_cloudy">부분 흐림</string>
+    <string name="condition_cloudy">흐림</string>
+    <string name="condition_fog">안개</string>
+    <string name="condition_drizzle">적은 비</string>
+    <string name="condition_rain">비</string>
+    <string name="condition_heavy_rain">많은 비</string>
+    <string name="condition_snow">눈</string>
+    <string name="condition_unknown">알 수 없음</string>
+    <string name="moon_new">신월</string>
+    <string name="moon_full">보름달</string>
+    <string name="weather_detail_dew_point">이슬점</string>
+    <string name="weather_detail_gusts">돌풍</string>
+    <string name="weather_detail_humidity">습도</string>
+    <string name="weather_detail_pressure">기압</string>
+    <string name="weather_detail_rain_chance">강수 확률</string>
+    <string name="weather_detail_sunrise">일출</string>
+    <string name="weather_detail_sunset">일몰</string>
+    <string name="weather_detail_moon">달</string>
+    <string name="weather_detail_today">오늘</string>
+    <string name="weather_detail_uv">자외선 지수</string>
+    <string name="weather_detail_visibility">가시거리</string>
+    <string name="weather_detail_wind">바람</string>
+    <string name="provider_alerts">날씨 경고</string>
+</resources>

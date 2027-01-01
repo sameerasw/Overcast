@@ -773,6 +773,9 @@
     <string name="activity_about_umbrella" formatted="false">今後12時間の予報をもとに判断します。降水確率が50%以上、または観測できる量の雨が予想される場合は「必要です」、降水確率が30%以上の場合は「必要かもしれません」と表示します。</string>
     <string name="activity_about_sunscreen">太陽の紫外線が強く、肌の日焼け対策が必要な時間帯を表示します。</string>
     <string name="simulation_scene_snowy_mountains">雪山</string>
+    <string name="alert_kind_earthquake">地震</string>
+    <string name="earthquake_title">M %1$s 地震・%2$s</string>
+    <string name="earthquake_depth">深度 %1$s</string>
     <string name="alert_kind_tornado">竜巻</string>
     <string name="alert_kind_coastal">高潮・高波</string>
     <string name="alert_kind_hurricane">ハリケーン</string>
@@ -793,6 +796,7 @@
     <string name="simulation_kind_description">これは「%1$s」の警報のテストです。実際に発表されたものではありません。</string>
     <string name="simulation_rain_heavy_later">後に大雨</string>
     <string name="license_description_alert_server">世界各地の気象機関が発表する公式の気象警報を収集するサービスです。KDEが運営しています。</string>
+    <string name="license_description_usgs">あなたの位置の近くで最近の地震。</string>
     <string name="license_description_imd">インド国内の観測所ごとの予報と、観測データです。</string>
     <string name="license_description_osm">© OpenStreetMap contributors. 地点がポーランドのどの郡にあるかを調べ、該当するIMGWの警報を表示するために使用しています。</string>
     <string name="license_description_natural_earth">シーングローブに描かれる海岸線のデータです。</string>

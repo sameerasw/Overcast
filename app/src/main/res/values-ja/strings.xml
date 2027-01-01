@@ -259,6 +259,7 @@
     <string name="weather_section_saved">保存した地点</string>
     <string name="weather_section_recent">履歴</string>
     <string name="weather_place_save">保存</string>
+    <string name="weather_places_reorder">並べ替え</string>
     <string name="weather_place_remove_saved">保存した地点から削除</string>
     <string name="weather_place_remove_recent">削除</string>
     <string name="weather_choose_location">場所を選択</string>
@@ -591,6 +592,7 @@
     <string name="nowcast_now">現在</string>
     <string name="dev_send_notification">今すぐ通知を送信</string>
     <string name="dev_notification_sent">通知を送信しました</string>
+    <string name="dev_test_alert_current">現在</string>
     <string name="dev_notification_blocked">Overcast の通知はブロックされています</string>
     <string name="dev_notification_no_weather">天気情報がまだ読み込まれていません</string>
     <!-- Localized display units, directions and sky-event names. -->
@@ -774,6 +776,7 @@
     <string name="activity_about_sunscreen">太陽の紫外線が強く、肌の日焼け対策が必要な時間帯を表示します。</string>
     <string name="simulation_scene_snowy_mountains">雪山</string>
     <string name="alert_kind_earthquake">地震</string>
+    <string name="earthquake_tsunami_notice">津波の危険があるかどうかを確認できません。公的機関が発表する最新の警報を確認してください。</string>
     <string name="earthquake_title">M %1$s 地震・%2$s</string>
     <string name="earthquake_depth">深度 %1$s</string>
     <string name="alert_kind_tornado">竜巻</string>

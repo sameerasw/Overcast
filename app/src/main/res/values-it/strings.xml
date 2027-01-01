@@ -105,6 +105,8 @@
     <string name="provider_hours_only">Previsioni orarie</string>
     <string name="provider_alerts">Allerte meteo</string>
     <string name="provider_unavailable_here">Non disponibile per la tua posizione</string>
+    <string name="weather_search_city">Cerca per una città</string>
+    <string name="weather_search_no_results">Nessuna città trovata</string>
     <string name="island_show_rain">Mostra probabilità di pioggia</string>
     <string name="island_feels_like_short">Si sente %1$s</string>
     <string name="icon_pack_error_size">Il pacchetto di icone è troppo pesante</string>

@@ -789,4 +789,23 @@
     <string name="ai_chatgpt_models_failed">Доступные модели не получены. Повторите попытку.</string>
     <string name="ai_chatgpt_revoke_failed">Выход выполнен локально. Не удалось подтвердить удалённую отмену доступа; настройте доступ в ChatGPT.</string>
     <string name="ai_chatgpt_browser_wait">Завершите вход в ChatGPT через браузер.</string>
+    <string name="weather_places_reorder">Изменить порядок</string>
+    <string name="dev_test_alert_current">Текущие</string>
+    <string name="dev_no_current_alerts">Нет текущих предупреждений</string>
+    <string name="drawer_swipe_hint">Меню\u00a0— проведите вправо</string>
+    <string name="alert_kind_earthquake">Землетрясение</string>
+    <string name="alert_dismiss">Скрыть</string>
+    <string name="alerts_unhide">Показать скрытые предупреждения</string>
+    <string name="earthquake_alerts_title">Предупреждения о\u00a0землетрясениях</string>
+    <string name="earthquake_tsunami_bulletin">Бюллетень о\u00a0цунами INCOIS (Индия)</string>
+    <string name="earthquake_tsunami_notice">Мы не\u00a0можем подтвердить, есть ли угроза цунами. Следите за\u00a0официальными предупреждениями.</string>
+    <string name="earthquake_title">Землетрясение M\u00a0%1$s · %2$s</string>
+    <string name="earthquake_depth">Глубина %1$s</string>
+    <string name="license_description_usgs">Недавние землетрясения рядом с\u00a0вами.</string>
+    <string name="settings_section_watch">Умные часы</string>
+    <string name="watch_glow_title">Свечение неба</string>
+    <string name="watch_animations_title">Анимация погоды</string>
+    <string name="weather_error_aemet_no_municipality">Не\u00a0удалось определить муниципалитет для\u00a0AEMET</string>
+    <string name="weather_error_outdated_forecast">Прогноз устарел</string>
+    <string name="weather_error_invalid_response">Служба погоды вернула некорректный ответ</string>
 </resources>

@@ -118,4 +118,9 @@
     <string name="widget_config_section_forecast">Прогноз</string>
     <string name="weather_units_temperature">Температура</string>
     <string name="nowcast_now">Сейчас</string>
+    <string name="watch_install_phone">Установите Overcast на\u00a0телефон</string>
+    <string name="temperature_high">Макс.</string>
+    <string name="temperature_low">Мин.</string>
+    <string name="complication_condition">Погода</string>
+    <string name="complication_sun">Восход и\u00a0закат</string>
 </resources>

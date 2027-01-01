@@ -9,6 +9,7 @@
     <string name="weather_alert_until">直至 %1$s</string>
     <string name="weather_api_key_title">API 密钥</string>
     <string name="weather_detail_cloud_cover">云量</string>
+    <string name="weather_detail_altitude">海拔</string>
     <string name="weather_detail_dew_point">露点</string>
     <string name="weather_detail_gusts">阵风</string>
     <string name="weather_detail_direction">方向</string>
@@ -90,10 +91,13 @@
     <string name="weather_model_title">预报模型</string>
     <string name="weather_not_loaded">尚未加载</string>
     <string name="weather_provider_title">天气数据源</string>
+    <string name="weather_fill_gaps_title">使用其他数据源补充 API 差距</string>
     <string name="provider_about_openmeteo">整合各国气象模型，为每个地点挑选最佳模型。提供 7 天预报，降雨精细至每 15 分钟。</string>
     <string name="provider_about_metno">挪威国家气象局，Yr 的数据源。</string>
     <string name="provider_about_nws">美国官方天气预报与预警。</string>
     <string name="provider_about_imgw">波兰国家气象局。提供实时气象站数据与波兰语官方预警，预报数据来自 Open-Meteo。</string>
+    <string name="provider_about_aemet">西班牙国家气象局。每个市镇预报 7 天，前两天有逐小时预报。</string>
+    <string name="provider_about_imd">印度国家天气服务。提供 7 天气象站预报，逐小时预报详情来自 Open-Meteo。 需要 IMD 帐户，且 IMD 只接受批准的 IP 地址和密钥。</string>
     <string name="provider_about_pirateweather">作为 Dark Sky 的替代方案构建，采用公共气象模型。</string>
     <string name="provider_about_tomorrowio">商业天气预报服务。</string>
     <string name="provider_about_visualcrossing">融合气象站数据与预报模型的商业服务。</string>
@@ -112,6 +116,8 @@
     <string name="provider_worldwide">全球</string>
     <string name="provider_only_us">仅限美国</string>
     <string name="provider_only_poland">仅限波兰</string>
+    <string name="provider_only_spain">仅限西班牙</string>
+    <string name="provider_only_india">仅限印度</string>
     <string name="provider_no_key">无需 API 密钥</string>
     <string name="provider_needs_key">需要 API 密钥</string>
     <string name="provider_daily_forecast">逐日预报</string>
@@ -589,4 +595,5 @@
     <string name="restore_message">这将替换当前设置和已保存的地点。此设备上的 API 密钥保持不变。</string>
     <string name="restore_done">数据已恢复</string>
     <string name="restore_failed">无法恢复此文件</string>
+    <string name="provider_needs_subscription">需要订阅</string>
 </resources>

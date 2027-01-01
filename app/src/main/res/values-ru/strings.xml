@@ -802,4 +802,7 @@
     <string name="ai_chatgpt_models_failed">Доступные модели не получены. Повторите попытку.</string>
     <string name="ai_chatgpt_revoke_failed">Выход выполнен локально. Не удалось подтвердить удалённую отмену доступа; настройте доступ в ChatGPT.</string>
     <string name="ai_chatgpt_browser_wait">Завершите вход в ChatGPT через браузер.</string>
+    <string name="settings_section_watch">Часы</string>
+    <string name="watch_glow_title">Небесное свечение</string>
+    <string name="watch_animations_title">Анимации погоды</string>
 </resources>

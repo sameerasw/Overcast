@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="weather_alert_until">Until %1$s</string>
+    <string name="condition_clear">Clear</string>
+    <string name="condition_partly_cloudy">Partly cloudy</string>
+    <string name="condition_cloudy">Cloudy</string>
+    <string name="condition_fog">Fog</string>
+    <string name="condition_drizzle">Drizzle</string>
+    <string name="condition_rain">Rain</string>
+    <string name="condition_heavy_rain">Heavy rain</string>
+    <string name="condition_sleet">Sleet</string>
+    <string name="condition_snow">Snow</string>
+    <string name="condition_hail">Hail</string>
+    <string name="condition_thunderstorm">Thunderstorm</string>
+    <string name="condition_unknown">Unknown</string>
+    <string name="moon_new">New moon</string>
+    <string name="moon_waxing_crescent">Waxing crescent</string>
+    <string name="moon_first_quarter">First quarter</string>
+    <string name="moon_waxing_gibbous">Waxing gibbous</string>
+    <string name="moon_full">Full moon</string>
+    <string name="moon_waning_gibbous">Waning gibbous</string>
+    <string name="moon_last_quarter">Last quarter</string>
+    <string name="moon_waning_crescent">Waning crescent</string>
+    <string name="weather_icon_style_rounded">Rounded</string>
+    <string name="weather_icon_style_filled">Filled</string>
+    <string name="weather_icon_style_meteocons" translatable="false">Meteocons</string>
+    <string name="weather_icon_style_weather_icons" translatable="false">Weather Icons</string>
+    <string name="weather_icon_style_fluent_3d" translatable="false">Fluent 3D</string>
+    <string name="weather_icon_style_noto_3d" translatable="false">Noto 3D</string>
+    <string name="weather_icon_style_phosphor" translatable="false">Phosphor</string>
+    <string name="weather_icon_style_tabler" translatable="false">Tabler</string>
+    <string name="aqi_moderate">Moderate</string>
+    <string name="nowcast_rain_starting">Rain starting in about %1$d min</string>
+    <string name="nowcast_rain_stopping">Rain stopping in about %1$d min</string>
+    <string name="nowcast_rain_continuing">Rain continuing for the next 2 hours</string>
+    <string name="uv_level_extreme">Extreme</string>
+    <string name="alert_severity_minor">Minor</string>
+    <string name="alert_severity_severe">Severe</string>
+    <string name="weather_unit_kph">km/h</string>
+    <string name="weather_unit_mph">mph</string>
+    <string name="weather_unit_mps">m/s</string>
+    <string name="weather_unit_knots">kn</string>
+    <string name="weather_unit_hpa">hPa</string>
+    <string name="weather_unit_kpa">kPa</string>
+    <string name="weather_unit_inhg">inHg</string>
+    <string name="weather_unit_mmhg">mmHg</string>
+    <string name="weather_unit_km">km</string>
+    <string name="weather_unit_mi">mi</string>
+    <string name="weather_unit_mm">mm</string>
+    <string name="weather_unit_in">in</string>
+    <string name="weather_unit_cm">cm</string>
+    <string name="weather_unit_m">m</string>
+    <string name="weather_unit_ft">ft</string>
+    <string name="weather_unit_s">s</string>
+    <string name="weather_unit_h">h</string>
+    <string name="weather_unit_flow">m³/s</string>
+    <string name="weather_unit_concentration">µg/m³</string>
+</resources>

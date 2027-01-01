@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="weather_alert_until">直到%1$s</string>
+    <string name="condition_partly_cloudy">部分多雲</string>
+    <string name="condition_cloudy">多雲</string>
+    <string name="condition_fog">霧</string>
+    <string name="condition_drizzle">細雨</string>
+    <string name="condition_rain">降雨</string>
+    <string name="condition_heavy_rain">大雨</string>
+    <string name="condition_sleet">霙</string>
+    <string name="condition_snow">雪</string>
+    <string name="condition_hail">冰雹</string>
+    <string name="condition_thunderstorm">雷雨</string>
+    <string name="condition_unknown">未知</string>
+    <string name="moon_new">新月</string>
+    <string name="moon_waxing_crescent">眉月</string>
+    <string name="moon_first_quarter">上弦月</string>
+    <string name="moon_waxing_gibbous">盈凸月</string>
+    <string name="moon_full">滿月</string>
+    <string name="moon_waning_gibbous">虧凸月</string>
+    <string name="moon_last_quarter">下弦月</string>
+    <string name="moon_waning_crescent">殘月</string>
+    <string name="weather_icon_style_rounded">圓角</string>
+    <string name="weather_icon_style_filled">實心</string>
+</resources>

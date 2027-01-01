@@ -3,7 +3,6 @@ package com.sameerasw.overcast.weather
 import android.icu.util.LocaleData
 import android.icu.util.ULocale
 import androidx.core.text.util.LocalePreferences
-import com.sameerasw.overcast.data.repository.SettingsRepository
 
 enum class TemperatureUnit(val id: String, val symbol: String) {
     CELSIUS("celsius", "°C"),
@@ -34,6 +33,14 @@ enum class PrecipitationUnit(val id: String, val symbol: String) {
     INCHES("in", "in"),
 }
 
+interface UnitPreferences {
+    fun getWeatherUnits(): String
+    fun getWindUnit(): String
+    fun getPressureUnit(): String
+    fun getDistanceUnit(): String
+    fun getPrecipitationUnit(): String
+}
+
 data class WeatherUnits(
     val temperature: TemperatureUnit,
     val wind: WindSpeedUnit,
@@ -42,7 +49,7 @@ data class WeatherUnits(
     val precipitation: PrecipitationUnit,
 ) {
     companion object {
-        fun from(settings: SettingsRepository): WeatherUnits = WeatherUnits(
+        fun from(settings: UnitPreferences): WeatherUnits = WeatherUnits(
             temperature = resolve(settings.getWeatherUnits(), TemperatureUnit.entries, { it.id }, ::systemTemperature),
             wind = resolve(settings.getWindUnit(), WindSpeedUnit.entries, { it.id }, ::systemWind),
             pressure = resolve(settings.getPressureUnit(), PressureUnit.entries, { it.id }, ::systemPressure),

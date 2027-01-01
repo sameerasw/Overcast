@@ -74,6 +74,12 @@ android {
             )
         }
     }
+    sourceSets {
+        getByName("main") {
+            kotlin.directories.add("../core/src/main/java")
+            res.directories.add("../core/src/main/res")
+        }
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_21
         targetCompatibility = JavaVersion.VERSION_21

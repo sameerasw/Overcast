@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="weather_alert_until">حتى %1$s</string>
+    <string name="condition_clear">مسح</string>
+    <string name="condition_partly_cloudy">غائم جزئيًا</string>
+    <string name="condition_cloudy">غائم</string>
+    <string name="condition_fog">ضبابي</string>
+    <string name="condition_drizzle">رذاذ</string>
+    <string name="condition_rain">مطر</string>
+    <string name="condition_heavy_rain">مطر شديد</string>
+    <string name="condition_sleet">صقيع</string>
+    <string name="condition_snow">ثلوج</string>
+    <string name="condition_hail">حبات برد</string>
+    <string name="condition_thunderstorm">عاصفة رعدية</string>
+    <string name="condition_unknown">مجهول</string>
+    <string name="moon_new">المحاق</string>
+    <string name="moon_waxing_crescent">الهلال المتزايد</string>
+    <string name="moon_first_quarter">التربيع المتزايد</string>
+    <string name="moon_waxing_gibbous">الأحدب المتزايد</string>
+    <string name="moon_full">البدر</string>
+    <string name="moon_waning_gibbous">الأحدب المتناقص</string>
+    <string name="moon_last_quarter">التربيع المتناقص</string>
+    <string name="moon_waning_crescent">الهلال المتناقص</string>
+    <string name="weather_icon_style_rounded">مدوّر</string>
+    <string name="weather_icon_style_filled">ممتلئ</string>
+    <string name="nowcast_rain_starting">يبدأ المطر في حوالي %1$d دقيقة</string>
+    <string name="nowcast_rain_stopping">يتوقف المطر في حوالي %1$d دقيقة</string>
+    <string name="nowcast_rain_continuing">يستمر المطر للساعتين التاليتين</string>
+</resources>

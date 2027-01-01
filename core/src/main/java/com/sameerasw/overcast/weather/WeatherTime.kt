@@ -2,12 +2,9 @@ package com.sameerasw.overcast.weather
 
 import android.content.Context
 import android.text.format.DateFormat
-import com.sameerasw.overcast.weather.model.WeatherLocation
 import com.sameerasw.overcast.weather.model.WeatherSnapshot
-import com.sameerasw.overcast.weather.provider.ProviderHttp
 import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
-import org.json.JSONObject
 import java.text.SimpleDateFormat
 import java.time.ZoneId
 import java.util.Calendar
@@ -74,27 +71,5 @@ object WeatherTime {
         val a = calendar(millis, zone)
         val b = calendar(now, zone)
         return a.get(Calendar.YEAR) == b.get(Calendar.YEAR) && a.get(Calendar.DAY_OF_YEAR) == b.get(Calendar.DAY_OF_YEAR)
-    }
-}
-
-internal object TimeZoneResolver {
-    private const val PREFS = "overcast_timezones"
-
-    suspend fun resolve(context: Context, location: WeatherLocation): String? {
-        val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val key = "%.1f,%.1f".format(Locale.US, location.latitude, location.longitude)
-        prefs.getString(key, null)?.let { return it }
-        val id = try {
-            JSONObject(
-                ProviderHttp.get(
-                    "https://api.open-meteo.com/v1/forecast?latitude=${location.latitude}&longitude=${location.longitude}" +
-                        "&current=temperature_2m&forecast_days=1&timezone=auto",
-                ),
-            ).optString("timezone").takeIf { it.isNotBlank() }
-        } catch (_: Exception) {
-            null
-        } ?: return null
-        prefs.edit().putString(key, id).apply()
-        return id
     }
 }

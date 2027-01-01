@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="condition_drizzle">Ψιχάλα</string>
+    <string name="condition_heavy_rain">Έντονη βροχόπτωση</string>
+    <string name="condition_snow">Χιονόπτωση</string>
+    <string name="condition_hail">Χαλάζι</string>
+    <string name="condition_thunderstorm">Καταιγίδα</string>
+</resources>

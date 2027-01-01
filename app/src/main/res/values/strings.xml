@@ -6,7 +6,6 @@
     <string name="action_search">Search</string>
     <string name="dev_simulate_weather_title">Simulate weather</string>
     <string name="shorten_paste_button">Paste</string>
-    <string name="weather_alert_until">Until %1$s</string>
     <string name="weather_api_key_title">API key</string>
     <string name="weather_detail_cloud_cover">Cloud cover</string>
     <string name="weather_detail_altitude">Altitude</string>
@@ -25,17 +24,6 @@
     <string name="timeline_now">Now</string>
     <string name="timeline_tomorrow">Tomorrow</string>
     <string name="timeline_back_to_now">Back to now</string>
-    <string name="condition_clear">Clear</string>
-    <string name="condition_partly_cloudy">Partly cloudy</string>
-    <string name="condition_cloudy">Cloudy</string>
-    <string name="condition_fog">Fog</string>
-    <string name="condition_drizzle">Drizzle</string>
-    <string name="condition_rain">Rain</string>
-    <string name="condition_heavy_rain">Heavy rain</string>
-    <string name="condition_sleet">Sleet</string>
-    <string name="condition_snow">Snow</string>
-    <string name="condition_hail">Hail</string>
-    <string name="condition_thunderstorm">Thunderstorm</string>
     <string name="condition_mostly_clear">Mostly clear</string>
     <string name="condition_mostly_cloudy">Mostly cloudy</string>
     <string name="condition_overcast">Overcast</string>
@@ -51,15 +39,6 @@
     <string name="condition_flurries">Flurries</string>
     <string name="condition_ice_pellets">Ice pellets</string>
     <string name="condition_thunderstorm_hail">Thunderstorm with hail</string>
-    <string name="condition_unknown">Unknown</string>
-    <string name="moon_new">New moon</string>
-    <string name="moon_waxing_crescent">Waxing crescent</string>
-    <string name="moon_first_quarter">First quarter</string>
-    <string name="moon_waxing_gibbous">Waxing gibbous</string>
-    <string name="moon_full">Full moon</string>
-    <string name="moon_waning_gibbous">Waning gibbous</string>
-    <string name="moon_last_quarter">Last quarter</string>
-    <string name="moon_waning_crescent">Waning crescent</string>
     <string name="weather_detail_today">Today</string>
     <string name="weather_detail_uv">UV index</string>
     <string name="weather_detail_visibility">Visibility</string>
@@ -167,14 +146,6 @@
     <string name="icon_pack_error_missing">%1$s is listed in pack.json but isn\'t in the zip</string>
     <string name="icon_pack_error_type">%1$s isn\'t a PNG, WebP or SVG file</string>
     <string name="icon_pack_error_image">%1$s can\'t be read as an image</string>
-    <string name="weather_icon_style_rounded">Rounded</string>
-    <string name="weather_icon_style_filled">Filled</string>
-    <string name="weather_icon_style_meteocons" translatable="false">Meteocons</string>
-    <string name="weather_icon_style_weather_icons" translatable="false">Weather Icons</string>
-    <string name="weather_icon_style_fluent_3d" translatable="false">Fluent 3D</string>
-    <string name="weather_icon_style_noto_3d" translatable="false">Noto 3D</string>
-    <string name="weather_icon_style_phosphor" translatable="false">Phosphor</string>
-    <string name="weather_icon_style_tabler" translatable="false">Tabler</string>
     <string name="widget_weather_description">Temperature and conditions, with no background</string>
     <string name="widget_weather_label" translatable="false">Overcast</string>
     <string name="widget_hourly_label">Overcast hourly</string>
@@ -418,7 +389,6 @@
     <string name="radar_error_network">Couldn\'t reach the radar service</string>
     <string name="radar_error_unknown">Couldn\'t load the radar</string>
     <string name="aqi_good">Good</string>
-    <string name="aqi_moderate">Moderate</string>
     <string name="aqi_sensitive">Unhealthy for sensitive groups</string>
     <string name="aqi_unhealthy">Unhealthy</string>
     <string name="aqi_very_unhealthy">Very unhealthy</string>
@@ -471,9 +441,6 @@
     <string name="weather_detail_sunshine">Sunshine</string>
     <string name="weather_detail_daylight">Daylight</string>
     <string name="duration_hours_minutes">%1$dh %2$02dm</string>
-    <string name="nowcast_rain_starting">Rain starting in about %1$d min</string>
-    <string name="nowcast_rain_stopping">Rain stopping in about %1$d min</string>
-    <string name="nowcast_rain_continuing">Rain continuing for the next 2 hours</string>
     <string name="aqi_dust">Dust</string>
     <string name="aqi_european">EU AQI</string>
     <string name="marine_title">Sea conditions</string>
@@ -499,7 +466,6 @@
     <string name="uv_level_moderate">Moderate</string>
     <string name="uv_level_high">High</string>
     <string name="uv_level_very_high">Very high</string>
-    <string name="uv_level_extreme">Extreme</string>
     <string name="uv_protection">Sun protection</string>
     <string name="day_dial_day">Daytime</string>
     <string name="day_dial_night">Night</string>
@@ -557,8 +523,6 @@
     <string name="notify_other_alert">Other weather alerts</string>
     <string name="notify_extreme_alert">Extreme weather alerts</string>
     <string name="notify_alert_haptics">Severe alert vibration</string>
-    <string name="alert_severity_minor">Minor</string>
-    <string name="alert_severity_severe">Severe</string>
     <string name="notify_condition_alerts">Condition alerts</string>
     <string name="alert_frost">Frost</string>
     <string name="alert_wind">Strong wind</string>
@@ -615,25 +579,6 @@
     <string name="dev_notification_blocked">Notifications are blocked for Overcast</string>
     <string name="dev_notification_no_weather">No weather loaded yet</string>
     <!-- Localized display units, directions and sky-event names. -->
-    <string name="weather_unit_kph">km/h</string>
-    <string name="weather_unit_mph">mph</string>
-    <string name="weather_unit_mps">m/s</string>
-    <string name="weather_unit_knots">kn</string>
-    <string name="weather_unit_hpa">hPa</string>
-    <string name="weather_unit_kpa">kPa</string>
-    <string name="weather_unit_inhg">inHg</string>
-    <string name="weather_unit_mmhg">mmHg</string>
-    <string name="weather_unit_km">km</string>
-    <string name="weather_unit_mi">mi</string>
-    <string name="weather_unit_mm">mm</string>
-    <string name="weather_unit_in">in</string>
-    <string name="weather_unit_cm">cm</string>
-    <string name="weather_unit_m">m</string>
-    <string name="weather_unit_ft">ft</string>
-    <string name="weather_unit_s">s</string>
-    <string name="weather_unit_h">h</string>
-    <string name="weather_unit_flow">m³/s</string>
-    <string name="weather_unit_concentration">µg/m³</string>
     <string name="pollen_concentration_none">None</string>
     <string name="pollen_concentration_low">Low</string>
     <string name="pollen_concentration_moderate">Moderate</string>

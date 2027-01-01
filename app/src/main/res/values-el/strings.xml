@@ -18,11 +18,6 @@
     <string name="timeline_now">Τώρα</string>
     <string name="timeline_tomorrow">Αύριο</string>
     <string name="timeline_back_to_now">Επιστροφή στο τώρα</string>
-    <string name="condition_drizzle">Ψιχάλα</string>
-    <string name="condition_heavy_rain">Έντονη βροχόπτωση</string>
-    <string name="condition_snow">Χιονόπτωση</string>
-    <string name="condition_hail">Χαλάζι</string>
-    <string name="condition_thunderstorm">Καταιγίδα</string>
     <!-- Required by the Yandex Weather terms (point 2.4); keep the wording. -->
     <!-- Localized display units, directions and sky-event names. -->
     <!-- Settings, simulation labels and built-in credits. -->

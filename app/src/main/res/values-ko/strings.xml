@@ -19,14 +19,6 @@
     <string name="timeline_now">지금</string>
     <string name="timeline_tomorrow">내일</string>
     <string name="timeline_back_to_now">지금으로</string>
-    <string name="condition_clear">지우기</string>
-    <string name="condition_partly_cloudy">부분 흐림</string>
-    <string name="condition_cloudy">흐림</string>
-    <string name="condition_fog">안개</string>
-    <string name="condition_drizzle">적은 비</string>
-    <string name="condition_rain">비</string>
-    <string name="condition_heavy_rain">많은 비</string>
-    <string name="condition_snow">눈</string>
     <string name="condition_mostly_clear">대부분 맑음</string>
     <string name="condition_mostly_cloudy">대부분 흐림</string>
     <string name="condition_overcast">Overcast</string>
@@ -38,9 +30,6 @@
     <string name="condition_violent_showers">심한 소나기</string>
     <string name="condition_heavy_snow">많은 눈</string>
     <string name="condition_snow_showers">잠깐 오는 눈</string>
-    <string name="condition_unknown">알 수 없음</string>
-    <string name="moon_new">신월</string>
-    <string name="moon_full">보름달</string>
     <string name="weather_detail_today">오늘</string>
     <string name="weather_detail_uv">자외선 지수</string>
     <string name="weather_detail_visibility">가시거리</string>

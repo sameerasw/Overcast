@@ -6,7 +6,6 @@
     <string name="action_search">Cerca</string>
     <string name="dev_simulate_weather_title">Simula meteo</string>
     <string name="shorten_paste_button">Incolla</string>
-    <string name="weather_alert_until">Fino a %1$s</string>
     <string name="weather_api_key_title">Chiave API</string>
     <string name="weather_detail_cloud_cover">Copertura nuvolosa</string>
     <string name="weather_detail_dew_point">Punto di rugiada</string>
@@ -24,17 +23,6 @@
     <string name="timeline_now">Ora</string>
     <string name="timeline_tomorrow">Domani</string>
     <string name="timeline_back_to_now">Fino a ora</string>
-    <string name="condition_clear">Sereno</string>
-    <string name="condition_partly_cloudy">Parzialmente nuvoloso</string>
-    <string name="condition_cloudy">Nuvoloso</string>
-    <string name="condition_fog">Nebbia</string>
-    <string name="condition_drizzle">Pioggerella</string>
-    <string name="condition_rain">Pioggia</string>
-    <string name="condition_heavy_rain">Pioggia fitta</string>
-    <string name="condition_sleet">Nevischio</string>
-    <string name="condition_snow">Neve</string>
-    <string name="condition_hail">Grandine</string>
-    <string name="condition_thunderstorm">Temporale</string>
     <string name="condition_mostly_clear">Prevalentemente sereno</string>
     <string name="condition_mostly_cloudy">Prevalentemente nuvoloso</string>
     <string name="condition_overcast">Coperto</string>
@@ -50,15 +38,6 @@
     <string name="condition_flurries">Fiocchi di neve</string>
     <string name="condition_ice_pellets">Granuli di ghiaccio</string>
     <string name="condition_thunderstorm_hail">Temporale con grandine</string>
-    <string name="condition_unknown">Sconosciuto</string>
-    <string name="moon_new">Luna nuova</string>
-    <string name="moon_waxing_crescent">Luna crescente</string>
-    <string name="moon_first_quarter">Primo quarto</string>
-    <string name="moon_waxing_gibbous">Gibbosa crescente</string>
-    <string name="moon_full">Luna piena</string>
-    <string name="moon_waning_gibbous">Gibbosa calante</string>
-    <string name="moon_last_quarter">Ultimo quarto</string>
-    <string name="moon_waning_crescent">Luna calante</string>
     <string name="weather_detail_today">Oggi</string>
     <string name="weather_detail_uv">Indice UV</string>
     <string name="weather_detail_visibility">Visibilità</string>
@@ -93,7 +72,6 @@
     <string name="icon_pack_error_missing">%1$s è indicato in pack.json ma non è nel file zip</string>
     <string name="icon_pack_error_type">%1$s non è un file PNG, WebP o SVG</string>
     <string name="icon_pack_error_image">Impossibile leggere %1$s come un\'immagine</string>
-    <string name="weather_icon_style_rounded">Arrotondato</string>
     <string name="widget_hourly_now">Ora</string>
     <string name="widget_config_location">Posizione</string>
     <string name="widget_location_app">Come l\'app</string>
@@ -130,7 +108,6 @@
     <string name="weather_detail_rain_hours">Ore di pioggia</string>
     <string name="weather_detail_sunshine">Ore di sole</string>
     <string name="weather_detail_daylight">Ore di luce</string>
-    <string name="nowcast_rain_starting">Pioggia in arrivo tra circa %1$d min</string>
     <string name="insight_vs_usual">Oggi vs norma</string>
     <string name="insight_warmer">%1$s più caldo</string>
     <string name="trend_title">Prossime 24 ore</string>

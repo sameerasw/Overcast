@@ -6,7 +6,6 @@
     <string name="action_search">搜索</string>
     <string name="dev_simulate_weather_title">模拟天气</string>
     <string name="shorten_paste_button">粘贴</string>
-    <string name="weather_alert_until">直至 %1$s</string>
     <string name="weather_api_key_title">API 密钥</string>
     <string name="weather_detail_cloud_cover">云量</string>
     <string name="weather_detail_dew_point">露点</string>
@@ -24,17 +23,6 @@
     <string name="timeline_now">现在</string>
     <string name="timeline_tomorrow">明天</string>
     <string name="timeline_back_to_now">返回现在</string>
-    <string name="condition_clear">晴</string>
-    <string name="condition_partly_cloudy">多云</string>
-    <string name="condition_cloudy">阴</string>
-    <string name="condition_fog">雾</string>
-    <string name="condition_drizzle">毛毛雨</string>
-    <string name="condition_rain">雨</string>
-    <string name="condition_heavy_rain">大雨</string>
-    <string name="condition_sleet">雨夹雪</string>
-    <string name="condition_snow">雪</string>
-    <string name="condition_hail">冰雹</string>
-    <string name="condition_thunderstorm">雷暴</string>
     <string name="condition_mostly_clear">大部晴朗</string>
     <string name="condition_mostly_cloudy">大部多云</string>
     <string name="condition_overcast">阴</string>
@@ -50,15 +38,6 @@
     <string name="condition_flurries">零星小雪</string>
     <string name="condition_ice_pellets">冰粒</string>
     <string name="condition_thunderstorm_hail">雷暴拌冰雹</string>
-    <string name="condition_unknown">未知</string>
-    <string name="moon_new">新月</string>
-    <string name="moon_waxing_crescent">蛾眉月</string>
-    <string name="moon_first_quarter">上弦月</string>
-    <string name="moon_waxing_gibbous">盈凸月</string>
-    <string name="moon_full">满月</string>
-    <string name="moon_waning_gibbous">亏凸月</string>
-    <string name="moon_last_quarter">下弦月</string>
-    <string name="moon_waning_crescent">残月</string>
     <string name="weather_detail_today">今天</string>
     <string name="weather_detail_uv">紫外线指数</string>
     <string name="weather_detail_visibility">能见度</string>
@@ -158,8 +137,6 @@
     <string name="icon_pack_error_missing">pack.json 中列出了 %1$s，但 ZIP 文件中未找到。</string>
     <string name="icon_pack_error_type">%1$s 不是 PNG、WebP 或 SVG 文件</string>
     <string name="icon_pack_error_image">无法将 %1$s 作为图片读取</string>
-    <string name="weather_icon_style_rounded">圆角</string>
-    <string name="weather_icon_style_filled">实心</string>
     <string name="widget_weather_description">温度和天气状况，无背景</string>
     <string name="widget_hourly_label">Overcast 逐时</string>
     <string name="widget_hourly_description">逐时预报，拉宽小部件可显示更多时段</string>
@@ -352,7 +329,6 @@
     <string name="radar_error_network">无法连接到雷达服务</string>
     <string name="radar_error_unknown">无法加载雷达数据</string>
     <string name="aqi_good">优</string>
-    <string name="aqi_moderate">良</string>
     <string name="aqi_sensitive">敏感人群受影响</string>
     <string name="aqi_unhealthy">不健康</string>
     <string name="aqi_very_unhealthy">非常不健康</string>
@@ -405,9 +381,6 @@
     <string name="weather_detail_sunshine">日照时长</string>
     <string name="weather_detail_daylight">白昼时长</string>
     <string name="duration_hours_minutes">%1$d 小时 %2$02d 分钟</string>
-    <string name="nowcast_rain_starting">约 %1$d 分钟后开始下雨</string>
-    <string name="nowcast_rain_stopping">约 %1$d 分钟后雨停</string>
-    <string name="nowcast_rain_continuing">未来 2 小时持续降雨</string>
     <string name="aqi_dust">尘土</string>
     <string name="aqi_european">欧洲 AQI 标准</string>
     <string name="marine_title">海洋状况</string>
@@ -433,7 +406,6 @@
     <string name="uv_level_moderate">中等</string>
     <string name="uv_level_high">高</string>
     <string name="uv_level_very_high">很高</string>
-    <string name="uv_level_extreme">极高</string>
     <string name="uv_protection">防晒指数</string>
     <string name="day_dial_day">白天</string>
     <string name="day_dial_night">夜晚</string>
@@ -487,7 +459,6 @@
     <string name="notify_morning_summary">晨间简报</string>
     <string name="notify_summary_time">简报时间</string>
     <string name="notify_severe_alert">恶劣天气预警</string>
-    <string name="alert_severity_severe">服務</string>
     <string name="notify_condition_alerts">天气状况提醒</string>
     <string name="alert_frost">霜冻</string>
     <string name="alert_wind">大风</string>
@@ -541,8 +512,6 @@
     <string name="dev_notification_blocked">Overcast 的通知被阻止了</string>
     <string name="dev_notification_no_weather">暂无天气数据</string>
     <!-- Localized display units, directions and sky-event names. -->
-    <string name="weather_unit_kph">公里/小時</string>
-    <string name="weather_unit_km">公里</string>
     <string name="pollen_concentration_low">低</string>
     <string name="pollen_concentration_moderate">中等</string>
     <string name="pollen_concentration_high">高</string>

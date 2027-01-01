@@ -17,6 +17,15 @@ object WatchContract {
     const val PATH_WEATHER = "/weather"
     const val PATH_REFRESH = "/refresh"
     const val KEY_PAYLOAD = "payload"
+
+    // The pictures of an imported icon style. Each is an asset named by its slot.
+    const val PATH_ICONS = "/icons"
+    const val KEY_STYLE = "style"
+    const val KEY_STAMP = "stamp"
+    const val KEY_TINTABLE = "tintable"
+    const val WEATHER_PREFIX = "weather_"
+    const val DETAIL_PREFIX = "detail_"
+    const val ICON_PX = 96
     const val CAPABILITY_PHONE = "overcast_phone"
     const val CAPABILITY_WATCH = "overcast_watch"
 }

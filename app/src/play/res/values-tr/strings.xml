@@ -8,7 +8,7 @@
     <string name="supporter_restored">Önceki satın alma yüklendi</string>
     <string name="supporter_none_found">Satın alma bulunamadı</string>
     <string name="supporter_bought_app">Daha önce satın almıştım ücretsiz olmalı</string>
-    <string name="supporter_find_order">Lütfen e-postalarınızda \"GPA\" araması yaparak uygulama için Google Play\'den gelen makbuzu bulun ve ardından bu makbuzda yer alan sipariş numarasını buraya girin.</string>
+    <string name="supporter_find_order">Overcast için gelen Google Play makbuzunu bulmak üzere e-postanızda \"GPA\" kelimesini aratın ve makbuzdaki sipariş numarasını buraya girin.</string>
     <string name="supporter_check_order">Sipariş kontrol ediliyor</string>
     <string name="supporter_activate_now">Şimdi aktif et</string>
     <string name="supporter_activate_now_description">Gelecekte tekrarlanması gerekebilir</string>

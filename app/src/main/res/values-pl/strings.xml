@@ -436,7 +436,7 @@
     <string name="guidance_umbrella_from">Tak, pada od %1$s</string>
     <string name="guidance_umbrella_maybe">Może, %1$d%% szansy około %2$s</string>
     <string name="guidance_umbrella_no">Nie, sucho do %1$s</string>
-    <string name="guidance_run">Najlepszy czas do biegania</string>
+    <string name="guidance_run">Najlepszy czas na spacer</string>
     <string name="guidance_ride">Najlepszy czas na jazdę</string>
     <string name="guidance_now_good">Właśnie teraz</string>
     <string name="guidance_best_at">%1$s i %2$s</string>
@@ -802,4 +802,7 @@
     <string name="ai_chatgpt_models_failed">Nie można pobrać dostępnych modeli. Spróbuj ponownie.</string>
     <string name="ai_chatgpt_revoke_failed">Wylogowano lokalnie. Zdalne odwołanie nie może zostać potwierdzone; zarządzaj dostępem w ChatGPT.</string>
     <string name="ai_chatgpt_browser_wait">Dokończ logowanie ChatGPT w twojej przeglądarce.</string>
+    <string name="settings_section_watch">Obejrzyj</string>
+    <string name="watch_glow_title">Światło nieba</string>
+    <string name="watch_animations_title">Animacje pogody</string>
 </resources>

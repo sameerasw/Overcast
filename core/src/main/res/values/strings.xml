@@ -122,4 +122,6 @@
     <string name="nowcast_until">%1$s rain until %2$s</string>
     <string name="nowcast_past">%1$s rain continuing past %2$s</string>
     <string name="watch_install_phone">Install Overcast on your phone</string>
+    <string name="temperature_high">High</string>
+    <string name="temperature_low">Low</string>
 </resources>

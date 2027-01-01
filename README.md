@@ -142,6 +142,8 @@ Please read the [code of conduct](CODE_OF_CONDUCT.md) and the [security policy](
 
 [MIT](LICENSE)
 
+The bundled location scenes in `app/src/main/assets/scenes.json` come from [Overcast-scenes](https://github.com/sameerasw/Overcast-scenes) and are licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+
 
 <p align="center">
   <a href="https://www.reddit.com/r/MadebySameerasw"><img  width="49%"  alt=" reddit-banner" src="https://github.com/user-attachments/assets/a5197458-d64a-4c6a-a6a3-9e1f36030205" /></a>

@@ -54,5 +54,5 @@ body:
       options:
         - label: I took any photos I attached, or I have the right to share them for this use.
           required: true
-        - label: Overcast may create artwork based on them, including with AI tools, and distribute it with the app.
+        - label: Overcast may create artwork based on them, including with AI tools, and distribute it with the app under CC BY-SA 4.0.
           required: true

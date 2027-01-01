@@ -9,10 +9,10 @@ import re
 import subprocess
 import sys
 import urllib.request
-from pathlib import Path
 
 REPO = os.environ.get("GITHUB_REPOSITORY", "sameerasw/Overcast")
-LIVE_CATALOG = "https://sameerasw.com/overcast/scenes.json"
+LIVE_BASE = "https://sameerasw.com/overcast/"
+CONTRIBUTIONS = "https://raw.githubusercontent.com/sameerasw/Overcast-scenes/main/dist/contributions.json"
 GLOBE = "https://sameerasw.com/overcast/globe"
 MARKER = "<!-- scene-check -->"
 LABEL = "scene"
@@ -42,6 +42,18 @@ def distance_km(a, b):
 
 def is_contribution(issue):
     return bool(re.search(r"^### Coordinates\s*$", issue.get("body") or "", re.M)) and "### Place" in issue["body"]
+
+
+def download(url):
+    request = urllib.request.Request(url, headers={"User-Agent": "Overcast scene contributions"})
+    with urllib.request.urlopen(request, timeout=30) as response:
+        return json.load(response)
+
+
+def live_scenes():
+    index = download(LIVE_BASE + "scenes.json")
+    packs = [download(LIVE_BASE + pack["file"])["scenes"] for pack in index.get("packs", [])]
+    return index["scenes"] + [scene for pack in packs for scene in pack]
 
 
 def review(issue, scenes, others):
@@ -76,7 +88,7 @@ def check(number):
     if issue["state"] != "open" or not is_contribution(issue):
         print("Not an open scene contribution")
         return
-    scenes = json.loads(Path("app/src/main/assets/scenes.json").read_text("utf-8"))["scenes"]
+    scenes = live_scenes()
     gh("label", "create", LABEL, "-R", REPO, "--color", "5b8def", "--description", "A place for the scene globe", "--force")
     gh("issue", "edit", str(number), "-R", REPO, "--add-label", LABEL)
     listed = json.loads(gh("issue", "list", "-R", REPO, "--label", LABEL, "--state", "open", "--limit", "500", "--json", "number,body"))
@@ -89,21 +101,19 @@ def check(number):
         gh("api", "-X", "PATCH", f"repos/{REPO}/issues/comments/{mine['id']}", "--input", "-", data=json.dumps({"body": comment}))
 
 
-def finished(folder, live_ids):
+def finished(contributions, live_ids):
     """Maps issue numbers to the names of their scenes, for scenes that are live."""
     result = {}
-    for file in sorted(Path(folder).glob("*/info.json")):
-        info = json.loads(file.read_text("utf-8"))
-        if isinstance(info.get("issue"), int) and file.parent.name in live_ids:
-            result.setdefault(info["issue"], []).append(info["name"])
+    for number, scenes in contributions.items():
+        names = [scene["name"] for scene in scenes if scene["id"] in live_ids]
+        if names:
+            result[int(number)] = names
     return result
 
 
 def close():
-    request = urllib.request.Request(LIVE_CATALOG, headers={"User-Agent": "Overcast scene contributions"})
-    with urllib.request.urlopen(request, timeout=30) as response:
-        live_ids = {scene["id"] for scene in json.load(response)["scenes"]}
-    for number, names in finished("scenes", live_ids).items():
+    live_ids = {scene["id"] for scene in live_scenes()}
+    for number, names in finished(download(CONTRIBUTIONS), live_ids).items():
         issue = json.loads(gh("api", f"repos/{REPO}/issues/{number}"))
         if issue["state"] != "open" or "pull_request" in issue:
             continue

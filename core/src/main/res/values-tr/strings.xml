@@ -1,2 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources></resources>
+<resources>
+    <string name="condition_partly_cloudy">Parçalı Bulutlu</string>
+    <string name="condition_cloudy">Bulutlu</string>
+    <string name="condition_fog">Sisli</string>
+    <string name="condition_snow">Kar</string>
+    <string name="condition_hail">Dolu</string>
+    <string name="condition_unknown">Bilinmeyen</string>
+    <string name="moon_full">Dolunay</string>
+    <string name="alert_severity_minor">Küçük</string>
+    <string name="alert_severity_severe">Ciddi</string>
+    <string name="weather_unit_kph">km/sa</string>
+    <string name="weather_unit_s">sn</string>
+    <string name="weather_unit_h">sa</string>
+    <string name="weather_detail_humidity">Nem</string>
+    <string name="weather_detail_pressure">Basınç</string>
+    <string name="weather_detail_sunrise">Gün Doğumu</string>
+    <string name="weather_detail_sunset">Gün Batımı</string>
+</resources>

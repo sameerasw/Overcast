@@ -31,7 +31,7 @@
     <string name="condition_ice_pellets">Kar tanecikleri</string>
     <string name="condition_thunderstorm_hail">Dolu yağışlı fırtına</string>
     <string name="weather_effects_title">Hava durumu etkileri</string>
-    <string name="weather_login_email">Eposta</string>
+    <string name="weather_login_email">E-posta</string>
     <string name="weather_login_password">Şifre</string>
     <string name="weather_error_invalid_key">API anahtarı reddedildi</string>
     <string name="weather_error_location_permission">Güncel konumunuz için izniniz gerekiyor</string>
@@ -43,7 +43,7 @@
     <string name="weather_get_api_key">Ücretsiz anahtarınızı alın</string>
     <string name="weather_grant_location">Konum izni verildi</string>
     <string name="search_engine_title">Arama motoru</string>
-    <string name="weather_haptics_title">Simülasyon hapticleri</string>
+    <string name="weather_haptics_title">Dokunsal hisler</string>
     <string name="spoken_high_low">En yüksek %1$s, En düşük %2$s</string>
     <string name="spoken_trend">En yüksek %1$s ila %2$s, En düşük %3$s ila %4$s</string>
     <string name="spoken_trend_rain">En yüksek yağmur ihtimali %2$s civarında %%%1$d</string>
@@ -802,4 +802,7 @@
     <string name="ai_chatgpt_models_failed">Mevcut modeller alınamadı. Tekrar deneyin.</string>
     <string name="ai_chatgpt_revoke_failed">Yerel olarak oturum kapatıldı. Uzak oturum sonlandırma işlemi doğrulanamadı; erişimi ChatGPT üzerinden yönetin.</string>
     <string name="ai_chatgpt_browser_wait">Tarayıcınızda ChatGPT oturum açma işlemini tamamlayın.</string>
+    <string name="settings_section_watch">İzleme</string>
+    <string name="watch_glow_title">Sema ışıltısı</string>
+    <string name="watch_animations_title">Hava durumu animasyonları</string>
 </resources>

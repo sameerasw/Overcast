@@ -6,7 +6,7 @@
     <string name="supporter_pending">Ожидание</string>
     <string name="supporter_restore">Восстановить покупки</string>
     <string name="supporter_restored">Покупки восстановлены</string>
-    <string name="supporter_none_found">Покупок не нейдено</string>
+    <string name="supporter_none_found">Покупка не найдена</string>
     <string name="supporter_bought_app">Я купил приложение перед тем, как оно стало бесплатным</string>
     <string name="supporter_find_order">Поищите «GPA» в электронной почте, чтобы найти квитанцию Google Play для Overcast, и введите номер заказа сюда.</string>
     <string name="supporter_check_order">Проверить заказ</string>

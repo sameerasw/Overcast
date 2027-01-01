@@ -112,7 +112,7 @@
     <string name="ai_about_gemini">Модели Google Gemini.</string>
     <string name="ai_about_openai">Модели OpenAI или любой другой сервер с совместимым API.</string>
     <string name="ai_about_openrouter">Модели от множества компаний под одним ключом.</string>
-    <string name="aqi_about_openmeteo">Индекс качества воздуха и загрязнения. Пыльца доступена в Европе.</string>
+    <string name="aqi_about_openmeteo">Индекс качества воздуха и загрязнения. Пыльца доступна в Европе.</string>
     <string name="radar_about_rainviewer">Анимированный радар недавних осадков в зоне действия метеорологических радаров.</string>
     <string name="radar_about_openweathermap">Статичная карта текущих осадков. Использует ключ OpenWeatherMap из источника погоды.</string>
     <string name="provider_worldwide">По всему миру</string>
@@ -144,7 +144,7 @@
     <string name="weather_section_source">Источники данных</string>
     <string name="weather_section_share">Отправить погоду</string>
     <string name="permission_read_weather">читать погоду из Overcast</string>
-    <string name="permission_read_weather_description">Позволяет приложению читать погоду, прогноз и оповещения из Overcast, включая названия вашего места.</string>
+    <string name="permission_read_weather_description">Позволяет приложению читать погоду, прогноз и предупреждения из Overcast, включая названия вашего места.</string>
     <string name="weather_sim_time_auto">Авто</string>
     <string name="weather_sim_time_dawn">Рассвет</string>
     <string name="weather_sim_time_day">День</string>
@@ -259,6 +259,7 @@
     <string name="weather_section_saved">Сохранённые</string>
     <string name="weather_section_recent">Недавние</string>
     <string name="weather_place_save">Сохранить</string>
+    <string name="weather_places_reorder">Переорганизовать</string>
     <string name="weather_place_remove_saved">Удалить из\u00a0сохранённых</string>
     <string name="weather_place_remove_recent">Удалить</string>
     <string name="weather_choose_location">Выбрать место</string>
@@ -597,6 +598,8 @@
     <string name="nowcast_now">Сейчас</string>
     <string name="dev_send_notification">Отправить уведомление сейчас</string>
     <string name="dev_notification_sent">Уведомление отправлено</string>
+    <string name="dev_test_alert_current">Текущее</string>
+    <string name="dev_no_current_alerts">Нет текущих оповещений</string>
     <string name="dev_notification_blocked">Уведомления Overcast заблокированы</string>
     <string name="dev_notification_no_weather">Данные о\u00a0погоде ещё не\u00a0загружены</string>
     <!-- Localized display units, directions and sky-event names. -->
@@ -738,9 +741,10 @@
     <string name="content_desc_drag_reorder">Потяните для переорганизации</string>
     <string name="island_dynamic_info">Динамический показ информации</string>
     <string name="action_more">Больше</string>
+    <string name="drawer_swipe_hint">Проведите вправо, чтобы открыть меню</string>
     <string name="immersive_mode_title">Режим погружения</string>
     <string name="backup_title">Резервировать данные</string>
-    <string name="backup_action">Скопировать</string>
+    <string name="backup_action">Резервировать</string>
     <string name="backup_message">API-ключи не резервируются. Вам придётся их заново ввести на новом устройстве.</string>
     <string name="backup_done">Резервная копия создана</string>
     <string name="backup_failed">Не удалось сохранить резервную копию</string>
@@ -779,6 +783,14 @@
     <string name="activity_about_umbrella" formatted="false">Оценка на ближайшие 12 часов. Вероятность дождя или заметных осадков от 50%\u00a0— «да», от 30%\u00a0— «возможно».</string>
     <string name="activity_about_sunscreen">Показывает, когда сила ультрафиолетовых лучей требует защиту кожи.</string>
     <string name="simulation_scene_snowy_mountains">Заснеженные горы</string>
+    <string name="alert_kind_earthquake">Землетрясение</string>
+    <string name="alert_dismiss">Отклонить</string>
+    <string name="alerts_unhide">Показать оповещения</string>
+    <string name="earthquake_alerts_title">Оповещения о землетрясении</string>
+    <string name="earthquake_tsunami_bulletin">Бюллетень о цунами в Индии (INCOIS)</string>
+    <string name="earthquake_tsunami_notice">Не удалось определить наличие угрозы цунами. Следите за официальными предупреждениями.</string>
+    <string name="earthquake_title">Землетрясение М %1$s · %2$s</string>
+    <string name="earthquake_depth">Глубина %1$s</string>
     <string name="alert_kind_tornado">Торнадо</string>
     <string name="alert_kind_coastal">Побережная опасность</string>
     <string name="alert_kind_hurricane">Ураган</string>
@@ -798,7 +810,8 @@
     <string name="simulation_kind_headline">В\u00a0вашей местности действует предупреждение — %1$s</string>
     <string name="simulation_kind_description">Тестовое предупреждение для\u00a0проверки отображения — %1$s</string>
     <string name="simulation_rain_heavy_later">Скоро сильный дождь</string>
-    <string name="license_description_alert_server">Собирает официальные погодные оповещения от ведомств по всему миру, размещённые на KDE.</string>
+    <string name="license_description_alert_server">Собирает официальные погодные предупреждения от ведомств по всему миру, размещённые на KDE.</string>
+    <string name="license_description_usgs">Недавние землетрясения рядом с вашим местоположением.</string>
     <string name="license_description_imd">Станционные прогнозы и наблюдения для Индии.</string>
     <string name="license_description_osm">© Участники OpenStreetMap. Находит польский округ, к которому применяются предупреждения IMGW, и испанский муниципалитет для AEMET.</string>
     <string name="license_description_natural_earth">Нарисованные на планете сцен побережья.</string>

@@ -7,6 +7,15 @@
     <string name="supporter_restore">恢复购买</string>
     <string name="supporter_restored">购买已恢复</string>
     <string name="supporter_none_found">未找到购买记录</string>
+    <string name="supporter_bought_app">我曾在应用转为免费前购买过</string>
+    <string name="supporter_find_order">请在你的邮件中搜索“GPA”，找到 Overcast 的 Google Play 收据，然后在此处输入收据上的订单号。</string>
+    <string name="supporter_check_order">查询订单</string>
+    <string name="supporter_activate_now">暂时激活</string>
+    <string name="supporter_activate_now_description">以后可能需要重新操作</string>
+    <string name="supporter_contact_promo">联系获取促销代码</string>
+    <string name="supporter_contact_promo_description">以便轻松一次性激活</string>
+    <string name="supporter_order_number">Google Play 订单号</string>
+    <string name="supporter_order_not_found">没有与该号码匹配的已付款订单</string>
     <string name="supporter_unavailable">Google Play 购买暂不可用</string>
     <string name="app_icon_title">应用图标</string>
     <string name="app_icon_default">默认</string>

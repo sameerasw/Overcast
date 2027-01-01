@@ -35,6 +35,7 @@ import com.sameerasw.overcast.weather.icons.WeatherIconPacks
 import com.sameerasw.overcast.weather.localizedConditionText
 import com.sameerasw.overcast.weather.model.WeatherSnapshot
 import com.sameerasw.overcast.weather.provider.WeatherProviders
+import com.sameerasw.overcast.weather.sync.EffectLayer
 import com.sameerasw.overcast.weather.sync.WatchContract
 import com.sameerasw.overcast.weather.sync.WatchPayload
 import kotlinx.coroutines.CancellationException
@@ -146,6 +147,8 @@ object WatchSync {
             now = System.currentTimeMillis(),
             simulated = simulated != null,
             timeOfDay = settings.getSimulatedTimeOfDay(),
+            effects = settings.isWatchEffectsEnabled(),
+            layers = settings.getSimulatedWeather()?.spec?.layers?.map(EffectLayer::of),
         )
     }
 
@@ -191,6 +194,7 @@ object WatchSync {
         SettingsRepository.KEY_HIDDEN_ALERTS,
         SettingsRepository.KEY_AQI_PROVIDER,
         SettingsRepository.KEY_DEBUG_DEMO_MODE,
+        SettingsRepository.KEY_WATCH_EFFECTS,
         SettingsRepository.KEY_DEVELOPER_MODE_ENABLED,
         SettingsRepository.KEY_DEBUG_SIMULATED_WEATHER,
         SettingsRepository.KEY_DEBUG_SIMULATED_TIME,

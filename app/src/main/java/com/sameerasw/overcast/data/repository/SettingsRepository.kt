@@ -65,6 +65,7 @@ class SettingsRepository(
         const val KEY_SCREENSAVER_AUTO_ANIMATE = "screensaver_auto_animate"
         const val KEY_WEATHER_REFRESH_MINUTES = "weather_refresh_minutes"
         const val KEY_WEATHER_EFFECTS = "weather_effects"
+        const val KEY_WATCH_EFFECTS = "watch_effects"
         const val KEY_WEATHER_HAPTICS = "weather_haptics"
         const val KEY_LOCATION_SCENE = "location_scene"
         const val KEY_SHAPED_DETAILS = "shaped_details"
@@ -217,6 +218,8 @@ class SettingsRepository(
 
     fun isWeatherEffectsEnabled(): Boolean = getBoolean(KEY_WEATHER_EFFECTS, true)
     fun setWeatherEffectsEnabled(enabled: Boolean) = putBoolean(KEY_WEATHER_EFFECTS, enabled)
+    fun isWatchEffectsEnabled(): Boolean = getBoolean(KEY_WATCH_EFFECTS, true)
+    fun setWatchEffectsEnabled(enabled: Boolean) = putBoolean(KEY_WATCH_EFFECTS, enabled)
 
     fun isLocationAtTopEnabled(): Boolean = getBoolean(KEY_LOCATION_AT_TOP, true)
     fun setLocationAtTopEnabled(enabled: Boolean) = putBoolean(KEY_LOCATION_AT_TOP, enabled)

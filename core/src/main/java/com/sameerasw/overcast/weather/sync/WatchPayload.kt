@@ -5,6 +5,7 @@ import com.google.gson.Gson
 import com.google.gson.JsonParseException
 import com.sameerasw.overcast.weather.WeatherUnits
 import com.sameerasw.overcast.weather.aqi.AqiData
+import com.sameerasw.overcast.weather.effects.WeatherEffectLayer
 import com.sameerasw.overcast.weather.model.WeatherAlert
 import com.sameerasw.overcast.weather.model.WeatherSnapshot
 import java.io.ByteArrayInputStream
@@ -30,6 +31,35 @@ object WatchContract {
     const val CAPABILITY_WATCH = "overcast_watch"
 }
 
+// A weather effect layer in a form that survives the trip.
+@Keep
+data class EffectLayer(val type: String, val intensity: Float, val slant: Float = 0f) {
+    fun toEffect(): WeatherEffectLayer? = when (type) {
+        "rain" -> WeatherEffectLayer.Rain(intensity, slant)
+        "snow" -> WeatherEffectLayer.Snow(intensity)
+        "hail" -> WeatherEffectLayer.Hail(intensity)
+        "clouds" -> WeatherEffectLayer.Clouds(intensity)
+        "fog" -> WeatherEffectLayer.Fog(intensity)
+        "sun" -> WeatherEffectLayer.SunGlow(intensity)
+        "stars" -> WeatherEffectLayer.Stars(intensity)
+        "lightning" -> WeatherEffectLayer.Lightning(intensity)
+        else -> null
+    }
+
+    companion object {
+        fun of(layer: WeatherEffectLayer): EffectLayer = when (layer) {
+            is WeatherEffectLayer.Rain -> EffectLayer("rain", layer.intensity, layer.slant)
+            is WeatherEffectLayer.Snow -> EffectLayer("snow", layer.intensity)
+            is WeatherEffectLayer.Hail -> EffectLayer("hail", layer.intensity)
+            is WeatherEffectLayer.Clouds -> EffectLayer("clouds", layer.intensity)
+            is WeatherEffectLayer.Fog -> EffectLayer("fog", layer.intensity)
+            is WeatherEffectLayer.SunGlow -> EffectLayer("sun", layer.intensity)
+            is WeatherEffectLayer.Stars -> EffectLayer("stars", layer.intensity)
+            is WeatherEffectLayer.Lightning -> EffectLayer("lightning", layer.intensity)
+        }
+    }
+}
+
 @Keep
 data class WatchPayload(
     val schema: Int,
@@ -41,6 +71,9 @@ data class WatchPayload(
     // Developer options have already been applied, so the watch shows the snapshot as it is.
     val simulated: Boolean = false,
     val timeOfDay: String? = null,
+    val effects: Boolean = true,
+    // Only set while weather is simulated, as a preset can show more than its condition says.
+    val layers: List<EffectLayer>? = null,
 ) {
     fun encode(): ByteArray {
         val bytes = ByteArrayOutputStream()
@@ -75,7 +108,9 @@ data class WatchPayload(
             now: Long,
             simulated: Boolean = false,
             timeOfDay: String? = null,
-        ) = WatchPayload(SCHEMA, snapshot.trimmed(hiddenAlertIds, now), sourceName, units, iconStyle, aqi, simulated, timeOfDay)
+            effects: Boolean = true,
+            layers: List<EffectLayer>? = null,
+        ) = WatchPayload(SCHEMA, snapshot.trimmed(hiddenAlertIds, now), sourceName, units, iconStyle, aqi, simulated, timeOfDay, effects, layers)
 
         private fun WeatherSnapshot.trimmed(hidden: Set<String>, now: Long): WeatherSnapshot {
             // The entry already under way stays, so the watch can still work out the current weather from it.

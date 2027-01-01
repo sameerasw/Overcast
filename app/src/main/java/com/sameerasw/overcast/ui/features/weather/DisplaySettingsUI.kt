@@ -70,6 +70,7 @@ internal fun DisplaySettingsUI() {
     var locationAtTop by remember { mutableStateOf(settings.isLocationAtTopEnabled()) }
     var locationsExpanded by remember { mutableStateOf(settings.isLocationsExpandedByDefault()) }
     var weatherHaptics by remember { mutableStateOf(settings.isWeatherHapticsEnabled()) }
+    var watchEffects by remember { mutableStateOf(settings.isWatchEffectsEnabled()) }
 
     RoundedCardContainer(spacing = 2.dp, cornerRadius = 24.dp) {
         Surface(
@@ -266,6 +267,20 @@ internal fun DisplaySettingsUI() {
                 }
             }
         }
+    }
+
+    SectionTitle(R.string.settings_section_watch)
+    RoundedCardContainer(spacing = 2.dp, cornerRadius = 24.dp) {
+        IconToggleItem(
+            iconRes = R.drawable.rounded_rainy_24,
+            title = stringResource(R.string.weather_effects_title),
+            isChecked = watchEffects,
+            onCheckedChange = {
+                HapticUtil.performVirtualKeyHaptic(view)
+                watchEffects = it
+                settings.setWatchEffectsEnabled(it)
+            },
+        )
     }
 
     if (showCompatibilityInfo) {

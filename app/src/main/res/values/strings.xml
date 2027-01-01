@@ -809,4 +809,5 @@
     <string name="ai_chatgpt_models_failed">Unable to retrieve available models. Try again.</string>
     <string name="ai_chatgpt_revoke_failed">Signed out locally. Remote revocation could not be confirmed; manage access in ChatGPT.</string>
     <string name="ai_chatgpt_browser_wait">Complete ChatGPT sign-in in your browser.</string>
+    <string name="settings_section_watch">Watch</string>
 </resources>

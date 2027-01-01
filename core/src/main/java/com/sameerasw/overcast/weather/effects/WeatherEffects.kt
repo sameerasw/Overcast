@@ -34,7 +34,6 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import com.sameerasw.overcast.utils.CompatibilityMode
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -55,6 +54,10 @@ interface WeatherEffectHaptics {
 }
 
 object EffectQuality {
+    // Set by whoever draws the effects: the phone's compatibility mode, and a smaller screen's lighter load.
+    var isStill: () -> Boolean = { false }
+    var countScale = 1f
+
     var level by mutableIntStateOf(2)
 
     val glassEnabled: Boolean get() = level >= 1
@@ -186,7 +189,7 @@ fun WeatherEffects(
     ink: Color = Color.White,
     lightning: MutableFloatState? = null,
 ) {
-    if (CompatibilityMode.stillEffects) {
+    if (EffectQuality.isStill()) {
         if (!spec.isEmpty) StillWeatherEffects(spec, modifier, strength, clearTop, sunAnchor)
         return
     }
@@ -444,13 +447,19 @@ private const val QUALITY_GAP_NS = 500_000_000L
 private const val QUALITY_GRACE_S = 4f
 private const val SLOW_WINDOWS_TO_DOWNGRADE = 3
 
-private fun particleCount(layer: WeatherEffectLayer): Int = when (layer) {
+private fun fullParticleCount(layer: WeatherEffectLayer): Int = when (layer) {
     is WeatherEffectLayer.Rain -> (6 + 55 * layer.intensity.pow(1.3f)).toInt()
     is WeatherEffectLayer.Snow -> (20 + 60 * layer.intensity).toInt()
     is WeatherEffectLayer.Hail -> (20 + 50 * layer.intensity).toInt()
     is WeatherEffectLayer.Stars -> (50 + 90 * layer.intensity).toInt()
     is WeatherEffectLayer.Clouds, is WeatherEffectLayer.Fog -> 5
     is WeatherEffectLayer.SunGlow, is WeatherEffectLayer.Lightning -> 0
+}
+
+private fun particleCount(layer: WeatherEffectLayer): Int = when (layer) {
+    // Clouds and fog are a handful of large shapes, so thinning them would leave gaps.
+    is WeatherEffectLayer.Clouds, is WeatherEffectLayer.Fog -> fullParticleCount(layer)
+    else -> (fullParticleCount(layer) * EffectQuality.countScale).toInt()
 }
 
 // Shared geometry: the draw pass and the haptic pass must agree on exactly when a drop lands.

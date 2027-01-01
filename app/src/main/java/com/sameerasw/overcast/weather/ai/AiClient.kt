@@ -6,6 +6,8 @@ import com.sameerasw.overcast.weather.provider.WeatherProviderException
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
+import java.net.URL
+import java.util.Locale
 
 class AiException(val reason: Reason, message: String? = null) : Exception(message) {
     enum class Reason { NOT_CONFIGURED, AUTHENTICATION, UNSUPPORTED, DOWNLOAD_FAILED, INVALID_KEY, MODEL_NOT_FOUND, RATE_LIMITED, UNAVAILABLE, NETWORK, BAD_RESPONSE }
@@ -51,8 +53,20 @@ internal object AiClient {
             ?.takeIf { it.isNotBlank() } ?: throw AiException(AiException.Reason.BAD_RESPONSE)
     }
 
+    internal fun isSafeBaseUrl(rawUrl: String): Boolean {
+        val parsed = runCatching { URL(rawUrl.trim()) }.getOrNull() ?: return false
+        val host = parsed.host.lowercase(Locale.ROOT).trim('[', ']')
+        if (host.isBlank()) return false
+        return when (parsed.protocol.lowercase(Locale.ROOT)) {
+            "https" -> true
+            "http" -> host == "localhost" || host == "127.0.0.1" || host == "::1"
+            else -> false
+        }
+    }
+
     private suspend fun openAiCompatible(baseUrl: String, apiKey: String, model: String, system: String?, turns: List<AiTurn>, temperature: Double): String {
-        val url = baseUrl.trimEnd('/') + "/chat/completions"
+        if (!isSafeBaseUrl(baseUrl)) throw AiException(AiException.Reason.BAD_RESPONSE, "Custom AI base URL must use HTTPS")
+        val url = baseUrl.trim().trimEnd('/') + "/chat/completions"
         val body = JSONObject()
             .put("model", model)
             .put("max_tokens", 300)

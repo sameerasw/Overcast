@@ -153,7 +153,7 @@ internal fun stormRisk(cape: Double?, lightning: Double?): StormRisk? {
 
 internal fun stormRiskLabel(risk: StormRisk): Int = when (risk) {
     StormRisk.LOW -> R.string.pollen_level_low
-    StormRisk.MODERATE -> R.string.aqi_moderate
+    StormRisk.MODERATE -> R.string.storm_risk_moderate
     StormRisk.HIGH -> R.string.pollen_level_high
     StormRisk.VERY_HIGH -> R.string.pollen_level_very_high
 }

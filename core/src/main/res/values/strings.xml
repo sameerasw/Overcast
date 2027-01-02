@@ -129,4 +129,5 @@
     <string name="complication_condition">Conditions</string>
     <string name="complication_sun">Sunrise and sunset</string>
     <string name="nowcast_now">Now</string>
+    <string name="storm_risk_moderate">@string/aqi_moderate</string>
 </resources>

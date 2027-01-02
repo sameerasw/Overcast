@@ -59,7 +59,7 @@ class LocalizationTest {
         val ru = context("ru")
         assertEquals("Небольшой дождь", localizedConditionText(ru, WeatherCondition.RAIN, "Небольшой дождь"))
         assertEquals("Unrecognized condition", localizedConditionText(ru, WeatherCondition.UNKNOWN, "Unrecognized condition"))
-        assertEquals("Небольшой дождь", localizedConditionText(ru, WeatherCondition.RAIN, "Light rain"))
+        assertEquals("Слабый дождь", localizedConditionText(ru, WeatherCondition.RAIN, "Light rain"))
         assertEquals("Нет данных", localizedConditionText(ru, WeatherCondition.UNKNOWN, ""))
     }
 
@@ -74,7 +74,7 @@ class LocalizationTest {
             WeatherCondition.DRIZZLE to "Морось",
             WeatherCondition.RAIN to "Дождь",
             WeatherCondition.HEAVY_RAIN to "Сильный дождь",
-            WeatherCondition.SLEET to "Дождь со\u00a0снегом",
+            WeatherCondition.SLEET to "Мокрый снег",
             WeatherCondition.SNOW to "Снег",
             WeatherCondition.HAIL to "Град",
             WeatherCondition.THUNDERSTORM to "Гроза",
@@ -144,7 +144,7 @@ class LocalizationTest {
         val uk = context("uk-UA")
         assertEquals("Overcast", uk.getString(R.string.app_name))
         assertEquals("Похмуро", localizedConditionText(uk, WeatherCondition.CLOUDY, "overcast clouds"))
-        assertEquals("Невеликий дощ", localizedConditionText(uk, WeatherCondition.RAIN, "Light rain"))
+        assertEquals("Слабкий дощ", localizedConditionText(uk, WeatherCondition.RAIN, "Light rain"))
         assertEquals("Місцями дощ", localizedConditionText(uk, WeatherCondition.RAIN, "Місцями дощ"))
         assertEquals("Немає даних", localizedConditionText(uk, WeatherCondition.UNKNOWN, "Weather 999"))
         WeatherCondition.entries.forEach {
@@ -228,8 +228,8 @@ class LocalizationTest {
         assertEquals("Погода сегодня: Москва", ru.getString(R.string.notify_summary_title, "Москва"))
         assertEquals("Нет данных", localizedConditionText(ru, WeatherCondition.UNKNOWN, "Unknown"))
         assertEquals("Нет данных", localizedConditionText(ru, WeatherCondition.UNKNOWN, "Weather 999"))
-        assertEquals("Ледяной дождь", localizedConditionText(ru, WeatherCondition.SLEET, "Freezing rain"))
-        assertEquals("Гроза с\u00a0градом", localizedConditionText(ru, WeatherCondition.THUNDERSTORM, "Thunderstorm with hail"))
+        assertEquals(ru.getString(R.string.condition_freezing_rain), localizedConditionText(ru, WeatherCondition.SLEET, "Freezing rain"))
+        assertEquals("Гроза с градом", localizedConditionText(ru, WeatherCondition.THUNDERSTORM, "Thunderstorm with hail"))
     }
 
     @Test
@@ -261,11 +261,11 @@ class LocalizationTest {
         val cached = gson.fromJson(gson.toJson(snapshot), WeatherSnapshot::class.java)
         val ru = context("ru")
         val uk = context("uk")
-        assertEquals("Небольшой снег", localizedConditionText(ru, cached))
-        assertEquals("Невеликий сніг", localizedConditionText(uk, cached))
-        assertEquals("Невеликий сніг", localizedConditionText(uk, cached.copy(conditionTextLanguage = null)))
-        assertEquals("Небольшой снег", localizedConditionText(ru, WeatherCondition.SNOW, "Light snow"))
-        assertEquals("Невеликий сніг", localizedConditionText(uk, WeatherCondition.SNOW, "Light snow"))
+        assertEquals("Слабый снег", localizedConditionText(ru, cached))
+        assertEquals("Слабкий сніг", localizedConditionText(uk, cached))
+        assertEquals("Слабкий сніг", localizedConditionText(uk, cached.copy(conditionTextLanguage = null)))
+        assertEquals("Слабый снег", localizedConditionText(ru, WeatherCondition.SNOW, "Light snow"))
+        assertEquals("Слабкий сніг", localizedConditionText(uk, WeatherCondition.SNOW, "Light snow"))
         val detailed = cached.copy(condition = WeatherCondition.RAIN, conditionText = "Дождь местами")
         assertEquals("Дождь местами", localizedConditionText(ru, detailed))
         assertEquals("Дощ", localizedConditionText(uk, detailed))

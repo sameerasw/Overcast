@@ -795,5 +795,7 @@
     <string name="ai_chatgpt_models_failed">无法获取可用模型。请重试。</string>
     <string name="ai_chatgpt_revoke_failed">已在本地退出登录。无法确认远程授权是否已撤销；请在 ChatGPT 中管理访问权限。</string>
     <string name="ai_chatgpt_browser_wait">请在浏览器中完成 ChatGPT 登录。</string>
+    <string name="settings_section_watch">手表</string>
+    <string name="watch_glow_title">天空光晕</string>
     <string name="watch_animations_title">天气动画</string>
 </resources>

@@ -6,7 +6,7 @@
     <string name="supporter_pending">Ожидание</string>
     <string name="supporter_restore">Восстановить покупки</string>
     <string name="supporter_restored">Покупки восстановлены</string>
-    <string name="supporter_none_found">Покупок не нейдено</string>
+    <string name="supporter_none_found">Покупок не\u00a0найдено</string>
     <string name="supporter_bought_app">Я купил приложение перед тем, как оно стало бесплатным</string>
     <string name="supporter_find_order">Поищите «GPA» в электронной почте, чтобы найти квитанцию Google Play для Overcast, и введите номер заказа сюда.</string>
     <string name="supporter_check_order">Проверить заказ</string>
@@ -15,7 +15,7 @@
     <string name="supporter_contact_promo">Связаться за промокодом</string>
     <string name="supporter_contact_promo_description">Для лёгкой единоразовой активации</string>
     <string name="supporter_order_number">Номер заказа Google Play</string>
-    <string name="supporter_order_not_found">Ни один заказ не соответствует номеру</string>
+    <string name="supporter_order_not_found">Платный заказ с\u00a0таким номером не\u00a0найден</string>
     <string name="supporter_unavailable">Покупки в Google Play сейчас недоступны</string>
     <string name="app_icon_title">Значок приложения</string>
     <string name="app_icon_default">Обычный</string>

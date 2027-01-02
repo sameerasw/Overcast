@@ -23,7 +23,7 @@
     <string name="moon_waning_crescent">残月</string>
     <string name="weather_icon_style_rounded">圆角</string>
     <string name="weather_icon_style_filled">实心</string>
-    <string name="aqi_moderate">良</string>
+    <string name="aqi_moderate">中等</string>
     <string name="nowcast_rain_starting">约 %1$d 分钟后开始下雨</string>
     <string name="nowcast_rain_stopping">约 %1$d 分钟后雨停</string>
     <string name="nowcast_rain_continuing">未来 2 小时持续降雨</string>
@@ -63,13 +63,13 @@
     <string name="weather_detail_visibility">能见度</string>
     <string name="weather_detail_wind">风况</string>
     <string name="weather_feels_like">体感温度 %1$s</string>
-    <string name="weather_high_low">最高：%1$s 最低：%2$s</string>
+    <string name="weather_high_low">最高 %1$s　最低 %2$s</string>
     <string name="provider_daily_forecast">逐日预报</string>
     <string name="provider_alerts">天气预警</string>
     <string name="weather_updated_at">更新于 %1$s</string>
-    <string name="compass_n"></string>
-    <string name="compass_ne"></string>
-    <string name="compass_e"></string>
+    <string name="compass_n">北</string>
+    <string name="compass_ne">东北</string>
+    <string name="compass_e">东</string>
     <string name="compass_se">东南</string>
     <string name="compass_s">南</string>
     <string name="compass_sw">西南</string>
@@ -78,7 +78,7 @@
     <string name="share_include_details">详细数据</string>
     <string name="share_include_hourly">逐时预报</string>
     <string name="aqi_title">空气质量</string>
-    <string name="aqi_good">优</string>
+    <string name="aqi_good">良好</string>
     <string name="aqi_sensitive">敏感人群受影响</string>
     <string name="aqi_unhealthy">不健康</string>
     <string name="aqi_very_unhealthy">非常不健康</string>
@@ -91,7 +91,7 @@
     <string name="pollen_olive">橄榄</string>
     <string name="pollen_ragweed">豚草</string>
     <string name="weather_detail_feels_like">体感温度</string>
-    <string name="aqi_dust">尘土</string>
+    <string name="aqi_dust">粉尘</string>
     <string name="aqi_european">欧盟 AQI</string>
     <string name="uv_level_low">低</string>
     <string name="uv_level_moderate">中等</string>

@@ -53,13 +53,15 @@ class AemetProvider : WeatherProvider {
         }
         val tags = json.optJSONObject("extratags")
         val code = listOf("ine:municipio", "ref:ine").firstNotNullOfOrNull { tags?.optString(it)?.take(CODE_LENGTH)?.takeIf(CODE::matches) }
-            ?: throw WeatherProviderException(WeatherProviderException.Reason.BAD_RESPONSE, "No municipality here")
+            ?: throw WeatherProviderException(WeatherProviderException.Reason.BAD_RESPONSE, NO_MUNICIPALITY)
         return Municipality(code, json.optString("name"))
     }
 
     internal companion object {
         private const val ID = "aemet"
         const val OUTSIDE_SPAIN = "AEMET only covers Spain"
+        const val NO_MUNICIPALITY = "No municipality here"
+        const val OUTDATED_FORECAST = "Outdated forecast"
         private const val BASE_URL = "https://www.aemet.es/xml"
         private const val CODE_LENGTH = 5
         private const val HOUR_MS = 60 * 60_000L
@@ -74,7 +76,7 @@ class AemetProvider : WeatherProvider {
             label: (AemetHour) -> String = ::conditionText,
         ): WeatherSnapshot {
             val upcoming = forecast.hours.filter { it.timeMillis + HOUR_MS > now }
-            val current = upcoming.firstOrNull() ?: throw WeatherProviderException(WeatherProviderException.Reason.BAD_RESPONSE, "Outdated forecast")
+            val current = upcoming.firstOrNull() ?: throw WeatherProviderException(WeatherProviderException.Reason.BAD_RESPONSE, OUTDATED_FORECAST)
             val date = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
             val today = days.firstOrNull { it.date == date }
             val nextDay = upcoming.take(24).map { it.tempC }

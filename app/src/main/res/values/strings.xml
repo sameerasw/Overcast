@@ -812,4 +812,7 @@
     <string name="settings_section_watch">Watch</string>
     <string name="watch_glow_title">Sky glow</string>
     <string name="watch_animations_title">Weather animations</string>
+    <string name="weather_error_aemet_no_municipality">No municipality here</string>
+    <string name="weather_error_outdated_forecast">Outdated forecast</string>
+    <string name="weather_error_invalid_response">The weather service returned an invalid response</string>
 </resources>

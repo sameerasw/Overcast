@@ -48,14 +48,15 @@ internal data class ImdObservation(
 )
 
 internal object ImdData {
+    const val INVALID_RESPONSE = "Not JSON"
     private const val MAX_AGE_MS = 2 * 60 * 60_000L
     private const val CLOCK_SKEW_MS = 15 * 60_000L
     private val INDIA: ZoneId = ZoneId.of("Asia/Kolkata")
 
     fun errorIn(body: String): String? = try {
         if (body.trimStart().startsWith("[")) null else JSONObject(body).text("error")
-    } catch (e: JSONException) {
-        e.message ?: "Not JSON"
+    } catch (_: JSONException) {
+        INVALID_RESPONSE
     }
 
     fun parseStations(body: String): List<ImdStation> = rows(body).mapNotNull { row ->

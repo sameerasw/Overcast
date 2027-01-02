@@ -6,6 +6,7 @@ import com.sameerasw.overcast.R
 import com.sameerasw.overcast.weather.model.WeatherCondition
 import com.sameerasw.overcast.weather.model.WeatherSnapshot
 import com.sameerasw.overcast.weather.provider.AemetProvider
+import com.sameerasw.overcast.weather.provider.ImdData
 import com.sameerasw.overcast.weather.provider.ImdProvider
 
 @StringRes
@@ -75,7 +76,10 @@ internal fun localizedWeatherErrorDetail(context: Context, detail: String): Stri
     when (detail) {
         "NWS only covers the United States" -> context.getString(R.string.weather_error_nws_region)
         AemetProvider.OUTSIDE_SPAIN -> context.getString(R.string.weather_error_aemet_region)
+        AemetProvider.NO_MUNICIPALITY -> context.getString(R.string.weather_error_aemet_no_municipality)
+        AemetProvider.OUTDATED_FORECAST -> context.getString(R.string.weather_error_outdated_forecast)
         ImdProvider.OUTSIDE_INDIA -> context.getString(R.string.weather_error_imd_region)
         ImdProvider.NO_FORECAST -> context.getString(R.string.weather_error_imd_no_forecast)
+        ImdData.INVALID_RESPONSE -> context.getString(R.string.weather_error_invalid_response)
         else -> detail
     }

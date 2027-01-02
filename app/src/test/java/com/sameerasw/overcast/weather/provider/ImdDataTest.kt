@@ -45,7 +45,7 @@ class ImdDataTest {
     fun errorsSentAsASuccessAreNoticed() {
         assertNull(ImdData.errorIn(forecast))
         assertEquals("No access", ImdData.errorIn("""{"error":"No access"}"""))
-        assertNotNull(ImdData.errorIn("<html>"))
+        assertEquals(ImdData.INVALID_RESPONSE, ImdData.errorIn("<html>"))
     }
 
     @Test

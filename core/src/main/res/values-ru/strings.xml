@@ -31,17 +31,17 @@
     <string name="alert_severity_minor">Незначительное</string>
     <string name="alert_severity_severe">Серьёзное</string>
     <string name="weather_unit_kph">км/ч</string>
-    <string name="weather_unit_mph">миль/ч</string>
+    <string name="weather_unit_mph">ми/ч</string>
     <string name="weather_unit_mps">м/с</string>
     <string name="weather_unit_knots">уз</string>
     <string name="weather_unit_hpa">гПа</string>
     <string name="weather_unit_kpa">кПа</string>
-    <string name="weather_unit_inhg">д рт. ст.</string>
+    <string name="weather_unit_inhg">дюйм. рт. ст.</string>
     <string name="weather_unit_mmhg">мм рт. ст.</string>
     <string name="weather_unit_km">км</string>
-    <string name="weather_unit_mi">миль</string>
+    <string name="weather_unit_mi">ми</string>
     <string name="weather_unit_mm">мм</string>
-    <string name="weather_unit_in">д</string>
+    <string name="weather_unit_in">дюйм.</string>
     <string name="weather_unit_cm">см</string>
     <string name="weather_unit_m">м</string>
     <string name="weather_unit_ft">фт</string>
@@ -118,4 +118,10 @@
     <string name="widget_config_section_forecast">Прогноз</string>
     <string name="weather_units_temperature">Температура</string>
     <string name="nowcast_now">Сейчас</string>
+    <string name="watch_install_phone">Установите Overcast на\u00a0телефон</string>
+    <string name="temperature_high">Макс.</string>
+    <string name="temperature_low">Мин.</string>
+    <string name="complication_condition">Погода</string>
+    <string name="complication_sun">Восход и\u00a0закат</string>
+    <string name="storm_risk_moderate">Умеренный</string>
 </resources>

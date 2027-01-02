@@ -1,2 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources></resources>
+<resources>
+    <string name="aqi_moderate">中等</string>
+    <string name="weather_feels_like">體感溫度 %1$s</string>
+    <string name="weather_high_low">最高 %1$s　最低 %2$s</string>
+    <string name="aqi_title">空氣質量</string>
+    <string name="aqi_good">良好</string>
+    <string name="aqi_sensitive">敏感人群受影響</string>
+    <string name="aqi_unhealthy">不健康</string>
+    <string name="aqi_very_unhealthy">非常不健康</string>
+    <string name="aqi_hazardous">危險</string>
+    <string name="weather_detail_feels_like">體感溫度</string>
+    <string name="aqi_dust">粉塵</string>
+    <string name="aqi_european">歐盟 AQI</string>
+    <string name="aqi_category_moderate">中等</string>
+    <string name="weather_units_temperature">溫度</string>
+</resources>

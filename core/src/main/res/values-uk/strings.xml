@@ -23,7 +23,7 @@
     <string name="moon_waning_crescent">Старий місяць</string>
     <string name="weather_icon_style_rounded">Заокруглені</string>
     <string name="weather_icon_style_filled">Із\u00a0заливкою</string>
-    <string name="aqi_moderate">Помірний</string>
+    <string name="aqi_moderate">Помірна</string>
     <string name="nowcast_rain_starting">Дощ почнеться приблизно через %1$d\u00a0хв</string>
     <string name="nowcast_rain_stopping">Дощ припиниться приблизно через %1$d\u00a0хв</string>
     <string name="nowcast_rain_continuing">Дощ триватиме найближчі 2\u00a0години</string>
@@ -31,17 +31,17 @@
     <string name="alert_severity_minor">Незначна</string>
     <string name="alert_severity_severe">Серйозна</string>
     <string name="weather_unit_kph">км/год</string>
-    <string name="weather_unit_mph">миль/год</string>
+    <string name="weather_unit_mph">мл/год</string>
     <string name="weather_unit_mps">м/с</string>
-    <string name="weather_unit_knots">вузли</string>
+    <string name="weather_unit_knots">вуз.</string>
     <string name="weather_unit_hpa">гПа</string>
     <string name="weather_unit_kpa">кПа</string>
-    <string name="weather_unit_inhg">дюйм рт ст</string>
-    <string name="weather_unit_mmhg">мм рт ст</string>
+    <string name="weather_unit_inhg">дюйм. рт. ст.</string>
+    <string name="weather_unit_mmhg">мм рт. ст.</string>
     <string name="weather_unit_km">км</string>
-    <string name="weather_unit_mi">милі</string>
+    <string name="weather_unit_mi">мл</string>
     <string name="weather_unit_mm">мм</string>
-    <string name="weather_unit_in">дюйм</string>
+    <string name="weather_unit_in">дюйм.</string>
     <string name="weather_unit_cm">см</string>
     <string name="weather_unit_m">м</string>
     <string name="weather_unit_s">с</string>
@@ -117,4 +117,11 @@
     <string name="widget_config_section_forecast">Прогноз</string>
     <string name="weather_units_temperature">Температура</string>
     <string name="nowcast_now">Зараз</string>
+    <string name="weather_unit_ft">фт</string>
+    <string name="watch_install_phone">Установіть Overcast на\u00a0телефон</string>
+    <string name="temperature_high">Макс.</string>
+    <string name="temperature_low">Мін.</string>
+    <string name="complication_condition">Погодні умови</string>
+    <string name="complication_sun">Схід і\u00a0захід сонця</string>
+    <string name="storm_risk_moderate">Помірний</string>
 </resources>

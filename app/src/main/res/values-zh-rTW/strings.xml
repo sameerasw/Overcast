@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="condition_light_snow">輕雪</string>
+    <string name="condition_light_snow">小雪</string>
     <string name="action_refresh">刷新</string>
     <string name="action_save">儲存</string>
     <string name="action_search">搜尋</string>
     <string name="dev_simulate_weather_title">模擬天氣</string>
     <string name="shorten_paste_button">貼上</string>
     <string name="weather_api_key_title">API 金鑰</string>
-    <string name="weather_detail_altitude"></string>
+    <string name="weather_detail_altitude">海拔</string>
     <string name="weather_detail_direction">方向</string>
     <string name="weather_detail_precipitation">降雨量</string>
     <string name="timeline_mode">時間軸模式</string>
@@ -22,7 +22,7 @@
     <string name="condition_freezing_drizzle">凍毛毛雨</string>
     <string name="condition_freezing_rain">凍雨</string>
     <string name="condition_rain_showers">陣雨</string>
-    <string name="condition_violent_showers">劇烈陣雨</string>
+    <string name="condition_violent_showers">強陣雨</string>
     <string name="condition_heavy_snow">大雪</string>
     <string name="condition_snow_showers">陣雪</string>
     <string name="condition_snow_grains">雪粒</string>
@@ -30,6 +30,8 @@
     <string name="condition_ice_pellets">冰珠</string>
     <string name="condition_thunderstorm_hail">雷雨夾冰雹</string>
     <string name="weather_effects_title">天氣效果</string>
+    <string name="weather_login_email">郵箱</string>
+    <string name="weather_login_password">密碼</string>
     <string name="weather_error_invalid_key">API 金鑰無效</string>
     <string name="weather_error_location_permission">需要位置權限才能取得目前位置</string>
     <string name="weather_error_missing_key">請在天氣設定中新增 API 金鑰</string>
@@ -48,11 +50,13 @@
     <string name="spoken_move_later">後移</string>
     <string name="spoken_map_play">播放</string>
     <string name="spoken_map_pause">暫停</string>
+    <string name="weather_interval_hours">%1$d時</string>
+    <string name="weather_interval_minutes">%1$d分</string>
     <string name="weather_location_device">目前位置</string>
     <string name="weather_model_title">預報模型</string>
     <string name="weather_not_loaded">尚未載入</string>
     <string name="weather_provider_title">天氣提供者</string>
-    <string name="weather_fill_gaps_title">使用其他供應商（或平台）來填補 API 的功能缺口</string>
+    <string name="weather_fill_gaps_title">用其他数据源補充 API 的空缺</string>
     <string name="provider_about_openmeteo">整合各國氣象模型，並為每個地點挑選最準確的預測。提供未來 7 天的預報，且降雨資訊精確至每 15 分鐘。</string>
     <string name="provider_about_metno">挪威國家氣象局，也是氣象服務 Yr 的資料來源。</string>
     <string name="provider_about_nws">美國官方天氣預報與預警。</string>
@@ -65,7 +69,9 @@
     <string name="provider_needs_key">需要 API 金鑰</string>
     <string name="weather_section_display">顯示</string>
     <string name="island_provider_label">天氣</string>
+    <string name="weather_section_screensaver">屏幕保護</string>
     <string name="island_show_icon">顯示圖示</string>
+    <string name="island_show_temperature">顯示溫度</string>
     <string name="island_show_feels_like">顯示體感溫度</string>
     <string name="island_show_rain">顯示降雨機率</string>
     <string name="island_feels_like_short">體感%1$s</string>
@@ -101,7 +107,8 @@
     <string name="widget_hourly_label">Overcast 每小時</string>
     <string name="widget_hourly_description">每小時預報，拉寬小工具可以顯示更多時段</string>
     <string name="widget_hourly_now">現在</string>
-    <string name="widget_daily_description">每日預報，拉款小工具可顯示更多日期</string>
+    <string name="widget_daily_label">Overcast 逐日</string>
+    <string name="widget_daily_description">逐日預報，拉寬小工具可顯示更多日期</string>
     <string name="widget_card_label">Overcast 卡片</string>
     <string name="widget_card_description">目前天氣及每小時預報</string>
     <string name="widget_details_label">Overcast 詳細</string>
@@ -114,12 +121,51 @@
     <string name="widget_config_several_places">多個地點</string>
     <string name="widget_config_places">地點</string>
     <string name="widget_places_add">新增地點</string>
+    <string name="widget_config_section_theme">主題</string>
     <string name="widget_theme_system">系統</string>
-    <string name="widget_theme_light">亮度</string>
+    <string name="widget_theme_light">淺色</string>
+    <string name="widget_theme_dark">深色</string>
+    <string name="widget_refresh">刷新</string>
+    <string name="widget_config_section_background">背景</string>
+    <string name="widget_config_section_spacing">間距</string>
+    <string name="widget_config_pages">頁面</string>
+    <string name="widget_config_section_clock">時鐘</string>
+    <string name="widget_config_clock">顯示時鐘</string>
+    <string name="widget_clock_font_default">預設</string>
+    <string name="widget_clock_font_wide">寬字體</string>
+    <string name="widget_pages_hidden">隱藏</string>
+    <string name="widget_page_summary">摘要</string>
+    <string name="widget_page_simple">當前天氣</string>
+    <string name="widget_page_show">顯示</string>
+    <string name="widget_page_hide">隱藏</string>
+    <string name="widget_forecast_off">關閉</string>
+    <string name="widget_forecast_hourly">逐時</string>
+    <string name="widget_forecast_daily">逐日</string>
+    <string name="widget_bg_none">無</string>
+    <string name="widget_bg_ambient">環境色</string>
+    <string name="widget_bg_material">Material</string>
+    <string name="widget_bg_blur">模糊</string>
+    <string name="weather_units_system">跟随系統</string>
+    <string name="weather_units_wind">風速</string>
+    <string name="weather_units_pressure">氣壓</string>
+    <string name="weather_units_distance">能見度</string>
+    <string name="weather_units_precipitation">降水量</string>
+    <string name="settings_page_ai">Overcast AI</string>
+    <string name="action_website">網站</string>
+    <string name="action_contact">聯絡方式</string>
+    <string name="label_other_apps">其他應用</string>
+    <string name="send_email_chooser_title">發送郵件</string>
+    <string name="label_top_contributors">主要貢獻者</string>
+    <string name="developer_options_title">開發者選項</string>
+    <string name="developer_options_enabled">開發者選項已啟用</string>
+    <string name="developer_options_disabled">開發者選項已禁用</string>
     <string name="action_clear">清除</string>
     <string name="weather_section_saved">已儲存</string>
     <string name="weather_section_recent">最近</string>
     <string name="weather_place_save">儲存</string>
+    <string name="weather_place_remove_recent">移除</string>
+    <string name="weather_choose_location">選擇地點</string>
+    <string name="share_action">分享</string>
     <string name="wallpaper_set">動態桌布</string>
     <string name="wallpaper_apply">設定桌布</string>
     <string name="wallpaper_smooth">平滑動畫</string>
@@ -129,6 +175,16 @@
     <string name="wallpaper_clock_size">大小</string>
     <string name="wallpaper_clock_vertical">垂直位置</string>
     <string name="wallpaper_clock_horizontal">橫向位置</string>
+    <string name="wallpaper_clock_weight">字重</string>
+    <string name="wallpaper_clock_width">字寬</string>
+    <string name="wallpaper_clock_stretch">拉伸</string>
+    <string name="wallpaper_clock_letter_spacing">字距</string>
+    <string name="wallpaper_clock_round">圓度</string>
+    <string name="wallpaper_clock_slant">傾斜度</string>
+    <string name="wallpaper_clock_grade">灰度</string>
+    <string name="wallpaper_clock_opacity">不透明度</string>
+    <string name="sky_now">現在</string>
+    <string name="sky_events_title">天象事件</string>
     <string name="sky_pick_all">全部</string>
     <string name="sky_pick_stars">開始</string>
     <string name="sky_first_snow">當季第一場下雪</string>
@@ -140,6 +196,8 @@
     <string name="map_layer_satellite">衛星圖層</string>
     <string name="location_visualization_title">位置可視化</string>
     <string name="scene_globe_title">地球儀場景</string>
+    <string name="scene_credit">作者：%1$s</string>
+    <string name="location_has_scene">有专属場景</string>
     <string name="scene_contribute">貢獻</string>
     <string name="contribute_translate">幫忙翻譯！</string>
     <string name="contribute_translate_description">讓程式支援你的語言</string>
@@ -152,12 +210,14 @@
     <string name="dev_freeze_api_title">凍結 API 資料</string>
     <string name="dev_demo_mode_title">示範模式</string>
     <!-- Required by the Yandex Weather terms (point 2.4); keep the wording. -->
+    <string name="aqi_provider_title">空氣質量數據源</string>
     <string name="ai_error_unknown">無法取得建議</string>
     <string name="ai_error_model">找不到模型</string>
     <string name="ai_error_unsupported">本地AI無法適用您的裝置</string>
     <string name="ai_error_download">無法下載本地模型</string>
     <string name="ai_provider_on_device">本地</string>
     <string name="ai_error_unavailable">AI系統正在忙線中，請稍後再試</string>
+    <string name="ask_title">問問 Overcast</string>
     <string name="ask_placeholder">詢問預測</string>
     <string name="ask_send">傳送</string>
     <string name="ask_disclaimer">AI可能不準確</string>
@@ -166,7 +226,20 @@
     <string name="ask_example_outside">什麼時候是最佳的外出時間？</string>
     <string name="aqi_error">無法加載空氣品質</string>
     <string name="compat_no_blur">關閉模糊效果</string>
+    <string name="trend_title">未来 24 小時</string>
+    <string name="alert_air">空氣質量差</string>
+    <string name="widget_aqi_label">Overcast 空氣質量</string>
+    <string name="widget_aqi_description">当前空氣質量指數</string>
+    <string name="day_trend_title">歷史与未来</string>
+    <string name="day_trend_upcoming">未来</string>
     <!-- Localized display units, directions and sky-event names. -->
+    <string name="confidence_low">低</string>
+    <string name="confidence_medium">中</string>
+    <string name="confidence_high">高</string>
     <!-- Settings, simulation labels and built-in credits. -->
     <!-- Additional built-in weather descriptions and localized diagnostics. -->
+    <string name="widget_preview_high_low">最高 32°　最低 26°</string>
+    <string name="detail_chart_hourly">未来 24 小时</string>
+    <string name="detail_chart_daily">未来幾天</string>
+    <string name="activity_factor_air">空氣質量</string>
 </resources>
